@@ -1,4 +1,58 @@
-// A made-up song so the app can be tried without a Spotify account.
+// The demo: real songs, played on a silent clock so the app can be tried
+// without a Spotify account. Nothing about the songs is stored here except
+// what to look up: the cover and length come from Apple's public iTunes
+// search and the synced words from LRCLIB, both fetched in the browser.
+// If either is out of reach, a made-up song stands in.
+import { findLyrics } from './lyrics.js';
+
+export const PLAYLIST = [
+  { name: 'Lover Girl', artists: 'Laufey', album: 'A Matter of Time', durationMs: 164400 },
+  { name: 'oh yeah?', artists: 'Steve Lacy', album: 'Oh yeah?', durationMs: 171000 },
+  { name: 'drop dead', artists: 'Olivia Rodrigo', album: 'you seem pretty sad for a girl so in love', durationMs: 224999 },
+  { name: 'Good Luck, Babe!', artists: 'Chappell Roan', album: 'Good Luck, Babe!', durationMs: 218000 },
+  { name: 'Espresso', artists: 'Sabrina Carpenter', album: 'Espresso', durationMs: 175000 },
+  { name: 'Pink + White', artists: 'Frank Ocean', album: 'Blonde', durationMs: 184516 },
+  { name: 'BIRDS OF A FEATHER', artists: 'Billie Eilish', album: 'HIT ME HARD AND SOFT', durationMs: 210373 },
+  { name: 'Apple', artists: 'Charli xcx', album: 'BRAT', durationMs: 151740 },
+];
+
+const norm = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '');
+const loaded = new Map();
+
+async function coverFor(song) {
+  const q = new URLSearchParams({ term: `${song.artists} ${song.name}`, entity: 'song', limit: '8' });
+  const res = await fetch(`https://itunes.apple.com/search?${q}`);
+  if (!res.ok) return null;
+  const { results = [] } = await res.json();
+  const hit = results.find((r) => norm(r.artistName).includes(norm(song.artists)) && norm(r.trackName) === norm(song.name)) || results.find((r) => norm(r.artistName).includes(norm(song.artists)));
+  return hit && { artUrl: hit.artworkUrl100.replace(/\/\d+x\d+bb\./, '/600x600bb.'), album: hit.collectionName };
+}
+
+/**
+ * Looks one playlist song up. Resolves to { track, lyrics } with lyrics in
+ * findLyrics' shape, or null if the words couldn't be found.
+ */
+export function loadSong(i) {
+  const song = PLAYLIST[((i % PLAYLIST.length) + PLAYLIST.length) % PLAYLIST.length];
+  if (!loaded.has(song)) {
+    loaded.set(song, (async () => {
+      const id = `demo:${norm(song.artists)}:${norm(song.name)}`;
+      const track = { id, name: song.name, artists: song.artists, album: song.album, durationMs: song.durationMs, artUrl: '' };
+      const [cover, lyrics] = await Promise.all([coverFor(song).catch(() => null), findLyrics(track).catch(() => null)]);
+      if (!lyrics || lyrics.kind !== 'synced' || !lyrics.lines.some((l) => l.text)) return null;
+      if (cover) Object.assign(track, cover);
+      // the song ends a beat after its last line if the database's length runs short
+      const last = lyrics.lines[lyrics.lines.length - 1].time;
+      track.durationMs = Math.max(track.durationMs, last + 6000);
+      return { track, lyrics };
+    })());
+  }
+  const p = loaded.get(song);
+  p.then((r) => { if (!r) loaded.delete(song); });
+  return p;
+}
+
+// The stand-in song, for when the lookups can't be reached.
 
 const LRC = `
 [00:01.00]♪

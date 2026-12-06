@@ -115,6 +115,10 @@
       <button type="button" data-action="next" class="sel-arrow" aria-label="Next scene (N)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg></button>
     </div>
     <button type="button" data-action="shuffle" id="shuffle-btn" class="rm-btn" aria-pressed="false" aria-label="New scene every song (R)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3.5c2 0 3 1 4.2 2.8l1.6 2.4C14.5 14 15.5 15 17.5 15H20M4 15h3.5c1.3 0 2.2-.4 3-1.2M13.5 8.2c.8-.8 1.7-1.2 4-1.2H20M17.5 4.5 20 7l-2.5 2.5M17.5 12.5 20 15l-2.5 2.5"/></svg><span class="rm-label">Shuffle</span></button>
+    <div id="songs" class="songs hidden" role="group" aria-label="Demo song">
+      <button type="button" data-action="song-prev" class="rm-btn round" aria-label="Previous song ([)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v14M18 6l-8 6 8 6z"/></svg></button>
+      <button type="button" data-action="song-next" class="rm-btn round" aria-label="Next song (])"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 5v14M6 6l8 6-8 6z"/></svg></button>
+    </div>
     <button type="button" data-action="spotify" id="use-spotify" class="rm-btn cta hidden">Use my Spotify</button>
     <button type="button" data-action="menu" id="menu-btn" class="rm-btn round" aria-label="More controls" aria-expanded="false" aria-controls="menu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" stroke="none"><circle cx="5.5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18.5" cy="12" r="1.6"/></svg></button>
 
@@ -139,6 +143,7 @@
     <dl>
       <dt><kbd>S</kbd></dt><dd>Open the jukebox</dd>
       <dt><kbd>N</kbd> <kbd>P</kbd></dt><dd>Next / previous scene</dd>
+      <dt><kbd>[</kbd> <kbd>]</kbd></dt><dd>Previous / next song (demo)</dd>
       <dt><kbd>R</kbd></dt><dd>Shuffle: a new scene every song</dd>
       <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Words earlier / later</dd>
       <dt><kbd>F</kbd></dt><dd>Fullscreen</dd>

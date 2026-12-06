@@ -1,6 +1,6 @@
 import * as spotify from './spotify.js';
 import { findLyrics, parseLrc } from './lyrics.js';
-import { demoTrack, demoLrc } from './demo.js';
+import { demoTrack, demoLrc, loadSong, PLAYLIST } from './demo.js';
 import { createEngine, prepareLines } from './engine.js';
 import { GROUPS, SCENES, READY_SCENES, sceneById } from './scenes/index.js';
 
@@ -58,7 +58,6 @@ function loadSceneFonts() {
 function positionMs() {
   const { baseMs, at, playing } = state.clock;
   let pos = baseMs + (playing ? (performance.now() - at) * (state.mode === 'demo' ? ctx.speed : 1) : 0);
-  if (state.mode === 'demo' && state.track) pos %= state.track.durationMs;
   return pos;
 }
 
@@ -73,7 +72,13 @@ function loop() {
     document.body.classList.toggle('paused', !playing && state.mode === 'spotify');
     $('track-note').textContent = !playing && state.mode === 'spotify' ? 'Paused in Spotify' : state.note;
   }
-  engine.frame(positionMs() - state.offsetMs, playing);
+  const pos = positionMs();
+  // the demo plays the playlist through, one song after another
+  if (state.mode === 'demo' && !demo.busy && pos >= state.track.durationMs) {
+    if (demo.fallback) state.clock = { baseMs: 0, at: performance.now(), playing: true };
+    else playSong(demo.i + 1);
+  }
+  engine.frame(pos - state.offsetMs, playing);
 }
 
 /* ---------- ui bits ---------- */
@@ -148,7 +153,7 @@ function stepScene(dir) {
 
 /* ---------- tracks ---------- */
 
-async function loadTrack(track, lrcOverride) {
+async function loadTrack(track, lrcOverride, found) {
   state.track = track;
   ctx.track = track;
   $('track-name').textContent = track.name;
@@ -156,7 +161,7 @@ async function loadTrack(track, lrcOverride) {
   setNote('');
   $('meta').classList.remove('hidden');
   document.title = `${track.name} · ${track.artists}`;
-  if (track.artUrl) $('meta-art').src = track.artUrl;
+  if (track.artUrl) { $('meta-art').crossOrigin = 'anonymous'; $('meta-art').src = track.artUrl; }
 
   if (state.shuffle && state.mode) await setScene(randomScene());
 
@@ -164,7 +169,7 @@ async function loadTrack(track, lrcOverride) {
   setStatus('Finding the words…', { stay: true });
   let lyr;
   try {
-    lyr = lrcOverride ? { kind: 'synced', lines: parseLrc(lrcOverride) } : await findLyrics(track);
+    lyr = found || (lrcOverride ? { kind: 'synced', lines: parseLrc(lrcOverride) } : await findLyrics(track));
   } catch (e) {
     console.error(e);
     lyr = { kind: 'none', lines: [] };
@@ -295,6 +300,8 @@ const actions = {
   'offset-down': () => { state.offsetMs -= 250; updateOffset(true); },
   fullscreen: () => { closeMenu(); toggleFullscreen(); },
   spotify: () => { location.href = spotify.redirectUri() + '#connect'; },
+  'song-next': () => { if (state.mode === 'demo' && !demo.busy) playSong(demo.i + 1); },
+  'song-prev': () => { if (state.mode === 'demo' && !demo.busy) playSong(demo.i - 1); },
   logout: () => {
     if (state.mode === 'demo') return (location.href = spotify.redirectUri());
     const b = $('logout-btn');
@@ -407,7 +414,7 @@ function bindControls() {
       return;
     }
     if (e.key === 'Escape') return closeMenu();
-    const map = { s: 'picker', n: 'next', p: 'prev', r: 'shuffle', f: 'fullscreen', '?': 'help', ArrowLeft: 'offset-down', ArrowRight: 'offset-up' };
+    const map = { s: 'picker', n: 'next', p: 'prev', r: 'shuffle', f: 'fullscreen', '?': 'help', ArrowLeft: 'offset-down', ArrowRight: 'offset-up', ']': 'song-next', '[': 'song-prev' };
     if (map[e.key]) { e.preventDefault(); actions[map[e.key]](); }
   });
 
@@ -419,6 +426,12 @@ function bindControls() {
   };
   ['pointermove', 'pointerdown', 'keydown'].forEach((ev) => document.addEventListener(ev, wake, { passive: true }));
   wake();
+  $('meta-art').addEventListener('error', (e) => {
+    // a cover host that won't allow colour sampling still gets shown
+    const img = e.currentTarget;
+    if (img.crossOrigin && img.src) { const src = img.src; img.removeAttribute('crossorigin'); img.src = src; }
+    else img.removeAttribute('src');
+  });
   $('meta-art').addEventListener('load', () => { applyColors($('meta-art')); if (engine.scene) engine.scene.onColors?.(ctx); });
 }
 
@@ -430,6 +443,7 @@ async function showStage(mode) {
   $('preview-frame').removeAttribute('src');
   if (!PREVIEW) $('controls').classList.remove('hidden');
   $('use-spotify').classList.toggle('hidden', mode !== 'demo');
+  $('songs').classList.toggle('hidden', mode !== 'demo');
   resetLogout();
   updateOffset();
   await loadSceneFonts();
@@ -640,11 +654,39 @@ function startPreview() {
   else loadPreview();
 }
 
+const demo = { i: 0, busy: false, fallback: false };
+
+/** Plays playlist song i on the silent clock, skipping ahead past the intro. */
+async function playSong(i, startMs) {
+  demo.busy = true;
+  const n = PLAYLIST.length;
+  let got = null, tries = 0;
+  // a song whose words can't be found is skipped; give up after a full lap
+  while (!got && tries < n) {
+    got = await loadSong(i).catch(() => null);
+    if (!got) { i += 1; tries += 1; }
+  }
+  if (state.mode !== 'demo') return;
+  demo.i = ((i % n) + n) % n;
+  demo.busy = false;
+  if (!got) {
+    // offline, or the lookups are blocked: the made-up song stands in
+    demo.fallback = true;
+    state.clock = { baseMs: startMs ?? 0, at: performance.now(), playing: true };
+    return loadTrack(demoTrack(), demoLrc);
+  }
+  demo.fallback = false;
+  const first = got.lyrics.lines.find((l) => l.text)?.time || 0;
+  state.clock = { baseMs: startMs ?? Math.max(0, first - 1200), at: performance.now(), playing: true };
+  loadTrack(got.track, null, got.lyrics);
+  loadSong(demo.i + 1); // warm the next one up
+}
+
 async function startDemo(sceneId) {
   if (sceneById(sceneId)?.ready) state.sceneId = sceneId;
   await showStage('demo');
-  state.clock = { baseMs: Number(params.get('t') || 0) * 1000, at: performance.now(), playing: true };
-  loadTrack(demoTrack(), demoLrc);
+  const song = params.has('song') ? Number(params.get('song')) : PREVIEW ? Math.floor(Math.random() * PLAYLIST.length) : 0;
+  await playSong(song, params.has('t') && !PREVIEW ? Number(params.get('t')) * 1000 : undefined);
   if (PREVIEW) {
     addEventListener('message', (e) => { if (e.origin === location.origin && 'kkSleep' in (e.data || {})) sleeping = e.data.kkSleep; });
     let i = 0;

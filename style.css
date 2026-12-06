@@ -272,6 +272,7 @@ body.idle .remote:not(:focus-within):not(.open) { opacity: 0; transform: transla
 }
 .rm-btn:hover { background: rgba(243, 230, 210, 0.12); }
 .rm-btn.round { width: 40px; padding: 0; justify-content: center; }
+.songs { display: flex; gap: 2px; }
 .rm-btn[aria-pressed='true'] { background: #ffcf6b; color: var(--ink); box-shadow: none; }
 .rm-btn.cta { background: #c4462b; color: #fff8ee; box-shadow: none; font-weight: 700; }
 .rm-btn.cta:hover { background: #a8321c; }
