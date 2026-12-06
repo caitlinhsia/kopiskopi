@@ -261,4 +261,4 @@ async function start() {
 start();
 
 // Exposed for testing in the console.
-window.kopiskopi = { setScene, state, ctx };
+window.kopiskopi = { setScene, state, ctx, engine };
