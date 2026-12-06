@@ -16,7 +16,7 @@ export function prepareLines(raw, durationMs) {
   const counts = new Map();
   raw.forEach((l) => { const k = norm(l.text || ''); if (k) counts.set(k, (counts.get(k) || 0) + 1); });
   const firstReal = raw.findIndex((l) => norm(l.text || ''));
-  return raw.map((l, i) => {
+  const out = raw.map((l, i) => {
     const text = (l.text || '').trim();
     const k = norm(text);
     const nextTime = raw[i + 1]?.time ?? durationMs ?? l.time + 4000;
@@ -35,6 +35,9 @@ export function prepareLines(raw, durationMs) {
       words: text.split(/\s+/).filter(Boolean),
     };
   });
+  // neighbouring line objects (next/prev above are just their text)
+  out.forEach((l, i) => { l.nextLine = out[i + 1] || null; l.prevLine = out[i - 1] || null; });
+  return out;
 }
 
 export function createEngine(root, ctx) {
