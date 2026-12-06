@@ -2,3 +2,6 @@
 .claude/settings.local.json
 .impeccable/config.local.json
 node_modules/
+.impeccable/live/server.json
+.impeccable/live/sessions/
+.impeccable/live/annotations/
