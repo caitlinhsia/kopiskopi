@@ -5,3 +5,5 @@ node_modules/
 .impeccable/live/server.json
 .impeccable/live/sessions/
 .impeccable/live/annotations/
+desktop/node_modules/
+desktop/dist/

@@ -1,6 +1,9 @@
 import * as spotify from './spotify.js';
 import { findLyrics, parseLrc } from './lyrics.js';
-import { demoTrack, demoLrc, loadSong, PLAYLIST } from './demo.js';
+import { demoTrack, demoLrc, loadSong, PLAYLIST, coverFor } from './demo.js';
+
+// Inside the Mac app, the page is told what's playing on the Mac (no login).
+const NATIVE = window.kopiNative || null;
 import { createEngine, prepareLines } from './engine.js';
 import { GROUPS, SCENES, READY_SCENES, sceneById } from './scenes/index.js';
 
@@ -69,8 +72,9 @@ function loop() {
   const playing = state.clock.playing;
   if (playing !== !wasPaused) {
     wasPaused = !playing;
-    document.body.classList.toggle('paused', !playing && state.mode === 'spotify');
-    $('track-note').textContent = !playing && state.mode === 'spotify' ? 'Paused in Spotify' : state.note;
+    const live = state.mode === 'spotify' || state.mode === 'local';
+    document.body.classList.toggle('paused', !playing && live);
+    $('track-note').textContent = !playing && live ? `Paused in ${state.track?.source === 'music' ? 'Music' : 'Spotify'}` : state.note;
   }
   const pos = positionMs();
   // the demo plays the playlist through, one song after another
@@ -274,7 +278,7 @@ let logoutTimer;
 function resetLogout() {
   clearTimeout(logoutTimer);
   $('logout-btn').classList.remove('confirm');
-  $('logout-label').textContent = state.mode === 'demo' ? 'Back to the start' : 'Disconnect Spotify';
+  $('logout-label').textContent = state.mode === 'local' ? 'Watch the demo' : state.mode === 'demo' ? (NATIVE ? 'Back to my music' : 'Back to the start') : 'Disconnect Spotify';
 }
 
 function toggleFullscreen() {
@@ -303,6 +307,7 @@ const actions = {
   'song-next': () => { if (state.mode === 'demo' && !demo.busy) playSong(demo.i + 1); },
   'song-prev': () => { if (state.mode === 'demo' && !demo.busy) playSong(demo.i - 1); },
   logout: () => {
+    if (state.mode === 'local') return (location.href = spotify.redirectUri() + '?demo');
     if (state.mode === 'demo') return (location.href = spotify.redirectUri());
     const b = $('logout-btn');
     if (!b.classList.contains('confirm')) {
@@ -445,7 +450,7 @@ async function showStage(mode) {
   $('welcome').classList.add('hidden');
   $('preview-frame').removeAttribute('src');
   if (!PREVIEW) $('controls').classList.remove('hidden');
-  $('use-spotify').classList.toggle('hidden', mode !== 'demo');
+  $('use-spotify').classList.toggle('hidden', mode !== 'demo' || !!NATIVE);
   $('songs').classList.toggle('hidden', mode !== 'demo');
   resetLogout();
   updateOffset();
@@ -468,6 +473,10 @@ const welcome = { wired: false };
 
 function showWelcome(error) {
   $('welcome').classList.remove('hidden');
+  // On a Mac (not inside the app), the download is the easy way in
+  const mac = !NATIVE && /Macintosh|Mac OS X/.test(navigator.userAgent) && !('ontouchend' in document);
+  document.body.classList.toggle('on-mac', mac);
+  $('mac-get').classList.toggle('hidden', !mac);
   if (!welcome.wired) wireWelcome();
   const fromLink = spotify.storedFromLink();
   const own = fromLink ? '' : spotify.storedClientId();
@@ -494,7 +503,7 @@ function setView(view) {
   $('invite-note').classList.toggle('hidden', own);
   $('own-app').classList.toggle('hidden', !own);
   $('setup').classList.toggle('hidden', !own);
-  $('setup').open = own && !spotify.cleanClientId($('client-id').value);
+  $('setup').open = own && !spotify.cleanClientId($('client-id').value) && !document.body.classList.contains('on-mac');
   $('byo-toggle').classList.toggle('hidden', !welcome.shared);
   $('byo-toggle').textContent = own ? 'Use the shared app instead' : 'Use your own Spotify app instead';
   syncOwnId();
@@ -697,6 +706,50 @@ async function startDemo(sceneId) {
   }
 }
 
+/* ---------- Mac app: follow what's playing on this Mac ---------- */
+
+const local = { lastId: null, artFor: new Map() };
+
+async function startLocal() {
+  await showStage('local');
+  setStatus('Play a song in Spotify or Apple Music on this Mac.', { stay: true });
+  NATIVE.onNowPlaying(onLocal);
+}
+
+function onLocal(d) {
+  if (state.mode !== 'local') return;
+  if (!d || d.state === 'stopped' || d.error) {
+    state.clock.playing = false;
+    const app = d?.app === 'Music' ? 'Music' : 'Spotify';
+    setStatus(d?.error === 'permission'
+      ? `kopiskopi needs your OK to see what ${app} is playing: System Settings → Privacy & Security → Automation → kopiskopi → turn on ${app}.`
+      : 'Play a song in Spotify or Apple Music on this Mac.', { stay: true });
+    return;
+  }
+  const playing = d.state === 'playing';
+  if (d.id !== local.lastId) {
+    local.lastId = d.id;
+    state.clock = { baseMs: d.positionMs, at: performance.now(), playing };
+    const track = { id: d.id, source: d.source, name: d.name, artists: d.artist, album: d.album, durationMs: d.durationMs, artUrl: d.artUrl || local.artFor.get(d.id) || '' };
+    setStatus('');
+    loadTrack(track);
+    // Apple Music doesn't share a cover link: look one up
+    if (!track.artUrl) coverFor({ name: d.name, artists: d.artist }).then((c) => {
+      if (!c?.artUrl || state.track !== track) return;
+      local.artFor.set(d.id, c.artUrl);
+      track.artUrl = c.artUrl;
+      $('meta-art').crossOrigin = 'anonymous';
+      $('meta-art').src = c.artUrl;
+      engine.scene?.onTrack?.(track);
+    }).catch(() => {});
+    return;
+  }
+  if (/^Play a song|^kopiskopi needs/.test($('status').textContent)) setStatus('');
+  // only re-sync when we've drifted or play/pause changed, so the words don't jitter
+  const drift = Math.abs(positionMs() - d.positionMs);
+  if (playing !== state.clock.playing || drift > 350) state.clock = { baseMs: d.positionMs, at: performance.now(), playing };
+}
+
 async function start() {
   buildPicker();
   bindControls();
@@ -714,6 +767,7 @@ async function start() {
   try { await spotify.handleRedirect(); } catch (e) { return showWelcome(e.message); }
 
   if (params.has('demo')) return startDemo();
+  if (NATIVE) return startLocal();
   if (spotify.isLoggedIn()) { await showStage('spotify'); poll(); } else showWelcome();
 }
 

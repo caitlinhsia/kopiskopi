@@ -1,0 +1,47 @@
+name: Mac app
+
+# Builds kopiskopi for Mac on a real Mac and publishes it as the
+# "kopiskopi for Mac" release, so the website's download link always
+# points at the newest build.
+on:
+  push:
+    branches: [claude/funny-archimedes-ipbk0r]
+    paths: ['desktop/**', 'js/**', 'index.html', 'style.css', '.github/workflows/desktop.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mac-app
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install
+        working-directory: desktop
+        run: npm install
+      - name: Build the .dmg
+        working-directory: desktop
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npm run dist
+      - name: Publish
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: mac-latest
+          name: kopiskopi for Mac
+          make_latest: true
+          files: desktop/dist/kopiskopi-mac.dmg
+          body: |
+            Download **kopiskopi-mac.dmg**, open it and drag kopiskopi into Applications.
+
+            First time you open it: macOS will say it can't check the app (it isn't signed with a paid Apple developer account). Go to **System Settings → Privacy & Security**, scroll down and press **Open Anyway**.
+
+            Then play something in Spotify or Apple Music on your Mac. The first time, macOS asks whether kopiskopi may see what's playing: say OK.

@@ -21,6 +21,22 @@ Dominic Fike, Malcolm Todd, Tyler, The Creator and SZA) on a silent clock: the c
 public iTunes search and the synced words from LRCLIB, both looked up in
 the browser, so no lyrics are stored in this repo.
 
+## Mac app
+
+[Download kopiskopi for Mac](https://github.com/caitlinhsia/kopiskopi/releases/latest/download/kopiskopi-mac.dmg).
+It follows whatever's playing in Spotify or Apple Music on the Mac, with no
+login: it asks the apps directly (AppleScript), so there's no Spotify
+developer app or user list involved. It only sees music playing on that Mac.
+
+The app isn't signed with a paid Apple developer account, so the first time,
+macOS says it can't check it: go to System Settings → Privacy & Security and
+press **Open Anyway**. macOS then asks whether kopiskopi may see what Spotify
+or Music is playing; say OK.
+
+The app lives in `desktop/` (Electron). `.github/workflows/desktop.yml`
+builds it on a Mac and publishes it as the *kopiskopi for Mac* release on
+every push. To run it from source on a Mac: `cd desktop && npm install && npm start`.
+
 ## Use it with your Spotify
 
 1. Create an app at <https://developer.spotify.com/dashboard>, add the

@@ -18,7 +18,7 @@ export const PLAYLIST = [
 const norm = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '');
 const loaded = new Map();
 
-async function coverFor(song) {
+export async function coverFor(song) {
   const q = new URLSearchParams({ term: `${song.artists} ${song.name}`, entity: 'song', limit: '8' });
   const res = await fetch(`https://itunes.apple.com/search?${q}`);
   if (!res.ok) return null;

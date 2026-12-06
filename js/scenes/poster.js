@@ -9,14 +9,14 @@ import { el, css, anim, sequencer, measure, fontReady, clamp, chance, pick, pale
 const FAM = "'Inter Tight', 'Schibsted Grotesk', system-ui, sans-serif";
 const FONT = (s) => `900 ${s}px ${FAM}`;
 const TRACK = -0.04; // letter-spacing in em
-const BH = 1.06; // bar height in em: room for descenders
+const BH = 1.14; // bar height in em: room for descenders
 
 css('poster', `
 .sc-poster { background: var(--bg); overflow: hidden; transition: background-color .25s; }
 .sc-poster .sheet { position: absolute; inset: 0; }
 .sc-poster .bar { position: absolute; display: flex; align-items: center; overflow: hidden; white-space: nowrap;
   font: 900 var(--fs) / 1 ${FAM}; letter-spacing: ${TRACK}em; }
-.sc-poster .bar .row { display: block; white-space: pre; line-height: 1.12; }
+.sc-poster .bar .row { display: block; white-space: pre; line-height: 1; }
 .sc-poster .bar .w { display: inline-block; transition: opacity .14s ease-out, transform .2s cubic-bezier(.2,.8,.2,1); }
 .sc-poster .bar .w.ghost { opacity: .2; transform: translateY(.03em); }
 .sc-poster .bar.vert { writing-mode: vertical-rl; transform: rotate(180deg); justify-content: flex-start; }
