@@ -3,79 +3,70 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>kopiskopi — lyrics for what you're playing</title>
+  <title>kopiskopi</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Playfair+Display:ital,wght@0,600;1,400&family=Special+Elite&family=Space+Mono:wght@400;700&family=Monoton&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Bangers&family=Bebas+Neue&family=Caveat:wght@500;700&family=Courier+Prime:wght@400;700&family=Fredoka:wght@500;700&family=Homemade+Apple&family=Libre+Barcode+39&family=Monoton&family=Pacifico&family=Permanent+Marker&family=Playfair+Display:ital,wght@0,700;0,900;1,400&family=Press+Start+2P&family=Rock+Salt&family=Special+Elite&family=VT323&family=Archivo+Black&family=DM+Mono:wght@400;500&display=swap"
     rel="stylesheet"
   />
   <link rel="stylesheet" href="style.css" />
 </head>
-<body class="theme-glow">
-  <!-- Decorative layers, each shown only by the theme that uses it -->
-  <div class="bg-art" aria-hidden="true"></div>
-  <div class="neon-grid" aria-hidden="true"></div>
-  <div class="paper-lines" aria-hidden="true"></div>
-
-  <!-- Welcome / connect screen -->
+<body data-meta="light">
+  <!-- Welcome / connect -->
   <section id="welcome" class="welcome hidden">
-    <div class="welcome-card">
-      <h1>kopiskopi</h1>
-      <p class="tagline">Synced lyrics for whatever you're playing on Spotify, in the style you like.</p>
+    <div class="welcome-inner">
+      <h1>kopi<span>s</span>kopi</h1>
+      <p class="tagline">your lyrics, but make it a scene.</p>
 
-      <label for="client-id">Spotify Client ID</label>
-      <input id="client-id" type="text" placeholder="paste your app's Client ID" autocomplete="off" spellcheck="false" />
+      <div class="field">
+        <label for="client-id">Spotify Client ID</label>
+        <input id="client-id" type="text" placeholder="paste it here" autocomplete="off" spellcheck="false" />
+      </div>
       <p class="hint">
-        Make an app at <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">developer.spotify.com/dashboard</a>
-        and add this Redirect URI to it:<br />
-        <code id="redirect-uri"></code>
+        Get one at <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">developer.spotify.com/dashboard</a>,
+        and add this Redirect URI to your app: <code id="redirect-uri"></code>
       </p>
 
       <div class="welcome-actions">
         <button id="connect-btn" class="btn primary">Connect Spotify</button>
-        <button id="demo-btn" class="btn">Try the demo</button>
+        <button id="demo-btn" class="btn">Play the demo song</button>
       </div>
       <p id="welcome-error" class="error hidden"></p>
     </div>
   </section>
 
-  <!-- Player / lyrics screen -->
-  <main id="stage" class="stage hidden">
-    <aside class="now-playing">
-      <div class="record">
-        <img id="art" class="art" alt="" crossorigin="anonymous" />
-      </div>
-      <div class="meta">
-        <div id="track-name" class="track-name">—</div>
-        <div id="track-artist" class="track-artist"></div>
-      </div>
-      <div class="progress"><div id="progress-bar" class="progress-bar"></div></div>
-    </aside>
+  <!-- The active scene renders in here -->
+  <div id="scene" class="scene"></div>
 
-    <section class="lyrics-wrap">
-      <div id="lyrics" class="lyrics" aria-live="off"></div>
-      <div id="status" class="status hidden"></div>
-    </section>
-  </main>
+  <div id="meta" class="meta hidden">
+    <img id="meta-art" alt="" crossorigin="anonymous" />
+    <div><b id="track-name"></b><span id="track-artist"></span></div>
+  </div>
+  <div id="status" class="status hidden"></div>
 
-  <!-- Controls -->
+  <!-- Remote -->
   <nav id="controls" class="controls hidden">
-    <div id="theme-picker" class="theme-picker" role="radiogroup" aria-label="Design"></div>
-    <div class="control-group">
-      <button class="icon-btn" data-action="font-down" title="Smaller text (-)">A−</button>
-      <button class="icon-btn" data-action="font-up" title="Bigger text (+)">A+</button>
-    </div>
-    <div class="control-group">
-      <button class="icon-btn" data-action="offset-down" title="Lyrics earlier (←)">−</button>
-      <span id="offset-label" class="offset-label" title="Sync offset">0.0s</span>
-      <button class="icon-btn" data-action="offset-up" title="Lyrics later (→)">+</button>
-    </div>
-    <div class="control-group">
-      <button class="icon-btn" data-action="fullscreen" title="Fullscreen (F)">⛶</button>
-      <button class="icon-btn" data-action="logout" title="Disconnect">⏏</button>
-    </div>
+    <button data-action="picker" class="ctl wide" title="Pick a scene (S)"><span id="scene-code">A1</span> <span id="scene-name">Scene</span></button>
+    <button data-action="next" class="ctl" title="Next scene (N)">⏭</button>
+    <button data-action="shuffle" id="shuffle-btn" class="ctl" title="New scene every song (R)">SHUFFLE</button>
+    <span class="ctl-group">
+      <button data-action="offset-down" class="ctl" title="Lyrics earlier (←)">−</button>
+      <span id="offset-label" class="ctl-label" title="Sync offset">0.0s</span>
+      <button data-action="offset-up" class="ctl" title="Lyrics later (→)">+</button>
+    </span>
+    <button data-action="fullscreen" class="ctl" title="Fullscreen (F)">⛶</button>
+    <button data-action="logout" class="ctl" title="Disconnect">⏏</button>
   </nav>
+
+  <!-- Jukebox scene picker -->
+  <section id="picker" class="picker hidden" aria-label="Pick a scene">
+    <header>
+      <div class="picker-title">SELECT&nbsp;A&nbsp;SCENE</div>
+      <button data-action="picker" class="picker-close" title="Close (Esc)">✕</button>
+    </header>
+    <div id="picker-grid" class="picker-grid"></div>
+  </section>
 
   <script type="module" src="js/app.js"></script>
 </body>

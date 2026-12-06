@@ -1,205 +1,132 @@
 import * as spotify from './spotify.js';
 import { findLyrics, parseLrc } from './lyrics.js';
 import { demoTrack, demoLrc } from './demo.js';
-
-const THEMES = [
-  { id: 'glow', name: 'Glow' },
-  { id: 'karaoke', name: 'Karaoke' },
-  { id: 'minimal', name: 'Minimal' },
-  { id: 'vinyl', name: 'Vinyl' },
-  { id: 'neon', name: 'Neon' },
-  { id: 'paper', name: 'Paper' },
-];
+import { createEngine, prepareLines } from './engine.js';
+import { GROUPS, SCENES, sceneById } from './scenes/index.js';
 
 const $ = (id) => document.getElementById(id);
-const els = {
-  welcome: $('welcome'), stage: $('stage'), controls: $('controls'),
-  clientId: $('client-id'), redirectUri: $('redirect-uri'), welcomeError: $('welcome-error'),
-  art: $('art'), trackName: $('track-name'), trackArtist: $('track-artist'),
-  progress: $('progress-bar'), lyrics: $('lyrics'), status: $('status'),
-  themePicker: $('theme-picker'), offsetLabel: $('offset-label'),
+const params = new URLSearchParams(location.search);
+
+const ctx = {
+  track: null,
+  accent: [224, 164, 88],
+  dark: [40, 26, 14],
+  lyricsKind: 'none',
+  speed: Number(params.get('speed') || 1), // demo playback speed (testing)
 };
 
 const state = {
-  mode: null,            // 'spotify' | 'demo'
+  mode: null,
   track: null,
-  lyrics: { kind: 'none', lines: [] },
   clock: { baseMs: 0, at: 0, playing: false },
-  activeIdx: -2,
   offsetMs: 0,
-  fontScale: Number(localStorage.getItem('kk_font') || 1),
-  theme: localStorage.getItem('kk_theme') || 'glow',
+  sceneId: params.get('scene') || localStorage.getItem('kk_scene') || 'chat',
+  shuffle: localStorage.getItem('kk_shuffle') === '1',
   pollTimer: null,
 };
+if (!sceneById(state.sceneId)) state.sceneId = 'chat';
 
-/* ---------- playback clock ---------- */
+const engine = createEngine($('scene'), ctx);
+
+/* ---------- clock ---------- */
 
 function positionMs() {
   const { baseMs, at, playing } = state.clock;
-  let pos = baseMs + (playing ? performance.now() - at : 0);
-  if (state.mode === 'demo' && state.track) {
-    pos %= state.track.durationMs; // loop the demo song
-  }
+  let pos = baseMs + (playing ? (performance.now() - at) * (state.mode === 'demo' ? ctx.speed : 1) : 0);
+  if (state.mode === 'demo' && state.track) pos %= state.track.durationMs;
   return pos;
 }
 
-function setClock(ms, playing) {
-  state.clock = { baseMs: ms, at: performance.now(), playing };
+function loop() {
+  requestAnimationFrame(loop);
+  if (!state.track) return;
+  engine.frame(positionMs() - state.offsetMs, state.clock.playing);
 }
 
-/* ---------- rendering ---------- */
+/* ---------- ui bits ---------- */
 
 function setStatus(text) {
-  els.status.textContent = text || '';
-  els.status.classList.toggle('hidden', !text);
+  $('status').textContent = text || '';
+  $('status').classList.toggle('hidden', !text);
 }
-
-function renderLyrics() {
-  const { kind, lines } = state.lyrics;
-  els.lyrics.innerHTML = '';
-  els.lyrics.style.transform = '';
-  els.lyrics.classList.toggle('unsynced', kind === 'plain');
-  state.activeIdx = -2;
-
-  if (kind === 'instrumental') return setStatus('♪ Instrumental ♪');
-  if (kind === 'none') return setStatus('No lyrics found for this one.');
-  setStatus('');
-
-  const frag = document.createDocumentFragment();
-  lines.forEach((line, i) => {
-    const div = document.createElement('div');
-    div.className = 'line';
-    div.dataset.i = i;
-    const text = line.text || '♪';
-    const span = document.createElement('span');
-    span.className = 't';          // inline, so fills flow across wrapped rows
-    span.textContent = text;
-    div.appendChild(span);
-    if (!line.text) div.classList.add('gap');
-    frag.appendChild(div);
-  });
-  els.lyrics.appendChild(frag);
-  if (kind === 'plain') {
-    const note = document.createElement('div');
-    note.className = 'unsynced-note';
-    note.textContent = 'These lyrics aren’t time-synced, so scroll along.';
-    els.lyrics.prepend(note);
-  }
-}
-
-function findActive(pos) {
-  const lines = state.lyrics.lines;
-  let lo = 0, hi = lines.length - 1, ans = -1;
-  while (lo <= hi) {
-    const mid = (lo + hi) >> 1;
-    if (lines[mid].time <= pos) { ans = mid; lo = mid + 1; } else hi = mid - 1;
-  }
-  return ans;
-}
-
-function centerOn(idx) {
-  const target = els.lyrics.children[Math.max(idx, 0)];
-  if (!target) return;
-  const wrap = els.lyrics.parentElement;
-  const y = wrap.clientHeight * 0.42 - (target.offsetTop + target.offsetHeight / 2);
-  els.lyrics.style.transform = `translateY(${y}px)`;
-}
-
-function updateActive(idx) {
-  const children = els.lyrics.children;
-  for (let i = 0; i < children.length; i++) {
-    const el = children[i];
-    const d = i - idx;
-    el.classList.toggle('active', d === 0);
-    el.classList.toggle('past', d < 0);
-    el.classList.toggle('next', d === 1);
-    el.style.setProperty('--d', Math.min(Math.abs(d), 6));
-    if (d !== 0) el.style.setProperty('--p', d < 0 ? 1 : 0);
-  }
-  centerOn(idx);
-}
-
-function frame() {
-  requestAnimationFrame(frame);
-  if (!state.track) return;
-  const pos = positionMs();
-  if (document.body.classList.contains('paused') === state.clock.playing) {
-    document.body.classList.toggle('paused', !state.clock.playing);
-  }
-  els.progress.style.width = `${Math.min(100, (pos / state.track.durationMs) * 100)}%`;
-
-  if (state.lyrics.kind !== 'synced') return;
-  const lines = state.lyrics.lines;
-  const lyricPos = pos - state.offsetMs;
-  const idx = findActive(lyricPos);
-  if (idx !== state.activeIdx) {
-    state.activeIdx = idx;
-    updateActive(idx);
-  }
-  // Progress through the active line (0 → 1), used by the karaoke fill.
-  if (idx >= 0) {
-    const start = lines[idx].time;
-    const end = lines[idx + 1]?.time ?? state.track.durationMs;
-    const p = Math.min(1, Math.max(0, (lyricPos - start) / Math.max(1, Math.min(end - start, 8000))));
-    els.lyrics.children[idx]?.style.setProperty('--p', p.toFixed(3));
-  }
-}
-
-/* ---------- album colours ---------- */
 
 function applyColors(img) {
-  let r = 120, g = 90, b = 200;
   try {
     const c = document.createElement('canvas');
     c.width = c.height = 24;
-    const ctx = c.getContext('2d', { willReadFrequently: true });
-    ctx.drawImage(img, 0, 0, 24, 24);
-    const data = ctx.getImageData(0, 0, 24, 24).data;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(img, 0, 0, 24, 24);
+    const d = g.getImageData(0, 0, 24, 24).data;
     let tr = 0, tg = 0, tb = 0, tw = 0;
-    for (let i = 0; i < data.length; i += 4) {
-      const [pr, pg, pb] = [data[i], data[i + 1], data[i + 2]];
-      const max = Math.max(pr, pg, pb), min = Math.min(pr, pg, pb);
-      const w = (max - min) / 255 + 0.05; // favour colourful pixels
-      tr += pr * w; tg += pg * w; tb += pb * w; tw += w;
+    for (let i = 0; i < d.length; i += 4) {
+      const w = (Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2])) / 255 + 0.05;
+      tr += d[i] * w; tg += d[i + 1] * w; tb += d[i + 2] * w; tw += w;
     }
-    [r, g, b] = [tr / tw, tg / tw, tb / tw].map(Math.round);
-  } catch { /* image not CORS-readable: keep defaults */ }
-  const root = document.documentElement.style;
-  root.setProperty('--accent', `rgb(${r}, ${g}, ${b})`);
-  root.setProperty('--accent-dark', `rgb(${r * 0.25 | 0}, ${g * 0.25 | 0}, ${b * 0.25 | 0})`);
+    ctx.accent = [tr / tw, tg / tw, tb / tw].map(Math.round);
+    ctx.dark = ctx.accent.map((v) => Math.round(v * 0.22));
+    const root = document.documentElement.style;
+    root.setProperty('--accent', `rgb(${ctx.accent})`);
+    root.setProperty('--accent-dark', `rgb(${ctx.dark})`);
+  } catch { /* art not readable: keep defaults */ }
 }
 
-/* ---------- track loading ---------- */
+function updateSceneLabel() {
+  const s = sceneById(state.sceneId);
+  $('scene-code').textContent = s.code;
+  $('scene-name').textContent = s.name;
+  $('shuffle-btn').classList.toggle('on', state.shuffle);
+  document.querySelectorAll('.strip').forEach((b) => b.classList.toggle('current', b.dataset.id === state.sceneId));
+}
+
+async function setScene(id) {
+  state.sceneId = id;
+  localStorage.setItem('kk_scene', id);
+  updateSceneLabel();
+  await engine.setScene(id);
+}
+
+function randomScene() {
+  const others = SCENES.filter((s) => s.id !== state.sceneId);
+  return others[Math.floor(Math.random() * others.length)].id;
+}
+
+/* ---------- tracks ---------- */
 
 async function loadTrack(track, lrcOverride) {
   state.track = track;
+  ctx.track = track;
   state.offsetMs = 0;
-  updateOffsetLabel();
-  els.trackName.textContent = track.name;
-  els.trackArtist.textContent = track.artists;
-  document.title = `${track.name} · ${track.artists} — kopiskopi`;
+  updateOffset();
+  $('track-name').textContent = track.name;
+  $('track-artist').textContent = track.artists;
+  $('meta').classList.remove('hidden');
+  document.title = `${track.name} · ${track.artists}`;
+  if (track.artUrl) $('meta-art').src = track.artUrl;
 
-  if (track.artUrl) {
-    els.art.src = track.artUrl;
-    document.documentElement.style.setProperty('--art', `url("${track.artUrl}")`);
-  }
+  if (state.shuffle && state.mode) await setScene(randomScene());
 
-  state.lyrics = { kind: 'none', lines: [] };
-  els.lyrics.innerHTML = '';
-  setStatus('Looking for lyrics…');
+  engine.setLyrics([]);
+  setStatus('finding the words…');
+  let lyr;
   try {
-    state.lyrics = lrcOverride
-      ? { kind: 'synced', lines: parseLrc(lrcOverride) }
-      : await findLyrics(track);
-  } catch (err) {
-    console.error(err);
-    state.lyrics = { kind: 'none', lines: [] };
+    lyr = lrcOverride ? { kind: 'synced', lines: parseLrc(lrcOverride) } : await findLyrics(track);
+  } catch (e) {
+    console.error(e);
+    lyr = { kind: 'none', lines: [] };
   }
-  if (state.track !== track) return; // song changed while we were fetching
-  renderLyrics();
-}
+  if (state.track !== track) return;
+  ctx.lyricsKind = lyr.kind;
 
-/* ---------- spotify polling ---------- */
+  let lines = lyr.lines;
+  if (lyr.kind === 'plain') {
+    // No timings: spread lines evenly across the song so every scene still plays.
+    const real = lines.filter((l) => l.text.trim());
+    const start = track.durationMs * 0.06, span = track.durationMs * 0.9;
+    lines = real.map((l, i) => ({ text: l.text, time: start + (span * i) / real.length }));
+  }
+  setStatus(lyr.kind === 'none' ? 'no lyrics found for this one' : lyr.kind === 'instrumental' ? '♪ instrumental ♪' : '');
+  engine.setLyrics(prepareLines(lines, track.durationMs));
+}
 
 async function poll() {
   clearTimeout(state.pollTimer);
@@ -207,22 +134,19 @@ async function poll() {
   try {
     const now = await spotify.currentlyPlaying();
     if (!now) {
-      if (state.track) { state.track = null; state.lyrics = { kind: 'none', lines: [] }; els.lyrics.innerHTML = ''; }
-      els.trackName.textContent = 'Nothing playing';
-      els.trackArtist.textContent = 'Start something on Spotify';
-      els.progress.style.width = '0';
-      setStatus('Waiting for music…');
+      state.clock.playing = false;
+      setStatus('nothing playing. put something on in Spotify');
       delay = 5000;
     } else {
-      // Compensate for request latency by anchoring to when the response arrived.
       state.clock = { baseMs: now.progressMs, at: now.fetchedAt, playing: now.isPlaying };
       if (now.id !== state.track?.id) await loadTrack(now);
+      else if (/^nothing playing/.test($('status').textContent)) setStatus('');
       const remaining = now.durationMs - now.progressMs;
       if (now.isPlaying && remaining < delay) delay = remaining + 400;
     }
-  } catch (err) {
-    console.warn(err);
-    setStatus(err.message);
+  } catch (e) {
+    console.warn(e);
+    setStatus(e.message);
     delay = 10000;
   }
   state.pollTimer = setTimeout(poll, delay);
@@ -230,121 +154,111 @@ async function poll() {
 
 /* ---------- controls ---------- */
 
-function applyTheme(id) {
-  if (!THEMES.some((t) => t.id === id)) id = 'glow';
-  state.theme = id;
-  localStorage.setItem('kk_theme', id);
-  document.body.className = document.body.className.replace(/\btheme-\S+/g, '').trim();
-  document.body.classList.add(`theme-${id}`);
-  els.themePicker.querySelectorAll('button').forEach((b) => b.setAttribute('aria-checked', b.dataset.theme === id));
-  requestAnimationFrame(() => centerOn(state.activeIdx)); // layouts differ per theme
-}
-
-function applyFont() {
-  state.fontScale = Math.min(2, Math.max(0.6, state.fontScale));
-  localStorage.setItem('kk_font', state.fontScale);
-  document.documentElement.style.setProperty('--font-scale', state.fontScale);
-  requestAnimationFrame(() => centerOn(state.activeIdx));
-}
-
-function updateOffsetLabel() {
+function updateOffset() {
   const s = state.offsetMs / 1000;
-  els.offsetLabel.textContent = `${s > 0 ? '+' : ''}${s.toFixed(1)}s`;
+  $('offset-label').textContent = `${s > 0 ? '+' : ''}${s.toFixed(1)}s`;
+}
+
+function togglePicker(force) {
+  const open = force ?? $('picker').classList.contains('hidden');
+  $('picker').classList.toggle('hidden', !open);
+  if (open) document.querySelector('.strip.current')?.focus();
 }
 
 const actions = {
-  'font-up': () => { state.fontScale += 0.1; applyFont(); },
-  'font-down': () => { state.fontScale -= 0.1; applyFont(); },
-  'offset-up': () => { state.offsetMs += 250; updateOffsetLabel(); },
-  'offset-down': () => { state.offsetMs -= 250; updateOffsetLabel(); },
+  picker: () => togglePicker(),
+  next: () => setScene(SCENES[(SCENES.findIndex((s) => s.id === state.sceneId) + 1) % SCENES.length].id),
+  prev: () => setScene(SCENES[(SCENES.findIndex((s) => s.id === state.sceneId) - 1 + SCENES.length) % SCENES.length].id),
+  shuffle: () => { state.shuffle = !state.shuffle; localStorage.setItem('kk_shuffle', state.shuffle ? '1' : '0'); updateSceneLabel(); },
+  'offset-up': () => { state.offsetMs += 250; updateOffset(); },
+  'offset-down': () => { state.offsetMs -= 250; updateOffset(); },
   fullscreen: () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()),
-  logout: () => { spotify.logout(); location.reload(); },
-  'theme-next': () => applyTheme(THEMES[(THEMES.findIndex((t) => t.id === state.theme) + 1) % THEMES.length].id),
+  logout: () => { if (state.mode === 'spotify') spotify.logout(); location.href = spotify.redirectUri(); },
 };
 
-function buildControls() {
-  for (const t of THEMES) {
-    const b = document.createElement('button');
-    b.className = 'theme-chip';
-    b.dataset.theme = t.id;
-    b.role = 'radio';
-    b.textContent = t.name;
-    b.addEventListener('click', () => applyTheme(t.id));
-    els.themePicker.appendChild(b);
+function buildPicker() {
+  const grid = $('picker-grid');
+  for (const g of GROUPS) {
+    const col = document.createElement('div');
+    col.className = 'picker-col';
+    col.innerHTML = `<h3>${g.code} · ${g.name}</h3>`;
+    g.scenes.forEach(([id]) => {
+      const s = sceneById(id);
+      const b = document.createElement('button');
+      b.className = 'strip';
+      b.dataset.id = id;
+      b.innerHTML = `<i>${s.code}</i><span>${s.name}</span>`;
+      b.addEventListener('click', () => { setScene(id); togglePicker(false); });
+      col.appendChild(b);
+    });
+    grid.appendChild(col);
   }
-  els.controls.addEventListener('click', (e) => {
+}
+
+function bindControls() {
+  document.addEventListener('click', (e) => {
     const a = e.target.closest('[data-action]')?.dataset.action;
     if (a) actions[a]();
   });
   document.addEventListener('keydown', (e) => {
-    if (e.target.tagName === 'INPUT') return;
-    const map = { t: 'theme-next', f: 'fullscreen', ArrowLeft: 'offset-down', ArrowRight: 'offset-up', '+': 'font-up', '=': 'font-up', '-': 'font-down' };
-    if (map[e.key] && state.mode) { e.preventDefault(); actions[map[e.key]](); }
+    if (e.target.tagName === 'INPUT' || !state.mode) return;
+    if (e.key === 'Escape') return togglePicker(false);
+    const map = { s: 'picker', n: 'next', p: 'prev', r: 'shuffle', f: 'fullscreen', ArrowLeft: 'offset-down', ArrowRight: 'offset-up' };
+    if (map[e.key]) { e.preventDefault(); actions[map[e.key]](); }
   });
-
-  // Hide the controls and cursor when the mouse is idle.
-  let idleTimer;
+  let idle;
   const wake = () => {
     document.body.classList.remove('idle');
-    clearTimeout(idleTimer);
-    idleTimer = setTimeout(() => document.body.classList.add('idle'), 3000);
+    clearTimeout(idle);
+    idle = setTimeout(() => document.body.classList.add('idle'), 2500);
   };
   ['mousemove', 'touchstart', 'keydown'].forEach((ev) => document.addEventListener(ev, wake, { passive: true }));
   wake();
-
-  window.addEventListener('resize', () => centerOn(state.activeIdx));
-  els.art.addEventListener('load', () => applyColors(els.art));
+  $('meta-art').addEventListener('load', () => { applyColors($('meta-art')); if (engine.scene) engine.scene.onColors?.(ctx); });
 }
 
 /* ---------- screens ---------- */
 
-function showStage(mode) {
+async function showStage(mode) {
   state.mode = mode;
-  els.welcome.classList.add('hidden');
-  els.stage.classList.remove('hidden');
-  els.controls.classList.remove('hidden');
-  document.querySelector('[data-action="logout"]').title = mode === 'demo' ? 'Back' : 'Disconnect';
+  $('welcome').classList.add('hidden');
+  $('controls').classList.remove('hidden');
+  await setScene(state.sceneId);
 }
 
 function showWelcome(error) {
-  els.welcome.classList.remove('hidden');
-  els.stage.classList.add('hidden');
-  els.controls.classList.add('hidden');
-  els.clientId.value = spotify.getClientId();
-  els.redirectUri.textContent = spotify.redirectUri();
-  els.welcomeError.textContent = error || '';
-  els.welcomeError.classList.toggle('hidden', !error);
+  $('welcome').classList.remove('hidden');
+  $('client-id').value = spotify.getClientId();
+  $('redirect-uri').textContent = spotify.redirectUri();
+  $('welcome-error').textContent = error || '';
+  $('welcome-error').classList.toggle('hidden', !error);
+}
+
+async function startDemo() {
+  await showStage('demo');
+  state.clock = { baseMs: Number(params.get('t') || 0) * 1000, at: performance.now(), playing: true };
+  loadTrack(demoTrack(), demoLrc);
 }
 
 async function start() {
-  buildControls();
-  applyTheme(state.theme);
-  applyFont();
-  requestAnimationFrame(frame);
+  buildPicker();
+  bindControls();
+  updateSceneLabel();
+  requestAnimationFrame(loop);
 
   $('connect-btn').addEventListener('click', async () => {
-    spotify.setClientId(els.clientId.value);
+    spotify.setClientId($('client-id').value);
     try { await spotify.login(); } catch (e) { showWelcome(e.message); }
   });
-  $('demo-btn').addEventListener('click', () => {
-    showStage('demo');
-    setClock(0, true);
-    loadTrack(demoTrack(), demoLrc);
-  });
+  $('demo-btn').addEventListener('click', startDemo);
 
-  try {
-    await spotify.handleRedirect();
-  } catch (e) {
-    return showWelcome(e.message);
-  }
+  try { await spotify.handleRedirect(); } catch (e) { return showWelcome(e.message); }
 
-  if (new URLSearchParams(location.search).has('demo')) return $('demo-btn').click();
-  if (spotify.isLoggedIn()) {
-    showStage('spotify');
-    poll();
-  } else {
-    showWelcome();
-  }
+  if (params.has('demo')) return startDemo();
+  if (spotify.isLoggedIn()) { await showStage('spotify'); poll(); } else showWelcome();
 }
 
 start();
+
+// Exposed for testing in the console.
+window.kopiskopi = { setScene, state, ctx };
