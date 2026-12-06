@@ -1,65 +1,70 @@
 # kopiskopi ☕
 
-Synced lyrics for whatever you're playing on Spotify, in a design you choose.
+Synced lyrics for whatever you're playing on Spotify, acted out as little
+animated scenes instead of scrolling text: texts arriving in a group chat,
+a voicemail transcribing itself, words circling a record, a pane of glass
+breaking, fireworks spelling the line.
 
-Six designs to pick from (press **T** to cycle through them):
+There are 56 scenes in the jukebox, in groups A to H, plus **Mashup**,
+which moves through the scenes as the song goes, changing at each new
+section (into and out of the chorus, at instrumental breaks).
 
-| Design | Look |
-|---|---|
-| **Glow** | Blurred, slowly drifting album art behind big bold lines, with the lines around the current one blurred for depth |
-| **Karaoke** | Centred lines; the current line fills in left to right as it's sung |
-| **Minimal** | Off-white page showing one serif line at a time, with the next line hinted below |
-| **Vinyl** | A spinning record with the album art as its label (stops when you pause) |
-| **Neon** | Synthwave grid with glowing, flickering text |
-| **Paper** | Notebook paper and typewriter text, with a taped-on polaroid and a highlighter that follows the singing |
+Colours come from the current album cover. Spotify's API gives no tempo
+or loudness, so the beat is inferred from the lyric timings and the words
+are lined up with it.
 
-Colours come from the current album cover.
+## Try it
 
-## How it works
+Open the site and press **Watch the demo song**, or add `?demo` to the
+address. The demo plays real songs (Laufey, Steve Lacy, Olivia Rodrigo,
+Chappell Roan and more) on a silent clock: the cover comes from Apple's
+public iTunes search and the synced words from LRCLIB, both looked up in
+the browser, so no lyrics are stored in this repo.
 
-- **Spotify Web API** (Authorization Code + PKCE, so no server or client secret) to read what's playing and how far into the song you are.
-- **[LRCLIB](https://lrclib.net)**, a free, open database of time-synced lyrics. Spotify's public API doesn't provide lyrics, so they come from here. When only plain lyrics exist, they're shown unsynced; if none are found, it says so.
-- Plain HTML/CSS/JS with no build step or dependencies.
+## Use it with your Spotify
 
-## Setup
+1. Create an app at <https://developer.spotify.com/dashboard>, add the
+   Redirect URI the welcome screen shows, and tick **Web API**. While the
+   app is in Development mode, add each Spotify account that will use it
+   under *User Management*.
+2. Paste the app's **Client ID** on the welcome screen and press
+   **Connect Spotify**. You can share a link that fills the ID in for
+   friends.
 
-1. **Host it.** Either:
-   - **GitHub Pages:** in the repo, go to *Settings → Pages → Source* and pick *GitHub Actions*. The workflow in `.github/workflows/pages.yml` publishes the site on every push to `main`.
-   - **Locally:** run `python3 -m http.server 8000` in this folder and open `http://127.0.0.1:8000/`. Use `127.0.0.1`, not `localhost`, because Spotify no longer accepts `localhost` redirect URIs.
-2. **Create a Spotify app** at <https://developer.spotify.com/dashboard>:
-   - Add the **Redirect URI** that the app's welcome screen shows (your site's address, e.g. `https://<you>.github.io/kopiskopi/`).
-   - Tick **Web API**.
-   - While the app is in *Development mode*, add each Spotify account that will use it under *User Management*.
-3. Open the site, paste the app's **Client ID**, and click **Connect Spotify**.
+Locally: run `python3 -m http.server 8000` and open `http://127.0.0.1:8000/`
+(Spotify doesn't accept `localhost` redirect URIs).
 
-To try it without Spotify, click **Try the demo** or open the site with `?demo` on the end.
-
-## Controls
-
-Move the mouse to show the control bar; it hides after 3 seconds.
+## Keys
 
 | Key | Action |
 |---|---|
-| `T` | Next design |
-| `←` / `→` | Shift lyrics 0.25s earlier / later (if they're out of sync) |
-| `+` / `-` | Bigger / smaller text |
+| `S` | Open the jukebox |
+| `N` / `P` | Next / previous scene |
+| `[` / `]` | Previous / next song (demo) |
+| `R` | Shuffle: a new scene every song |
+| `←` / `→` | Words earlier / later, if they're out of sync |
 | `F` | Fullscreen |
+| `?` | Shortcuts |
 
-## Files
+## How it's built
+
+Plain HTML, CSS and ES modules, no build step.
 
 ```
-index.html       page structure
-style.css        base layout + all six designs (body.theme-*)
-js/app.js        playback clock, rendering, controls
-js/spotify.js    Spotify login (PKCE) + currently-playing
-js/lyrics.js     LRCLIB lookup + LRC parser
-js/demo.js       demo song (original lyrics)
+index.html          welcome screen, stage, controls, jukebox
+style.css           page and controls
+js/app.js           playback clock, welcome, controls, demo playlist
+js/engine.js        drives the current scene: lines, words, beat, ticks
+js/beat.js          fakes a beat grid from the lyric timings
+js/spotify.js       Spotify login (PKCE) and what's playing
+js/lyrics.js        LRCLIB lookup and LRC parser
+js/demo.js          demo playlist and lookups
+js/scenes/index.js  the jukebox: every scene, grouped
+js/scenes/lib.js    shared helpers (fitting text, writing, canvases)
+js/scenes/*.js      one file per scene
 ```
 
-### Adding a design
-
-1. Add `{ id: 'mytheme', name: 'My Theme' }` to `THEMES` in `js/app.js`.
-2. Add `.theme-mytheme …` rules to `style.css`. Each lyric line is a `.line` containing a `.t` span, and gets these hooks:
-   - classes `.active`, `.past`, `.next`
-   - `--d`: distance from the active line (0–6)
-   - `--p`: progress through the active line (0–1)
+A scene is `(root, ctx) => ({ onLine, onWord, onBeat, onTick, onPause,
+onTrack, onColors, destroy, meta })`. The engine calls `onLine` as each
+lyric line starts, `onWord` as each word lands on the beat, and `onTick`
+every frame (`dt` in seconds).
