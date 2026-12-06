@@ -28,6 +28,28 @@ if (!sceneById(state.sceneId)) state.sceneId = 'chat';
 
 const engine = createEngine($('scene'), ctx);
 
+// ?preview runs inside the welcome screen's little telly: demo song, no
+// chrome, a new scene every few lines, and it never touches saved settings.
+const PREVIEW = params.has('preview');
+const PREVIEW_SCENES = ['chat', 'turntable', 'sticky', 'graffiti', 'typewriter', 'polaroid', 'shatter', 'cassette'];
+if (PREVIEW) { document.body.classList.add('preview'); state.shuffle = false; }
+
+// Scene faces are only fetched once a scene is about to play, so the welcome
+// screen paints with its own three fonts.
+const SCENE_FONTS = 'https://fonts.googleapis.com/css2?family=Bangers&family=Bebas+Neue&family=Caveat:wght@500;700&family=Courier+Prime:wght@400;700&family=Fredoka:wght@500;700&family=Homemade+Apple&family=Libre+Barcode+39&family=Monoton&family=Pacifico&family=Permanent+Marker&family=Playfair+Display:ital,wght@0,700;0,900;1,400&family=Press+Start+2P&family=Rock+Salt&family=Special+Elite&family=VT323&display=swap';
+let sceneFonts;
+function loadSceneFonts() {
+  sceneFonts ||= new Promise((resolve) => {
+    const l = document.createElement('link');
+    l.rel = 'stylesheet';
+    l.href = SCENE_FONTS;
+    l.onload = l.onerror = resolve;
+    document.head.appendChild(l);
+    setTimeout(resolve, 3000);
+  });
+  return sceneFonts;
+}
+
 /* ---------- clock ---------- */
 
 function positionMs() {
@@ -80,7 +102,8 @@ function updateSceneLabel() {
 
 async function setScene(id) {
   state.sceneId = id;
-  localStorage.setItem('kk_scene', id);
+  if (PREVIEW) parent.postMessage({ kkPreview: sceneById(id).name }, location.origin);
+  else localStorage.setItem('kk_scene', id);
   updateSceneLabel();
   await engine.setScene(id);
 }
@@ -222,22 +245,160 @@ function bindControls() {
 async function showStage(mode) {
   state.mode = mode;
   $('welcome').classList.add('hidden');
-  $('controls').classList.remove('hidden');
+  $('preview-frame').removeAttribute('src');
+  if (!PREVIEW) $('controls').classList.remove('hidden');
+  await loadSceneFonts();
   await setScene(state.sceneId);
 }
 
+/* ---------- welcome ---------- */
+
+const welcome = { wired: false };
+
 function showWelcome(error) {
   $('welcome').classList.remove('hidden');
-  $('client-id').value = spotify.getClientId();
-  $('redirect-uri').textContent = spotify.redirectUri();
+  if (!welcome.wired) wireWelcome();
+  const builtin = spotify.builtinClientId();
+  const fromLink = spotify.storedFromLink();
+  const own = fromLink ? '' : spotify.storedClientId();
+  // "Simple" = there's already an app to sign in with (built in, or from a friend's link).
+  const simple = !!builtin || fromLink;
+  $('invite-note').classList.toggle('hidden', !simple);
+  $('byo').classList.toggle('solo', !simple);
+  $('byo').open = !simple || !!own;
+  $('setup').open = !simple && !own;
+  $('client-id').value = own;
+  syncOwnId();
+  setFieldError('');
   $('welcome-error').textContent = error || '';
-  $('welcome-error').classList.toggle('hidden', !error);
+  resetConnect();
+  startPreview();
+}
+
+function syncOwnId() {
+  const own = !spotify.storedFromLink() && spotify.storedClientId();
+  $('forget-id').classList.toggle('hidden', !own);
+  $('share-row').classList.toggle('hidden', !own);
+}
+
+function setFieldError(msg) {
+  $('client-id-error').textContent = msg;
+  $('client-id').setAttribute('aria-invalid', msg ? 'true' : 'false');
+}
+
+function resetConnect() {
+  $('connect-btn').disabled = false;
+  $('connect-btn').textContent = 'Connect Spotify';
+}
+
+async function copyText(text, statusEl, done) {
+  try {
+    await navigator.clipboard.writeText(text);
+    statusEl.textContent = done;
+  } catch {
+    // No clipboard access (e.g. not on https): show the text so it can be copied by hand.
+    statusEl.textContent = 'Couldn’t copy automatically. Select this and copy it:';
+    const c = document.createElement('code');
+    c.className = 'copy-fallback';
+    c.textContent = text;
+    statusEl.appendChild(c);
+    getSelection().selectAllChildren(c);
+  }
+}
+
+function setupWarning() {
+  const { protocol, hostname, port, pathname } = location;
+  if (protocol === 'file:') return 'Spotify can’t send you back to a file on your computer. Open kopiskopi from a web address instead (or http://127.0.0.1 on your own computer).';
+  if (hostname === 'localhost') return `Spotify doesn’t accept “localhost”. Open this page at http://127.0.0.1${port ? ':' + port : ''}${pathname} instead, then set up.`;
+  if (protocol === 'http:' && hostname !== '127.0.0.1' && hostname !== '[::1]') return 'Spotify only accepts https:// addresses (or http://127.0.0.1 on your own computer). Open kopiskopi over https before setting up.';
+  return '';
+}
+
+function wireWelcome() {
+  welcome.wired = true;
+  const input = $('client-id');
+
+  // The Redirect URI may only break after a slash or dot, never inside "https".
+  const uri = spotify.redirectUri();
+  const code = $('redirect-uri');
+  code.textContent = '';
+  uri.split(/(?<=[/.])/).forEach((part, i) => {
+    if (i) code.appendChild(document.createElement('wbr'));
+    code.appendChild(document.createTextNode(part));
+  });
+  const warn = setupWarning();
+  $('setup-warning').textContent = warn;
+  $('setup-warning').classList.toggle('hidden', !warn);
+
+  $('copy-uri').addEventListener('click', () => copyText(uri, $('copy-status'), 'Copied. Paste it under Redirect URIs, then press Add.'));
+  $('share-link').addEventListener('click', () => {
+    const link = `${uri}?client_id=${encodeURIComponent(spotify.storedClientId())}`;
+    copyText(link, $('share-status'), 'Link copied. Friends who open it skip setup, once you’ve added their Spotify email under User Management.');
+  });
+  $('forget-id').addEventListener('click', () => {
+    spotify.forgetClientId();
+    input.value = '';
+    syncOwnId();
+    if ($('byo').classList.contains('solo')) $('setup').open = true;
+    input.focus();
+  });
+  input.addEventListener('input', () => { setFieldError(''); $('welcome-error').textContent = ''; });
+  input.addEventListener('blur', () => {
+    const v = spotify.cleanClientId(input.value);
+    if (v && !spotify.looksLikeClientId(v)) setFieldError('That doesn’t look like a Client ID. It’s 32 letters and numbers, on your app’s Settings page.');
+  });
+
+  $('connect-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    $('welcome-error').textContent = '';
+    const typed = spotify.cleanClientId(input.value);
+    const needsOwn = $('byo').classList.contains('solo');
+    if (typed && !spotify.looksLikeClientId(typed)) {
+      setFieldError('That doesn’t look like a Client ID. It’s 32 letters and numbers, on your app’s Settings page (not the Client secret).');
+      return input.focus();
+    }
+    if (!typed && needsOwn) {
+      setFieldError('Paste your Client ID first. The steps above show where to find it.');
+      $('setup').open = true;
+      return input.focus();
+    }
+    if (typed) spotify.setClientId(typed, 'typed');
+    else if (!spotify.storedFromLink()) spotify.forgetClientId(); // cleared the box: use the built-in app
+    syncOwnId();
+    $('connect-btn').disabled = true;
+    $('connect-btn').textContent = 'Opening Spotify…';
+    try { await spotify.login(); } catch (err) { resetConnect(); $('welcome-error').textContent = err.message; }
+  });
+  // Coming back with the browser's Back button restores a frozen page.
+  addEventListener('pageshow', (e) => e.persisted && resetConnect());
+
+  $('demo-btn').addEventListener('click', startDemo);
+  $('preview-play').addEventListener('click', () => { $('preview-play').classList.add('hidden'); loadPreview(); });
+  addEventListener('message', (e) => {
+    if (e.origin === location.origin && e.data?.kkPreview) $('preview-name').textContent = e.data.kkPreview;
+  });
+  const screen = $('preview');
+  new ResizeObserver(() => { $('preview-frame').style.transform = `scale(${screen.clientWidth / 720})`; }).observe(screen);
+}
+
+function loadPreview() {
+  $('preview-frame').src = `${spotify.redirectUri()}?demo&preview&t=3&scene=${PREVIEW_SCENES[0]}`;
+}
+
+function startPreview() {
+  // The preview is decoration: with reduced motion it waits to be asked.
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) $('preview-play').classList.remove('hidden');
+  else loadPreview();
 }
 
 async function startDemo() {
   await showStage('demo');
   state.clock = { baseMs: Number(params.get('t') || 0) * 1000, at: performance.now(), playing: true };
   loadTrack(demoTrack(), demoLrc);
+  if (PREVIEW) {
+    let i = 0;
+    setInterval(() => setScene(PREVIEW_SCENES[++i % PREVIEW_SCENES.length]), 14000);
+  }
 }
 
 async function start() {
@@ -246,11 +407,13 @@ async function start() {
   updateSceneLabel();
   requestAnimationFrame(loop);
 
-  $('connect-btn').addEventListener('click', async () => {
-    spotify.setClientId($('client-id').value);
-    try { await spotify.login(); } catch (e) { showWelcome(e.message); }
-  });
-  $('demo-btn').addEventListener('click', startDemo);
+  // A friend's share link: ?client_id=… fills in the owner's app for them.
+  const shared = spotify.cleanClientId(params.get('client_id'));
+  if (params.has('client_id')) {
+    if (spotify.looksLikeClientId(shared) && (spotify.storedFromLink() || !spotify.storedClientId())) spotify.setClientId(shared, 'link');
+    params.delete('client_id');
+    history.replaceState(null, '', spotify.redirectUri() + (params.size ? `?${params}` : ''));
+  }
 
   try { await spotify.handleRedirect(); } catch (e) { return showWelcome(e.message); }
 

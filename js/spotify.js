@@ -1,6 +1,8 @@
 // Spotify Web API access using the Authorization Code flow with PKCE.
 // No client secret and no server are needed; tokens live in localStorage.
 
+import { CLIENT_ID as BUILTIN_ID } from './config.js';
+
 const AUTH_URL = 'https://accounts.spotify.com/authorize';
 const TOKEN_URL = 'https://accounts.spotify.com/api/token';
 const API = 'https://api.spotify.com/v1';
@@ -13,12 +15,25 @@ const store = {
 };
 
 export function redirectUri() {
-  // Strip query/hash so the URI matches what's registered in the dashboard.
-  return location.origin + location.pathname;
+  // Strip query/hash and a trailing index.html, so /, /index.html and
+  // /?demo all give the one URI that's registered in the dashboard.
+  return location.origin + location.pathname.replace(/index\.html$/, '');
 }
 
-export const getClientId = () => store.get('client_id') || '';
-export const setClientId = (id) => store.set('client_id', id.trim());
+/** Spotify Client IDs are 32 hex characters. Strips stray quotes/spaces from a paste. */
+export const cleanClientId = (v) => String(v || '').trim().replace(/^["'`]+|["'`]+$/g, '').trim();
+export const looksLikeClientId = (v) => /^[0-9a-f]{32}$/i.test(v);
+
+export const builtinClientId = () => BUILTIN_ID || '';
+/** The user's own ID (typed in, or arrived via a friend's share link). */
+export const storedClientId = () => store.get('client_id') || '';
+export const storedFromLink = () => store.get('client_src') === 'link';
+export const getClientId = () => storedClientId() || builtinClientId();
+export function setClientId(id, src = 'typed') {
+  store.set('client_id', id);
+  store.set('client_src', src);
+}
+export const forgetClientId = () => { store.del('client_id'); store.del('client_src'); };
 export const isLoggedIn = () => !!store.get('refresh_token');
 
 function randomString(len = 64) {
@@ -35,7 +50,7 @@ async function sha256base64url(text) {
 
 export async function login() {
   const clientId = getClientId();
-  if (!clientId) throw new Error('Enter your Spotify Client ID first.');
+  if (!clientId) throw new Error('Paste your Client ID first.');
   const verifier = randomString(64);
   const state = randomString(16);
   store.set('verifier', verifier);
@@ -69,7 +84,7 @@ async function tokenRequest(body) {
     body: new URLSearchParams({ client_id: getClientId(), ...body }),
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error_description || data.error || `Token request failed (${res.status})`);
+  if (!res.ok) throw new Error(friendlyError(data.error, data.error_description, res.status));
   saveTokens(data);
 }
 
@@ -78,8 +93,8 @@ export async function handleRedirect() {
   const params = new URLSearchParams(location.search);
   if (!params.has('code') && !params.has('error')) return false;
   history.replaceState(null, '', redirectUri());
-  if (params.get('error')) throw new Error(`Spotify said: ${params.get('error')}`);
-  if (params.get('state') !== store.get('state')) throw new Error('Login state mismatch, please try again.');
+  if (params.get('error')) throw new Error(friendlyError(params.get('error')));
+  if (params.get('state') !== store.get('state')) throw new Error(friendlyError('state_mismatch'));
   await tokenRequest({
     grant_type: 'authorization_code',
     code: params.get('code'),
@@ -111,6 +126,7 @@ export async function currentlyPlaying() {
     store.set('expires_at', '0'); // force refresh next time
     throw new Error('Spotify session expired, retrying…');
   }
+  if (res.status === 403) throw new Error(friendlyError('not_on_list'));
   if (res.status === 429) throw new Error('Spotify rate limit hit, slowing down…');
   if (!res.ok) throw new Error(`Spotify error ${res.status}`);
   const data = await res.json();
@@ -128,4 +144,25 @@ export async function currentlyPlaying() {
     isPlaying: data.is_playing,
     fetchedAt: performance.now(),
   };
+}
+
+/** Turns Spotify's error codes into what happened and what to do next. */
+export function friendlyError(code, description = '', status = 0) {
+  const d = String(description).toLowerCase();
+  switch (code) {
+    case 'access_denied':
+      return 'You chose not to connect on Spotify. Press Connect whenever you\'re ready.';
+    case 'state_mismatch':
+      return 'That sign-in started in a different browser or tab. Open kopiskopi in your usual browser (not inside a chat app) and connect again.';
+    case 'invalid_client':
+      return 'Spotify doesn\'t recognise that Client ID. Copy it again from your app\'s Settings page.';
+    case 'invalid_grant':
+      return d.includes('redirect')
+        ? 'The Redirect URI in your Spotify app doesn\'t match this page. Copy it again from step 2.'
+        : 'That sign-in expired before it finished. Press Connect to try again.';
+    case 'not_on_list':
+      return 'Spotify says this account isn\'t on the app\'s user list yet. Ask whoever shared kopiskopi to add your Spotify email.';
+    default:
+      return `Spotify couldn't sign you in${code ? ` (${code})` : status ? ` (error ${status})` : ''}. Press Connect to try again.`;
+  }
 }
