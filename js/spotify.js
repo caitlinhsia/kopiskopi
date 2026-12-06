@@ -20,9 +20,9 @@ export function redirectUri() {
   return location.origin + location.pathname.replace(/index\.html$/, '');
 }
 
-/** Spotify Client IDs are 32 hex characters. Strips stray quotes/spaces from a paste. */
+/** Spotify Client IDs are a long run of letters and numbers (usually 32). Strips stray quotes/spaces from a paste. */
 export const cleanClientId = (v) => String(v || '').trim().replace(/^["'`]+|["'`]+$/g, '').trim();
-export const looksLikeClientId = (v) => /^[0-9a-f]{32}$/i.test(v);
+export const looksLikeClientId = (v) => /^[0-9a-z]{20,64}$/i.test(v);
 
 export const builtinClientId = () => BUILTIN_ID || '';
 /** The user's own ID (typed in, or arrived via a friend's share link). */

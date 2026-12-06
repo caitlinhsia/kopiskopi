@@ -570,7 +570,7 @@ function wireWelcome() {
   input.addEventListener('input', () => { setFieldError(''); $('welcome-error').textContent = ''; });
   input.addEventListener('blur', () => {
     const v = spotify.cleanClientId(input.value);
-    if (v && !spotify.looksLikeClientId(v)) setFieldError('That doesn’t look like a Client ID. It’s 32 letters and numbers, on your app’s Settings page.');
+    if (v && !spotify.looksLikeClientId(v)) setFieldError('That doesn’t look like a Client ID. It’s a long string of letters and numbers on your app’s Settings page.');
   });
 
   $('connect-form').addEventListener('submit', async (e) => {
@@ -579,7 +579,7 @@ function wireWelcome() {
     const typed = spotify.cleanClientId(input.value);
     const needsOwn = welcome.view === 'own';
     if (typed && !spotify.looksLikeClientId(typed)) {
-      setFieldError('That doesn’t look like a Client ID. It’s 32 letters and numbers, on your app’s Settings page (not the Client secret).');
+      setFieldError('That doesn’t look like a Client ID. It’s a long string of letters and numbers on your app’s Settings page (not the Client secret).');
       return input.focus();
     }
     if (!typed && needsOwn) {
