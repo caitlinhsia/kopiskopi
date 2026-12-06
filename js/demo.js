@@ -9,11 +9,10 @@ export const PLAYLIST = [
   { name: 'Lover Girl', artists: 'Laufey', album: 'A Matter of Time', durationMs: 164400 },
   { name: 'oh yeah?', artists: 'Steve Lacy', album: 'Oh yeah?', durationMs: 171000 },
   { name: 'drop dead', artists: 'Olivia Rodrigo', album: 'you seem pretty sad for a girl so in love', durationMs: 224999 },
-  { name: 'Good Luck, Babe!', artists: 'Chappell Roan', album: 'Good Luck, Babe!', durationMs: 218000 },
-  { name: 'Espresso', artists: 'Sabrina Carpenter', album: 'Espresso', durationMs: 175000 },
-  { name: 'Pink + White', artists: 'Frank Ocean', album: 'Blonde', durationMs: 184516 },
-  { name: 'BIRDS OF A FEATHER', artists: 'Billie Eilish', album: 'HIT ME HARD AND SOFT', durationMs: 210373 },
-  { name: 'Apple', artists: 'Charli xcx', album: 'BRAT', durationMs: 151740 },
+  { name: 'White Keys', artists: 'Dominic Fike', album: 'White Keys', durationMs: 144101 },
+  { name: 'Earrings', artists: 'Malcolm Todd', album: 'Sweet Boy', durationMs: 151500 },
+  { name: 'Like Him', artists: 'Tyler, The Creator', album: 'CHROMAKOPIA', durationMs: 278015 },
+  { name: 'Nobody Gets Me', artists: 'SZA', album: 'SOS', durationMs: 180853 },
 ];
 
 const norm = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '');
