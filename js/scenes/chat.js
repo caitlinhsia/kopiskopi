@@ -7,7 +7,7 @@ css('chat', `
 .sc-chat { background: radial-gradient(ellipse at 50% 30%, color-mix(in srgb, var(--accent) 35%, #0c0a0a), #050404 70%);
   display: grid; place-items: center; font-family: -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
 .sc-chat .phone { position: relative; width: min(400px, 92vw); height: min(800px, 94vh); border-radius: 48px; background: #000;
-  padding: 12px; box-shadow: 0 0 0 2px #2b2b2e, 0 0 0 7px #121214, 0 40px 120px rgba(0,0,0,.8), 0 0 140px color-mix(in srgb, var(--accent) 30%, transparent);
+  padding: 12px; box-shadow: 0 0 0 2px #2b2b2e, 0 0 0 7px #121214, 0 40px 120px rgba(0,0,0,.8), 0 0 calc(80px + var(--pulse, 0) * 160px) color-mix(in srgb, var(--accent) calc(20% + var(--pulse, 0) * 40%), transparent);
   animation: chat-float 7s ease-in-out infinite; }
 @keyframes chat-float { 50% { transform: translateY(-6px) rotate(-0.4deg); } }
 .sc-chat .screen { position: relative; height: 100%; border-radius: 38px; overflow: hidden; background: #0b0b0d; display: flex; flex-direction: column; }
@@ -38,7 +38,7 @@ css('chat', `
 .sc-chat .voice { display: flex; align-items: center; gap: 8px; min-width: 170px; }
 .sc-chat .voice b { width: 0; height: 0; border-left: 10px solid #fff; border-top: 7px solid transparent; border-bottom: 7px solid transparent; }
 .sc-chat .voice .bars { display: flex; align-items: center; gap: 2px; height: 22px; flex: 1; }
-.sc-chat .voice .bars i { width: 3px; border-radius: 2px; background: rgba(255,255,255,.4); }
+.sc-chat .voice .bars i { width: 3px; border-radius: 2px; background: rgba(255,255,255,.4); transition: transform .1s; }
 .sc-chat .voice .bars i.on { background: #fff; }
 .sc-chat .compose { display: flex; align-items: center; gap: 8px; padding: 8px 12px 26px; background: rgba(28,28,30,.92); }
 .sc-chat .field { flex: 1; min-height: 34px; border: 1px solid #3a3a3c; border-radius: 18px; padding: 7px 14px; color: #fff; font-size: 16px; }
@@ -201,6 +201,13 @@ export default function chat(root, ctx) {
 
   return {
     meta: 'none',
+    onTick({ p, beat }) {
+      phone.style.setProperty('--pulse', (beat.energy * 0.6).toFixed(3));
+      if (voice && !voice.dead) {
+        const on = Math.floor(p * voice.bars.length);
+        voice.bars.forEach((b, i) => { b.classList.toggle('on', i < on); if (i === on) b.style.transform = `scaleY(${1 + beat.kick * 0.8})`; });
+      }
+    },
     onTrack(track) {
       who.textContent = track.artists || 'Unknown';
       avatar.style.backgroundImage = track.artUrl ? `url("${track.artUrl}")` : '';
@@ -209,12 +216,6 @@ export default function chat(root, ctx) {
     },
     onLine,
     onReset() { list.innerHTML = ''; },
-    onTick({ p }) {
-      if (voice && !voice.dead) {
-        const on = Math.floor(p * voice.bars.length);
-        voice.bars.forEach((b, i) => b.classList.toggle('on', i < on));
-      }
-    },
     onPause(paused) { sub.textContent = paused ? 'last seen just now' : 'online'; },
     destroy() { seq.cancel(); },
   };

@@ -96,20 +96,30 @@ export default function stamps(root, ctx) {
       w.style.transform = `rotate(${rand(-4, 4)}deg) translateY(${rand(-3, 3)}px)`;
       return w;
     });
-    const per = clamp((line.duration * 0.6) / words.length, 120, 600);
-    for (const w of words) {
-      if (!alive()) { words.forEach((x) => (x.style.opacity = rand(0.75, 0.95))); return; }
-      const t0 = performance.now();
-      await thump(w, Math.min(160, per * 0.4));
-      await sleep(Math.max(0, per - (performance.now() - t0)));
+    rowWords = words;
+    stampQueue();
+  }
+
+  // Each word gets stamped when it's sung. If words come faster than the
+  // stamp can move, the extra ones are pressed by hand (no travel).
+  let rowWords = [], wantWord = -1, doneWord = -1, busy = false;
+  async function stampQueue() {
+    if (busy) return;
+    busy = true;
+    while (doneWord < wantWord && doneWord + 1 < rowWords.length) {
+      const backlog = wantWord - doneWord;
+      const w = rowWords[++doneWord];
+      if (backlog > 1) { w.style.opacity = rand(0.75, 0.95); anim(w, [{ transform: w.style.transform + ' scale(1.3)' }, { transform: w.style.transform }], { duration: 120, fill: 'none' }); continue; }
+      await thump(w, Math.min(150, (ctx.beat?.period || 500) * 0.3));
     }
-    stamp.style.opacity = 0;
+    busy = false;
   }
 
   return {
     meta: 'light',
     onTrack() { newPage(false); },
-    onLine,
+    onLine(l) { rowWords = []; wantWord = -1; doneWord = -1; return onLine(l); },
+    onWord({ index }) { wantWord = index; stampQueue(); },
     destroy() { seq.cancel(); },
   };
 }

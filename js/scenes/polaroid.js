@@ -9,7 +9,7 @@ css('polaroid', `
 .sc-polaroid::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, rgba(255,255,255,.02) 0 2px, transparent 2px 120px); }
 .sc-polaroid .line { position: absolute; left: 0; top: 0; width: 100%; height: 30%; overflow: visible; z-index: 1; }
 .sc-polaroid .pol { position: absolute; left: 0; top: 0; width: var(--pw); padding: calc(var(--pw) * .055) calc(var(--pw) * .055) calc(var(--pw) * .26);
-  background: #fbfaf4; box-shadow: 0 14px 30px rgba(0,0,0,.45); transition: transform 1s cubic-bezier(.3,1.2,.4,1); z-index: 2; transform-origin: 50% 0; }
+  background: #fbfaf4; box-shadow: 0 14px 30px rgba(0,0,0,.45); transition: translate 1s cubic-bezier(.3,1.2,.4,1), transform 1s cubic-bezier(.3,1.2,.4,1); z-index: 2; transform-origin: 50% 0; }
 .sc-polaroid .pol .sway { position: absolute; inset: 0; }
 .sc-polaroid .photo { width: 100%; aspect-ratio: 1; background-color: #222; background-repeat: no-repeat; position: relative; overflow: hidden;
   transition: filter var(--dev, 2.5s) ease-out; filter: brightness(.15) sepia(1) contrast(.4) blur(8px); }
@@ -51,7 +51,9 @@ export default function polaroid(root, ctx) {
       const t = 0.14 + (0.72 * (i + 0.5)) / Math.max(4, n);
       const { x, y } = linePoint(t);
       const s = 0.55;
-      p.style.transform = `translate(${x - (PW * s) / 2}px, ${y - PW * 0.02}px) rotate(${p._rot}deg) scale(${s})`;
+      p._x = x - (PW * s) / 2;
+      p.style.translate = `${p._x}px ${y - PW * 0.02}px`;
+      p.style.transform = `rotate(${p._rot}deg) scale(${s})`;
     });
   }
 
@@ -65,7 +67,7 @@ export default function polaroid(root, ctx) {
       gone.classList.remove('hung');
       const m = gone.style.transform;
       gone.style.transition = 'none';
-      out(gone, [{ transform: m }, { transform: m.replace(/translate\(([^,]+),\s*([^)]+)\)/, (a, x, y) => `translate(${parseFloat(x) - 60}px, ${root.clientHeight}px)`) + ' rotate(-60deg)' }],
+      out(gone, [{ translate: gone.style.translate, transform: m }, { translate: `${(gone._x || 0) - 60}px ${root.clientHeight}px`, transform: m + ' rotate(-60deg)' }],
         { duration: 1300, easing: 'cubic-bezier(.5,0,.9,.5)' });
     }
     layoutHung();
@@ -102,10 +104,12 @@ export default function polaroid(root, ctx) {
     const cx = W / 2 - PW / 2 + rand(-W * 0.06, W * 0.06), cy = H * 0.36;
     const rot = rand(-5, 5);
     p.style.transition = 'none';
-    p.style.transform = `translate(${cx}px, ${H + 40}px) rotate(${rot * 3}deg)`;
+    p.style.translate = `${cx}px ${H + 40}px`;
+    p.style.transform = `rotate(${rot * 3}deg)`;
     p.offsetWidth;
     p.style.transition = '';
-    p.style.transform = `translate(${cx}px, ${cy}px) rotate(${rot}deg)`;
+    p.style.translate = `${cx}px ${cy}px`;
+    p.style.transform = `rotate(${rot}deg)`;
     live = p;
     await sleep(500);
     if (!alive()) return;
@@ -125,6 +129,11 @@ export default function polaroid(root, ctx) {
 
   return {
     meta: 'light',
+    onBeat(b) {
+      if (b.bar !== 0) return;
+      anim(lineSvg, [{ translate: '0 0' }, { translate: `0 ${3 + b.level * 5}px` }, { translate: '0 0' }], { duration: 420, easing: 'ease-out', fill: 'none' });
+      hung.forEach((h, i) => h.animate([{ top: '0px' }, { top: `${2 + b.level * 6}px` }, { top: '0px' }], { duration: 420, delay: i * 25, easing: 'ease-out' }));
+    },
     onTrack() { hung.forEach((h) => h.remove()); hung = []; live?.remove(); live = null; },
     onLine,
     destroy() { seq.cancel(); ro.disconnect(); },

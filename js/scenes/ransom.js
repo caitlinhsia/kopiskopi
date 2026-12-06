@@ -64,26 +64,34 @@ export default function ransom(root, ctx) {
     const W = sheet.clientWidth * 0.9;
     const fs = clamp(Math.sqrt((W * sheet.clientHeight * 0.3) / Math.max(8, len)) * 0.72, 20, sheet.clientHeight * 0.13);
     row.style.fontSize = (line.isChorus ? fs * 1.15 : fs) + 'px';
-    const cuts = [];
-    for (const word of line.words) {
+    wordCuts = line.words.map((word) => {
       const w = el('span', 'word', row);
-      for (const ch of word) { const c = cut(ch, line.isChorus); c.style.opacity = 0; w.appendChild(c); cuts.push(c); }
+      return [...word].map((ch) => { const c = cut(ch, line.isChorus); c.style.opacity = 0; w.appendChild(c); return c; });
+    });
+    chorusLine = line.isChorus;
+    glueTo(wantWord);
+  }
+
+  // Each word's letters are glued down, one by one, starting on its beat.
+  let wordCuts = [], wantWord = -1, glued = -1, chorusLine = false;
+  async function glueTo(index) {
+    while (glued < index && glued + 1 < wordCuts.length) {
+      const cuts = wordCuts[++glued];
+      const per = Math.min(45, ((ctx.beat?.period || 500) * 0.4) / cuts.length);
+      cuts.forEach((c, i) => setTimeout(() => {
+        c.style.opacity = 1;
+        const t = c.style.transform;
+        anim(c, [{ transform: `${t} scale(2.2) rotate(${rand(-30, 30)}deg)`, opacity: 0 }, { transform: `${t} scale(.95)`, opacity: 1, offset: 0.7 }, { transform: t, opacity: 1 }], { duration: 200, easing: 'ease-out', fill: 'none' });
+      }, i * per));
+      if (chorusLine && glued === wordCuts.length - 1) setTimeout(() => anim(sheet, [{ transform: 'rotate(-1deg)' }, { transform: 'rotate(-1.6deg) scale(1.01)' }, { transform: 'rotate(-1deg)' }], 250), cuts.length * per);
     }
-    const per = clamp((line.duration * 0.55) / cuts.length, 20, 160);
-    for (const c of cuts) {
-      if (!alive()) { cuts.forEach((x) => (x.style.opacity = 1)); return; }
-      c.style.opacity = 1;
-      const t = c.style.transform;
-      anim(c, [{ transform: `${t} scale(2.2) rotate(${rand(-30, 30)}deg)`, opacity: 0 }, { transform: `${t} scale(.95)`, opacity: 1, offset: 0.7 }, { transform: t, opacity: 1 }], { duration: 220, easing: 'ease-out', fill: 'none' });
-      await sleep(per);
-    }
-    if (line.isChorus) anim(sheet, [{ transform: 'rotate(-1deg)' }, { transform: 'rotate(-1.6deg) scale(1.01)' }, { transform: 'rotate(-1deg)' }], 250);
   }
 
   return {
     meta: 'light',
     onTrack() { sheet.innerHTML = ''; },
-    onLine,
+    onLine(l) { wordCuts = []; wantWord = -1; glued = -1; return onLine(l); },
+    onWord({ index }) { wantWord = index; glueTo(index); },
     destroy() { seq.cancel(); },
   };
 }

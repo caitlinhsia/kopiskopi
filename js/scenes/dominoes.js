@@ -1,6 +1,6 @@
 // Dominoes: each line's words stand up as dominoes. A marble rolls in and
-// tips the first one; they topple in a chain, each word falling as it's
-// sung. Then the fallen row is swept away and the next one rises. Chorus
+// tips the first one; they topple in a chain, each domino falling on the
+// beat its word is sung. Then the fallen row is swept away and the next one rises. Chorus
 // dominoes are black and the last one pops confetti.
 import { el, css, anim, out, rand, pick, clamp, fitRows } from './lib.js';
 
@@ -57,11 +57,11 @@ export default function dominoes(root, ctx) {
     let dh = clamp(H * 0.36, 120, 340);
     let dw = dh * 0.48;
     let gap = dh * 0.55;
-    const need = words.length * (dw + gap);
-    if (need > W * 0.9) { const k = (W * 0.9) / need; dh *= k; dw *= k; gap *= k; }
+    const need = words.length * (dw + gap) + dh; // room for the last one to lie down
+    if (need > W * 0.92) { const k = (W * 0.92) / need; dh *= k; dw *= k; gap *= k; }
     root.style.setProperty('--dh', dh + 'px');
     root.style.setProperty('--dw', dw + 'px');
-    const x0 = (W - words.length * (dw + gap) + gap) / 2;
+    const x0 = (W - words.length * (dw + gap) + gap - dh * 0.8) / 2;
     const leanDeg = (Math.asin(clamp(gap / dh, 0, 0.95)) * 180) / Math.PI + 4;
     words.forEach((w, i) => {
       const d = el('div', 'd' + (l.isChorus ? ' black' : ''), set);
@@ -107,13 +107,14 @@ export default function dominoes(root, ctx) {
   return {
     meta: 'light',
     onLine(l) { build(l); },
-    onTick({ p }) {
+    onWord({ index }) {
       if (!line || line.isGap || !dom.length) return;
-      // first falls when the line starts; the rest follow the singing
-      const n = dom.length;
-      const target = Math.min(n, Math.floor((p / 0.8) * n));
-      while (fallen < target) topple(fallen++);
+      while (fallen <= index && fallen < dom.length) topple(fallen++);
       dom.forEach((d, i) => d.classList.toggle('now', i === fallen && !d._down));
+    },
+    onBeat(b) {
+      // standing dominoes shiver on the downbeat
+      if (b.bar === 0) dom.forEach((d) => !d._down && d.animate([{ translate: '0 0' }, { translate: '0 -3px' }, { translate: '0 0' }], { duration: 160 }));
     },
     onTrack() { set?.remove(); set = null; dom = []; },
   };

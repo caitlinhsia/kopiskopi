@@ -1,7 +1,13 @@
 // Drives the active scene from the playback clock: tells it when each lyric
-// line starts, how far through the line we are, and when playback pauses.
+// line and word starts, where the (inferred) beat is, how loud it "is",
+// how far through the line we are, and when playback pauses.
+//
+// Scene hooks: onTrack, onLine(line, {jump}), onWord({line, index, word}),
+// onBeat(beat), onTick({dt, now, pos, p, line, word, wordP, beat, playing}),
+// onPause(paused), onReset, destroy.
 
 import { loadScene } from './scenes/index.js';
+import { analyzeBeat, beatAt } from './beat.js';
 
 const norm = (s) => s.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, '').replace(/\s+/g, ' ').trim();
 
@@ -39,6 +45,8 @@ export function createEngine(root, ctx) {
   let loadToken = 0;
   let lastNow = performance.now();
   let notified = null; // track last passed to onTrack
+  let lastWord = -1, lastBeat = null, level = 0.4;
+  ctx.beat = { period: 500, bpm: 120, confidence: 0 };
   const notifyTrack = () => { if (inst && ctx.track && notified !== ctx.track) { notified = ctx.track; safe(inst.onTrack, ctx.track); } };
 
   const safe = (fn, ...args) => {
@@ -67,7 +75,10 @@ export function createEngine(root, ctx) {
 
   function setLyrics(prepared) {
     lines = prepared;
+    ctx.beat = lines.length ? analyzeBeat(lines) : { period: 500, bpm: 120, confidence: 0 };
     lastIdx = -2;
+    lastWord = -1;
+    lastBeat = null;
     notifyTrack();
   }
 
@@ -90,12 +101,39 @@ export function createEngine(root, ctx) {
     if (idx !== lastIdx) {
       const jump = lastIdx !== -2 && idx !== lastIdx + 1;
       lastIdx = idx;
+      lastWord = -1;
       if (idx >= 0) safe(inst.onLine, lines[idx], { jump });
       else if (jump) safe(inst.onReset);
     }
     const line = idx >= 0 ? lines[idx] : null;
     const p = line ? Math.min(1, Math.max(0, (pos - line.time) / line.duration)) : 0;
-    safe(inst.onTick, { dt, now, pos, p, line, playing });
+
+    // words (timed on the beat grid)
+    let word = -1, wordP = 0;
+    if (line?.wordTimes?.length) {
+      const wt = line.wordTimes;
+      while (word + 1 < wt.length && wt[word + 1] <= pos) word++;
+      if (word >= 0) {
+        const end = wt[word + 1] ?? line.time + line.duration;
+        wordP = Math.min(1, Math.max(0, (pos - wt[word]) / Math.max(1, end - wt[word])));
+      }
+      if (word > lastWord) {
+        for (let k = lastWord + 1; k <= word; k++) safe(inst.onWord, { line, index: k, word: line.words[k], time: wt[k] });
+        lastWord = word;
+      }
+    }
+
+    // beat + fake loudness
+    const beat = beatAt(pos, line, ctx.beat, ctx.track?.durationMs);
+    level += (beat.level - level) * Math.min(1, dt * 2.5); // smooth section changes
+    beat.level = level;
+    beat.energy = Math.min(1, level * (0.55 + 0.45 * beat.kick));
+    if (!playing) { beat.kick = 0; beat.energy = level * 0.4; }
+    if (playing && lastBeat !== null && beat.index > lastBeat) safe(inst.onBeat, beat);
+    if (lastBeat === null || beat.index > lastBeat || beat.index < lastBeat - 2) lastBeat = beat.index;
+    ctx.now = beat;
+
+    safe(inst.onTick, { dt, now, pos, p, line, word, wordP, beat, playing });
   }
 
   return {

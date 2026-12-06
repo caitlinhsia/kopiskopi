@@ -15,7 +15,7 @@ css('graffiti', `
   background-size: 100% 44px, 120px 44px, 120px 44px, 100% 100%, 5px 5px;
   background-position: 0 0, 0 0, 60px 22px, 0 0, 0 0; }
 .sc-graffiti .bricks2 { position: absolute; inset: 0; background-image: linear-gradient(90deg, rgba(0,0,0,.25) 2px, transparent 2px); background-size: 120px 88px; background-position: 60px 44px; mask: repeating-linear-gradient(transparent 0 44px, #000 44px 88px); }
-.sc-graffiti .light { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% -10%, rgba(255,220,160,.35), transparent 60%), linear-gradient(transparent 60%, rgba(0,0,0,.45)); pointer-events: none; z-index: 5; animation: gf-flicker 9s infinite; }
+.sc-graffiti .light { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% -10%, rgba(255,220,160,.35), transparent 60%), linear-gradient(transparent 60%, rgba(0,0,0,.45)); pointer-events: none; z-index: 5; animation: gf-flicker 9s infinite; filter: brightness(var(--glow, 1)); }
 @keyframes gf-flicker { 0%, 89%, 93%, 100% { opacity: 1; } 90%, 92% { opacity: .55; } }
 .sc-graffiti .tag { position: absolute; transform-origin: 50% 50%; }
 .sc-graffiti .ink { font: 400 var(--fs, 60px)/1 var(--font); color: var(--col); text-align: center;
@@ -127,6 +127,7 @@ export default function graffiti(root, ctx) {
 
   return {
     meta: 'light',
+    onTick({ beat }) { root.style.setProperty('--glow', (0.75 + beat.energy * 0.35).toFixed(3)); },
     onTrack() { tags.splice(0).forEach((t) => t.remove()); },
     onLine,
     destroy() { seq.cancel(); },

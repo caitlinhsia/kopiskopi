@@ -161,6 +161,7 @@ export default function turntable(root, ctx) {
 
   return {
     meta: 'light',
+    onBeat(b) { if (current?.line.isChorus) glowRing.animate([{ opacity: 0.15 + b.kick * 0.35 }, { opacity: 0.05 }], { duration: 300 }); },
     onTrack(track) {
       if (track.artUrl) art.setAttribute('href', track.artUrl);
       rings.innerHTML = '';

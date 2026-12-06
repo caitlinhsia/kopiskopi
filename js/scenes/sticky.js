@@ -124,6 +124,10 @@ export default function sticky(root, ctx) {
 
   return {
     meta: 'light',
+    onBeat(b) {
+      if (b.bar !== 0) return;
+      notes.forEach((n) => n.el.classList.contains('old') && n.el.animate([{ translate: '0 0' }, { translate: `${(Math.random() - 0.5) * 3 * b.level}px ${-1.5 * b.level}px` }, { translate: '0 0' }], { duration: 260 }));
+    },
     onTrack() { notes.splice(0).forEach((n) => n.el.remove()); slotUse = slots.map(() => -1); },
     onLine,
     destroy() { seq.cancel(); ro.disconnect(); },

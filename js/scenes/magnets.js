@@ -104,6 +104,10 @@ export default function magnets(root, ctx) {
 
   return {
     meta: 'dark',
+    onBeat(b) {
+      if (b.bar !== 0 || b.level < 0.6) return;
+      pile.forEach((m) => m.animate([{ translate: '0 0' }, { translate: `0 ${-2 - b.level * 3}px` }, { translate: '0 0' }], { duration: 200, delay: Math.random() * 60 }));
+    },
     onTrack(track) {
       if (track.artUrl) menu.style.backgroundImage = `url("${track.artUrl}")`;
       menuTxt.textContent = track.name;

@@ -10,7 +10,8 @@ css('receipt', `
   background: linear-gradient(#3a3a3e, #19191c); border-radius: 22px 22px 0 0; box-shadow: 0 -10px 40px rgba(0,0,0,.35), inset 0 2px 0 rgba(255,255,255,.15); }
 .sc-receipt .slot { position: absolute; left: 7%; right: 7%; top: 14px; height: 10px; border-radius: 5px; background: #050505; box-shadow: inset 0 3px 4px #000; }
 .sc-receipt .brand { position: absolute; left: 8%; bottom: 30%; font: 500 12px 'DM Mono'; letter-spacing: .3em; color: #888; }
-.sc-receipt .pled { position: absolute; right: 9%; bottom: 33%; width: 10px; height: 10px; border-radius: 50%; background: #2c5; box-shadow: 0 0 8px #2c5; }
+.sc-receipt .pled { position: absolute; right: 9%; bottom: 33%; width: 10px; height: 10px; border-radius: 50%; background: #2c5; box-shadow: 0 0 8px #2c5; opacity: .25; transition: opacity .08s; }
+.sc-receipt .pled.busy { opacity: 1 !important; }
 .sc-receipt .pled.busy { background: #fb3; box-shadow: 0 0 10px #fb3; }
 .sc-receipt .paperwrap { position: absolute; left: 50%; bottom: calc(20vh - 18px); width: min(440px, 72vw); transform: translateX(-50%); z-index: 2;
   transform-origin: 50% 100%; animation: rc-sway 5s ease-in-out infinite; }
@@ -119,6 +120,7 @@ export default function receipt(root, ctx) {
 
   return {
     meta: 'none',
+    onBeat(b) { if (!led.classList.contains('busy')) { led.style.opacity = b.bar === 0 ? 1 : 0.6; setTimeout(() => (led.style.opacity = 0.25), 110); } },
     onTrack(track) {
       paper.innerHTML = '';
       total = 0; items = 0;

@@ -124,6 +124,7 @@ export default function cassette(root, ctx) {
 
   return {
     meta: 'light',
+    onBeat(b) { anim(tape, [{ scale: '1' }, { scale: b.bar === 0 ? '1.012' : '1.005' }, { scale: '1' }], { duration: 180, fill: 'none' }); },
     onTrack(track) { title.textContent = `${track.name} · ${track.artists}`.slice(0, 60); area.innerHTML = ''; current = null; },
     onLine,
     onReset() { area.innerHTML = ''; current = null; },

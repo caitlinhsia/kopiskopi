@@ -17,7 +17,7 @@ css('voicemail', `
   background: repeating-linear-gradient(0deg, rgba(0,0,0,.06) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, rgba(0,0,0,.05) 0 1px, transparent 1px 3px); }
 .sc-voicemail .lcd.flash { background: #d8ef8a; }
 .sc-voicemail .hdr { display: flex; justify-content: space-between; font-size: min(3vw, 5vh); opacity: .85; border-bottom: 2px dashed rgba(29,42,18,.4); padding-bottom: 1%; }
-.sc-voicemail .txt { flex: 1; display: flex; align-items: center; font-size: var(--fs, 40px); line-height: 1.05; text-shadow: 2px 2px 0 rgba(0,0,0,.12); }
+.sc-voicemail .txt { flex: 1; display: flex; flex-wrap: wrap; align-items: center; align-content: center; font-size: var(--fs, 40px); line-height: 1.05; text-shadow: 2px 2px 0 rgba(0,0,0,.12); }
 .sc-voicemail .txt .w { margin-right: .3em; transition: color .2s, opacity .2s; }
 .sc-voicemail .txt .w.guess { opacity: .45; font-style: italic; }
 .sc-voicemail .txt.chorus { text-decoration: underline 3px; text-underline-offset: 6px; }
@@ -110,24 +110,37 @@ export default function voicemail(root, ctx) {
     reelSpeed = 1;
 
     await fontReady("'VT323'");
-    const { size } = fitRows(line.text, { family: "'VT323'", maxWidth: txt.clientWidth * 0.95, maxHeight: txt.clientHeight * 0.95, maxSize: txt.clientHeight * 0.45, lineHeight: 1.1 });
+    const { size } = fitRows(line.text, { family: "'VT323'", maxWidth: txt.clientWidth * 0.85, maxHeight: txt.clientHeight * 0.95, maxSize: txt.clientHeight * 0.45, lineHeight: 1.1 });
     txt.style.setProperty('--fs', size + 'px');
     txt.innerHTML = '';
-    const words = line.words;
-    const per = clamp((line.duration * 0.5) / words.length, 80, 500);
-    for (const word of words) {
-      if (!alive()) return;
+    spans = line.words.map((word) => {
       const w = el('span', 'w guess', txt, chance(0.3) ? word.replace(/[aeiou]/gi, () => pick([...GARBLE])) : word.toLowerCase());
+      w.style.visibility = 'hidden';
+      w._word = word;
+      return w;
+    });
+    shown = -1;
+    flush();
+  }
+
+  // Words appear exactly when they're sung (engine word timing).
+  let spans = [], shown = -1, want = -1;
+  function flush() {
+    while (shown < want && shown + 1 < spans.length) {
+      const w = spans[++shown];
+      w.style.visibility = 'visible';
       pulse();
-      setTimeout(() => { w.textContent = word; w.classList.remove('guess'); }, per * rand(0.5, 1.2));
-      await sleep(per);
+      const per = Math.max(120, (ctx.beat?.period || 500) * 0.5);
+      setTimeout(() => { w.textContent = w._word; w.classList.remove('guess'); }, per * rand(0.6, 1.3));
     }
   }
 
   return {
     meta: 'light',
     onTrack() { count = 0; seg.textContent = '00'; txt.innerHTML = ''; hdrL.textContent = 'NEW MESSAGES'; },
-    onLine,
+    onLine(l) { spans = []; shown = -1; want = -1; return onLine(l); },
+    onWord({ index }) { want = index; flush(); },
+    onBeat(b) { if (b.bar === 0) { led.classList.add('on'); setTimeout(() => led.classList.remove('on'), 90); } },
     onReset() { txt.innerHTML = ''; },
     onPause(p) {
       playing = !p;

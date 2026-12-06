@@ -85,6 +85,10 @@ export default function burn(root, ctx) {
 
   return {
     meta: 'light',
+    onBeat(b) {
+      if (!fire || b.bar !== 0) return;
+      for (let i = 0; i < 12; i++) embers.push({ x: rand(c.w), y: c.h * rand(0.5, 1), vx: rand(-30, 30), vy: rand(-220, -120), life: 0, max: rand(0.5, 1.2), s: rand(1, 2.5) });
+    },
     onLine,
     onTrack() { front = null; back = null; fire = null; },
     onTick({ dt }) {
