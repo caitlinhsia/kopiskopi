@@ -82,6 +82,7 @@ export const READY = new Set([
   'filmcards', 'splitflap', 'neonsign', 'subway', 'crt', 'ticker', 'billboard', 'karaokebar',
   'steam', 'stars', 'rain', 'scrapbook', 'ink', 'sand', 'bottle', 'skywriting',
   'fortune', 'latte', 'mirror', 'labelmaker', 'tickets', 'embroidery', 'ice', 'plane',
+  't9', 'popups', 'pager', 'blocks', 'search', 'equalizer', 'speaker', 'waveform',
 ]);
 
 export const SCENES = GROUPS.flatMap((g) =>
