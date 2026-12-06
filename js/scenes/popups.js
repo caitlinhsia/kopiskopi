@@ -19,7 +19,7 @@ css('popups', `
 .sc-popups .win.idle .tb { background: linear-gradient(90deg, #7b7b7b, #b0b0b0); color: #ddd; }
 .sc-popups .x { width: 1.3em; height: 1.1em; display: grid; place-items: center; background: #c3c3c3; color: #000; font-size: .8em; box-shadow: inset -1px -1px 0 #3a3a3a, inset 1px 1px 0 #fff; }
 .sc-popups .bd { display: flex; gap: 1em; align-items: center; padding: 1em 1.2em .6em; }
-.sc-popups .warn { flex: none; width: 1.6em; height: 1.4em; font-size: var(--fs); background: #f2c21b; clip-path: polygon(50% 0, 100% 100%, 0 100%); display: grid; place-items: end center; color: #000; font-weight: 700; }
+.sc-popups .warn { flex: none; width: 1.6em; height: 1.4em; font-size: clamp(18px, 5vmin, 44px); background: #f2c21b; clip-path: polygon(50% 0, 100% 100%, 0 100%); display: grid; place-items: end center; color: #000; font-weight: 700; }
 .sc-popups .warn::after { content: '!'; font: 700 .9em/1.1 'Schibsted Grotesk', sans-serif; }
 .sc-popups .warn.stop { background: #d22; clip-path: circle(50%); place-items: center; color: #fff; } .sc-popups .warn.stop::after { content: '\\00d7'; line-height: 1; }
 .sc-popups .txt { font: 400 var(--fs, 26px)/1.2 'Schibsted Grotesk', sans-serif; color: #000; white-space: nowrap; }
@@ -73,7 +73,7 @@ export default function popups(root, ctx) {
     await fontReady("'Schibsted Grotesk'");
     if (!alive()) return;
     const W = root.clientWidth, H = root.clientHeight;
-    const { size, rows } = fitRows(l.text, { family: "'Schibsted Grotesk'", weight: 400, maxWidth: W * 0.62, maxHeight: H * 0.3, maxSize: clamp(H * 0.075, 16, 54), lineHeight: 1.2 });
+    const { size, rows } = fitRows(l.text, { family: "'Schibsted Grotesk'", weight: 400, maxWidth: Math.min(W * 0.62, W * 0.88 - 130), maxHeight: H * 0.3, maxSize: clamp(H * 0.075, 16, 54), lineHeight: 1.2 });
     n++;
     // cascade down-right, wrap back to the top-left
     const k = n % 6;

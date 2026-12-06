@@ -37,6 +37,8 @@ export default function blocks(root, ctx) {
     well.style.setProperty('--ww', cols * c + 'px');
     well.style.height = rowsN * c + 'px';
     well.style.bottom = 'auto';
+    const narrow = W - cols * c < 260;
+    [left, right].forEach((e) => (e.style.display = narrow ? 'none' : ''));
     left.style.left = `calc(50% - ${(cols * c) / 2}px - 15vmin)`;
     right.style.left = `calc(50% + ${(cols * c) / 2}px + 3vmin)`;
   }

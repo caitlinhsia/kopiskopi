@@ -72,7 +72,8 @@ export default function karaokebar(root, ctx) {
     if (!alive()) return;
     count?.remove(); count = null; inst?.remove(); inst = null;
     const W = root.clientWidth * 0.9;
-    const sizeFor = (l) => fitRows(l.text, { family: "'Fredoka'", weight: 700, maxWidth: W, maxHeight: root.clientHeight * 0.12, maxSize: root.clientHeight * 0.1, lineHeight: 1.15 }).size;
+    // one row each (the fill and the ball need it), so size to the width
+    const sizeFor = (l) => clamp(Math.min(root.clientHeight * 0.1, (100 * W * 0.92) / Math.max(1, measure(l.text, "700 100px 'Fredoka'"))), 14, 200);
     if (cur) { const c = cur; anim(c, [{ opacity: 1, transform: 'translateY(0)' }, { opacity: 0, transform: 'translateY(-40%)' }], 250).finished.then(() => c.remove()); }
     if (line.isGap) {
       cur = null;

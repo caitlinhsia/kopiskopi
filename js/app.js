@@ -602,19 +602,23 @@ function wireWelcome() {
   }).observe(screen);
 
   // What's in the jukebox: each built scene starts the demo in that scene.
-  $('teaser-count').textContent = `${READY_SCENES.length} scenes so far, ${SCENES.length - READY_SCENES.length} more on the way.`;
-  for (const sc of READY_SCENES) {
+  // a different handful every visit, plus a lucky dip
+  $('teaser-count').textContent = `${READY_SCENES.length} scenes. Here's a handful to try:`;
+  const pickN = READY_SCENES.slice().sort(() => Math.random() - 0.5).slice(0, 11).sort((a, b) => SCENES.indexOf(a) - SCENES.indexOf(b));
+  const chip = (code, name, title, go) => {
     const li = document.createElement('li');
     const b = document.createElement('button');
     b.type = 'button';
-    b.title = sc.blurb;
+    b.title = title;
     b.innerHTML = '<i></i><span></span>';
-    b.querySelector('i').textContent = sc.code;
-    b.querySelector('span').textContent = sc.name;
-    b.addEventListener('click', () => startDemo(sc.id));
+    b.querySelector('i').textContent = code;
+    b.querySelector('span').textContent = name;
+    b.addEventListener('click', go);
     li.appendChild(b);
     $('teaser-list').appendChild(li);
-  }
+  };
+  for (const sc of pickN) chip(sc.code, sc.name, sc.blurb, () => startDemo(sc.id));
+  chip('?', 'Surprise me', 'Start the demo in a random scene', () => startDemo(READY_SCENES[Math.floor(Math.random() * READY_SCENES.length)].id));
 }
 
 welcome.vw = 720;
