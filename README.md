@@ -5,7 +5,7 @@ animated scenes instead of scrolling text: texts arriving in a group chat,
 a voicemail transcribing itself, words circling a record, a pane of glass
 breaking, fireworks spelling the line.
 
-There are 56 scenes in the jukebox, in groups A to H, plus **Mashup**,
+There are 47 scenes in the jukebox, in groups A to G, plus **Mashup**,
 which moves through the scenes as the song goes, changing at each new
 section (into and out of the chorus, at instrumental breaks).
 
