@@ -241,3 +241,27 @@ export function noise(t, seed = 0) {
 }
 
 export const rgba = (rgb, a) => `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${a})`;
+
+/**
+ * A small graphic palette from the cover's colour: a vivid accent, and an
+ * ink and a paper tinted toward it.
+ * Greyscale covers get a warm orange so there's always one colour.
+ */
+export function palette(ctx) {
+  let [r, g, b] = (ctx.accent || [200, 90, 40]).map((v) => v / 255);
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  let h = 0;
+  if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  h = (h * 60 + 360) % 360;
+  const s0 = d ? d / (1 - Math.abs(mx + mn - 1)) : 0;
+  if (s0 < 0.12) h = 22; // a grey cover: borrow a warm orange
+  const s = Math.max(0.62, Math.min(0.9, s0 * 1.2)), l = 0.54;
+  const accent = `hsl(${h.toFixed(0)} ${(s * 100).toFixed(0)}% ${(l * 100).toFixed(0)}%)`;
+  return {
+    h, accent,
+    soft: `hsl(${h.toFixed(0)} ${(s * 80).toFixed(0)}% 74%)`,
+    ink: `hsl(${h.toFixed(0)} 12% 6%)`,
+    paper: `hsl(${h.toFixed(0)} 22% 93%)`,
+    grey: `hsl(${h.toFixed(0)} 6% 46%)`,
+  };
+}

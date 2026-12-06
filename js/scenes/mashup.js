@@ -13,7 +13,7 @@ css('mashup', `
 `);
 
 // loud, wide scenes that suit a chorus
-const BIG = new Set(['neonsign', 'stadium', 'fireworks', 'splitflap', 'karaokebar', 'shatter', 'speaker', 'billboard', 'drones', 'equalizer', 'graffiti', 'subway', 'crt', 'skywriting', 'filmcards', 'turntable']);
+const BIG = new Set(['poster', 'neonsign', 'stadium', 'fireworks', 'splitflap', 'karaokebar', 'shatter', 'speaker', 'billboard', 'drones', 'equalizer', 'graffiti', 'subway', 'crt', 'skywriting', 'filmcards', 'turntable']);
 const MAX_LINES = 5; // longest stretch before a verse changes scene anyway
 
 const TRANSITIONS = [

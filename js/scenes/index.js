@@ -3,7 +3,11 @@
 // [id, name, one-line description shown in the jukebox]
 
 export const GROUPS = [
-  { code: 'A', name: 'Things you know', scenes: [
+  { code: 'A', name: 'Graphic', scenes: [
+    ['poster', 'Poster', 'Each line typeset as a poster in the cover’s colours'],
+    ['wordwall', 'Word Wall', 'The line laid over the cover, lighting up as it’s sung'],
+  ] },
+  { code: 'B', name: 'Things you know', scenes: [
     ['chat', 'Group Chat', 'Lines arrive as texts, typing dots and all'],
     ['turntable', 'Record Player', 'The words circle the record under the needle'],
     ['cassette', 'Walkman', 'Each line written on the tape label in marker'],
@@ -13,7 +17,7 @@ export const GROUPS = [
     ['sticky', 'Sticky Notes', 'Post-its slapped on a corkboard and scribbled on'],
     ['polaroid', 'Polaroids', 'Flash, develop, shake it, hang it on the line'],
   ] },
-  { code: 'B', name: 'Smash & make a mess', scenes: [
+  { code: 'C', name: 'Smash & make a mess', scenes: [
     ['shatter', 'Glass Shatter', 'Each line on a pane of glass that cracks and breaks'],
     ['graffiti', 'Graffiti Wall', 'Spray-painted on brick, drips and all'],
     ['ransom', 'Ransom Note', 'Letters cut out of magazines and glued down'],
@@ -21,7 +25,7 @@ export const GROUPS = [
     ['chalkboard', 'Chalkboard', 'Chalked up, then wiped with the duster'],
     ['burn', 'Burning Paper', 'The page catches and burns away to the next'],
   ] },
-  { code: 'C', name: 'Lights, camera', scenes: [
+  { code: 'D', name: 'Lights, camera', scenes: [
     ['filmcards', 'Silent Film', 'Flickering title cards between scratchy film'],
     ['splitflap', 'Departure Board', 'Letters clatter round on a station board'],
     ['neonsign', 'Neon Sign', 'Tubes buzz on letter by letter in the rain'],
@@ -31,7 +35,7 @@ export const GROUPS = [
     ['billboard', 'City Billboards', 'Lit-up signs along a city street at night'],
     ['karaokebar', 'Karaoke Bar', 'The bouncing-ball karaoke screen, mic stand ready'],
   ] },
-  { code: 'D', name: 'Dreamy', scenes: [
+  { code: 'E', name: 'Dreamy', scenes: [
     ['steam', 'Kopi Steam', 'Words rise and curl out of a cup of kopi'],
     ['stars', 'Constellations', 'Stars join up into each line'],
     ['rain', 'Rainy Window', 'Written with a finger on a fogged-up window'],
@@ -40,7 +44,7 @@ export const GROUPS = [
     ['bottle', 'Message in a Bottle', 'Notes rolled up and bobbing in on the tide'],
     ['skywriting', 'Skywriting', 'A little plane writes each line in smoke'],
   ] },
-  { code: 'E', name: 'Around the house', scenes: [
+  { code: 'F', name: 'Around the house', scenes: [
     ['latte', 'Latte Art', 'Poured into the milk foam'],
     ['mirror', 'Foggy Mirror', 'Written in the steam on a bathroom mirror'],
     ['tickets', 'Order Up', 'Order tickets clipped to the kitchen rail'],
@@ -50,7 +54,7 @@ export const GROUPS = [
     ['diary', 'Diary', 'Written in a diary, with doodles in the margin'],
     ['loveletter', 'Love Letter', 'Written in ink, folded and sealed with wax'],
   ] },
-  { code: 'F', name: 'Old tech', scenes: [
+  { code: 'G', name: 'Old tech', scenes: [
     ['t9', 'Brick Phone', 'Thumbed out on an old keypad phone'],
     ['popups', 'System Error', 'Error boxes pile up on an old desktop'],
     ['pager', 'Pager', 'Beeps in on a tiny green screen'],
@@ -59,12 +63,12 @@ export const GROUPS = [
     ['speaker', 'Subwoofer', 'The cone thumps the words out on the beat'],
     ['waveform', 'Waveform', 'Words ride along a scrolling sound wave'],
   ] },
-  { code: 'G', name: 'Big nights', scenes: [
+  { code: 'H', name: 'Big nights', scenes: [
     ['fireworks', 'Fireworks', 'Lines burst out of fireworks'],
     ['stadium', 'Stadium Screen', 'Up on the big screen with the crowd'],
     ['drones', 'Drone Show', 'A swarm of lights spells each line in the sky'],
   ] },
-  { code: 'H', name: 'All of it', scenes: [
+  { code: 'I', name: 'All of it', scenes: [
     ['mashup', 'Mashup', 'Every scene in one song, changing at each new section'],
   ] },
 ];
@@ -72,6 +76,7 @@ export const GROUPS = [
 // Scenes that have been built. The rest show as "coming soon" in the jukebox
 // and are never picked by shuffle or next/previous.
 export const READY = new Set([
+  'poster', 'wordwall',
   'chat', 'turntable', 'cassette', 'voicemail', 'typewriter', 'receipt', 'sticky', 'polaroid',
   'shatter', 'graffiti', 'ransom', 'magnets', 'chalkboard', 'burn',
   'filmcards', 'splitflap', 'neonsign', 'subway', 'crt', 'ticker', 'billboard', 'karaokebar',

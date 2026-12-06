@@ -37,9 +37,9 @@ if (PREVIEW) { document.body.classList.add('preview'); state.shuffle = false; }
 
 // Scene faces are only fetched once a scene is about to play, so the welcome
 // screen paints with its own three fonts.
-const SCENE_FONTS = 'https://fonts.googleapis.com/css2?family=Bangers&family=Bebas+Neue&family=Caveat:wght@500;700&family=Courier+Prime:wght@400;700&family=Fredoka:wght@500;700&family=Homemade+Apple&family=Libre+Barcode+39&family=Monoton&family=Pacifico&family=Permanent+Marker&family=Playfair+Display:ital,wght@0,700;0,900;1,400&family=Press+Start+2P&family=Rock+Salt&family=Special+Elite&family=VT323&display=swap';
+const SCENE_FONTS = 'https://fonts.googleapis.com/css2?family=Bangers&family=Bebas+Neue&family=Caveat:wght@500;700&family=Courier+Prime:wght@400;700&family=Fredoka:wght@500;700&family=Homemade+Apple&family=Inter+Tight:wght@500;600;800;900&family=Libre+Barcode+39&family=Monoton&family=Pacifico&family=Permanent+Marker&family=Playfair+Display:ital,wght@0,700;0,900;1,400&family=Press+Start+2P&family=Rock+Salt&family=Special+Elite&family=VT323&display=swap';
 // The telly preview only plays a few scenes, so it fetches only their faces.
-const PREVIEW_FONTS = 'https://fonts.googleapis.com/css2?family=Bangers&family=Caveat:wght@500;700&family=Courier+Prime:wght@400;700&family=Permanent+Marker&family=Playfair+Display:ital,wght@0,700;0,900;1,400&family=Rock+Salt&display=swap';
+const PREVIEW_FONTS = 'https://fonts.googleapis.com/css2?family=Bangers&family=Caveat:wght@500;700&family=Courier+Prime:wght@400;700&family=Inter+Tight:wght@600;800;900&family=Permanent+Marker&family=Playfair+Display:ital,wght@0,700;0,900;1,400&family=Rock+Salt&display=swap';
 let sceneFonts;
 function loadSceneFonts() {
   sceneFonts ||= new Promise((resolve) => {
