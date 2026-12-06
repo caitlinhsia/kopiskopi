@@ -84,7 +84,11 @@ async function tokenRequest(body) {
     body: new URLSearchParams({ client_id: getClientId(), ...body }),
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(friendlyError(data.error, data.error_description, res.status));
+  if (!res.ok) {
+    const err = new Error(friendlyError(data.error, data.error_description, res.status));
+    err.auth = res.status === 400 || res.status === 401; // the sign-in itself is no good: start over
+    throw err;
+  }
   saveTokens(data);
 }
 
@@ -124,11 +128,11 @@ export async function currentlyPlaying() {
   if (res.status === 204) return null;
   if (res.status === 401) {
     store.set('expires_at', '0'); // force refresh next time
-    throw new Error('Spotify session expired, retrying…');
+    throw new Error('Reconnecting to Spotify…');
   }
-  if (res.status === 403) throw new Error(friendlyError('not_on_list'));
-  if (res.status === 429) throw new Error('Spotify rate limit hit, slowing down…');
-  if (!res.ok) throw new Error(`Spotify error ${res.status}`);
+  if (res.status === 403) throw Object.assign(new Error(friendlyError('not_on_list')), { auth: true });
+  if (res.status === 429) throw new Error('Spotify asked us to slow down. Catching up in a moment…');
+  if (!res.ok) throw new Error('Spotify isn\u2019t answering right now. Trying again…');
   const data = await res.json();
   const item = data.item;
   if (!item) return null;

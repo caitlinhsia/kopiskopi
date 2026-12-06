@@ -20,67 +20,78 @@
         <p class="lede">Play a song in Spotify, on your phone, laptop or speaker, and the words act it out here: texts with typing dots, a record spinning, a pane of glass breaking.</p>
       </header>
 
-      <figure class="telly">
-        <div class="telly-screen" id="preview">
-          <iframe id="preview-frame" title="A preview of kopiskopi playing the demo song" tabindex="-1" aria-hidden="true"></iframe>
-          <button type="button" id="preview-play" class="preview-play hidden">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" /></svg>
-            Play the preview
-          </button>
-        </div>
-        <figcaption class="telly-caption">
-          <span>Now showing: <b id="preview-name">Group Chat</b></span>
-          <button type="button" id="demo-btn" class="btn ghost">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" /></svg>
-            Watch the demo song
-          </button>
-        </figcaption>
-      </figure>
+      <div class="side">
+        <figure class="telly">
+          <div class="telly-screen" id="preview">
+            <iframe id="preview-frame" title="A preview of kopiskopi playing the demo song" tabindex="-1" aria-hidden="true"></iframe>
+            <button type="button" id="screen-hit" class="screen-hit" tabindex="-1" aria-hidden="true"><span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" /></svg>
+              Watch it full size</span></button>
+            <button type="button" id="preview-play" class="preview-play hidden">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" /></svg>
+              Play the preview
+            </button>
+          </div>
+          <figcaption class="telly-caption">
+            <span>Now showing: <b id="preview-name">Group Chat</b></span>
+            <button type="button" id="demo-btn" class="btn ghost">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" /></svg>
+              Watch the demo song
+            </button>
+          </figcaption>
+        </figure>
+
+        <section class="teaser" aria-labelledby="teaser-title">
+          <h2 id="teaser-title">In the jukebox</h2>
+          <p id="teaser-count" class="teaser-count"></p>
+          <ul id="teaser-list" class="teaser-list"></ul>
+        </section>
+      </div>
 
       <form id="connect-form" class="slip" novalidate>
         <h2>Watch your own songs</h2>
 
-        <p id="invite-note" class="invite hidden">kopiskopi is invite-only for now: whoever sent it to you adds your Spotify email to their app first. Then press Connect.</p>
+        <p id="invite-note" class="invite hidden">Ask whoever sent you kopiskopi to add your Spotify email to their app. Once they have, press Connect.</p>
 
-        <details id="byo" class="byo">
-          <summary>Use your own Spotify app instead</summary>
-          <div class="byo-body">
-            <details id="setup" class="setup">
-              <summary>First time? Make a free Spotify app (about 2 minutes)</summary>
-              <p id="setup-warning" class="warn hidden" role="note"></p>
-              <ol class="steps">
-                <li>Open the <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">Spotify developer dashboard<span class="sr"> (opens in a new tab)</span></a>, log in with your Spotify account and press <b>Create app</b>.</li>
-                <li>
-                  Give it any name and description. Under <b>Redirect URIs</b>, paste this exactly and press <b>Add</b>:
-                  <span class="uri-row">
-                    <code id="redirect-uri"></code>
-                    <button type="button" id="copy-uri" class="btn small">Copy</button>
-                  </span>
-                  <span id="copy-status" class="copy-status" aria-live="polite"></span>
-                </li>
-                <li>Tick <b>Web API</b>, agree to the terms and press <b>Save</b>.</li>
-                <li>Open the app's <b>Settings</b>, copy the <b>Client ID</b> (not the Client secret) and paste it below.</li>
-              </ol>
-            </details>
-
-            <div class="field">
-              <label for="client-id">Client ID</label>
-              <div class="field-row">
-                <input id="client-id" type="text" inputmode="text" placeholder="32 letters and numbers" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="client-id-error" />
-                <button type="button" id="forget-id" class="btn small hidden">Forget</button>
-              </div>
-              <p id="client-id-error" class="field-error"></p>
+        <div id="own-app" class="own hidden">
+          <div class="field">
+            <label for="client-id">Your Spotify app’s Client ID</label>
+            <div class="field-row">
+              <input id="client-id" type="text" placeholder="32 letters and numbers" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="client-id-error" />
+              <button type="button" id="forget-id" class="btn small hidden">Forget</button>
             </div>
-            <p id="share-row" class="share hidden">
-              <button type="button" id="share-link" class="linkish">Copy a link for friends</button>
-              <span id="share-status" aria-live="polite">It fills in your Client ID for them. Add each friend's Spotify email under User Management in your app first.</span>
-            </p>
+            <p id="client-id-error" class="field-error"></p>
           </div>
-        </details>
+        </div>
 
         <button type="submit" id="connect-btn" class="btn primary">Connect Spotify</button>
         <p id="welcome-error" class="form-error" role="alert"></p>
-        <p class="trust">No server. Your sign-in stays in this browser and can only see what's playing. Disconnect anytime with the eject button, or remove access in your Spotify account under Apps.</p>
+
+        <details id="setup" class="setup hidden">
+          <summary>No Client ID yet? Make one in about 2 minutes</summary>
+          <p id="setup-warning" class="warn hidden" role="note"></p>
+          <ol class="steps">
+            <li>Open the <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">Spotify developer dashboard<span class="sr"> (opens in a new tab)</span></a>, log in with your Spotify account and press <b>Create app</b>.</li>
+            <li>
+              Give it any name and description. Under <b>Redirect URIs</b>, paste this exactly and press <b>Add</b>:
+              <span class="uri-row">
+                <code id="redirect-uri"></code>
+                <button type="button" id="copy-uri" class="btn small">Copy</button>
+              </span>
+              <span id="copy-status" class="copy-status" aria-live="polite"></span>
+            </li>
+            <li>Tick <b>Web API</b>, agree to the terms and press <b>Save</b>.</li>
+            <li>Open the app’s <b>Settings</b>, copy the <b>Client ID</b> (not the Client secret) and paste it above.</li>
+          </ol>
+        </details>
+
+        <p id="share-row" class="share hidden">
+          <button type="button" id="share-link" class="linkish">Copy a link for friends</button>
+          <span id="share-status" aria-live="polite">It fills in your Client ID for them. Add each friend’s Spotify email under User Management in your app first.</span>
+        </p>
+
+        <p class="trust">No server. Your sign-in stays in this browser and can only see what’s playing. Disconnect anytime from the remote’s menu, or remove access in your Spotify account under Apps.</p>
+        <button type="button" id="byo-toggle" class="linkish quiet hidden">Use your own Spotify app instead</button>
       </form>
     </div>
   </section>
@@ -90,32 +101,64 @@
 
   <div id="meta" class="meta hidden">
     <img id="meta-art" alt="" crossorigin="anonymous" />
-    <div><b id="track-name"></b><span id="track-artist"></span></div>
+    <div><b id="track-name"></b><span id="track-artist"></span><span id="track-note" class="note"></span></div>
   </div>
-  <div id="status" class="status hidden"></div>
+  <div id="status" class="status hidden" role="status" aria-live="polite"></div>
 
-  <!-- Remote -->
-  <nav id="controls" class="controls hidden">
-    <button data-action="picker" class="ctl wide" title="Pick a scene (S)"><span id="scene-code">A1</span> <span id="scene-name">Scene</span></button>
-    <button data-action="next" class="ctl" title="Next scene (N)">⏭</button>
-    <button data-action="shuffle" id="shuffle-btn" class="ctl" title="New scene every song (R)">SHUFFLE</button>
-    <span class="ctl-group">
-      <button data-action="offset-down" class="ctl" title="Lyrics earlier (←)">−</button>
-      <span id="offset-label" class="ctl-label" title="Sync offset">0.0s</span>
-      <button data-action="offset-up" class="ctl" title="Lyrics later (→)">+</button>
-    </span>
-    <button data-action="fullscreen" class="ctl" title="Fullscreen (F)">⛶</button>
-    <button data-action="logout" class="ctl" title="Disconnect">⏏</button>
-  </nav>
+  <!-- Remote: a little jukebox selector. Tap the card for the jukebox, arrows step through scenes. -->
+  <div id="controls" class="remote hidden" role="toolbar" aria-label="Scene controls">
+    <div class="selector">
+      <button type="button" data-action="prev" class="sel-arrow" aria-label="Previous scene (P)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6"/></svg></button>
+      <button type="button" data-action="picker" class="sel-card" aria-haspopup="dialog" aria-label="Choose a scene (S)">
+        <i id="scene-code">A1</i><span id="scene-name">Group Chat</span>
+      </button>
+      <button type="button" data-action="next" class="sel-arrow" aria-label="Next scene (N)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg></button>
+    </div>
+    <button type="button" data-action="shuffle" id="shuffle-btn" class="rm-btn" aria-pressed="false" aria-label="New scene every song (R)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3.5c2 0 3 1 4.2 2.8l1.6 2.4C14.5 14 15.5 15 17.5 15H20M4 15h3.5c1.3 0 2.2-.4 3-1.2M13.5 8.2c.8-.8 1.7-1.2 4-1.2H20M17.5 4.5 20 7l-2.5 2.5M17.5 12.5 20 15l-2.5 2.5"/></svg><span class="rm-label">Shuffle</span></button>
+    <button type="button" data-action="spotify" id="use-spotify" class="rm-btn cta hidden">Use my Spotify</button>
+    <button type="button" data-action="menu" id="menu-btn" class="rm-btn round" aria-label="More controls" aria-expanded="false" aria-controls="menu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" stroke="none"><circle cx="5.5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18.5" cy="12" r="1.6"/></svg></button>
+
+    <div id="menu" class="rm-menu hidden">
+      <div class="sync" role="group" aria-labelledby="sync-title">
+        <span id="sync-title" class="sync-title">Sync the words</span>
+        <div class="sync-row">
+          <button type="button" data-action="offset-down" aria-label="Show words earlier (left arrow)">Earlier</button>
+          <output id="offset-label" aria-live="polite">on time</output>
+          <button type="button" data-action="offset-up" aria-label="Show words later (right arrow)">Later</button>
+        </div>
+      </div>
+      <button type="button" data-action="fullscreen" id="fs-btn" class="menu-item"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><span>Fullscreen</span><kbd>F</kbd></button>
+      <button type="button" data-action="help" class="menu-item"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10"/></svg><span>Keyboard shortcuts</span><kbd>?</kbd></button>
+      <button type="button" data-action="logout" id="logout-btn" class="menu-item"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5h4a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1h-4M10 16l-4-4 4-4M6 12h9"/></svg><span id="logout-label">Disconnect Spotify</span></button>
+    </div>
+  </div>
+
+  <!-- Keyboard shortcuts -->
+  <dialog id="help" class="help" aria-labelledby="help-title">
+    <h2 id="help-title">Keyboard shortcuts</h2>
+    <dl>
+      <dt><kbd>S</kbd></dt><dd>Open the jukebox</dd>
+      <dt><kbd>N</kbd> <kbd>P</kbd></dt><dd>Next / previous scene</dd>
+      <dt><kbd>R</kbd></dt><dd>Shuffle: a new scene every song</dd>
+      <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Words earlier / later</dd>
+      <dt><kbd>F</kbd></dt><dd>Fullscreen</dd>
+      <dt><kbd>?</kbd></dt><dd>This list</dd>
+    </dl>
+    <form method="dialog"><button class="help-close">Got it</button></form>
+  </dialog>
 
   <!-- Jukebox scene picker -->
-  <section id="picker" class="picker hidden" aria-label="Pick a scene">
-    <header>
-      <div class="picker-title">SELECT&nbsp;A&nbsp;SCENE</div>
-      <button data-action="picker" class="picker-close" title="Close (Esc)">✕</button>
+  <dialog id="picker" class="picker" aria-labelledby="picker-title">
+    <header class="picker-head">
+      <h2 id="picker-title" class="picker-title">Select a scene</h2>
+      <button type="button" data-action="picker-close" class="picker-close" aria-label="Close the jukebox (Esc)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
     </header>
     <div id="picker-grid" class="picker-grid"></div>
-  </section>
+    <footer class="picker-foot">
+      <p id="picker-blurb" class="picker-blurb" aria-live="polite"></p>
+      <button type="button" data-action="picker-close" class="picker-back">Back to the song</button>
+    </footer>
+  </dialog>
 
   <script type="module" src="js/app.js"></script>
 </body>

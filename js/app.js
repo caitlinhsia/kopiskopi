@@ -2,7 +2,7 @@ import * as spotify from './spotify.js';
 import { findLyrics, parseLrc } from './lyrics.js';
 import { demoTrack, demoLrc } from './demo.js';
 import { createEngine, prepareLines } from './engine.js';
-import { GROUPS, SCENES, sceneById } from './scenes/index.js';
+import { GROUPS, SCENES, READY_SCENES, sceneById } from './scenes/index.js';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -19,12 +19,13 @@ const state = {
   mode: null,
   track: null,
   clock: { baseMs: 0, at: 0, playing: false },
-  offsetMs: 0,
+  offsetMs: Number(localStorage.getItem('kk_offset') || 0), // speaker/Bluetooth delay is per device, so it's kept
   sceneId: params.get('scene') || localStorage.getItem('kk_scene') || 'chat',
   shuffle: localStorage.getItem('kk_shuffle') === '1',
   pollTimer: null,
+  note: '',
 };
-if (!sceneById(state.sceneId)) state.sceneId = 'chat';
+if (!sceneById(state.sceneId)?.ready) state.sceneId = 'chat';
 
 const engine = createEngine($('scene'), ctx);
 
@@ -37,12 +38,14 @@ if (PREVIEW) { document.body.classList.add('preview'); state.shuffle = false; }
 // Scene faces are only fetched once a scene is about to play, so the welcome
 // screen paints with its own three fonts.
 const SCENE_FONTS = 'https://fonts.googleapis.com/css2?family=Bangers&family=Bebas+Neue&family=Caveat:wght@500;700&family=Courier+Prime:wght@400;700&family=Fredoka:wght@500;700&family=Homemade+Apple&family=Libre+Barcode+39&family=Monoton&family=Pacifico&family=Permanent+Marker&family=Playfair+Display:ital,wght@0,700;0,900;1,400&family=Press+Start+2P&family=Rock+Salt&family=Special+Elite&family=VT323&display=swap';
+// The telly preview only plays a few scenes, so it fetches only their faces.
+const PREVIEW_FONTS = 'https://fonts.googleapis.com/css2?family=Bangers&family=Caveat:wght@500;700&family=Courier+Prime:wght@400;700&family=Permanent+Marker&family=Playfair+Display:ital,wght@0,700;0,900;1,400&family=Rock+Salt&display=swap';
 let sceneFonts;
 function loadSceneFonts() {
   sceneFonts ||= new Promise((resolve) => {
     const l = document.createElement('link');
     l.rel = 'stylesheet';
-    l.href = SCENE_FONTS;
+    l.href = PREVIEW ? PREVIEW_FONTS : SCENE_FONTS;
     l.onload = l.onerror = resolve;
     document.head.appendChild(l);
     setTimeout(resolve, 3000);
@@ -59,17 +62,37 @@ function positionMs() {
   return pos;
 }
 
+let sleeping = false; // the welcome preview sleeps while scrolled out of view
+let wasPaused = null;
 function loop() {
   requestAnimationFrame(loop);
-  if (!state.track) return;
-  engine.frame(positionMs() - state.offsetMs, state.clock.playing);
+  if (!state.track || sleeping) return;
+  const playing = state.clock.playing;
+  if (playing !== !wasPaused) {
+    wasPaused = !playing;
+    document.body.classList.toggle('paused', !playing && state.mode === 'spotify');
+    $('track-note').textContent = !playing && state.mode === 'spotify' ? 'Paused in Spotify' : state.note;
+  }
+  engine.frame(positionMs() - state.offsetMs, playing);
 }
 
 /* ---------- ui bits ---------- */
 
-function setStatus(text) {
+// Status ticket. Transient messages clear themselves; `stay` keeps one up
+// until something replaces it (e.g. nothing is playing).
+let statusTimer;
+function setStatus(text, { stay = false } = {}) {
+  clearTimeout(statusTimer);
   $('status').textContent = text || '';
   $('status').classList.toggle('hidden', !text);
+  $('status').classList.toggle('soft', !stay);
+  if (text && !stay) statusTimer = setTimeout(() => setStatus(''), 4500);
+}
+
+/** A quiet second line under the song in the caption ("No lyrics for this one"). */
+function setNote(text) {
+  state.note = text || '';
+  $('track-note').textContent = state.note;
 }
 
 function applyColors(img) {
@@ -96,11 +119,16 @@ function updateSceneLabel() {
   const s = sceneById(state.sceneId);
   $('scene-code').textContent = s.code;
   $('scene-name').textContent = s.name;
-  $('shuffle-btn').classList.toggle('on', state.shuffle);
-  document.querySelectorAll('.strip').forEach((b) => b.classList.toggle('current', b.dataset.id === state.sceneId));
+  $('shuffle-btn').setAttribute('aria-pressed', String(state.shuffle));
+  document.querySelectorAll('.strip[data-id]').forEach((b) => {
+    const cur = b.dataset.id === state.sceneId;
+    b.classList.toggle('current', cur);
+    b.querySelector('em').textContent = cur ? 'Now playing' : b.getAttribute('aria-disabled') ? 'Soon' : '';
+  });
 }
 
 async function setScene(id) {
+  if (!sceneById(id)?.ready) return;
   state.sceneId = id;
   if (PREVIEW) parent.postMessage({ kkPreview: sceneById(id).name }, location.origin);
   else localStorage.setItem('kk_scene', id);
@@ -109,8 +137,13 @@ async function setScene(id) {
 }
 
 function randomScene() {
-  const others = SCENES.filter((s) => s.id !== state.sceneId);
+  const others = READY_SCENES.filter((s) => s.id !== state.sceneId);
   return others[Math.floor(Math.random() * others.length)].id;
+}
+
+function stepScene(dir) {
+  const i = READY_SCENES.findIndex((s) => s.id === state.sceneId);
+  return READY_SCENES[(i + dir + READY_SCENES.length) % READY_SCENES.length].id;
 }
 
 /* ---------- tracks ---------- */
@@ -118,10 +151,9 @@ function randomScene() {
 async function loadTrack(track, lrcOverride) {
   state.track = track;
   ctx.track = track;
-  state.offsetMs = 0;
-  updateOffset();
   $('track-name').textContent = track.name;
   $('track-artist').textContent = track.artists;
+  setNote('');
   $('meta').classList.remove('hidden');
   document.title = `${track.name} · ${track.artists}`;
   if (track.artUrl) $('meta-art').src = track.artUrl;
@@ -129,7 +161,7 @@ async function loadTrack(track, lrcOverride) {
   if (state.shuffle && state.mode) await setScene(randomScene());
 
   engine.setLyrics([]);
-  setStatus('finding the words…');
+  setStatus('Finding the words…', { stay: true });
   let lyr;
   try {
     lyr = lrcOverride ? { kind: 'synced', lines: parseLrc(lrcOverride) } : await findLyrics(track);
@@ -147,7 +179,9 @@ async function loadTrack(track, lrcOverride) {
     const start = track.durationMs * 0.06, span = track.durationMs * 0.9;
     lines = real.map((l, i) => ({ text: l.text, time: start + (span * i) / real.length }));
   }
-  setStatus(lyr.kind === 'none' ? 'no lyrics found for this one' : lyr.kind === 'instrumental' ? '♪ instrumental ♪' : '');
+  const notes = { none: 'No lyrics found for this one', instrumental: 'Instrumental', plain: 'Lyrics without timings, so they’re spread out evenly' };
+  setStatus(lyr.kind === 'none' ? 'Couldn’t find lyrics for this song.' : lyr.kind === 'instrumental' ? 'This one’s instrumental.' : '');
+  setNote(notes[lyr.kind] || '');
   engine.setLyrics(prepareLines(lines, track.durationMs));
 }
 
@@ -158,17 +192,23 @@ async function poll() {
     const now = await spotify.currentlyPlaying();
     if (!now) {
       state.clock.playing = false;
-      setStatus('nothing playing. put something on in Spotify');
+      setStatus('Nothing’s playing. Put a song on in Spotify, on any device.', { stay: true });
       delay = 5000;
     } else {
       state.clock = { baseMs: now.progressMs, at: now.fetchedAt, playing: now.isPlaying };
       if (now.id !== state.track?.id) await loadTrack(now);
-      else if (/^nothing playing/.test($('status').textContent)) setStatus('');
+      else if (/^Nothing/.test($('status').textContent)) setStatus('');
       const remaining = now.durationMs - now.progressMs;
       if (now.isPlaying && remaining < delay) delay = remaining + 400;
     }
   } catch (e) {
     console.warn(e);
+    if (e.auth) {
+      // Signed out, revoked, or not on the app's user list: back to the front door.
+      spotify.logout();
+      leaveStage();
+      return showWelcome(e.message);
+    }
     setStatus(e.message);
     delay = 10000;
   }
@@ -177,65 +217,207 @@ async function poll() {
 
 /* ---------- controls ---------- */
 
-function updateOffset() {
-  const s = state.offsetMs / 1000;
-  $('offset-label').textContent = `${s > 0 ? '+' : ''}${s.toFixed(1)}s`;
+function updateOffset(announce) {
+  const ms = state.offsetMs;
+  // offsetMs is subtracted from the position: negative = words appear sooner.
+  const label = ms === 0 ? 'on time' : `${(Math.abs(ms) / 1000).toFixed(2).replace(/0$/, '')}s ${ms < 0 ? 'earlier' : 'later'}`;
+  $('offset-label').textContent = label;
+  localStorage.setItem('kk_offset', String(ms));
+  if (announce) setStatus(ms === 0 ? 'Words back on time' : `Words ${label}`);
 }
 
-function togglePicker(force) {
-  const open = force ?? $('picker').classList.contains('hidden');
-  $('picker').classList.toggle('hidden', !open);
-  if (open) document.querySelector('.strip.current')?.focus();
+let pickerOpener = null;
+function openPicker() {
+  const d = $('picker');
+  if (d.open) return;
+  closeMenu();
+  pickerOpener = document.activeElement;
+  d.showModal();
+  history.pushState({ kkPicker: true }, '');
+  const cur = d.querySelector('.strip.current') || d.querySelector('.strip:not([aria-disabled])');
+  cur?.focus();
+  cur?.scrollIntoView({ block: 'center' });
+  showBlurb(sceneById(state.sceneId));
+}
+function closePicker(fromHistory) {
+  const d = $('picker');
+  if (!d.open) return;
+  d.close();
+  if (!fromHistory && history.state?.kkPicker) history.back();
+  const back = pickerOpener?.isConnected && pickerOpener !== document.body ? pickerOpener : document.querySelector('[data-action=picker]');
+  back?.focus({ preventScroll: true });
+}
+function showBlurb(s) {
+  const el = $('picker-blurb');
+  el.textContent = '';
+  if (!s) return;
+  const b = document.createElement('b');
+  b.textContent = `${s.code} ${s.name}`;
+  el.append(b, s.ready ? ` — ${s.blurb}` : ` — coming soon: ${s.blurb.charAt(0).toLowerCase()}${s.blurb.slice(1)}`);
+}
+
+function openMenu(open = $('menu').classList.contains('hidden')) {
+  $('menu').classList.toggle('hidden', !open);
+  $('controls').classList.toggle('open', open);
+  $('menu-btn').setAttribute('aria-expanded', String(open));
+  if (open) $('menu').querySelector('button').focus();
+  else resetLogout();
+}
+function closeMenu() { if (!$('menu').classList.contains('hidden')) openMenu(false); }
+
+let logoutTimer;
+function resetLogout() {
+  clearTimeout(logoutTimer);
+  $('logout-btn').classList.remove('confirm');
+  $('logout-label').textContent = state.mode === 'demo' ? 'Back to the start' : 'Disconnect Spotify';
+}
+
+function toggleFullscreen() {
+  if (!document.fullscreenEnabled) return;
+  if (document.fullscreenElement) document.exitFullscreen();
+  else document.documentElement.requestFullscreen().catch(() => {});
 }
 
 const actions = {
-  picker: () => togglePicker(),
-  next: () => setScene(SCENES[(SCENES.findIndex((s) => s.id === state.sceneId) + 1) % SCENES.length].id),
-  prev: () => setScene(SCENES[(SCENES.findIndex((s) => s.id === state.sceneId) - 1 + SCENES.length) % SCENES.length].id),
-  shuffle: () => { state.shuffle = !state.shuffle; localStorage.setItem('kk_shuffle', state.shuffle ? '1' : '0'); updateSceneLabel(); },
-  'offset-up': () => { state.offsetMs += 250; updateOffset(); },
-  'offset-down': () => { state.offsetMs -= 250; updateOffset(); },
-  fullscreen: () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()),
-  logout: () => { if (state.mode === 'spotify') spotify.logout(); location.href = spotify.redirectUri(); },
+  picker: () => ($('picker').open ? closePicker() : openPicker()),
+  'picker-close': () => closePicker(),
+  next: () => setScene(stepScene(1)),
+  prev: () => setScene(stepScene(-1)),
+  shuffle: () => {
+    state.shuffle = !state.shuffle;
+    localStorage.setItem('kk_shuffle', state.shuffle ? '1' : '0');
+    updateSceneLabel();
+    setStatus(state.shuffle ? 'Shuffle on: a new scene every song' : 'Shuffle off');
+  },
+  menu: () => openMenu(),
+  help: () => { closeMenu(); $('help').showModal(); },
+  'offset-up': () => { state.offsetMs += 250; updateOffset(true); },
+  'offset-down': () => { state.offsetMs -= 250; updateOffset(true); },
+  fullscreen: () => { closeMenu(); toggleFullscreen(); },
+  spotify: () => { location.href = spotify.redirectUri() + '#connect'; },
+  logout: () => {
+    if (state.mode === 'demo') return (location.href = spotify.redirectUri());
+    const b = $('logout-btn');
+    if (!b.classList.contains('confirm')) {
+      // Two steps, so a stray tap never signs anyone out mid-song.
+      b.classList.add('confirm');
+      $('logout-label').textContent = 'Tap again to disconnect';
+      logoutTimer = setTimeout(resetLogout, 3500);
+      return;
+    }
+    spotify.logout();
+    location.href = spotify.redirectUri();
+  },
 };
 
 function buildPicker() {
   const grid = $('picker-grid');
+  const strip = (s) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'strip';
+    b.dataset.id = s.id;
+    b.innerHTML = `<i>${s.code}</i><span><b></b><em></em></span>`;
+    b.querySelector('b').textContent = s.name;
+    b.querySelector('b').style.fontWeight = '400';
+    if (!s.ready) { b.setAttribute('aria-disabled', 'true'); b.setAttribute('aria-label', `${s.code} ${s.name}, coming soon`); }
+    b.addEventListener('click', () => {
+      if (!s.ready) return showBlurb(s);
+      if (state.shuffle) {
+        // Picking a scene means "this one": shuffle would replace it at the next song.
+        state.shuffle = false;
+        localStorage.setItem('kk_shuffle', '0');
+        setStatus(`Shuffle off, staying on ${s.name}`);
+      }
+      setScene(s.id);
+      closePicker();
+    });
+    b.addEventListener('focus', () => showBlurb(s));
+    b.addEventListener('mouseenter', () => showBlurb(s));
+    return b;
+  };
+  // "Surprise me" first
+  const first = document.createElement('div');
+  first.className = 'picker-col';
+  first.innerHTML = '<h3>Can’t decide?</h3>';
+  const sur = document.createElement('button');
+  sur.type = 'button';
+  sur.className = 'strip surprise';
+  sur.innerHTML = '<i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1.2"/><circle cx="15" cy="15" r="1.2"/><circle cx="15" cy="9" r="1.2"/><circle cx="9" cy="15" r="1.2"/></svg></i><span><b style="font-weight:400">Surprise me</b><em></em></span>';
+  sur.addEventListener('click', () => { setScene(randomScene()); closePicker(); });
+  sur.addEventListener('focus', () => { $('picker-blurb').textContent = `A random scene from the ${READY_SCENES.length} in the jukebox so far.`; });
+  first.appendChild(sur);
+  grid.appendChild(first);
   for (const g of GROUPS) {
     const col = document.createElement('div');
     col.className = 'picker-col';
-    col.innerHTML = `<h3>${g.code} · ${g.name}</h3>`;
-    g.scenes.forEach(([id]) => {
-      const s = sceneById(id);
-      const b = document.createElement('button');
-      b.className = 'strip';
-      b.dataset.id = id;
-      b.innerHTML = `<i>${s.code}</i><span>${s.name}</span>`;
-      b.addEventListener('click', () => { setScene(id); togglePicker(false); });
-      col.appendChild(b);
-    });
+    const h = document.createElement('h3');
+    h.textContent = `${g.code} · ${g.name}`;
+    col.appendChild(h);
+    SCENES.filter((s) => s.group === g.name).forEach((s) => col.appendChild(strip(s)));
     grid.appendChild(col);
   }
+  $('picker').addEventListener('cancel', (e) => { e.preventDefault(); closePicker(); });
+  addEventListener('popstate', () => closePicker(true));
+}
+
+// Arrow keys move around the jukebox grid: up/down within a row of the
+// jukebox, left/right across rows.
+function pickerNav(e) {
+  const cols = [...document.querySelectorAll('.picker-col')].map((c) => [...c.querySelectorAll('.strip')]);
+  let ci = cols.findIndex((c) => c.includes(document.activeElement));
+  if (ci < 0) return false;
+  let ri = cols[ci].indexOf(document.activeElement);
+  if (e.key === 'ArrowDown') ri = Math.min(ri + 1, cols[ci].length - 1);
+  else if (e.key === 'ArrowUp') ri = Math.max(ri - 1, 0);
+  else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+    ci = Math.max(0, Math.min(cols.length - 1, ci + (e.key === 'ArrowRight' ? 1 : -1)));
+    ri = Math.min(ri, cols[ci].length - 1);
+  } else return false;
+  cols[ci][ri].focus();
+  return true;
 }
 
 function bindControls() {
+  if (!document.fullscreenEnabled) $('fs-btn').classList.add('hidden'); // e.g. iPhone Safari
+  // On phones the caption lifts above the remote while it's showing.
+  new ResizeObserver(() => document.body.style.setProperty('--remote-h', $('controls').offsetHeight + 'px')).observe($('controls'));
+
+  // A tap that only wakes the hidden remote must not also press the button
+  // that happens to be under the thumb.
+  let swallow = false;
+  document.addEventListener('pointerdown', (e) => {
+    // While idle the remote ignores the pointer, so this press lands on the scene;
+    // the click that follows may land on the now-visible remote.
+    swallow = document.body.classList.contains('idle') && !$('controls').matches(':focus-within');
+  }, true);
   document.addEventListener('click', (e) => {
+    if (swallow) { swallow = false; if (e.target.closest('#controls')) { e.preventDefault(); e.stopPropagation(); return; } }
+    if (!e.target.closest('#controls')) closeMenu();
     const a = e.target.closest('[data-action]')?.dataset.action;
     if (a) actions[a]();
-  });
+  }, true);
+
   document.addEventListener('keydown', (e) => {
-    if (e.target.tagName === 'INPUT' || !state.mode) return;
-    if (e.key === 'Escape') return togglePicker(false);
-    const map = { s: 'picker', n: 'next', p: 'prev', r: 'shuffle', f: 'fullscreen', ArrowLeft: 'offset-down', ArrowRight: 'offset-up' };
+    if (e.target.tagName === 'INPUT' || !state.mode || e.metaKey || e.ctrlKey || e.altKey) return;
+    if ($('help').open) return;
+    if ($('picker').open) {
+      if (pickerNav(e)) e.preventDefault();
+      else if (e.key === 's') { e.preventDefault(); closePicker(); }
+      return;
+    }
+    if (e.key === 'Escape') return closeMenu();
+    const map = { s: 'picker', n: 'next', p: 'prev', r: 'shuffle', f: 'fullscreen', '?': 'help', ArrowLeft: 'offset-down', ArrowRight: 'offset-up' };
     if (map[e.key]) { e.preventDefault(); actions[map[e.key]](); }
   });
+
   let idle;
   const wake = () => {
     document.body.classList.remove('idle');
     clearTimeout(idle);
     idle = setTimeout(() => document.body.classList.add('idle'), 2500);
   };
-  ['mousemove', 'touchstart', 'keydown'].forEach((ev) => document.addEventListener(ev, wake, { passive: true }));
+  ['pointermove', 'pointerdown', 'keydown'].forEach((ev) => document.addEventListener(ev, wake, { passive: true }));
   wake();
   $('meta-art').addEventListener('load', () => { applyColors($('meta-art')); if (engine.scene) engine.scene.onColors?.(ctx); });
 }
@@ -247,8 +429,20 @@ async function showStage(mode) {
   $('welcome').classList.add('hidden');
   $('preview-frame').removeAttribute('src');
   if (!PREVIEW) $('controls').classList.remove('hidden');
+  $('use-spotify').classList.toggle('hidden', mode !== 'demo');
+  resetLogout();
+  updateOffset();
   await loadSceneFonts();
   await setScene(state.sceneId);
+}
+
+function leaveStage() {
+  clearTimeout(state.pollTimer);
+  state.mode = null;
+  state.track = null;
+  $('controls').classList.add('hidden');
+  $('meta').classList.add('hidden');
+  setStatus('');
 }
 
 /* ---------- welcome ---------- */
@@ -258,21 +452,35 @@ const welcome = { wired: false };
 function showWelcome(error) {
   $('welcome').classList.remove('hidden');
   if (!welcome.wired) wireWelcome();
-  const builtin = spotify.builtinClientId();
   const fromLink = spotify.storedFromLink();
   const own = fromLink ? '' : spotify.storedClientId();
-  // "Simple" = there's already an app to sign in with (built in, or from a friend's link).
-  const simple = !!builtin || fromLink;
-  $('invite-note').classList.toggle('hidden', !simple);
-  $('byo').classList.toggle('solo', !simple);
-  $('byo').open = !simple || !!own;
-  $('setup').open = !simple && !own;
+  // "Shared" = there's already an app to sign in with (built in, or from a friend's link).
+  welcome.shared = !!spotify.builtinClientId() || fromLink;
   $('client-id').value = own;
-  syncOwnId();
+  setView(welcome.shared && !own ? 'invite' : 'own');
   setFieldError('');
   $('welcome-error').textContent = error || '';
   resetConnect();
   startPreview();
+  // Arrived from "Use my Spotify" in the demo: go straight to the slip.
+  if (location.hash === '#connect') {
+    history.replaceState(null, '', spotify.redirectUri());
+    $('connect-form').scrollIntoView({ block: 'center' });
+    ($('own-app').classList.contains('hidden') ? $('connect-btn') : $('client-id')).focus({ preventScroll: true });
+  }
+}
+
+/** 'invite': just press Connect (shared app). 'own': bring your own Client ID. */
+function setView(view) {
+  welcome.view = view;
+  const own = view === 'own';
+  $('invite-note').classList.toggle('hidden', own);
+  $('own-app').classList.toggle('hidden', !own);
+  $('setup').classList.toggle('hidden', !own);
+  $('setup').open = own && !spotify.cleanClientId($('client-id').value);
+  $('byo-toggle').classList.toggle('hidden', !welcome.shared);
+  $('byo-toggle').textContent = own ? 'Use the shared app instead' : 'Use your own Spotify app instead';
+  syncOwnId();
 }
 
 function syncOwnId() {
@@ -339,7 +547,7 @@ function wireWelcome() {
     spotify.forgetClientId();
     input.value = '';
     syncOwnId();
-    if ($('byo').classList.contains('solo')) $('setup').open = true;
+    $('setup').open = true;
     input.focus();
   });
   input.addEventListener('input', () => { setFieldError(''); $('welcome-error').textContent = ''; });
@@ -352,18 +560,18 @@ function wireWelcome() {
     e.preventDefault();
     $('welcome-error').textContent = '';
     const typed = spotify.cleanClientId(input.value);
-    const needsOwn = $('byo').classList.contains('solo');
+    const needsOwn = welcome.view === 'own';
     if (typed && !spotify.looksLikeClientId(typed)) {
       setFieldError('That doesn’t look like a Client ID. It’s 32 letters and numbers, on your app’s Settings page (not the Client secret).');
       return input.focus();
     }
     if (!typed && needsOwn) {
-      setFieldError('Paste your Client ID first. The steps above show where to find it.');
+      setFieldError('Paste your Client ID first. The steps below show where to find it.');
       $('setup').open = true;
       return input.focus();
     }
     if (typed) spotify.setClientId(typed, 'typed');
-    else if (!spotify.storedFromLink()) spotify.forgetClientId(); // cleared the box: use the built-in app
+    else if (!spotify.storedFromLink()) spotify.forgetClientId(); // shared view: use the shared app
     syncOwnId();
     $('connect-btn').disabled = true;
     $('connect-btn').textContent = 'Opening Spotify…';
@@ -372,17 +580,54 @@ function wireWelcome() {
   // Coming back with the browser's Back button restores a frozen page.
   addEventListener('pageshow', (e) => e.persisted && resetConnect());
 
-  $('demo-btn').addEventListener('click', startDemo);
+  $('byo-toggle').addEventListener('click', () => {
+    if (welcome.view === 'own') { input.value = ''; spotify.storedFromLink() || spotify.forgetClientId(); setView('invite'); $('connect-btn').focus(); }
+    else { setView('own'); input.focus(); }
+  });
+
+  // The telly: the screen and the caption button both open the full demo.
+  $('demo-btn').addEventListener('click', () => startDemo());
+  $('screen-hit').addEventListener('click', () => startDemo(welcome.previewScene));
   $('preview-play').addEventListener('click', () => { $('preview-play').classList.add('hidden'); loadPreview(); });
   addEventListener('message', (e) => {
-    if (e.origin === location.origin && e.data?.kkPreview) $('preview-name').textContent = e.data.kkPreview;
+    if (e.origin !== location.origin || !e.data?.kkPreview) return;
+    $('preview-name').textContent = e.data.kkPreview;
+    welcome.previewScene = SCENES.find((s) => s.name === e.data.kkPreview)?.id;
   });
   const screen = $('preview');
-  new ResizeObserver(() => { $('preview-frame').style.transform = `scale(${screen.clientWidth / 720})`; }).observe(screen);
+  new ResizeObserver(() => { $('preview-frame').style.transform = `scale(${screen.clientWidth / welcome.vw})`; }).observe(screen);
+  // Sleep the preview while it's scrolled out of view.
+  new IntersectionObserver(([en]) => {
+    $('preview-frame').contentWindow?.postMessage({ kkSleep: !en.isIntersecting }, location.origin);
+  }).observe(screen);
+
+  // What's in the jukebox: each built scene starts the demo in that scene.
+  $('teaser-count').textContent = `${READY_SCENES.length} scenes so far, ${SCENES.length - READY_SCENES.length} more on the way.`;
+  for (const sc of READY_SCENES) {
+    const li = document.createElement('li');
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.title = sc.blurb;
+    b.innerHTML = '<i></i><span></span>';
+    b.querySelector('i').textContent = sc.code;
+    b.querySelector('span').textContent = sc.name;
+    b.addEventListener('click', () => startDemo(sc.id));
+    li.appendChild(b);
+    $('teaser-list').appendChild(li);
+  }
 }
 
+welcome.vw = 720;
 function loadPreview() {
-  $('preview-frame').src = `${spotify.redirectUri()}?demo&preview&t=3&scene=${PREVIEW_SCENES[0]}`;
+  // A narrower virtual screen on phones, so the words in the telly stay readable.
+  const w = $('preview').clientWidth || 600;
+  welcome.vw = Math.round(Math.max(460, Math.min(720, w * 1.4)));
+  const f = $('preview-frame');
+  f.style.width = welcome.vw + 'px';
+  const h = $('preview').clientHeight || w * 0.625;
+  f.style.height = Math.round(welcome.vw * h / w) + 'px';
+  f.style.transform = `scale(${w / welcome.vw})`;
+  f.src = `${spotify.redirectUri()}?demo&preview&t=3&scene=${PREVIEW_SCENES[0]}`;
 }
 
 function startPreview() {
@@ -391,11 +636,13 @@ function startPreview() {
   else loadPreview();
 }
 
-async function startDemo() {
+async function startDemo(sceneId) {
+  if (sceneById(sceneId)?.ready) state.sceneId = sceneId;
   await showStage('demo');
   state.clock = { baseMs: Number(params.get('t') || 0) * 1000, at: performance.now(), playing: true };
   loadTrack(demoTrack(), demoLrc);
   if (PREVIEW) {
+    addEventListener('message', (e) => { if (e.origin === location.origin && 'kkSleep' in (e.data || {})) sleeping = e.data.kkSleep; });
     let i = 0;
     setInterval(() => setScene(PREVIEW_SCENES[++i % PREVIEW_SCENES.length]), 14000);
   }
