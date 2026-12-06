@@ -72,6 +72,9 @@ export const GROUPS = [
     ['loveletter', 'Love Letter', 'Written in ink, folded and sealed with wax'],
     ['tattoo', 'Tattoo Parlour', 'Inked on skin, needle buzzing'],
   ] },
+  { code: 'H', name: 'All of it', scenes: [
+    ['mashup', 'Mashup', 'Every scene in one song, changing at each new section'],
+  ] },
 ];
 
 // Scenes that have been built. The rest show as "coming soon" in the jukebox
@@ -84,6 +87,7 @@ export const READY = new Set([
   'fortune', 'latte', 'mirror', 'labelmaker', 'tickets', 'embroidery', 'ice', 'plane',
   't9', 'popups', 'pager', 'blocks', 'search', 'equalizer', 'speaker', 'waveform',
   'fireworks', 'stadium', 'drones', 'comic', 'diary', 'loveletter', 'tattoo',
+  'mashup',
 ]);
 
 export const SCENES = GROUPS.flatMap((g) =>

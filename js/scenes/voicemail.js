@@ -17,7 +17,7 @@ css('voicemail', `
   background: repeating-linear-gradient(0deg, rgba(0,0,0,.06) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, rgba(0,0,0,.05) 0 1px, transparent 1px 3px); }
 .sc-voicemail .lcd.flash { background: #d8ef8a; }
 .sc-voicemail .hdr { display: flex; justify-content: space-between; font-size: min(3vw, 5vh); opacity: .85; border-bottom: 2px dashed rgba(29,42,18,.4); padding-bottom: 1%; }
-.sc-voicemail .txt { flex: 1; display: flex; flex-wrap: wrap; align-items: center; align-content: center; font-size: var(--fs, 40px); line-height: 1.05; text-shadow: 2px 2px 0 rgba(0,0,0,.12); }
+.sc-voicemail .txt { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-wrap: wrap; align-items: center; align-content: center; font-size: var(--fs, 40px); line-height: 1.05; text-shadow: 2px 2px 0 rgba(0,0,0,.12); }
 .sc-voicemail .txt .w { margin-right: .3em; transition: color .2s, opacity .2s; }
 .sc-voicemail .txt .w.guess { opacity: .45; font-style: italic; }
 .sc-voicemail .txt.chorus { text-decoration: underline 3px; text-underline-offset: 6px; }
@@ -110,7 +110,7 @@ export default function voicemail(root, ctx) {
     reelSpeed = 1;
 
     await fontReady("'VT323'");
-    const { size } = fitRows(line.text, { family: "'VT323'", maxWidth: txt.clientWidth * 0.85, maxHeight: txt.clientHeight * 0.95, maxSize: txt.clientHeight * 0.45, lineHeight: 1.1 });
+    let { size } = fitRows(line.text, { family: "'VT323'", maxWidth: txt.clientWidth * 0.85, maxHeight: txt.clientHeight * 0.95, maxSize: txt.clientHeight * 0.45, lineHeight: 1.1 });
     txt.style.setProperty('--fs', size + 'px');
     txt.innerHTML = '';
     spans = line.words.map((word) => {
@@ -119,6 +119,8 @@ export default function voicemail(root, ctx) {
       w._word = word;
       return w;
     });
+    // the guesses and word spacing can wrap wider than the measure: shrink to what's really there
+    for (let i = 0; i < 12 && txt.scrollHeight > txt.clientHeight + 1 && size > 14; i++) { size *= 0.92; txt.style.setProperty('--fs', size + 'px'); }
     shown = -1;
     flush();
   }
