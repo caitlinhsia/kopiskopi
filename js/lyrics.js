@@ -1,0 +1,76 @@
+// Lyrics lookup via LRCLIB (https://lrclib.net), a free, open database of
+// time-synced lyrics. Spotify's public API doesn't expose lyrics.
+
+const LRCLIB = 'https://lrclib.net/api';
+const cache = new Map();
+
+/**
+ * Parses LRC text into [{ time: ms, text }], sorted by time.
+ * Handles multiple timestamps per line and the [offset:] tag.
+ */
+export function parseLrc(lrc) {
+  const lines = [];
+  let offset = 0;
+  const tagRe = /\[(\d+):(\d+(?:[.:]\d+)?)\]/g;
+  for (const raw of lrc.split(/\r?\n/)) {
+    const off = raw.match(/^\[offset:\s*([+-]?\d+)\]/i);
+    if (off) { offset = Number(off[1]); continue; }
+    const stamps = [...raw.matchAll(tagRe)];
+    if (!stamps.length) continue;
+    const text = raw.replace(tagRe, '').trim();
+    for (const [, m, s] of stamps) {
+      const time = (Number(m) * 60 + Number(s.replace(':', '.'))) * 1000 - offset;
+      lines.push({ time: Math.max(0, time), text });
+    }
+  }
+  return lines.sort((a, b) => a.time - b.time);
+}
+
+async function getJson(url) {
+  const res = await fetch(url);
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`Lyrics service error ${res.status}`);
+  return res.json();
+}
+
+function toResult(rec) {
+  if (!rec) return null;
+  if (rec.instrumental) return { kind: 'instrumental', lines: [] };
+  if (rec.syncedLyrics) return { kind: 'synced', lines: parseLrc(rec.syncedLyrics) };
+  if (rec.plainLyrics) {
+    return { kind: 'plain', lines: rec.plainLyrics.split(/\r?\n/).map((text) => ({ time: null, text })) };
+  }
+  return null;
+}
+
+/**
+ * Finds lyrics for a track. Returns { kind: 'synced'|'plain'|'instrumental'|'none', lines }.
+ */
+export async function findLyrics(track) {
+  const key = track.id || `${track.artists}|${track.name}`;
+  if (cache.has(key)) return cache.get(key);
+
+  // 1) Exact match on title/artist/album/duration.
+  const exact = new URLSearchParams({
+    track_name: track.name,
+    artist_name: track.artists.split(',')[0],
+    album_name: track.album,
+    duration: String(Math.round(track.durationMs / 1000)),
+  });
+  let result = toResult(await getJson(`${LRCLIB}/get?${exact}`));
+
+  // 2) Fuzzy search, preferring synced results with a close duration.
+  if (!result || result.kind === 'plain') {
+    const q = new URLSearchParams({ track_name: track.name, artist_name: track.artists.split(',')[0] });
+    const hits = (await getJson(`${LRCLIB}/search?${q}`)) || [];
+    const secs = track.durationMs / 1000;
+    const best = hits
+      .filter((h) => h.syncedLyrics && Math.abs((h.duration || secs) - secs) < 8)
+      .sort((a, b) => Math.abs(a.duration - secs) - Math.abs(b.duration - secs))[0];
+    result = toResult(best) || result || toResult(hits.find((h) => h.plainLyrics));
+  }
+
+  result ||= { kind: 'none', lines: [] };
+  cache.set(key, result);
+  return result;
+}
