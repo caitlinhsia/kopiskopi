@@ -346,7 +346,7 @@ function buildPicker() {
   // "Surprise me" first
   const first = document.createElement('div');
   first.className = 'picker-col';
-  first.innerHTML = '<h3>Can’t decide?</h3>';
+  first.innerHTML = '<h3>All of them</h3>';
   const sur = document.createElement('button');
   sur.type = 'button';
   sur.className = 'strip surprise';
@@ -354,8 +354,11 @@ function buildPicker() {
   sur.addEventListener('click', () => { setScene(randomScene()); closePicker(); });
   sur.addEventListener('focus', () => { $('picker-blurb').textContent = `A random scene from the ${READY_SCENES.length} in the jukebox so far.`; });
   first.appendChild(sur);
+  // the Mashup lives with the lucky dip: both mean "all of them"
+  SCENES.filter((s) => s.id === 'mashup').forEach((s) => first.appendChild(strip(s)));
   grid.appendChild(first);
   for (const g of GROUPS) {
+    if (g.scenes.every(([id]) => id === 'mashup')) continue;
     const col = document.createElement('div');
     col.className = 'picker-col';
     const h = document.createElement('h3');
