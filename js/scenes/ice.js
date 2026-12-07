@@ -2,24 +2,37 @@
 // creep in from the edges and over the letters. When the next line comes,
 // the old one cracks and breaks off in chunks. Chorus = a hard freeze,
 // frost races in; gaps = the frost slowly thaws.
-import { el, css, anim, rand, sequencer, fitRows, fontReady, canvas, clamp, svg } from './lib.js';
+import { room, lyric, el, css, anim, rand, sequencer, fitRows, fontReady, canvas, clamp, svg } from './lib.js';
 
 css('ice', `
-.sc-ice { background: radial-gradient(ellipse at 50% 40%, #1e4a6e, #0b1f33 70%, #06101c); overflow: hidden; }
+.sc-ice { overflow: hidden; }
+.sc-ice .night { position: absolute; inset: 0; background: radial-gradient(ellipse at 70% 110%, rgba(255,190,110,.35), transparent 40%), linear-gradient(#0a1830, #1d3b5e 60%, #3b5f80); }
+.sc-ice .night::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 22%; background: linear-gradient(#cfe0ee, #9fb8cc); clip-path: polygon(0 40%, 18% 20%, 35% 38%, 55% 15%, 75% 34%, 100% 18%, 100% 100%, 0 100%); }
+.sc-ice .night::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle, rgba(255,255,255,.9) 1px, transparent 1.6px) 0 0 / 37px 41px, radial-gradient(circle, rgba(255,255,255,.6) 1px, transparent 1.6px) 13px 7px / 23px 29px; animation: kk-snow 14s linear infinite; }
+@keyframes kk-snow { to { background-position: 0 410px, 13px 297px; } }
+.sc-ice .pane { position: absolute; inset: 0; background: linear-gradient(130deg, rgba(255,255,255,.1), transparent 30%); }
 .sc-ice canvas { position: absolute; inset: 0; }
-.sc-ice .word { position: absolute; left: 6%; right: 6%; top: 46%; translate: 0 -50%; text-align: center; z-index: 2;
-  font: 400 var(--fs, 70px)/1.05 'Archivo Black', sans-serif; color: rgba(220,244,255,.92);
+.sc-ice .frame { position: absolute; inset: 0; pointer-events: none; z-index: 4; box-shadow: inset 0 0 0 clamp(14px, 3vmin, 34px) #f1ece2, inset 0 0 0 calc(clamp(14px, 3vmin, 34px) + 3px) #b9b0a0, inset 0 0 60px rgba(0,0,0,.4); }
+.sc-ice .frame::before { content: none; position: absolute; left: 50%; top: 0; bottom: 0; width: clamp(8px, 1.6vmin, 18px); translate: -50% 0; background: linear-gradient(90deg, #d8d0c0, #f6f2ea 40%, #c9c0ae); box-shadow: 4px 0 10px rgba(0,0,0,.25); }
+.sc-ice .frame::after { content: ''; position: absolute; top: 11%; left: 0; right: 0; height: clamp(8px, 1.6vmin, 18px); translate: 0 -50%; background: linear-gradient(#f6f2ea, #d0c7b6); box-shadow: 0 4px 10px rgba(0,0,0,.25); }
+.sc-ice .word { position: absolute; left: 9%; right: 9%; top: 15%; bottom: 20%; z-index: 2; --ghost: 0; --gblur: 8px;
+  color: rgba(220,244,255,.94);
   text-shadow: 0 0 .04em #fff, 0 .03em 0 rgba(255,255,255,.6), 0 -.02em 0 rgba(60,120,170,.6), 0 0 .3em rgba(140,210,255,.45); }
-.sc-ice .word .piece { position: absolute; inset: 0; }
+.sc-ice .word .piece { position: absolute; inset: 0; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; text-align: center; }
+.sc-ice .word .lw:not(.wait) { animation: kk-ice .5s ease-out; }
+@keyframes kk-ice { from { opacity: 0; filter: blur(8px) brightness(2); transform: scale(1.1); } }
 .sc-ice svg.crack { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; }
 .sc-ice svg.crack path { fill: none; stroke: rgba(255,255,255,.9); stroke-width: 2; filter: drop-shadow(0 0 3px #bfe8ff); }
 `);
 
 export default function ice(root, ctx) {
   root.classList.add('sc-ice');
+  el('div', 'night', root);
+  el('div', 'pane', root);
   const frost = canvas(root);
+  el('div', 'frame', root);
   const seq = sequencer();
-  let cur = null, tips = [], grow = 1, t = 0, thaw = 0;
+  let lyr = null, said = -1, cur = null, tips = [], grow = 1, t = 0, thaw = 0;
 
   function seed(n) {
     const { w, h } = frost;
@@ -58,7 +71,7 @@ export default function ice(root, ctx) {
       pc.style.color = 'rgba(220,244,255,.92)';
       const x0 = (i / n) * 100, x1 = ((i + 1) / n) * 100, j = rand(-6, 6);
       pc.style.clipPath = `polygon(${x0}% 0, ${x1 + j}% 0, ${x1 - j}% 100%, ${x0 - (i ? j : 0)}% 100%)`;
-      anim(pc, [{ transform: 'translate(0,0) rotate(0)' }, { transform: 'translate(0,0) rotate(0)', offset: 0.25 }, { transform: `translate(${rand(-60, 60)}px, ${rand(50, 70)}vh) rotate(${rand(-40, 40)}deg)`, opacity: 0.6 }], { duration: 1100, delay: i * 40, easing: 'cubic-bezier(.5,0,.9,.6)' });
+      anim(pc, [{ transform: 'translate(0,0) rotate(0)' }, { transform: 'translate(0,0) rotate(0)', offset: 0.25 }, { transform: `translate(${rand(-60, 60)}px, ${rand(50, 70)}vh) rotate(${rand(-40, 40)}deg)`, opacity: 0 }], { duration: 750, delay: i * 40, easing: 'cubic-bezier(.5,0,.9,.6)' });
     }
     setTimeout(() => { old.remove(); s.remove(); }, 1300);
   }
@@ -72,10 +85,9 @@ export default function ice(root, ctx) {
     if (l.isGap) return;
     await fontReady("'Archivo Black'");
     if (!alive()) return;
-    const W = root.clientWidth * 0.86, H = root.clientHeight * 0.56;
-    const { size } = fitRows(l.text, { family: "'Archivo Black'", weight: 400, maxWidth: W, maxHeight: H, maxSize: H * 0.4, lineHeight: 1.05 });
-    const w = el('div', 'word', root, l.text);
-    w.style.setProperty('--fs', size + 'px');
+    const w = el('div', 'word', root);
+    lyr = lyric(w, l, { family: "'Archivo Black'", lineHeight: 1.05, maxSize: 200, gap: 0.26 });
+    if (said >= 0) lyr.light(said);
     anim(w, [{ opacity: 0, filter: 'blur(10px)', transform: 'scale(1.06)' }, { opacity: 1, filter: 'blur(0)', transform: 'scale(1)' }], { duration: 420, easing: 'ease-out' });
     cur = w;
     seed(6);
@@ -83,7 +95,8 @@ export default function ice(root, ctx) {
 
   return {
     meta: 'light',
-    onLine,
+    onLine(l) { said = -1; lyr = null; return onLine(l); },
+    onWord({ index }) { said = index; lyr?.light(index); },
     onBeat(b) { if (b.bar === 0 && cur) anim(cur, [{ filter: 'brightness(1.25)' }, { filter: 'brightness(1)' }], 260); },
     onTick({ dt, playing }) {
       t += dt;

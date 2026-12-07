@@ -1,107 +1,95 @@
-// Diary: an open diary on a bedspread. Each line is written in purple gel
-// pen under today's date, the older lines staying on the page above; when
-// it fills up, the page turns. Chorus lines get a highlighter swipe and a
-// heart in the margin; gaps = a little flower doodled in the corner.
-import { el, css, anim, rand, pick, sequencer, write, fitRows, fontReady, clamp, svg } from './lib.js';
+// Diary: an open diary lying on a bedspread, fairy lights above. Each line
+// is written big in purple gel pen on the right-hand page as it's sung;
+// the lines before it gather on the left page, smaller, like the rest of
+// today's entry. Chorus lines get a highlighter swipe and a heart in the
+// margin; gaps = a little flower doodled in the corner.
+import { el, css, anim, rand, pick, sequencer, fontReady, room, lyric } from './lib.js';
+
+const FAM = "'Caveat', cursive";
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 css('diary', `
-.sc-diary { background: radial-gradient(circle at 20% 20%, #f7c6d6 0 6%, transparent 6.5%) 0 0 / 14vmin 14vmin, #e9a9bf; overflow: hidden; perspective: 1800px; }
-.sc-diary .book { position: absolute; left: 50%; top: 50%; width: min(94vw, 150vh); height: 90%; translate: -50% -50%; display: grid; grid-template-columns: 1fr 1fr;
-  filter: drop-shadow(0 2vmin 2.4vmin rgba(90,20,50,.35)); }
-.sc-diary .cover { position: absolute; inset: -1.4vmin; border-radius: 1.4vmin; background: #6b2c5a; z-index: -1; }
-.sc-diary .pg { position: relative; background: repeating-linear-gradient(#fffaf2 0 calc(var(--lh) - 1px), #b9d3ec calc(var(--lh) - 1px) var(--lh)) 0 var(--top) / 100% 100% no-repeat, #fffaf2;
-  padding: var(--top) 6% 4% 12%; overflow: hidden; }
-.sc-diary .pg.l { border-radius: 1vmin 0 0 1vmin; box-shadow: inset -3vmin 0 3vmin -2vmin rgba(90,40,60,.25); }
-.sc-diary .pg.r { border-radius: 0 1vmin 1vmin 0; box-shadow: inset 3vmin 0 3vmin -2vmin rgba(90,40,60,.25); transform-origin: 0 50%; }
-.sc-diary .pg::before { content: ''; position: absolute; left: 9%; top: 0; bottom: 0; width: 2px; background: #f0a3a3; }
-.sc-diary .date { position: absolute; left: 12%; top: calc(var(--top) * .35); font: 400 calc(var(--lh) * .5) 'Homemade Apple', cursive; color: #7a3a8a; }
-.sc-diary .entry { position: relative; isolation: isolate; color: #6a2c9a; font: 700 var(--fs, 30px)/var(--lh) 'Caveat', cursive; margin-bottom: 0; }
-.sc-diary .entry .write-row { white-space: nowrap; }
-.sc-diary .entry.old { color: #8e66b0; }
-.sc-diary .entry.hl::before { content: ''; position: absolute; left: -.2em; right: -.2em; top: 25%; bottom: 15%; background: rgba(255,240,80,.6); transform-origin: 0 50%; animation: d-hl .5s ease-out both; z-index: -1; }
-@keyframes d-hl { from { transform: scaleX(0); } }
-.sc-diary svg.dood { position: absolute; overflow: visible; }
-.sc-diary svg.dood path { fill: none; stroke: #c2367a; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
-.sc-diary .left-doodles { position: absolute; inset: 0; }
-@media (max-width: 640px) { .sc-diary .book { grid-template-columns: 1fr; } .sc-diary .pg.l { display: none; } .sc-diary .pg.r { border-radius: 1vmin; } }
+.sc-diary .bed { position: absolute; inset: 0; background:
+  radial-gradient(circle at 25% 25%, rgba(255,255,255,.35) 2px, transparent 3px) 0 0 / 3.2vmin 3.2vmin,
+  radial-gradient(circle at 75% 75%, rgba(255,255,255,.25) 2px, transparent 3px) 0 0 / 3.2vmin 3.2vmin, linear-gradient(150deg, #e7a9b8, #c97a92 60%, #a65a73); }
+.sc-diary .book { position: absolute; left: 50%; top: 50%; width: var(--bw); height: var(--bh); translate: -50% -50%; rotate: -1deg; display: grid; grid-template-columns: 1fr 1fr;
+  padding: calc(var(--bw) * .012); border-radius: calc(var(--bw) * .015); background: linear-gradient(#7b2f6e, #561f4d); box-shadow: 0 calc(var(--bw) * .02) calc(var(--bw) * .05) rgba(60,10,40,.5); }
+.sc-diary .pg { position: relative; padding: 7% 7% 6% 9%; display: flex; flex-direction: column; color: #5b2a9e; overflow: hidden;
+  background: linear-gradient(transparent calc(var(--bh) * .072 - 1px), rgba(110,150,220,.35) calc(var(--bh) * .072 - 1px), rgba(110,150,220,.35) calc(var(--bh) * .072), transparent calc(var(--bh) * .072)) 0 calc(var(--bh) * .1) / 100% calc(var(--bh) * .072), #fffdf6; }
+.sc-diary .pg.l { border-radius: 4px 0 0 4px; box-shadow: inset -24px 0 30px -18px rgba(0,0,0,.35); }
+.sc-diary .pg.r { border-radius: 0 4px 4px 0; box-shadow: inset 24px 0 30px -18px rgba(0,0,0,.35); }
+.sc-diary .pg.l::before { content: ''; position: absolute; left: 6%; top: 0; bottom: 0; width: 1.5px; background: rgba(230,90,110,.5); }
+.sc-diary .date { font: 700 calc(var(--bh) * .055) / 1 ${FAM}; color: #c2347c; margin-bottom: 4%; }
+.sc-diary .past { font: 700 calc(var(--bh) * .05) / 1.44 ${FAM}; opacity: .8; display: flex; flex-direction: column; justify-content: flex-end; flex: 1; min-height: 0; overflow: hidden; }
+.sc-diary .past p { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sc-diary .txt { flex: 1; min-height: 0; --ljust: flex-start; --lalign: left; --ghost: 0; position: relative; }
+.sc-diary .txt .lw:not(.wait) { animation: kk-dy .3s ease-out; }
+@keyframes kk-dy { from { clip-path: inset(-10% 100% -10% 0); } to { clip-path: inset(-10% -4% -10% 0); } }
+.sc-diary .txt.chorus .lw:not(.wait) { background: linear-gradient(transparent 38%, rgba(255,236,80,.75) 38%, rgba(255,236,80,.75) 86%, transparent 86%); }
+.sc-diary .heart { position: absolute; left: 2%; top: 10%; width: 7%; color: #e2367a; }
+.sc-diary .flower { position: absolute; right: 7%; bottom: 6%; width: 18%; }
+.sc-diary .flower path { fill: none; stroke: #c2347c; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 400; stroke-dashoffset: 400; animation: kk-fl 1.8s ease-out forwards; }
+@keyframes kk-fl { to { stroke-dashoffset: 0; } }
+.sc-diary.tall .book { grid-template-columns: 1fr; }
+.sc-diary.tall .pg.l { display: none; }
+.sc-diary.tall .pg.r { border-radius: 4px; }
+.sc-diary .lights { position: absolute; left: -2%; right: -2%; top: 0; height: 12%; pointer-events: none; }
+.sc-diary .lights i { position: absolute; width: 1.4vmin; height: 2vmin; border-radius: 50%; background: #ffe7a0; box-shadow: 0 0 12px 4px rgba(255,220,130,.7); }
 `);
 
 export default function diary(root, ctx) {
   root.classList.add('sc-diary');
-  const book = el('div', 'book', root);
-  el('div', 'cover', book);
-  const left = el('div', 'pg l', book);
-  let right = el('div', 'pg r', book);
+  const { stage } = room(root, { floor: false, light: ['50%', '-20%'], lightColor: 'rgba(255, 220, 160, .4)', grain: 0.1, vignette: 0.5 });
+  el('div', 'bed', stage);
+  const book = el('div', 'book', stage);
+  const L = el('div', 'pg l', book);
+  const R = el('div', 'pg r', book);
+  const d = new Date();
+  el('div', 'date', L, `Dear diary, ${MONTHS[d.getMonth()]} ${d.getDate()}`);
+  const past = el('div', 'past', L);
+  const txt = el('div', 'txt', R);
+  const lights = el('div', 'lights', stage);
+  const bulbs = Array.from({ length: 11 }, (_, i) => { const b = el('i', null, lights); b.style.left = (i * 10 + 2) + '%'; b.style.top = (30 + Math.sin(i * 1.3) * 20) + '%'; return b; });
   const seq = sequencer();
-  let lines = 0, maxLines = 6, lh = 40;
+  let lyr = null, said = -1, prev = '', marks = [];
 
-  function sizes() {
-    const h = book.clientHeight;
-    lh = Math.round(Math.min(h / 9.5, right.clientWidth / 7));
-    book.style.setProperty('--lh', lh + 'px');
-    book.style.setProperty('--top', lh * 1.4 + 'px');
-    maxLines = 7;
-  }
-  sizes();
-
-  function stampDate(pg) {
-    const d = new Date();
-    el('div', 'date', pg, `Dear diary, ${d.toLocaleDateString([], { day: 'numeric', month: 'short' })}`);
-  }
-  stampDate(left);
-  stampDate(right);
-  // a few old entries on the left page so the diary feels lived in
-  ['woke up late again', 'kopi with mum at the market', 'this song is stuck in my head'].forEach((t) => { const e = el('div', 'entry old', left, t); e.style.setProperty('--fs', lh * 0.62 + 'px'); });
-
-  function doodle(pg, d, x, y, s) {
-    const g = svg('svg', { class: 'dood', viewBox: '0 0 40 40', width: s, height: s }, pg);
-    Object.assign(g.style, { left: x + 'px', top: y + 'px' });
-    const p = svg('path', { d }, g);
-    const len = p.getTotalLength();
-    p.style.strokeDasharray = len;
-    anim(p, [{ strokeDashoffset: len }, { strokeDashoffset: 0 }], { duration: 700, easing: 'ease-out' });
-  }
-
-  function turn() {
-    const old = right;
-    right = el('div', 'pg r', book);
-    book.appendChild(old);
-    stampDate(right);
-    anim(old, [{ transform: 'rotateY(0)' }, { transform: 'rotateY(-180deg)' }], { duration: 700, easing: 'cubic-bezier(.4,0,.3,1)' }).finished.then(() => {
-      left.querySelectorAll('.entry, svg').forEach((n) => n.remove());
-      old.querySelectorAll('.entry').forEach((e) => { e.classList.add('old'); left.appendChild(e); });
-      old.remove();
-    });
-    lines = 0;
-  }
+  const size = () => {
+    const W = root.clientWidth, H = root.clientHeight;
+    const tall = W < H;
+    root.classList.toggle('tall', tall);
+    const w = Math.min(W * (tall ? 0.98 : 0.9), H * 1.55);
+    root.style.setProperty('--bw', Math.round(w) + 'px');
+    root.style.setProperty('--bh', Math.round(Math.min(H * 0.8, w * (tall ? 1.1 : 0.66))) + 'px');
+  };
+  size();
+  const ro = new ResizeObserver(size);
+  ro.observe(root);
 
   async function onLine(l) {
     const alive = seq.next();
+    marks.forEach((m) => m.remove()); marks = [];
     if (l.isGap) {
-      doodle(right, 'M20 38 L20 22 M20 22 C 14 18 14 10 20 8 C 26 10 26 18 20 22 M20 22 C 12 24 6 18 8 12 M20 22 C 28 24 34 18 32 12 M20 30 C 14 30 12 26 12 24', right.clientWidth * rand(0.6, 0.8), right.clientHeight * rand(0.55, 0.75), lh * 1.4);
+      const f = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      f.setAttribute('class', 'flower'); f.setAttribute('viewBox', '0 0 100 100');
+      f.innerHTML = '<path d="M50 50c-8-14 8-26 0-40M50 50c14-8 26 8 40 0M50 50c8 14-8 26 0 40M50 50c-14 8-26-8-40 0"/><path d="M50 52c0 20 4 30 2 46"/>';
+      R.appendChild(f); marks.push(f);
       return;
     }
-    await fontReady("'Caveat'", 700);
+    if (prev) { const p = el('p', null, past, prev); anim(p, [{ opacity: 0 }, { opacity: 1 }], 400); while (past.children.length > 12) past.firstChild.remove(); }
+    prev = l.text;
+    if (l.isChorus) { const h = el('div', 'heart', R); h.innerHTML = '<svg viewBox="0 0 32 30"><path d="M16 28C6 21 1 15 2 9 3 3 10 1 16 7c6-6 13-4 14 2 1 6-4 12-14 19z" fill="currentColor"/></svg>'; marks.push(h); }
+    await fontReady(FAM, 700);
     if (!alive()) return;
-    const W = right.clientWidth * 0.8;
-    const { size, rows } = fitRows(l.text, { family: "'Caveat'", weight: 700, maxWidth: W, maxHeight: lh * 2, maxSize: lh * 0.78, minSize: lh * 0.5, lineHeight: lh / (lh * 0.78) });
-    if (lines + rows.length > maxLines) turn();
-    right.querySelectorAll('.entry').forEach((e) => e.classList.add('old'));
-    right.style.setProperty('--fs', size + 'px');
-    const w = write(right, l.text, { cls: 'entry' + (l.isChorus ? ' hl' : ''), duration: clamp(l.duration * 0.6, 500, 2800), maxWidth: W, alive });
-    w.el.style.setProperty('--fs', size + 'px');
-    lines += Math.max(1, w.rows.length);
-    if (l.isChorus) w.done.then(() => {
-      if (!alive()) return;
-      const r = w.el.getBoundingClientRect(), pr = right.getBoundingClientRect();
-      doodle(right, 'M20 35 C 6 25 2 15 8 9 C 13 4 19 8 20 13 C 21 8 27 4 32 9 C 38 15 34 25 20 35 Z', pr.width * 0.01, r.top - pr.top, lh * 0.8);
-    });
+    lyr = lyric(txt, l, { family: FAM, weight: 700, lineHeight: 1.08, maxSize: 150, gap: 0.24 });
+    if (said >= 0) lyr.light(said);
   }
 
   return {
     meta: 'light',
-    onLine,
-    onTrack() { right.querySelectorAll('.entry, svg').forEach((n) => n.remove()); lines = 0; },
-    destroy() { seq.cancel(); },
+    onLine(l) { said = -1; return onLine(l); },
+    onWord({ index }) { said = index; lyr?.light(index); },
+    onBeat(b) { const bl = pick(bulbs); anim(bl, [{ opacity: 1 }, { opacity: 0.45 }, { opacity: 1 }], 300); },
+    onReset() { txt.textContent = ''; lyr = null; },
+    destroy() { seq.cancel(); ro.disconnect(); },
   };
 }

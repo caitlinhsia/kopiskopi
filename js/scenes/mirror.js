@@ -1,121 +1,95 @@
-// Foggy Mirror: a steamed-up bathroom mirror. A fingertip writes each line
-// in the fog and the clear streaks show the bright bathroom behind you.
-// The next line starts with a palm swipe that clears a smear, then the
-// steam rolls back over. Chorus = a smiley gets drawn; gaps = steam only.
-import { el, css, rand, sequencer, fitRows, fontReady, canvas, clamp, chance } from './lib.js';
+// Foggy Mirror: a steamed-up bathroom mirror over the sink. A fingertip
+// wipes each word into the fog as it's sung, and through the strokes you
+// see the bright bathroom behind you, sharp. Water runs down from a few of
+// the letters. The next line starts with the steam rolling back over the
+// old one. Chorus = a smiley in the corner; gaps = steam only.
+import { el, css, anim, rand, pick, sequencer, fontReady, room, lyric } from './lib.js';
+
+const FAM = "'Caveat', cursive";
+// what the mirror reflects: a warm bathroom, tiles and a lamp
+const REFLECT = 'radial-gradient(ellipse at 70% 15%, #fff8e6 0%, #ffe2b0 18%, transparent 40%), linear-gradient(90deg, rgba(0,0,0,.18) 1px, transparent 1px) 0 0 / 7vmin 7vmin, linear-gradient(rgba(0,0,0,.18) 1px, transparent 1px) 0 0 / 7vmin 7vmin, linear-gradient(160deg, #9fd6d2, #5fa9b0 50%, #2f6f7d)';
 
 css('mirror', `
-.sc-mirror { overflow: hidden; background: conic-gradient(#d7e8e6 25%, #eef6f5 0 50%, #d7e8e6 0 75%, #eef6f5 0) 0 0 / 9vmin 9vmin; }
-.sc-mirror .glass { position: absolute; left: 50%; top: 47%; width: min(84vw, 120vh); height: 80%; translate: -50% -50%; border-radius: 3vmin; overflow: hidden;
-  box-shadow: 0 0 0 1.4vmin #c9ced3, 0 0 0 1.8vmin #8e959c, 0 2vmin 4vmin rgba(0,0,0,.25); }
-.sc-mirror .refl { position: absolute; inset: 0;
-  background: radial-gradient(ellipse at 70% 8%, #fff4d0 0 5%, rgba(255,230,170,.35) 12%, transparent 26%),
-    linear-gradient(90deg, transparent 0 62%, #b8433a 62% 70%, #8f2f28 70% 72%, transparent 72%),
-    linear-gradient(transparent 70%, rgba(0,0,0,.35)),
-    conic-gradient(#1d4a52 25%, #24585f 0 50%, #1d4a52 0 75%, #24585f 0) 0 0 / 11vmin 11vmin; }
-.sc-mirror .refl::after { content: ''; position: absolute; left: 6%; bottom: 0; width: 22%; height: 46%; border-radius: 40% 40% 0 0; background: #13272b; box-shadow: inset -1vmin 0 2vmin rgba(0,0,0,.3); }
-.sc-mirror canvas { position: absolute; inset: 0; }
-.sc-mirror .shelf { position: absolute; left: 50%; bottom: 3%; width: min(70vw, 100vh); height: 2.6vmin; translate: -50% 0; border-radius: .6vmin; background: linear-gradient(#fff, #c9d1d6); box-shadow: 0 1vmin 1.4vmin rgba(0,0,0,.2); }
-.sc-mirror .bottle { position: absolute; bottom: calc(3% + 2.6vmin); width: 4vmin; height: 9vmin; border-radius: 1vmin 1vmin .6vmin .6vmin; }
-.sc-mirror .brush { position: absolute; bottom: calc(3% + 2.6vmin); width: 1.2vmin; height: 12vmin; border-radius: .6vmin; background: #ff7aa2; rotate: 12deg; transform-origin: 50% 100%; }
+.sc-mirror .tiles { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0,0,0,.12) 2px, transparent 2px) 0 0 / 9vmin 4.5vmin, linear-gradient(rgba(0,0,0,.12) 2px, transparent 2px) 0 0 / 9vmin 4.5vmin, linear-gradient(#eef1ee, #d7dcd8); }
+.sc-mirror .frame { position: absolute; left: 50%; top: 46%; width: var(--mw); height: var(--mh); translate: -50% -50%; border-radius: calc(var(--mw) * .03); padding: calc(var(--mw) * .018);
+  background: linear-gradient(135deg, #f4f6f7, #a6b0b6 40%, #e7ebed 60%, #8c979d); box-shadow: 0 calc(var(--mw) * .03) calc(var(--mw) * .06) rgba(0,0,0,.3); }
+.sc-mirror .glass { position: relative; height: 100%; border-radius: calc(var(--mw) * .018); overflow: hidden; background: ${REFLECT}; }
+.sc-mirror .blurred { position: absolute; inset: -5%; background: inherit; filter: blur(14px); }
+.sc-mirror .fog { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 120%, rgba(255,255,255,.92), rgba(240,246,246,.82) 60%, rgba(230,240,240,.72)); transition: opacity 1.2s; }
+.sc-mirror .fog::after { content: ''; position: absolute; inset: 0; opacity: .5;
+  background: radial-gradient(circle at 20% 30%, rgba(255,255,255,.8) 1px, transparent 2px) 0 0 / 9px 11px, radial-gradient(circle at 60% 70%, rgba(255,255,255,.7) 1.5px, transparent 2.5px) 0 0 / 14px 13px; }
+.sc-mirror .field { position: absolute; left: 7%; right: 7%; top: 9%; bottom: 12%; }
+.sc-mirror .txt { position: absolute; inset: 0; --ghost: 0; color: transparent; }
+.sc-mirror .txt .lw { background: ${REFLECT}; background-attachment: fixed; -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 0 .02em rgba(255,255,255,.8)); }
+.sc-mirror .txt .lw:not(.wait) { animation: kk-mr .38s ease-out; }
+@keyframes kk-mr { from { clip-path: inset(-20% 100% -20% 0); } to { clip-path: inset(-20% -5% -20% 0); } }
+.sc-mirror .drip { position: absolute; width: .07em; border-radius: 0 0 99px 99px; background: ${REFLECT}; background-attachment: fixed; opacity: .9; transform-origin: top; animation: kk-drip 3s ease-in forwards; }
+@keyframes kk-drip { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+.sc-mirror .smile { position: absolute; right: 6%; top: 6%; width: 14%; aspect-ratio: 1; }
+.sc-mirror .smile path, .sc-mirror .smile circle { fill: none; stroke: rgba(255,255,255,.95); stroke-width: 6; stroke-linecap: round; }
+.sc-mirror .sink { position: absolute; left: 50%; bottom: -6%; width: calc(var(--mw) * .7); height: 12%; translate: -50% 0; border-radius: 20px 20px 0 0; background: linear-gradient(#fff, #dfe4e4); box-shadow: 0 -4px 12px rgba(0,0,0,.12); }
+.sc-mirror .tap { position: absolute; left: 50%; bottom: 5%; width: calc(var(--mw) * .05); height: 6%; translate: -50% 0; border-radius: 6px 6px 0 0; background: linear-gradient(90deg, #8c979d, #f4f6f7, #8c979d); }
 `);
-
-const FOG = '228,236,238';
 
 export default function mirror(root, ctx) {
   root.classList.add('sc-mirror');
-  const glass = el('div', 'glass', root);
-  el('div', 'refl', glass);
-  const fog = canvas(glass);
-  el('div', 'shelf', root);
-  [['36%', '#5fb3e8'], ['41%', '#ffcf5a']].forEach(([l, c]) => Object.assign(el('div', 'bottle', root).style, { left: l, background: c }));
-  Object.assign(el('div', 'brush', root).style, { left: '60%' });
+  const { stage } = room(root, { floor: false, light: ['60%', '-10%'], lightColor: 'rgba(255, 245, 225, .45)', grain: 0.07, vignette: 0.35 });
+  el('div', 'tiles', stage);
+  const frame = el('div', 'frame', stage);
+  const glass = el('div', 'glass', frame);
+  el('div', 'blurred', glass);
+  const fog = el('div', 'fog', glass);
+  const field = el('div', 'field', glass);
+  el('div', 'tap', stage);
+  el('div', 'sink', stage);
   const seq = sequencer();
-  let cur = null, swipe = null, drips = [], filled = false, steam = 0, smile = null;
+  let txt = null, lyr = null, said = -1, smile = null;
 
-  fog.onResize = () => { filled = false; };
+  const size = () => {
+    const W = root.clientWidth, H = root.clientHeight;
+    root.style.setProperty('--mw', Math.round(W * (W < H ? 0.92 : 0.78)) + 'px');
+    root.style.setProperty('--mh', Math.round(H * 0.78) + 'px');
+  };
+  size();
+  const ro = new ResizeObserver(size);
+  ro.observe(root);
 
   async function onLine(l) {
     const alive = seq.next();
-    cur = null; smile = null;
-    swipe = { age: 0, y: fog.h * rand(0.35, 0.6), dir: chance(0.5) ? 1 : -1 };
-    steam = 1.1;
+    if (txt) {
+      const old = txt;
+      txt = null;
+      anim(old, [{ opacity: 1, filter: 'blur(0)' }, { opacity: 0, filter: 'blur(10px)' }], { duration: 450, easing: 'ease-in' }).finished.then(() => old.remove());
+    }
+    if (smile && !l.isChorus) { const s = smile; smile = null; anim(s, [{ opacity: 1 }, { opacity: 0 }], 1200).finished.then(() => s.remove()); }
     if (l.isGap) return;
-    await fontReady("'Caveat'", 700);
+    if (l.isChorus && !smile) {
+      smile = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      smile.setAttribute('class', 'smile');
+      smile.setAttribute('viewBox', '0 0 100 100');
+      smile.innerHTML = '<circle cx="50" cy="50" r="42"/><path d="M34 38v6M66 38v6M28 60c10 16 34 16 44 0"/>';
+      glass.appendChild(smile);
+    }
+    txt = el('div', 'txt', field);
+    await fontReady(FAM, 700);
     if (!alive()) return;
-    const W = fog.w * 0.84, H = fog.h * 0.62;
-    const { size, rows, font } = fitRows(l.text, { family: "'Caveat'", weight: 700, maxWidth: W, maxHeight: H, maxSize: H * 0.42, lineHeight: 1.05 });
-    fog.g.font = font;
-    const widths = rows.map((r) => fog.g.measureText(r).width);
-    cur = { rows, widths, total: widths.reduce((a, b) => a + b, 0) || 1, size, font, top: fog.h * 0.48 - (rows.length * size * 1.05) / 2, age: -0.35, span: clamp(l.duration * 0.55, 600, 3000) / 1000, dripped: new Set() };
-    if (l.isChorus) smile = { age: -0.35 - cur.span, x: fog.w * 0.86, y: fog.h * 0.2, r: Math.min(fog.w, fog.h) * 0.08 };
+    lyr = lyric(txt, l, { family: FAM, weight: 700, lineHeight: 1.05, maxSize: 190, gap: 0.24 });
+    if (said >= 0) lyr.light(said);
+  }
+
+  function drip(i) {
+    const s = lyr?.spans[i];
+    if (!s || Math.random() > 0.45) return;
+    const d = el('div', 'drip', txt);
+    const len = rand(0.4, 1.4);
+    d.style.cssText = `left:${s.offsetLeft + s.offsetWidth * rand(0.2, 0.8)}px; top:${s.offsetTop + s.offsetHeight * 0.78}px; height:${len}em; font-size:${lyr.size}px;`;
   }
 
   return {
-    meta: 'none',
-    onLine,
-    onTick({ dt, playing }) {
-      const { g, w, h } = fog;
-      // steam: thick after each swipe, then a slow creep
-      g.globalCompositeOperation = 'source-over';
-      if (!filled) { g.fillStyle = `rgba(${FOG},.9)`; g.fillRect(0, 0, w, h); filled = true; }
-      steam = Math.max(0, steam - dt);
-      g.fillStyle = `rgba(${FOG},${Math.min(1, dt * (steam > 0.35 ? 4 : 0.06)).toFixed(4)})`;
-      g.fillRect(0, 0, w, h);
-      g.globalCompositeOperation = 'destination-out';
-      g.strokeStyle = '#000'; g.fillStyle = '#000'; g.lineCap = 'round'; g.lineJoin = 'round';
-      if (swipe) {
-        swipe.age += dt;
-        const k = clamp(swipe.age / 0.35, 0, 1);
-        if (k < 1) {
-          g.lineWidth = h * 0.16;
-          g.globalAlpha = 0.5;
-          const x0 = swipe.dir > 0 ? -50 : w + 50, x1 = x0 + swipe.dir * (w + 100) * k;
-          g.beginPath(); g.moveTo(x0, swipe.y + 30); g.quadraticCurveTo((x0 + x1) / 2, swipe.y - 30, x1, swipe.y + 10); g.stroke();
-          g.globalAlpha = 1;
-        } else swipe = null;
-      }
-      if (cur) {
-        if (playing) cur.age += dt;
-        const done = clamp(cur.age / cur.span, 0, 1) * cur.total;
-        let acc = 0;
-        g.font = cur.font; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = cur.size * 0.04;
-        cur.rows.forEach((r, i) => {
-          const rw = cur.widths[i], shown = clamp(done - acc, 0, rw);
-          acc += rw;
-          if (shown <= 0) return;
-          const x0 = w / 2 - rw / 2, y = cur.top + cur.size * 1.05 * (i + 0.5);
-          g.save(); g.beginPath(); g.rect(x0 - 10, y - cur.size, shown + 10, cur.size * 2); g.clip();
-          g.fillText(r, w / 2, y); g.strokeText(r, w / 2, y);
-          g.restore();
-          if (shown >= rw && !cur.dripped.has(i)) {
-            cur.dripped.add(i);
-            for (let k = 0; k < 2; k++) drips.push({ x: x0 + rand(0.1, 0.9) * rw, y: y + cur.size * 0.2, v: rand(25, 55), age: 0, life: rand(1.5, 3) });
-          }
-        });
-      }
-      if (smile) {
-        if (playing) smile.age += dt;
-        const k = clamp(smile.age / 0.9, 0, 1);
-        if (k > 0) {
-          g.lineWidth = smile.r * 0.14;
-          g.beginPath(); g.arc(smile.x, smile.y, smile.r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, k * 1.6)); g.stroke();
-          if (k > 0.65) { g.beginPath(); g.arc(smile.x - smile.r * 0.35, smile.y - smile.r * 0.25, smile.r * 0.1, 0, 7); g.arc(smile.x + smile.r * 0.35, smile.y - smile.r * 0.25, smile.r * 0.1, 0, 7); g.fill(); }
-          if (k > 0.8) { g.beginPath(); g.arc(smile.x, smile.y + smile.r * 0.05, smile.r * 0.55, 0.2 * Math.PI, 0.8 * Math.PI); g.stroke(); }
-        }
-      }
-      g.lineWidth = 3;
-      for (let i = drips.length - 1; i >= 0; i--) {
-        const d = drips[i];
-        d.age += dt;
-        if (d.age > d.life) { drips.splice(i, 1); continue; }
-        const ny = d.y + d.v * dt * (1 - d.age / d.life);
-        g.beginPath(); g.moveTo(d.x, d.y); g.lineTo(d.x, ny); g.stroke();
-        d.y = ny;
-      }
-      g.globalCompositeOperation = 'source-over';
-    },
-    onTrack() { cur = null; filled = false; },
-    destroy() { seq.cancel(); fog.destroy(); },
+    meta: 'dark',
+    onLine(l) { said = -1; return onLine(l); },
+    onWord({ index }) { said = index; lyr?.light(index); setTimeout(() => drip(index), 400); },
+    onReset() { field.textContent = ''; txt = null; lyr = null; },
+    destroy() { seq.cancel(); ro.disconnect(); },
   };
 }
