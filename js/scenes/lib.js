@@ -265,3 +265,82 @@ export function palette(ctx) {
     grey: `hsl(${h.toFixed(0)} 6% 46%)`,
   };
 }
+
+/* ---------- staging: a lit room and a lyric set inside an object ----------
+ * The best scenes are one real object, grounded in a room with a key light,
+ * the words set big in the object's own display. These two helpers give
+ * every scene that base. */
+
+const GRAIN = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")`;
+
+css('kk-room', `
+.kk-room { position: absolute; inset: 0; overflow: hidden; background: var(--wall, #15110e); }
+.kk-room > .kk-light { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 70% 60% at var(--lx, 50%) var(--ly, -10%), var(--lc, rgba(255, 214, 160, .32)), transparent 70%); }
+.kk-room > .kk-floor { position: absolute; left: -20%; right: -20%; bottom: -12%; height: var(--fh, 46%); background: var(--floor, linear-gradient(#3a2a1e, #1c130c));
+  transform: perspective(700px) rotateX(42deg); transform-origin: bottom; box-shadow: inset 0 30px 60px rgba(0,0,0,.35); }
+.kk-room > .kk-stage { position: absolute; inset: 0; display: grid; place-items: center; perspective: 1600px; }
+.kk-room > .kk-grain { position: absolute; inset: 0; pointer-events: none; background: ${GRAIN}; opacity: var(--grain, .14); mix-blend-mode: overlay; }
+.kk-room > .kk-vig { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(0,0,0,var(--vig, .55))); }
+.kk-obj { position: relative; transform-style: preserve-3d; transition: transform .6s cubic-bezier(.2,.8,.2,1); }
+.kk-lyric { overflow: hidden; min-height: 0; display: flex; flex-wrap: wrap; align-content: center; justify-content: var(--ljust, center); text-align: var(--lalign, center); }
+.kk-lyric .lw { display: inline-block; white-space: pre; transition: opacity .16s ease-out, filter .24s ease-out, transform .24s cubic-bezier(.2,.8,.2,1), color .2s; }
+.kk-lyric .lw.wait { opacity: var(--ghost, .2); filter: blur(var(--gblur, 0px)); transform: translateY(var(--gy, 0)); }
+.kk-lyric.chorus .lw:not(.wait) { color: var(--chorus, inherit); }
+`);
+
+/**
+ * A room for an object: wall colour, one key light, optionally a floor or
+ * tabletop in perspective, film grain and a vignette. Returns the stage to
+ * put the object in (a centred grid with perspective).
+ *   opts: { wall, light: [x%, y%], lightColor, floor (css background | false), floorHeight, grain, vignette }
+ */
+export function room(root, opts = {}) {
+  const r = el('div', 'kk-room', root);
+  const set = (k, v) => v != null && r.style.setProperty(k, v);
+  set('--wall', opts.wall);
+  if (opts.light) { set('--lx', opts.light[0]); set('--ly', opts.light[1]); }
+  set('--lc', opts.lightColor);
+  set('--grain', opts.grain);
+  set('--vig', opts.vignette);
+  el('div', 'kk-light', r);
+  if (opts.floor !== false) { const f = el('div', 'kk-floor', r); if (opts.floor) f.style.setProperty('--floor', opts.floor); if (opts.floorHeight) f.style.setProperty('--fh', opts.floorHeight); }
+  const stage = el('div', 'kk-stage', r);
+  el('div', 'kk-grain', r);
+  el('div', 'kk-vig', r);
+  return { room: r, stage };
+}
+
+/**
+ * Sets a line inside a box (the object's screen, page or panel): as big as
+ * the box allows in the given face, words waiting faint until they're sung.
+ *   opts: { family, weight, lineHeight, maxSize, minSize, upper, gap (em between words), fill (0-1 of box), timed }
+ * Returns { spans, light(i), size }. Call light(i) from onWord.
+ */
+export function lyric(box, line, opts = {}) {
+  const { family = 'sans-serif', weight = 400, lineHeight = 1.08, maxSize = 220, minSize = 12, upper = false, gap = 0.28, fill = 0.94 } = opts;
+  box.classList.add('kk-lyric');
+  box.classList.toggle('chorus', !!line?.isChorus);
+  box.textContent = '';
+  const text = line?.text || '';
+  const words = (upper ? text.toUpperCase() : text).split(/\s+/).filter(Boolean);
+  const timed = opts.timed ?? !!line?.wordTimes?.length;
+  const W = box.clientWidth * fill, H = box.clientHeight * fill;
+  let { size } = fitRows(words.join(' ') || ' ', { family, weight, maxWidth: W, maxHeight: H, maxSize, minSize, lineHeight });
+  box.style.font = `${weight} ${size}px / ${lineHeight} ${family}`;
+  const spans = words.map((w, i) => {
+    const s = el('span', 'lw' + (timed ? ' wait' : ''), box, w);
+    if (i < words.length - 1) s.style.marginRight = gap + 'em';
+    return s;
+  });
+  // word gaps and real glyphs can wrap wider than the measure: shrink to fit
+  for (let i = 0; i < 16 && (box.scrollHeight > box.clientHeight + 1 || box.scrollWidth > box.clientWidth + 1) && size > minSize; i++) {
+    size *= 0.93;
+    box.style.fontSize = size + 'px';
+  }
+  let lit = -1;
+  return {
+    spans, size,
+    light(i) { for (let k = lit + 1; k <= i && k < spans.length; k++) spans[k].classList.remove('wait'); lit = Math.max(lit, i); },
+    get lit() { return lit; },
+  };
+}

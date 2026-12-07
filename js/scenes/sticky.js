@@ -1,135 +1,114 @@
-// Sticky Notes: each line is a Post-it slapped onto a corkboard, then
-// scribbled on. Old notes curl and eventually fall off (the pin pops out).
-// When the chorus comes round again, the same note gets pulled to the front
-// and marked up instead of a new one.
-import { el, css, anim, out, sleep, rand, pick, chance, sequencer, write, fitRows, fontReady, clamp } from './lib.js';
+// Sticky Notes: close up on a corkboard under a desk lamp. Each line gets a
+// fresh Post-it slapped on top and written out in marker as it's sung. The
+// notes before it stay pinned behind, a little out of focus. Chorus notes
+// are hot pink and get underlined.
+import { el, css, anim, rand, pick, sequencer, fontReady, room, lyric } from './lib.js';
+
+const FAM = "'Permanent Marker', 'Caveat', cursive";
+const COLORS = ['#ffe867', '#ffd36b', '#b8f0a0', '#9fdcff', '#ffb38a'];
+const CHORUS = '#ff7eb6';
 
 css('sticky', `
-.sc-sticky { background:
-  radial-gradient(circle at 20% 30%, rgba(0,0,0,.12) 1px, transparent 2px) 0 0 / 7px 9px,
-  radial-gradient(circle at 70% 60%, rgba(255,255,255,.12) 1px, transparent 2px) 0 0 / 11px 8px,
-  radial-gradient(circle at 40% 80%, rgba(80,40,10,.25) 1.5px, transparent 2.5px) 0 0 / 13px 15px,
-  linear-gradient(135deg, #c39462, #a8763f); }
-.sc-sticky::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 0 18px #6b4527, inset 0 0 0 22px #4a2e18, inset 0 0 80px rgba(0,0,0,.4); pointer-events: none; }
-.sc-sticky .note { position: absolute; width: var(--n); height: var(--n); padding: calc(var(--n) * .1); display: flex; align-items: center; justify-content: center;
-  background: var(--c); box-shadow: 0 2px 2px rgba(0,0,0,.15), 0 12px 18px -8px rgba(0,0,0,.45); transform-origin: 50% 8%;
-  background-image: linear-gradient(rgba(0,0,0,.06), transparent 18%); transition: filter .6s, box-shadow .6s; }
-.sc-sticky .note.old { filter: saturate(.75) brightness(.95); box-shadow: 0 2px 2px rgba(0,0,0,.12), 8px 18px 16px -10px rgba(0,0,0,.45); }
-.sc-sticky .note.old::after { content: ''; position: absolute; right: 0; bottom: 0; width: 22%; height: 22%;
-  background: linear-gradient(135deg, transparent 45%, rgba(0,0,0,.18) 50%, color-mix(in srgb, var(--c) 85%, #fff) 55%); }
-.sc-sticky .ink { width: 100%; font: 400 var(--fs, 30px)/1.08 var(--font); color: #1e2433; text-align: center; transform: rotate(var(--tilt, -2deg)); }
-.sc-sticky .pin { position: absolute; left: 50%; top: 4%; width: 18px; height: 18px; margin-left: -9px; border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #ff8a7a, #c4262b 60%, #7a1010); box-shadow: 2px 4px 4px rgba(0,0,0,.4); z-index: 2; }
-.sc-sticky .tape { position: absolute; left: 50%; top: -12px; width: 40%; height: 26px; margin-left: -20%; background: rgba(255,250,230,.55);
-  box-shadow: 0 1px 2px rgba(0,0,0,.1); transform: rotate(var(--tr, -3deg)); }
-.sc-sticky .mark { position: absolute; font: 400 calc(var(--n) * .16) 'Permanent Marker'; color: #d6262b; }
-.sc-sticky .scribble { position: absolute; left: 10%; right: 10%; bottom: 12%; height: 14%; overflow: visible; }
+.sc-sticky .kk-room { --wall: #6b4a2c; }
+.sc-sticky .cork { position: absolute; inset: -4%; background:
+  radial-gradient(circle at 20% 30%, rgba(0,0,0,.16) 1px, transparent 2px) 0 0 / 6px 8px,
+  radial-gradient(circle at 70% 60%, rgba(255,240,210,.16) 1px, transparent 2px) 0 0 / 10px 7px,
+  radial-gradient(circle at 40% 80%, rgba(70,35,10,.3) 1.5px, transparent 2.5px) 0 0 / 12px 14px,
+  linear-gradient(135deg, #b98a57, #9a6a38); }
+.sc-sticky .frame { position: absolute; inset: 0; box-shadow: inset 0 0 0 clamp(10px, 2.2vmin, 22px) #4a2f19, inset 0 0 0 calc(clamp(10px, 2.2vmin, 22px) + 3px) #2c1b0e, inset 0 0 80px rgba(0,0,0,.5); pointer-events: none; }
+.sc-sticky .board { position: absolute; inset: 0; }
+.sc-sticky .note { position: absolute; left: 50%; top: 50%; width: var(--ns); aspect-ratio: 1; translate: -50% -50%; padding: calc(var(--ns) * .1) calc(var(--ns) * .09) calc(var(--ns) * .12);
+  background: linear-gradient(170deg, color-mix(in srgb, var(--c) 92%, #fff) 0%, var(--c) 30%, color-mix(in srgb, var(--c) 88%, #000) 100%);
+  box-shadow: 0 calc(var(--ns) * .02) calc(var(--ns) * .02) rgba(0,0,0,.18), 0 calc(var(--ns) * .06) calc(var(--ns) * .09) rgba(0,0,0,.35);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 9% 100%, 0 91%); transition: filter .6s, opacity .6s; display: flex; color: #1d1b2b; }
+.sc-sticky .note::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 16%; background: linear-gradient(rgba(0,0,0,.07), transparent); }
+.sc-sticky .note::after { content: ''; position: absolute; left: 0; bottom: 0; width: 9%; height: 9%; background: linear-gradient(45deg, transparent 50%, color-mix(in srgb, var(--c) 70%, #000) 50%, color-mix(in srgb, var(--c) 92%, #fff)); }
+.sc-sticky .note .txt { flex: 1; --ghost: .12; --gblur: 1px; }
+.sc-sticky .note .txt .lw:not(.wait) { animation: kk-ink .28s ease-out; }
+@keyframes kk-ink { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+.sc-sticky .note.old { filter: blur(2.5px) brightness(.82); }
+.sc-sticky .note.older { filter: blur(5px) brightness(.66); opacity: .9; }
+.sc-sticky .pin { position: absolute; left: 50%; top: 4%; width: calc(var(--ns) * .085); aspect-ratio: 1; translate: -50% 0; border-radius: 50%; z-index: 2;
+  background: radial-gradient(circle at 35% 30%, #ffb3a8, #e2321f 45%, #8e1608); box-shadow: 0 calc(var(--ns) * .02) calc(var(--ns) * .02) rgba(0,0,0,.45); }
+.sc-sticky .under { position: absolute; left: 6%; right: 10%; height: calc(var(--ns) * .05); bottom: 13%; pointer-events: none; }
+.sc-sticky .under path { fill: none; stroke: #1d1b2b; stroke-width: 5; stroke-linecap: round; stroke-dasharray: 600; stroke-dashoffset: 600; }
+.sc-sticky .under.go path { transition: stroke-dashoffset .5s ease-out; stroke-dashoffset: 0; }
 `);
-
-const COLORS = ['#fff27a', '#ff9fc1', '#9fe6ff', '#b6f28c', '#ffc46b', '#d5b8ff'];
-const FONTS = ["'Permanent Marker'", "'Caveat'", "'Rock Salt'"];
 
 export default function sticky(root, ctx) {
   root.classList.add('sc-sticky');
+  const { stage } = room(root, { floor: false, light: ['38%', '-20%'], lightColor: 'rgba(255, 226, 170, .38)', vignette: 0.6 });
+  el('div', 'cork', stage);
+  const board = el('div', 'board', stage);
+  el('div', 'frame', stage);
   const seq = sequencer();
-  const notes = []; // {el, text, slot}
-  const slots = [];
-  let slotUse = [];
+  let notes = [], cur = null, n = 0;
 
-  function buildSlots() {
-    const W = root.clientWidth, H = root.clientHeight;
-    const n = clamp(Math.min(W / 4.2, H / 2.8), 120, 300);
-    root.style.setProperty('--n', n + 'px');
-    const cols = Math.max(2, Math.floor((W - 60) / (n * 1.05))), rows = Math.max(2, Math.floor((H - 60) / (n * 1.05)));
-    slots.length = 0;
-    const ox = (W - cols * n * 1.05) / 2, oy = (H - rows * n * 1.05) / 2;
-    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) slots.push({ x: ox + c * n * 1.05, y: oy + r * n * 1.05 });
-    slotUse = slots.map(() => -1);
-    return n;
-  }
-  let N = buildSlots();
+  const size = () => { const W = root.clientWidth, H = root.clientHeight; root.style.setProperty('--ns', Math.round(Math.min(W * (W < H ? 0.86 : 0.62), H * 0.68)) + 'px'); };
+  size();
+  const ro = new ResizeObserver(size);
+  ro.observe(root);
 
-  function freeSlot(stamp) {
-    let best = 0;
-    slotUse.forEach((u, i) => { if (u < slotUse[best] || (u === slotUse[best] && chance(0.5))) best = i; });
-    slotUse[best] = stamp;
-    return best;
-  }
-
-  function dropNote(n) {
-    const pin = n.el.querySelector('.pin');
-    if (pin) out(pin, [{ transform: 'translate(0,0)' }, { transform: `translate(${rand(-60, 60)}px, -40px) rotate(200deg)`, opacity: 0 }], 500);
-    out(n.el, [{ transform: n.el.style.transform }, { transform: n.el.style.transform + ' rotate(20deg)', offset: 0.2 }, { transform: `translate(${rand(-80, 80)}px, ${root.clientHeight}px) rotate(${rand(-90, 90)}deg)` }],
-      { duration: 1400, delay: 200, easing: 'cubic-bezier(.5,0,.9,.5)' });
+  function push(line) {
+    // the last notes step back and blur
+    notes.forEach((nt, i) => {
+      const age = notes.length - i;
+      nt.el.classList.toggle('old', age === 1);
+      nt.el.classList.toggle('older', age >= 2);
+    });
+    while (notes.length > 3) notes.shift().el.remove();
+    const c = line.isChorus ? CHORUS : COLORS[n++ % COLORS.length];
+    const note = el('div', 'note', board);
+    note.style.setProperty('--c', c);
+    const ang = rand(-5, 5);
+    // stagger the pile so the older notes peek out
+    const dx = rand(-14, 14), dy = rand(-10, 10);
+    note.style.transform = `translate(${dx}%, ${dy}%) rotate(${ang}deg)`;
+    el('div', 'pin', note);
+    const txt = el('div', 'txt', note);
+    anim(note, [
+      { transform: `translate(${dx}%, ${dy - 18}%) rotate(${ang - 10}deg) scale(1.18)`, opacity: 0 },
+      { transform: `translate(${dx}%, ${dy}%) rotate(${ang}deg) scale(.98)`, opacity: 1, offset: 0.7 },
+      { transform: `translate(${dx}%, ${dy}%) rotate(${ang}deg) scale(1)`, opacity: 1 },
+    ], { duration: 360, easing: 'cubic-bezier(.3,.9,.3,1)', fill: 'none' });
+    const nt = { el: note, txt, lyr: null };
+    notes.push(nt);
+    return nt;
   }
 
   async function onLine(line) {
     const alive = seq.next();
-    notes.forEach((n) => n.el.classList.add('old'));
-
-    // chorus again: pull the existing note forward and mark it up
-    const existing = line.repeat > 0 && notes.find((n) => n.text === line.text && n.el.isConnected);
-    if (existing) {
-      const e = existing.el;
-      e.classList.remove('old');
-      root.appendChild(e);
-      anim(e, [{ transform: e.style.transform }, { transform: e.style.transform + ' scale(1.12) rotate(4deg)', offset: 0.3 }, { transform: e.style.transform + ' scale(1.12) rotate(-3deg)', offset: 0.6 }, { transform: e.style.transform }], { duration: 700, fill: 'none' });
-      const marks = e.querySelectorAll('.mark').length;
-      const m = el('div', 'mark', e, pick(['✓', '★', '!!', '♥', `x${line.repeat + 1}`]));
-      Object.assign(m.style, { right: `${4 + marks * 12}%`, top: `${rand(4, 20)}%`, transform: `rotate(${rand(-20, 20)}deg)` });
-      anim(m, [{ transform: m.style.transform + ' scale(3)', opacity: 0 }, { transform: m.style.transform, opacity: 1 }], 300);
-      return;
-    }
-
-    if (notes.length >= Math.min(slots.length, 10)) dropNote(notes.shift());
-    const slot = freeSlot(line.index);
-    const { x, y } = slots[slot];
-    const note = el('div', 'note', root);
-    const color = line.isChorus ? '#ff7ab0' : pick(COLORS);
-    note.style.setProperty('--c', color);
-    const rot = rand(-7, 7);
-    const tx = x + rand(-N * 0.08, N * 0.08), ty = y + rand(-N * 0.08, N * 0.08);
-    note.style.transform = `translate(${tx}px, ${ty}px) rotate(${rot}deg)`;
-    if (chance(0.6)) el('div', 'pin', note); else { const t = el('div', 'tape', note); t.style.setProperty('--tr', `${rand(-6, 6)}deg`); }
-    notes.push({ el: note, text: line.text, slot });
-
-    // slap!
-    anim(note, [
-      { transform: `translate(${tx}px, ${ty - 60}px) rotate(${rot + rand(-15, 15)}deg) scale(1.5)`, opacity: 0, boxShadow: '0 60px 50px rgba(0,0,0,.3)' },
-      { transform: `translate(${tx}px, ${ty}px) rotate(${rot}deg) scale(.96, .92)`, opacity: 1, offset: 0.65 },
-      { transform: `translate(${tx}px, ${ty}px) rotate(${rot}deg) scale(1.02)`, offset: 0.82 },
-      { transform: `translate(${tx}px, ${ty}px) rotate(${rot}deg) scale(1)`, opacity: 1 },
-    ], { duration: 420, easing: 'cubic-bezier(.5,0,.6,1.3)', fill: 'none' });
-    setTimeout(() => notes.forEach((n) => n.el !== note && anim(n.el, [{ translate: '0 0' }, { translate: `${rand(-1.5, 1.5)}px 1px` }, { translate: '0 0' }], { duration: 160, fill: 'none' })), 260);
-
-    const font = line.isGap ? "'Permanent Marker'" : pick(FONTS);
-    note.style.setProperty('--font', font);
-    note.style.setProperty('--tilt', `${rand(-4, 3)}deg`);
-    await fontReady(font);
-    await sleep(300);
+    if (line.isGap) { cur = null; return; }
+    const nt = push(line);
+    cur = nt;
+    await fontReady(FAM);
     if (!alive()) return;
-    const text = line.isGap ? pick(['♪ ♫', '~ ♪ ~', '(guitar solo)', '♫♫♫']) : line.text;
-    const box = N * 0.8;
-    const { size } = fitRows(text, { family: font, maxWidth: box, maxHeight: box, maxSize: N * 0.28, lineHeight: 1.08 });
-    note.style.setProperty('--fs', size + 'px');
-    write(note, text, { cls: 'ink', duration: clamp(line.duration * 0.45, 400, 2000), maxWidth: box, alive });
-    if (line.isChorus && !line.repeat) {
-      const m = el('div', 'mark', note, '★');
-      Object.assign(m.style, { left: '6%', top: '6%' });
+    nt.lyr = lyric(nt.txt, line, { family: FAM, lineHeight: 1.05, maxSize: 160 });
+    if (line.isChorus) {
+      const u = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      u.setAttribute('class', 'under');
+      u.setAttribute('viewBox', '0 0 300 20');
+      u.setAttribute('preserveAspectRatio', 'none');
+      u.innerHTML = `<path d="M4 12 C 60 4, 120 18, 180 9 S 270 6, 296 11" />`;
+      nt.el.appendChild(u);
+      nt.under = u;
     }
+    if (said >= 0) nt.lyr.light(said);
   }
 
-  const ro = new ResizeObserver(() => { N = buildSlots(); });
-  ro.observe(root);
-
+  let said = -1;
   return {
     meta: 'light',
-    onBeat(b) {
-      if (b.bar !== 0) return;
-      notes.forEach((n) => n.el.classList.contains('old') && n.el.animate([{ translate: '0 0' }, { translate: `${(Math.random() - 0.5) * 3 * b.level}px ${-1.5 * b.level}px` }, { translate: '0 0' }], { duration: 260 }));
+    onLine(l) { said = -1; return onLine(l); },
+    onWord({ index, line }) {
+      said = index;
+      cur?.lyr?.light(index);
+      if (cur?.under && index === line.words.length - 1) cur.under.classList.add('go');
     },
-    onTrack() { notes.splice(0).forEach((n) => n.el.remove()); slotUse = slots.map(() => -1); },
-    onLine,
+    onBeat(b) {
+      if (b.bar === 0 && cur) anim(cur.el.querySelector('.pin'), [{ scale: 1 }, { scale: 1.08 }, { scale: 1 }], 220);
+    },
+    onReset() { notes.forEach((nt) => nt.el.remove()); notes = []; cur = null; },
     destroy() { seq.cancel(); ro.disconnect(); },
   };
 }

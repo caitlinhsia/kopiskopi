@@ -61,7 +61,7 @@ export const GROUPS = [
     ['search', 'Search Bar', 'Typed into a search box, suggestions and all'],
     ['equalizer', 'Equalizer', 'Words lit on the bars of a hi-fi equalizer'],
     ['speaker', 'Subwoofer', 'The cone thumps the words out on the beat'],
-    ['waveform', 'Waveform', 'Words ride along a scrolling sound wave'],
+    ['waveform', 'Oscilloscope', 'A lab scope traces the beat and writes the words in green light'],
   ] },
   { code: 'H', name: 'Big nights', scenes: [
     ['fireworks', 'Fireworks', 'Lines burst out of fireworks'],

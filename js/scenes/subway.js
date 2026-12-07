@@ -1,129 +1,125 @@
-// Night Train: you're riding a late train. City lights stream past the
-// window; each line scrolls across the carriage's LED sign while the
-// station name for it flashes by outside. Chorus = the lights flicker and
-// the sign goes amber; gaps = a tunnel, just lamps whipping past.
-import { el, css, anim, rand, pick, sequencer, canvas, clamp } from './lib.js';
+// Night Train: you're riding a late train, looking up at the LED sign over
+// the doors. Each line lights up across the amber dot matrix as it's sung,
+// with the next stop ticking along the top. Below, the window shows the
+// city streaming past. Chorus = the sign goes white-hot and the lights
+// flicker; gaps = a tunnel, just lamps whipping past.
+import { el, css, anim, rand, pick, sequencer, canvas, fontReady, room, lyric } from './lib.js';
+
+const FAM = "'VT323', ui-monospace, monospace";
+const STOPS = ['Kopitiam Square', 'Old Market', 'Harbour Road', 'Lantern St', 'Riverside', 'Clock Tower', 'Night Bazaar', 'Hill Park', 'Fountain Gate', 'Uncle’s Corner', 'Bay Front', 'Last Stop'];
+const DOTS = 'radial-gradient(circle, #000 58%, transparent 62%) 0 0 / var(--dot) var(--dot)';
 
 css('subway', `
-.sc-subway { background: #1a1c20; }
-.sc-subway .car { position: absolute; inset: 0; transition: filter .15s; }
-.sc-subway .win { position: absolute; left: 6%; right: 6%; top: 30%; height: 44%; border-radius: 3vmin; overflow: hidden; background: #05060a;
-  box-shadow: inset 0 0 0 1vmin #2b2e34, inset 0 0 6vmin rgba(0,0,0,.9); }
+.sc-subway .car { position: absolute; inset: 0; display: grid; grid-template-rows: 47% 1fr; transition: filter .12s; }
+.sc-subway .ceil { position: relative; display: grid; place-items: end center; padding-bottom: 2.5%;
+  background: linear-gradient(#e9ebe6, #c7cbc4 70%, #a9aea6); box-shadow: inset 0 -6px 14px rgba(0,0,0,.25); }
+.sc-subway .ceil::before { content: ''; position: absolute; left: 8%; right: 8%; top: 5%; height: 7%; border-radius: 99px; background: linear-gradient(#fff, #f3f1e3); box-shadow: 0 0 30px rgba(255,250,220,.8); }
+.sc-subway .sign { position: relative; width: 90%; height: 72%; padding: 1.4% 2.2%; border-radius: calc(var(--u) * 1.2);
+  background: linear-gradient(#5d6166, #3a3d42); box-shadow: inset 0 2px 0 rgba(255,255,255,.35), 0 calc(var(--u) * 1.2) calc(var(--u) * 2.4) rgba(0,0,0,.4); }
+.sc-subway .matrix { position: relative; height: 100%; border-radius: calc(var(--u) * .6); background: #0c0705; box-shadow: inset 0 0 calc(var(--u) * 3) #000; overflow: hidden;
+  display: grid; grid-template-rows: auto 1fr; --dot: max(3px, calc(var(--u) * .62)); }
+.sc-subway .matrix::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle, rgba(255,140,40,.07) 40%, transparent 46%) 0 0 / var(--dot) var(--dot); pointer-events: none; }
+.sc-subway .top { position: relative; display: flex; justify-content: space-between; padding: .6% 2% 0; font: 400 calc(var(--u) * 3.4) / 1 ${FAM}; color: #ff9b2e; text-shadow: 0 0 .2em #ff7a00;
+  -webkit-mask: ${DOTS}; mask: ${DOTS}; }
+.sc-subway .top b { font-weight: 400; color: #ffd28a; }
+.sc-subway .txt { position: relative; padding: 0 2%; color: #ffa53a; text-shadow: 0 0 .08em #ff8a00, 0 0 .3em rgba(255,120,0,.6); --ghost: .1; text-transform: uppercase;
+  -webkit-mask: ${DOTS}; mask: ${DOTS}; }
+.sc-subway .txt.chorus { color: #fff1d6; text-shadow: 0 0 .08em #fff, 0 0 .3em rgba(255,200,120,.8); }
+.sc-subway .lower { position: relative; background: linear-gradient(#babfb7, #8d938b); }
+.sc-subway .win { position: absolute; left: 5%; right: 5%; top: 9%; height: 70%; border-radius: calc(var(--u) * 3); overflow: hidden; background: #04050a;
+  box-shadow: inset 0 0 0 calc(var(--u) * 1) #50555c, inset 0 0 0 calc(var(--u) * 1.4) #2c2f33, inset 0 0 calc(var(--u) * 8) rgba(0,0,0,.9); }
 .sc-subway .win canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.sc-subway .win::after { content: ''; position: absolute; inset: 0; background: linear-gradient(115deg, rgba(255,255,255,.07), transparent 40%); pointer-events: none; }
-.sc-subway .wall { position: absolute; inset: 0; background: linear-gradient(#c9cdd2, #9ea4ab 30%, #8b9097 78%, #5b6067); }
-.sc-subway .rail { position: absolute; left: 0; right: 0; top: 23%; height: 1.4vmin; background: linear-gradient(#e8ebee, #9aa0a8); box-shadow: 0 .4vmin .6vmin rgba(0,0,0,.3); }
-.sc-subway .pole { position: absolute; top: 0; bottom: 0; width: 1.6vmin; background: linear-gradient(90deg, #8d939b, #f2f4f6 40%, #9aa0a8); }
-.sc-subway .led { position: absolute; left: 50%; top: 5%; translate: -50% 0; width: min(86%, 1100px); height: 13%; background: #0b0605; border-radius: 1vmin;
-  box-shadow: 0 0 0 .7vmin #3a3d43, inset 0 0 2vmin #000; overflow: hidden; }
-.sc-subway .led .txt { position: absolute; top: 50%; left: 0; translate: 0 -50%; white-space: nowrap; color: #ff4a1c; font: 400 var(--ls, 60px)/1 'VT323', monospace;
-  text-shadow: 0 0 .25em rgba(255,74,28,.65); letter-spacing: .04em; }
-.sc-subway .led.amber .txt { color: #ffb21e; text-shadow: 0 0 .25em rgba(255,178,30,.7); }
-.sc-subway .led::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle, transparent 55%, rgba(0,0,0,.65) 56%) 0 0 / 5px 5px; pointer-events: none; }
-.sc-subway .station { position: absolute; top: 18%; padding: .6em 1.2em; background: #f2f2ee; color: #121212; border-left: .6em solid var(--line, #e2392f);
-  font: 400 clamp(20px, 4.5vmin, 46px) 'Archivo Black', sans-serif; letter-spacing: .02em; white-space: nowrap; box-shadow: 0 .4vmin 1.2vmin rgba(0,0,0,.5); }
-.sc-subway .seat { position: absolute; left: 0; right: 0; bottom: 0; height: 16%; background: repeating-linear-gradient(90deg, #2f4a7a 0 12px, #36558a 12px 24px); border-top: 1.2vmin solid #1f2f4f; }
+.sc-subway .win::after { content: ''; position: absolute; inset: 0; background: linear-gradient(115deg, rgba(255,255,255,.1), transparent 30%, transparent 70%, rgba(255,255,255,.05)); pointer-events: none; }
+.sc-subway .pole { position: absolute; top: 0; bottom: -10%; width: calc(var(--u) * 1.6); border-radius: 99px; background: linear-gradient(90deg, #8a8f95, #f4f6f7 40%, #9aa0a6); box-shadow: calc(var(--u) * .6) 0 calc(var(--u) * 1.2) rgba(0,0,0,.35); }
+.sc-subway .seat { position: absolute; bottom: 0; left: 0; right: 0; height: 16%; background: linear-gradient(#2f5f9e, #1d3e6c); box-shadow: inset 0 3px 0 rgba(255,255,255,.2); }
+.sc-subway .car.flick { filter: brightness(.55); }
 `);
-
-const STOPS = ['Kopitiam Square', 'Old Market', 'Harbour Road', 'Lantern St', 'Riverside', 'Clock Tower', 'Night Bazaar', 'Hill Park', 'Fountain Gate', 'Uncle’s Corner', 'Bay Front', 'Last Stop'];
-const LINES = ['#e2392f', '#1f8f4e', '#f2a400', '#1d5fd1', '#8a3fd1'];
 
 export default function subway(root, ctx) {
   root.classList.add('sc-subway');
-  const car = el('div', 'car', root);
-  el('div', 'wall', car);
-  const win = el('div', 'win', car);
-  const view = canvas(win);
-  el('div', 'rail', car);
-  [8, 92].forEach((x) => { const p = el('div', 'pole', car); p.style.left = x + '%'; });
-  el('div', 'seat', car);
-  const led = el('div', 'led', car);
-  const ledTxt = el('div', 'txt', led);
-  const seq = sequencer();
-  let speed = 1, targetSpeed = 1, scroll = 0, tunnel = false, sway = 0, kick = 0, stopI = 0;
-  // far skyline + near lamps
-  const far = Array.from({ length: 40 }, (_, i) => ({ x: i / 40, w: rand(0.02, 0.05), h: rand(0.25, 0.7), lit: Array.from({ length: 12 }, () => Math.random() < 0.4) }));
-  const lamps = Array.from({ length: 6 }, () => ({ x: Math.random() }));
+  const { stage } = room(root, { floor: false, light: false, grain: 0.1, vignette: 0.45 });
+  const car = el('div', 'car', stage);
+  const ceil = el('div', 'ceil', car);
+  const sign = el('div', 'sign', ceil);
+  const matrix = el('div', 'matrix', sign);
+  const top = el('div', 'top', matrix);
+  const stop = el('span', null, top);
+  const clock = el('b', null, top);
+  const txt = el('div', 'txt', matrix);
+  const lower = el('div', 'lower', car);
+  const win = el('div', 'win', lower);
+  const cv = canvas(win);
+  el('div', 'seat', lower);
+  [22, 78].forEach((x) => { const p = el('div', 'pole', lower); p.style.left = x + '%'; });
 
-  function sign(text, amber, dur, alive) {
-    led.classList.toggle('amber', amber);
-    const H = led.clientHeight;
-    led.style.setProperty('--ls', Math.round(H * 0.78) + 'px');
-    ledTxt.style.setProperty('--ls', Math.round(H * 0.78) + 'px');
-    ledTxt.textContent = text;
-    const W = led.clientWidth, tw = ledTxt.scrollWidth;
-    ledTxt.getAnimations().forEach((a) => a.cancel());
-    if (tw <= W * 0.94) {
-      // fits: step in from the right, then hold centred
-      const x = (W - tw) / 2;
-      anim(ledTxt, [{ transform: `translateX(${W}px)` }, { transform: `translateX(${x}px)` }], { duration: clamp(dur * 0.25, 300, 900), easing: 'steps(18, end)' });
-    } else {
-      // too long: crawl across for the line's whole duration
-      anim(ledTxt, [{ transform: `translateX(${W * 0.6}px)` }, { transform: `translateX(${-tw + W * 0.4}px)` }], { duration: dur * 0.95, easing: 'linear' });
-    }
-    void alive;
+  const seq = sequencer();
+  let lyr = null, said = -1, line = null, si = 0, speed = 1, t = 0;
+  const lights = Array.from({ length: 70 }, () => ({ x: rand(), y: rand(0.15, 0.95), z: rand(0.2, 1), c: pick(['#ffd28a', '#ffefc2', '#9fd3ff', '#ff9a6b', '#fff']), w: rand(2, 7) }));
+  const blocks = Array.from({ length: 22 }, () => ({ x: rand(), w: rand(0.04, 0.12), h: rand(0.25, 0.75), z: rand(0.3, 0.8) }));
+
+  const size = () => { const W = root.clientWidth, H = root.clientHeight; root.style.setProperty('--u', (Math.min(W, H * 1.6) / 100).toFixed(2) + 'px'); };
+  size();
+  const ro = new ResizeObserver(size);
+  ro.observe(root);
+  const time = () => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+  async function onLine(l) {
+    const alive = seq.next();
+    line = l;
+    clock.textContent = time();
+    if (l.isGap) { stop.textContent = 'TUNNEL'; txt.textContent = ''; lyr = null; speed = 2.2; return; }
+    speed = l.isChorus ? 1.6 : 1;
+    stop.textContent = `NEXT: ${STOPS[si++ % STOPS.length].toUpperCase()}`;
+    await fontReady(FAM);
+    if (!alive()) return;
+    lyr = lyric(txt, l, { family: FAM, lineHeight: 0.95, maxSize: 260, gap: 0.32, fill: 0.95 });
+    if (said >= 0) lyr.light(said);
   }
 
-  function station(name) {
-    const s = el('div', 'station', win, name);
-    s.style.setProperty('--line', pick(LINES));
-    const W = win.clientWidth;
-    anim(s, [{ transform: `translateX(${W}px)` }, { transform: `translateX(${-s.offsetWidth - 20}px)` }], { duration: 1400 / speed, easing: 'linear' }).finished.then(() => s.remove());
+  function draw(dt) {
+    const { g, w, h } = cv;
+    if (!w) return;
+    const tunnel = line?.isGap;
+    g.fillStyle = tunnel ? '#050403' : '#070a14';
+    g.fillRect(0, 0, w, h);
+    if (tunnel) {
+      // lamps whipping past in the dark
+      for (let i = 0; i < 6; i++) {
+        const x = ((i / 6 - t * 1.4) % 1 + 1) % 1 * w * 1.3 - w * 0.15;
+        const gr = g.createRadialGradient(x, h * 0.3, 0, x, h * 0.3, h * 0.5);
+        gr.addColorStop(0, 'rgba(255,200,120,.9)'); gr.addColorStop(1, 'transparent');
+        g.fillStyle = gr; g.fillRect(x - h * 0.6, 0, h * 1.2, h);
+      }
+      return;
+    }
+    // far skyline, then streaking lights
+    for (const b of blocks) {
+      const x = ((b.x - t * 0.05 * b.z) % 1 + 1) % 1 * w * 1.2 - w * 0.1;
+      g.fillStyle = `rgba(20, 26, 44, ${0.6 + b.z * 0.4})`;
+      g.fillRect(x, h * (1 - b.h), b.w * w, h * b.h);
+    }
+    g.globalCompositeOperation = 'lighter';
+    for (const L of lights) {
+      const x = ((L.x - t * 0.25 * L.z) % 1 + 1) % 1 * w;
+      const len = 30 * L.z * speed;
+      const gr = g.createLinearGradient(x, 0, x + len, 0);
+      gr.addColorStop(0, 'transparent'); gr.addColorStop(1, L.c);
+      g.fillStyle = gr;
+      g.fillRect(x, L.y * h, len, L.w * L.z);
+    }
+    g.globalCompositeOperation = 'source-over';
   }
 
   return {
-    meta: 'none',
-    onLine(line) {
-      const alive = seq.next();
-      tunnel = line.isGap;
-      targetSpeed = line.isGap ? 2.2 : line.isChorus ? 1.6 : 1;
-      if (line.isGap) { sign('• • •', false, line.duration, alive); return; }
-      sign(line.text, line.isChorus, line.duration, alive);
-      if (!line.isChorus || !line.repeat) station(STOPS[stopI++ % STOPS.length]);
-      if (line.isChorus) {
-        // carriage lights stutter
-        [0, 90, 160, 260].forEach((t, i) => setTimeout(() => alive() && (car.style.filter = i % 2 ? '' : 'brightness(.55)'), t));
-        setTimeout(() => (car.style.filter = ''), 340);
-      }
+    meta: 'light',
+    onLine(l) { said = -1; return onLine(l); },
+    onWord({ index }) { said = index; lyr?.light(index); },
+    onBeat(b) {
+      if (line?.isChorus && b.bar === 0) { car.classList.add('flick'); setTimeout(() => car.classList.remove('flick'), 70); }
+      if (b.bar === 0) anim(car, [{ transform: 'translateY(0)' }, { transform: 'translateY(.25%)' }, { transform: 'translateY(0)' }], 180);
     },
-    onBeat(b) { kick = b.bar === 0 ? 1 : 0.5; },
-    onTick({ dt: dtS, now, beat, playing }) {
-      const dt = dtS * 1000; // engine gives seconds
-      speed += ((playing ? targetSpeed : 0) - speed) * Math.min(1, dt / 900);
-      scroll += (dt / 1000) * speed;
-      kick *= Math.pow(0.05, dt / 1000);
-      sway = Math.sin(now / 900) * 2 * speed + kick * 3 * beat.level;
-      car.style.transform = `translateY(${sway.toFixed(2)}px) rotate(${(Math.sin(now / 1300) * 0.15 * speed).toFixed(3)}deg)`;
-      const { g, w, h } = view;
-      g.fillStyle = tunnel ? '#030304' : '#0a0d1a';
-      g.fillRect(0, 0, w, h);
-      if (!tunnel) {
-        // skyline drifting slowly
-        for (const b of far) {
-          const x = (((b.x - scroll * 0.04) % 1) + 1) % 1 * w * 1.1 - w * 0.05;
-          const bw = b.w * w, bh = b.h * h;
-          g.fillStyle = '#12162a';
-          g.fillRect(x, h - bh, bw, bh);
-          g.fillStyle = 'rgba(255,214,130,.75)';
-          b.lit.forEach((on, k) => { if (on) g.fillRect(x + (k % 3) * bw / 3 + 2, h - bh + 6 + Math.floor(k / 3) * 12, bw / 3 - 4, 5); });
-        }
-      }
-      // near lamps / tunnel lights whip past
-      for (const l of lamps) {
-        l.x -= (dt / 1000) * speed * (tunnel ? 1.8 : 0.9);
-        if (l.x < -0.1) l.x = 1.1 + Math.random() * 0.3;
-        const x = l.x * w;
-        const grd = g.createRadialGradient(x, h * 0.3, 0, x, h * 0.3, h * 0.5);
-        grd.addColorStop(0, tunnel ? 'rgba(255,200,120,.9)' : 'rgba(255,230,180,.5)');
-        grd.addColorStop(1, 'rgba(0,0,0,0)');
-        g.fillStyle = grd;
-        g.fillRect(x - h * 0.5, 0, h, h);
-      }
-      // motion streaks
-      g.fillStyle = 'rgba(255,255,255,0.05)';
-      for (let i = 0; i < 6 * speed; i++) g.fillRect(Math.random() * w, Math.random() * h, rand(40, 160) * speed, 1);
-    },
-    onTrack() { stopI = 0; ledTxt.textContent = ''; },
-    destroy() { seq.cancel(); view.destroy(); },
+    onTick({ dt }) { t += dt * speed; draw(dt); },
+    onReset() { txt.textContent = ''; lyr = null; },
+    destroy() { seq.cancel(); ro.disconnect(); cv.destroy(); },
   };
 }
