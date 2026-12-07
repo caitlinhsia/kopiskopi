@@ -36,7 +36,8 @@ async function ask(source, appName, script) {
   if (err) {
     // -1743: the user hasn't allowed kopiskopi to ask this app yet
     if (/-1743|not authori[sz]ed/i.test(errOut)) return { source, error: 'permission', app: appName };
-    return null;
+    // anything else: pass the reason along so the window can show it
+    return { source, error: 'other', app: appName, detail: (errOut || err.message || '').trim().slice(0, 240) };
   }
   if (!out || out === 'stopped') return { source, state: 'stopped' };
   const [state, id, name, artist, album, dur, pos, art] = out.split('\n');
@@ -55,7 +56,7 @@ async function ask(source, appName, script) {
 async function nowPlaying() {
   const [s, m] = await Promise.all([ask('spotify', 'Spotify', SPOTIFY), ask('music', 'Music', MUSIC)]);
   const all = [s, m].filter(Boolean);
-  return all.find((x) => x.state === 'playing') || all.find((x) => x.state === 'paused') || all.find((x) => x.error) || all[0] || null;
+  return all.find((x) => x.state === 'playing') || all.find((x) => x.state === 'paused') || all.find((x) => x.error) || all[0] || { state: 'none' };
 }
 
 module.exports = { nowPlaying };

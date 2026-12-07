@@ -712,17 +712,20 @@ const local = { lastId: null, artFor: new Map() };
 
 async function startLocal() {
   await showStage('local');
-  setStatus('Play a song in Spotify or Apple Music on this Mac.', { stay: true });
+  setStatus('Looking for Spotify or Apple Music on this Mac…', { stay: true });
   NATIVE.onNowPlaying(onLocal);
 }
 
 function onLocal(d) {
   if (state.mode !== 'local') return;
-  if (!d || d.state === 'stopped' || d.error) {
+  if (!d || d.state === 'stopped' || d.state === 'none' || d.error) {
     state.clock.playing = false;
-    const app = d?.app === 'Music' ? 'Music' : 'Spotify';
-    setStatus(d?.error === 'permission'
-      ? `kopiskopi needs your OK to see what ${app} is playing: System Settings → Privacy & Security → Automation → kopiskopi → turn on ${app}.`
+    const app = d?.app || (d?.source === 'music' ? 'Music' : 'Spotify');
+    setStatus(
+      d?.error === 'permission' ? `kopiskopi needs your OK to see what ${app} is playing: System Settings → Privacy & Security → Automation → kopiskopi → turn on ${app}.`
+      : d?.error ? `kopiskopi couldn’t read ${app}: ${d.detail || 'no reason given'}`
+      : d?.state === 'stopped' ? `${app} is open but nothing’s playing. Press play.`
+      : d?.state === 'none' ? 'Open Spotify or Apple Music on this Mac and play a song.'
       : 'Play a song in Spotify or Apple Music on this Mac.', { stay: true });
     return;
   }
@@ -744,7 +747,7 @@ function onLocal(d) {
     }).catch(() => {});
     return;
   }
-  if (/^Play a song|^kopiskopi needs/.test($('status').textContent)) setStatus('');
+  if (/^Play a song|^Looking for|^Open Spotify|^kopiskopi (needs|couldn)|is open but/.test($('status').textContent)) setStatus('');
   // only re-sync when we've drifted or play/pause changed, so the words don't jitter
   const drift = Math.abs(positionMs() - d.positionMs);
   if (playing !== state.clock.playing || drift > 350) state.clock = { baseMs: d.positionMs, at: performance.now(), playing };
