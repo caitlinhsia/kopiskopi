@@ -138,8 +138,9 @@ function updateSceneLabel() {
   document.querySelectorAll('.strip[data-id]').forEach((b) => {
     const cur = b.dataset.id === state.sceneId;
     b.classList.toggle('current', cur);
-    b.querySelector('em').textContent = cur ? 'Now playing' : b.getAttribute('aria-disabled') ? 'Soon' : '';
+    b.querySelector('em').textContent = cur ? 'On now' : b.getAttribute('aria-disabled') ? 'Soon' : '';
   });
+  $('picker-shuffle-note').classList.toggle('hidden', !state.shuffle);
 }
 
 async function setScene(id) {
@@ -340,8 +341,9 @@ function buildPicker() {
     b.type = 'button';
     b.className = 'strip';
     b.dataset.id = s.id;
-    b.innerHTML = `<i>${s.code}</i><span><b></b><em></em></span>`;
+    b.innerHTML = `<i>${s.code}</i><span><b></b><small></small><em></em></span>`;
     b.querySelector('b').textContent = s.name;
+    b.querySelector('small').textContent = s.blurb || '';
     b.querySelector('b').style.fontWeight = '400';
     if (!s.ready) { b.setAttribute('aria-disabled', 'true'); b.setAttribute('aria-label', `${s.code} ${s.name}, coming soon`); }
     b.addEventListener('click', () => {
@@ -366,7 +368,7 @@ function buildPicker() {
   const sur = document.createElement('button');
   sur.type = 'button';
   sur.className = 'strip surprise';
-  sur.innerHTML = '<i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1.2"/><circle cx="15" cy="15" r="1.2"/><circle cx="15" cy="9" r="1.2"/><circle cx="9" cy="15" r="1.2"/></svg></i><span><b style="font-weight:400">Surprise me</b><em></em></span>';
+  sur.innerHTML = '<i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1.2"/><circle cx="15" cy="15" r="1.2"/><circle cx="15" cy="9" r="1.2"/><circle cx="9" cy="15" r="1.2"/></svg></i><span><b style="font-weight:400">Surprise me</b><small>A random scene, any of them</small><em></em></span>';
   sur.addEventListener('click', () => { setScene(randomScene()); closePicker(); });
   sur.addEventListener('focus', () => { $('picker-blurb').textContent = `A random scene from the ${READY_SCENES.length} in the jukebox so far.`; });
   first.appendChild(sur);
@@ -378,29 +380,38 @@ function buildPicker() {
     const col = document.createElement('div');
     col.className = 'picker-col';
     const h = document.createElement('h3');
-    h.textContent = `${g.code} · ${g.name}`;
+    h.innerHTML = '<i></i><span></span>';
+    h.querySelector('i').textContent = g.code;
+    h.querySelector('span').textContent = g.name;
     col.appendChild(h);
     SCENES.filter((s) => s.group === g.name).forEach((s) => col.appendChild(strip(s)));
     grid.appendChild(col);
   }
+  $('picker-count').textContent = `${READY_SCENES.length} scenes`;
   $('picker').addEventListener('cancel', (e) => { e.preventDefault(); closePicker(); });
   addEventListener('popstate', () => closePicker(true));
 }
 
-// Arrow keys move around the jukebox grid: up/down within a row of the
-// jukebox, left/right across rows.
+// Arrow keys move to the nearest strip in that direction, by where the strips
+// actually sit on screen, so it matches the layout at any width.
 function pickerNav(e) {
-  const cols = [...document.querySelectorAll('.picker-col')].map((c) => [...c.querySelectorAll('.strip')]);
-  let ci = cols.findIndex((c) => c.includes(document.activeElement));
-  if (ci < 0) return false;
-  let ri = cols[ci].indexOf(document.activeElement);
-  if (e.key === 'ArrowDown') ri = Math.min(ri + 1, cols[ci].length - 1);
-  else if (e.key === 'ArrowUp') ri = Math.max(ri - 1, 0);
-  else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-    ci = Math.max(0, Math.min(cols.length - 1, ci + (e.key === 'ArrowRight' ? 1 : -1)));
-    ri = Math.min(ri, cols[ci].length - 1);
-  } else return false;
-  cols[ci][ri].focus();
+  const dirs = { ArrowDown: [0, 1], ArrowUp: [0, -1], ArrowRight: [1, 0], ArrowLeft: [-1, 0] };
+  const d = dirs[e.key];
+  const cur = document.activeElement;
+  if (!d || !cur?.classList.contains('strip')) return false;
+  const c = (r) => [r.left + r.width / 2, r.top + r.height / 2];
+  const [cx, cy] = c(cur.getBoundingClientRect());
+  let best = null, bestScore = Infinity;
+  for (const el of document.querySelectorAll('#picker .strip')) {
+    if (el === cur) continue;
+    const [x, y] = c(el.getBoundingClientRect());
+    const along = (x - cx) * d[0] + (y - cy) * d[1];
+    if (along <= 4) continue;
+    const across = Math.abs((x - cx) * d[1] + (y - cy) * d[0]);
+    const score = along + across * 2.5;
+    if (score < bestScore) { bestScore = score; best = el; }
+  }
+  if (best) { best.focus(); best.scrollIntoView({ block: 'nearest' }); }
   return true;
 }
 
@@ -442,7 +453,7 @@ function bindControls() {
   const wake = () => {
     document.body.classList.remove('idle');
     clearTimeout(idle);
-    idle = setTimeout(() => document.body.classList.add('idle'), 2500);
+    idle = setTimeout(() => document.body.classList.add('idle'), 3500);
   };
   ['pointermove', 'pointerdown', 'keydown'].forEach((ev) => document.addEventListener(ev, wake, { passive: true }));
   wake();
@@ -463,6 +474,7 @@ async function showStage(mode) {
   $('preview-frame').removeAttribute('src');
   if (!PREVIEW) $('controls').classList.remove('hidden');
   $('use-spotify').classList.toggle('hidden', mode !== 'demo' || !!NATIVE);
+  $('use-spotify-item').classList.toggle('hidden', mode !== 'demo' || !!NATIVE);
   $('songs').classList.toggle('hidden', mode !== 'demo');
   resetLogout();
   updateOffset();
@@ -515,7 +527,7 @@ function setView(view) {
   $('invite-note').classList.toggle('hidden', own);
   $('own-app').classList.toggle('hidden', !own);
   $('setup').classList.toggle('hidden', !own);
-  $('setup').open = own && !spotify.cleanClientId($('client-id').value) && !document.body.classList.contains('on-mac');
+  $('setup').open = false;
   $('byo-toggle').classList.toggle('hidden', !welcome.shared);
   $('byo-toggle').textContent = own ? 'Use the shared app instead' : 'Use your own Spotify app instead';
   syncOwnId();
@@ -641,7 +653,8 @@ function wireWelcome() {
 
   // What's in the jukebox: each built scene starts the demo in that scene.
   // a different handful every visit, plus a lucky dip
-  $('teaser-count').textContent = `${READY_SCENES.length} scenes. Here's a handful to try:`;
+  welcome.count = `${READY_SCENES.length} scenes. Here's a handful to try:`;
+  $('teaser-count').textContent = welcome.count;
   const pickN = READY_SCENES.slice().sort(() => Math.random() - 0.5).slice(0, 11).sort((a, b) => SCENES.indexOf(a) - SCENES.indexOf(b));
   const chip = (code, name, title, go) => {
     const li = document.createElement('li');
@@ -652,6 +665,11 @@ function wireWelcome() {
     b.querySelector('i').textContent = code;
     b.querySelector('span').textContent = name;
     b.addEventListener('click', go);
+    const say = () => { $('teaser-count').textContent = `${name}: ${title}`; };
+    b.addEventListener('mouseenter', say);
+    b.addEventListener('focus', say);
+    b.addEventListener('mouseleave', () => { $('teaser-count').textContent = welcome.count; });
+    b.addEventListener('blur', () => { $('teaser-count').textContent = welcome.count; });
     li.appendChild(b);
     $('teaser-list').appendChild(li);
   };
@@ -711,6 +729,10 @@ async function startDemo(sceneId) {
   await showStage('demo');
   const song = params.has('song') ? Number(params.get('song')) : PREVIEW ? Math.floor(Math.random() * PLAYLIST.length) : 0;
   await playSong(song, params.has('t') && !PREVIEW ? Number(params.get('t')) * 1000 : undefined);
+  if (!PREVIEW && !sessionStorage.getItem('kk_demo_told')) {
+    sessionStorage.setItem('kk_demo_told', '1');
+    setStatus('The demo plays without sound. Put the song on yourself, or use your Spotify.');
+  }
   if (PREVIEW) {
     addEventListener('message', (e) => { if (e.origin === location.origin && 'kkSleep' in (e.data || {})) sleeping = e.data.kkSleep; });
     let i = 0;
