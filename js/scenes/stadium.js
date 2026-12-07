@@ -20,6 +20,7 @@ css('stadium', `
 .sc-stadium .meter i.on { background: var(--mc); }
 .sc-stadium canvas { position: absolute; left: 0; right: 0; bottom: 0; height: 40%; width: 100%; }
 .sc-stadium .crowdbox { position: absolute; left: 0; right: 0; bottom: 0; height: 40%; background: radial-gradient(ellipse at 50% 0%, rgba(120,110,220,.45), transparent 70%); }
+@media (max-aspect-ratio: 1/1) { .sc-stadium .screen { width: 92vw; aspect-ratio: 1 / 1.05; top: 6%; } }
 `);
 
 export default function stadium(root, ctx) {

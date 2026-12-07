@@ -44,6 +44,14 @@ css('cassette', `
 .sc-cassette .slack { position: absolute; left: 30%; width: 40%; top: 94%; height: 30%; overflow: visible; z-index: 1; }
 .sc-cassette .doodle { position: absolute; font: 400 var(--d, 30px) 'Permanent Marker'; color: #c4262b; pointer-events: none; }
 .sc-cassette .ff { position: absolute; right: 6%; top: 30%; font: 400 min(4vw, 6vh) 'Permanent Marker'; color: #1d2a6b; }
+@media (max-aspect-ratio: 1/1) {
+  .sc-cassette .tape { width: 94vw; aspect-ratio: .95; }
+  .sc-cassette .label { height: 74%; }
+  .sc-cassette .area { left: 13%; top: 12%; height: 48%; background: repeating-linear-gradient(transparent 0 calc(25% - 1px), rgba(40,60,120,.25) calc(25% - 1px) 25%); }
+  .sc-cassette .window { top: 63%; height: 13%; }
+  .sc-cassette .side { font-size: 8vw; }
+  .sc-cassette .title { font-size: 2.6vw; }
+}
 `);
 
 export default function cassette(root, ctx) {

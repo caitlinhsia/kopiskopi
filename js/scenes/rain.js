@@ -8,6 +8,7 @@ import { css, el, rand, pick, sequencer, fitRows, fontReady, canvas, clamp, chan
 css('rain', `
 .sc-rain { background: #0b0d14; overflow: hidden; }
 .sc-rain canvas { position: absolute; inset: 0; }
+.sc-rain canvas:nth-of-type(2) { opacity: .8; }
 .sc-rain .frame { position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 0 2.2vmin #2a221d, inset 0 0 0 2.8vmin #15110e, inset 0 0 8vmin rgba(0,0,0,.7); }
 .sc-rain .mullion { position: absolute; top: 0; bottom: 0; left: 50%; width: 1.6vmin; translate: -50% 0; background: #2a221d; box-shadow: 0 0 0 .3vmin #15110e; opacity: 0; }
 `);

@@ -57,7 +57,7 @@ export default function graffiti(root, ctx) {
 
   async function onLine(line) {
     const alive = seq.next();
-    tags.forEach((t) => (t.style.filter = 'saturate(.7) brightness(.85)'));
+    tags.forEach((t, i) => { t.style.transition = 'opacity .6s, filter .6s'; t.style.filter = 'saturate(.55) brightness(.8)'; t.style.opacity = i === tags.length - 1 ? '.32' : '.2'; });
     if (tags.length > 5) buff(tags.shift());
     const bubble = line.isChorus;
     const font = bubble ? "'Bangers'" : pick(FONTS);
@@ -66,7 +66,7 @@ export default function graffiti(root, ctx) {
     await fontReady(font);
     if (!alive()) return;
     const W = root.clientWidth, H = root.clientHeight;
-    const maxW = W * (bubble ? 0.85 : rand(0.5, 0.75));
+    const maxW = W * (W < H ? (bubble ? 0.9 : 0.86) : (bubble ? 0.85 : rand(0.5, 0.75)));
     const { size, rows } = fitRows(text, { family: font, maxWidth: maxW, maxHeight: H * (bubble ? 0.45 : 0.3), maxSize: H * (bubble ? 0.22 : 0.16), lineHeight: 1.05 });
     const tag = el('div', 'tag' + (bubble ? ' bubble' : ''), root);
     tag.style.setProperty('--fs', size + 'px');

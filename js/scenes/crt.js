@@ -14,11 +14,12 @@ css('crt', `
 .sc-crt .scan { position: absolute; inset: 0; background: repeating-linear-gradient(rgba(0,0,0,.28) 0 2px, transparent 2px 4px); pointer-events: none; mix-blend-mode: multiply; }
 .sc-crt .glass { position: absolute; inset: 0; background: radial-gradient(ellipse at 35% 25%, rgba(255,255,255,.14), transparent 40%), radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.7)); pointer-events: none; }
 .sc-crt canvas.static { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; image-rendering: pixelated; }
-.sc-crt .cc { position: absolute; left: 8%; right: 8%; bottom: 9%; display: flex; flex-direction: column; align-items: center; gap: .25em;
-  font: 400 var(--cs, 30px)/1.25 'DM Mono', monospace; color: #f4f4f0; }
-.sc-crt .cc .row { background: rgba(0,0,0,.86); padding: .05em .4em; max-width: 100%; }
+.sc-crt .cc { position: absolute; left: 8%; right: 8%; bottom: 10%; display: flex; flex-direction: column; align-items: center; gap: .25em;
+  font: 500 var(--cs, 30px)/1.2 'DM Mono', monospace; color: #f4f4f0; letter-spacing: -.02em; }
+.sc-crt .cc .row { max-width: 100%; white-space: pre; }
 .sc-crt .cc .row.chorus { color: #ffe14a; }
-.sc-crt .cc .wd { opacity: 0; } .sc-crt .cc .wd.on { opacity: 1; }
+.sc-crt .cc .wd { opacity: 0; padding: .05em 0; } .sc-crt .cc .wd.on { opacity: 1; background: rgba(0,0,0,.86); }
+.sc-crt .cc .wd:first-child { padding-left: .4em; } .sc-crt .cc .wd:last-child { padding-right: .4em; }
 .sc-crt .bars { position: absolute; inset: 0; display: grid; grid-template-rows: 66% 9% 25%; }
 .sc-crt .bars .top { display: grid; grid-template-columns: repeat(7, 1fr); }
 .sc-crt .bars .mid { display: grid; grid-template-columns: repeat(7, 1fr); }
@@ -50,9 +51,13 @@ export default function crt(root, ctx) {
 
   function sizes() {
     const h = screen.clientHeight;
-    screen.style.setProperty('--cs', Math.max(14, Math.round(h * 0.06)) + 'px');
+    screen.style.setProperty('--cs', Math.max(16, Math.round(h * 0.1)) + 'px');
   }
   new ResizeObserver(sizes).observe(screen);
+  const fit = () => { const W = root.clientWidth, H = root.clientHeight; set.style.width = Math.round(W < H ? W * 0.96 : Math.min(W * 0.88, H * 0.88 * 4 / 3.15)) + 'px'; };
+  fit();
+  const ro = new ResizeObserver(fit);
+  ro.observe(root);
 
   function setArt() {
     if (ctx.track?.artUrl) { show.classList.remove('noart'); show.style.backgroundImage = `url("${ctx.track.artUrl}")`; }
@@ -89,7 +94,15 @@ export default function crt(root, ctx) {
       }
       if (line.isChorus) channelChange(); else if (chance(0.15)) staticAmt = 0.35;
       // captions in rows of ~32 characters, words appear as they're sung
-      const maxChars = Math.max(16, Math.floor(screen.clientWidth / (parseFloat(getComputedStyle(screen).getPropertyValue('--cs')) * 0.62) * 0.84));
+      // big captions: shrink only if the line would need more than three rows
+      const base = Math.max(16, Math.round(screen.clientHeight * 0.1));
+      const total = line.words.join(' ').length;
+      let cs = base, maxChars = 0;
+      for (; cs > 14; cs -= 1) {
+        maxChars = Math.max(10, Math.floor((screen.clientWidth * 0.84) / (cs * 0.62 + cs * 0.8 / 40)));
+        if (Math.ceil(total * 1.15 / maxChars) <= 3) break;
+      }
+      cc.style.setProperty('--cs', cs + 'px');
       let row = el('div', 'row' + (line.isChorus ? ' chorus' : ''), cc), len = 0;
       line.words.forEach((w, i) => {
         if (len && len + w.length + 1 > maxChars) { row = el('div', 'row' + (line.isChorus ? ' chorus' : ''), cc); len = 0; }
@@ -125,6 +138,6 @@ export default function crt(root, ctx) {
     },
     onTrack() { setArt(); channelChange(); },
     onColors() { setArt(); },
-    destroy() { seq.cancel(); stat.destroy(); },
+    destroy() { seq.cancel(); stat.destroy(); ro.disconnect(); },
   };
 }

@@ -22,6 +22,11 @@ css('pager', `
 .sc-pager .led { position: absolute; right: 7%; bottom: 13%; width: 1.6vmin; height: 1.6vmin; border-radius: 50%; background: #3a0b08; }
 .sc-pager .led.on { background: #ff3a24; box-shadow: 0 0 2vmin #ff3a24; }
 .sc-pager .brand { position: absolute; left: 7%; bottom: 13%; color: #6b7178; font: 700 clamp(10px, 1.8vmin, 16px) 'Schibsted Grotesk', sans-serif; letter-spacing: .3em; }
+@media (max-aspect-ratio: 1/1) {
+  .sc-pager .dev { width: 92vw; aspect-ratio: 1.15; border-radius: 6vw; }
+  .sc-pager .win { top: 10%; height: 62%; }
+  .sc-pager .btn { width: 12%; height: 10%; bottom: 8%; }
+}
 `);
 
 export default function pager(root, ctx) {
@@ -42,7 +47,8 @@ export default function pager(root, ctx) {
 
   function sizes() {
     const w = lcd.clientWidth, h = lcd.clientHeight;
-    const fs = Math.min(h * 0.34, (w * 0.94) / (16 * 0.55));
+    const tall = root.clientWidth < root.clientHeight;
+    const fs = tall ? Math.min(h * 0.19, (w * 0.94) / (11 * 0.55)) : Math.min(h * 0.34, (w * 0.94) / (16 * 0.55));
     lcd.style.setProperty('--fs', fs + 'px');
     cols = Math.max(10, Math.floor((w * 0.94) / (fs * 0.52)));
   }
@@ -78,7 +84,8 @@ export default function pager(root, ctx) {
     tr.textContent = `MSG ${String(count).padStart(2, '0')}`;
     const rows = wrapCols(l.isChorus ? '*** ' + l.text + ' ***' : l.text);
     const pages = [];
-    for (let i = 0; i < rows.length; i += 2) pages.push(rows.slice(i, i + 2));
+    const per1 = root.clientWidth < root.clientHeight ? 4 : 2;
+    for (let i = 0; i < rows.length; i += per1) pages.push(rows.slice(i, i + per1));
     buzz(l.isChorus);
     lcd.classList.add('lit');
     timers.push(setTimeout(() => alive() && lcd.classList.toggle('lit', !!l.isChorus), l.isChorus ? 2200 : 1200));

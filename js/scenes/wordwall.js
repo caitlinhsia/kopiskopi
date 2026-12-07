@@ -9,13 +9,13 @@ const FAM = "'Inter Tight', 'Schibsted Grotesk', system-ui, sans-serif";
 css('wordwall', `
 .sc-wordwall { background: radial-gradient(ellipse at 50% 40%, var(--bg1), var(--bg2) 75%); overflow: hidden; }
 .sc-wordwall .amb { position: absolute; inset: -20%; background: center / cover no-repeat; filter: blur(70px) saturate(1.3); opacity: .38; transform: scale(1.1); transition: background-image .6s; }
-.sc-wordwall .card { position: absolute; left: 50%; top: 46%; translate: -50% -50%; padding: calc(var(--cs) * .045); border-radius: calc(var(--cs) * .03);
+.sc-wordwall .card { position: absolute; left: var(--cx, 50%); top: var(--cy, 46%); translate: -50% -50%; padding: calc(var(--cs) * .045); border-radius: calc(var(--cs) * .03);
   background: #eceae6; box-shadow: 0 2px 0 rgba(255,255,255,.4) inset, 0 calc(var(--cs) * .08) calc(var(--cs) * .2) rgba(0,0,0,.45); transition: transform .5s cubic-bezier(.2,.8,.2,1); }
 .sc-wordwall .card img, .sc-wordwall .card .blank { display: block; width: var(--cs); height: var(--cs); object-fit: cover; border-radius: 2px; background: var(--acc); }
 .sc-wordwall .wall { position: absolute; inset: 0; pointer-events: none; }
-.sc-wordwall .w { position: absolute; white-space: nowrap; font: 800 var(--fs) / 1 ${FAM}; letter-spacing: -0.035em; color: rgba(255,255,255,.13);
+.sc-wordwall .w { position: absolute; white-space: nowrap; font: 800 var(--fs) / 1 ${FAM}; letter-spacing: -0.035em; color: rgba(255,255,255,.16);
   transition: color .22s ease-out, opacity .3s, filter .3s, transform .3s cubic-bezier(.2,.8,.2,1); transform-origin: 0 80%; }
-.sc-wordwall .w.on { color: color-mix(in srgb, var(--lit) 86%, transparent); }
+.sc-wordwall .w.on { color: var(--lit); }
 .sc-wordwall .w.now { transform: scale(1.04); }
 `);
 
@@ -40,9 +40,25 @@ export default function wordwall(root, ctx) {
     if (url) { img = el('img', '', card); img.src = url; img.alt = ''; amb.style.backgroundImage = `url("${url}")`; }
     else { el('div', 'blank', card); amb.style.backgroundImage = 'none'; }
   }
+  // magazine spread: the cover on one side, the words in the space beside it
+  let box = { x: 0, y: 0, w: 1, h: 1 };
   function size() {
-    const W = root.clientWidth, H = root.clientHeight;
-    root.style.setProperty('--cs', Math.round(Math.min(W * 0.36, H * 0.46)) + 'px');
+    const W = root.clientWidth, H = root.clientHeight, tall = W < H * 1.1;
+    if (tall) {
+      const cs = Math.round(Math.min(W * 0.56, H * 0.3));
+      root.style.setProperty('--cs', cs + 'px');
+      root.style.setProperty('--cx', '50%');
+      root.style.setProperty('--cy', Math.round(H * 0.1 + cs * 0.55) + 'px');
+      const top = H * 0.1 + cs * 1.15 + H * 0.04;
+      box = { x: W * 0.07, y: top, w: W * 0.86, h: H * 0.88 - top };
+    } else {
+      const cs = Math.round(Math.min(W * 0.32, H * 0.56));
+      root.style.setProperty('--cs', cs + 'px');
+      root.style.setProperty('--cx', Math.round(W * 0.07 + cs * 0.55) + 'px');
+      root.style.setProperty('--cy', '46%');
+      const left = W * 0.07 + cs * 1.1 + W * 0.05;
+      box = { x: left, y: H * 0.12, w: W * 0.94 - left, h: H * 0.68 };
+    }
   }
   paint(); cover(); size();
 
@@ -80,21 +96,21 @@ export default function wordwall(root, ctx) {
     if (l.isGap) return;
     await fontReady(FAM, 800);
     if (!alive()) return;
-    const W = root.clientWidth, H = root.clientHeight;
-    const maxW = W * (W < 640 ? 0.9 : 0.74), availH = H * 0.76;
+    const H = root.clientHeight;
+    const maxW = box.w, availH = box.h;
     // longer words tend to get set bigger, so the line has a shape
     const weights = l.words.map((w) => {
       const long = w.replace(/\W/g, '').length;
       const r = long >= 6 ? pick([1, 1.2, 1.35]) : long >= 4 ? pick([0.8, 1, 1.2]) : pick([0.62, 0.75, 0.9]);
       return r * (l.isChorus ? 1.1 : 1);
     });
-    let base = H * 0.2, f;
+    let base = Math.min(H * 0.2, box.w * 0.3), f;
     for (let i = 0; i < 40; i++) {
       f = flow(l.words, weights, base, maxW);
       if (f.height <= availH && f.widest <= maxW * 1.02) break;
       base *= 0.93;
     }
-    const ox = (W - Math.min(maxW, f.widest)) / 2, oy = H * 0.46 - f.height / 2;
+    const ox = box.x, oy = box.y + (box.h - f.height) / 2;
     const timed = !!l.wordTimes?.length;
     const wl = el('div', 'wall', root);
     spans = f.out.map((p, i) => {

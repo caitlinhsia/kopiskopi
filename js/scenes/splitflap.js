@@ -39,8 +39,9 @@ export default function splitflap(root, ctx) {
 
   function build() {
     const W = root.clientWidth, H = root.clientHeight;
-    cols = W < 640 ? 12 : W < 1000 ? 16 : 20;
-    rows = 4;
+    const tall = W < H;
+    cols = tall ? 10 : W < 1000 ? 16 : 20;
+    rows = tall ? 7 : 4;
     const cell = Math.floor(Math.min((W * 0.88) / (cols * 1.08), (H * 0.62) / (rows * 1.44)));
     board.style.setProperty('--cell', cell + 'px');
     board.style.setProperty('--cols', cols);

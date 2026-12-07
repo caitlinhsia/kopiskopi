@@ -38,7 +38,7 @@ css('typewriter', `
 `);
 
 const ROWS = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM,.'];
-const MAX_COLS = 30;
+const MAX_COLS = 22;
 
 export default function typewriter(root, ctx) {
   root.classList.add('sc-typewriter');
@@ -47,7 +47,7 @@ export default function typewriter(root, ctx) {
   const roller = el('div', 'roller', carriage);
   const body = el('div', 'body', root);
   el('div', 'basket', body);
-  el('div', 'strike', root);
+  const strikeEl = el('div', 'strike', root);
   const keysWrap = el('div', 'keys', body);
   const keyEls = {};
   ROWS.forEach((r) => { const row = el('div', 'krow', keysWrap); for (const c of r) keyEls[c] = el('div', 'key', row, c); });
@@ -57,19 +57,30 @@ export default function typewriter(root, ctx) {
   const seq = sequencer();
   let fs = 24, cw = 14, col = 0, rowEl = null;
 
+  let px = 0;
   function layout() {
-    fs = clamp(Math.min((window.innerWidth * 0.62) / (MAX_COLS * 0.6), window.innerHeight * 0.05), 14, 48);
+    const W = root.clientWidth || window.innerWidth, H = root.clientHeight || window.innerHeight;
+    fs = clamp(Math.min((W * 0.9) / ((MAX_COLS + 6) * 0.6), H * 0.072), 14, 64);
     root.style.setProperty('--fs', fs + 'px');
     cw = measure('M', `700 ${fs}px 'Courier Prime'`);
     root.style.setProperty('--cw', cw + 'px');
     root.style.setProperty('--pad', cw * 3 + 'px');
     const w = MAX_COLS * cw + cw * 6;
     paper.style.width = w + 'px';
-    roller.style.width = w + window.innerHeight * 0.12 + 'px';
+    roller.style.width = w + H * 0.12 + 'px';
     place(false);
   }
+  // the carriage shifts left as it types, but never carries the page off
+  // screen: once it hits the edge, the type head moves along instead
   function place(animate = true, dur = 70) {
-    const x = window.innerWidth / 2 - cw * 3 - col * cw - cw / 2;
+    const W = root.clientWidth || window.innerWidth;
+    const w = MAX_COLS * cw + cw * 6, m = Math.max(8, W * 0.03);
+    const head = cw * 3 + col * cw + cw / 2;
+    let x = W / 2 - head;
+    x = clamp(x, Math.min(W - m - w, m), m);
+    px = x + head;
+    strikeEl.style.left = px + 'px';
+    bar.style.left = px + 'px';
     if (animate) anim(carriage, [{ transform: carriage.style.transform || 'none' }, { transform: `translateX(${x}px)` }], { duration: dur, easing: 'ease-out' });
     carriage.style.transform = `translateX(${x}px)`;
   }
@@ -100,7 +111,7 @@ export default function typewriter(root, ctx) {
   }
   async function carriageReturn() {
     const d = el('div', 'ding', root, 'ding!');
-    Object.assign(d.style, { left: window.innerWidth / 2 + cw * 4 + 'px', bottom: '62%' });
+    Object.assign(d.style, { left: Math.min(px + cw * 2, (root.clientWidth || window.innerWidth) - cw * 4) + 'px', bottom: '62%' });
     anim(d, [{ transform: 'translateY(0) rotate(-8deg)', opacity: 1 }, { transform: 'translateY(-30px) rotate(6deg)', opacity: 0 }], 700).finished.then(() => d.remove());
     col = 0;
     place(true, 240);
@@ -137,7 +148,7 @@ export default function typewriter(root, ctx) {
         const words = text.split(' ');
         const wi = Math.floor(rand(0, words.length));
         const bad = words[wi].split('').reverse().join('');
-        if (bad !== words[wi] && col + text.length + bad.length + 1 <= MAX_COLS + 6) {
+        if (bad !== words[wi] && col + text.length + bad.length + 1 <= MAX_COLS) {
           // type the botched word, back up, x it out, then carry on
           const before = words.slice(0, wi).join(' ') + (wi ? ' ' : '');
           for (const ch of before) { if (!alive()) return; strike(ch, false); await sleep(delay * rand(0.6, 1.4)); }
@@ -158,8 +169,8 @@ export default function typewriter(root, ctx) {
     }
   }
 
-  const onResize = () => layout();
-  window.addEventListener('resize', onResize);
+  const ro = new ResizeObserver(() => layout());
+  ro.observe(root);
   fontReady("'Courier Prime'", 700).then(layout);
   layout();
   newRow();
@@ -175,6 +186,6 @@ export default function typewriter(root, ctx) {
     },
     onLine,
     onReset() { col = 0; place(false); },
-    destroy() { seq.cancel(); window.removeEventListener('resize', onResize); },
+    destroy() { seq.cancel(); ro.disconnect(); },
   };
 }

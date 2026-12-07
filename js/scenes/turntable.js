@@ -1,15 +1,16 @@
 // Record Player: each lyric is pressed into a groove ring. The ring turns
 // under the needle and the letters light up as the needle "plays" them.
 // The arm tracks inward over the song; the platter spins up/down on play/pause.
-import { el, css, svg, anim, rand, measure, fontReady, clamp } from './lib.js';
+import { el, css, svg, anim, rand, measure, fontReady, clamp, sequencer, lyric } from './lib.js';
 
 css('turntable', `
 .sc-turntable { background:
   radial-gradient(ellipse at 30% 20%, rgba(255,220,170,.22), transparent 55%),
   repeating-linear-gradient(92deg, rgba(0,0,0,.08) 0 3px, transparent 3px 11px),
   linear-gradient(160deg, #5a3a22, #3a2414 60%, #24150b);
-  display: grid; place-items: center; }
-.sc-turntable .deck { position: relative; width: min(94vh, 94vw); aspect-ratio: 1.12; border-radius: 22px;
+  display: flex; align-items: center; justify-content: center; gap: 4vw; padding: 4vh 5vw; }
+.sc-turntable.tall { flex-direction: column; gap: 3vh; padding: 9vh 5vw 12vh; }
+.sc-turntable .deck { position: relative; flex: none; width: var(--dw); aspect-ratio: 1.12; border-radius: 22px;
   background: linear-gradient(145deg, #2a1a10, #1a0f08); padding: 2.2%;
   box-shadow: 0 50px 90px rgba(0,0,0,.6), inset 0 2px 0 rgba(255,255,255,.12); }
 .sc-turntable .plate { position: relative; width: 100%; height: 100%; border-radius: 14px;
@@ -24,6 +25,12 @@ css('turntable', `
 .sc-turntable .speck { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: rgba(255,240,210,.7);
   animation: tt-speck linear infinite; pointer-events: none; }
 @keyframes tt-speck { from { transform: translate(0,0); opacity: 0; } 20% { opacity: .8; } to { transform: translate(60px,-220px); opacity: 0; } }
+.sc-turntable .liner { position: relative; flex: 1; align-self: stretch; min-width: 0; display: flex; flex-direction: column; justify-content: center; color: #f6e6c8; }
+.sc-turntable.tall .liner { flex: 1; width: 100%; }
+.sc-turntable .liner .side { font: 500 clamp(10px, 1.5vmin, 14px) / 1 'DM Mono', monospace; letter-spacing: .2em; text-transform: uppercase; color: rgba(246,230,200,.55); padding-bottom: 1.6em; border-bottom: 1px solid rgba(246,230,200,.2); margin-bottom: 1.4em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sc-turntable .liner .txt { flex: 1; max-height: 70%; --ljust: flex-start; --lalign: left; --ghost: .22; text-shadow: 0 2px 18px rgba(0,0,0,.45); }
+.sc-turntable.tall .liner .txt { --ljust: center; --lalign: center; max-height: none; }
+.sc-turntable .liner .txt.chorus .lw:not(.wait) { color: #ffd38a; }
 .sc-turntable .notefly { font: 700 30px serif; fill: #fff3dc; }
 `);
 
@@ -33,6 +40,33 @@ const REF = { r: 392, deg: 100 };
 export default function turntable(root, ctx) {
   root.classList.add('sc-turntable');
   const deck = el('div', 'deck', root);
+  const liner = el('div', 'liner', root);
+  const side = el('div', 'side', liner);
+  const txt = el('div', 'txt', liner);
+  const lseq = sequencer();
+  let lyr = null, said = -1;
+  const size = () => {
+    const W = root.clientWidth, H = root.clientHeight, tall = W < H * 1.05;
+    root.classList.toggle('tall', tall);
+    root.style.setProperty('--dw', Math.round(tall ? Math.min(W * 0.9, H * 0.46 * 1.12) : Math.min(H * 0.86 * 1.12, W * 0.5)) + 'px');
+  };
+  size();
+  const ro = new ResizeObserver(size);
+  ro.observe(root);
+  const sideText = () => { side.textContent = ctx.track ? `Side A · ${ctx.track.artists} — ${ctx.track.name}` : 'Side A'; };
+  sideText();
+  async function showLyric(line) {
+    const alive = lseq.next();
+    said = -1;
+    if (line.isGap) { anim(txt, [{ opacity: 1 }, { opacity: 0.25 }], { duration: 500, fill: 'forwards' }); return; }
+    await fontReady("'Playfair Display'", 700);
+    if (!alive()) return;
+    txt.getAnimations().forEach((a) => a.cancel());
+    lyr = lyric(txt, line, { family: "'Playfair Display', Georgia, serif", weight: 700, lineHeight: 1.1, maxSize: 110, gap: 0.24 });
+    txt.style.fontStyle = 'italic';
+    anim(txt, [{ opacity: 0, transform: 'translateY(.4em)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    if (said >= 0) lyr.light(said);
+  }
   const plate = el('div', 'plate', deck);
   const s = svg('svg', { viewBox: '-560 -500 1120 1000' }, plate);
   const defs = svg('defs', {}, s);
@@ -110,6 +144,7 @@ export default function turntable(root, ctx) {
   };
 
   async function onLine(line) {
+    showLyric(line);
     if (current) {
       const old = current.g;
       anim(old, [{ opacity: 1, transform: old.style.transform }, { opacity: 0, transform: old.style.transform.replace(/scale\([^)]*\)/, '') + ' scale(.82)' }], { duration: 900, easing: 'ease-in' })
@@ -162,13 +197,16 @@ export default function turntable(root, ctx) {
   return {
     meta: 'light',
     onBeat(b) { if (current?.line.isChorus) glowRing.animate([{ opacity: 0.15 + b.kick * 0.35 }, { opacity: 0.05 }], { duration: 300 }); },
+    onWord({ index }) { said = index; lyr?.light(index); },
+    destroy() { lseq.cancel(); ro.disconnect(); },
     onTrack(track) {
+      sideText();
       if (track.artUrl) art.setAttribute('href', track.artUrl);
       rings.innerHTML = '';
       current = null;
     },
     onLine,
-    onReset() { rings.innerHTML = ''; current = null; },
+    onReset() { rings.innerHTML = ''; current = null; txt.textContent = ''; lyr = null; },
     onPause(p) { playing = !p; power.setAttribute('fill', playing ? '#ff3b1f' : '#550'); },
     onTick({ dt, pos, p }) {
       songP = ctx.track ? clamp(pos / ctx.track.durationMs, 0, 1) : 0;
