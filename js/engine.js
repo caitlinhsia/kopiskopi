@@ -8,6 +8,7 @@
 
 import { loadScene } from './scenes/index.js';
 import { analyzeBeat, beatAt } from './beat.js';
+import { createMoods, readSong } from './moods.js';
 
 const norm = (s) => s.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, '').replace(/\s+/g, ' ').trim();
 
@@ -63,6 +64,7 @@ export function createEngine(root, ctx) {
   let notified = null; // track last passed to onTrack
   let lastWord = -1, lastBeat = null, level = 0.4;
   ctx.beat = { period: 500, bpm: 120, confidence: 0 };
+  const moods = createMoods(); // word reactions, song mood, camera (js/moods.js)
   const notifyTrack = () => { if (inst && ctx.track && notified !== ctx.track) { notified = ctx.track; safe(inst.onTrack, ctx.track); } };
 
   const safe = (fn, ...args) => {
@@ -83,6 +85,7 @@ export function createEngine(root, ctx) {
     root = fresh;
     try { inst = factory(root, ctx) || {}; } catch (e) { console.error('[scene]', e); inst = {}; }
     document.body.dataset.meta = inst.meta || 'light';
+    moods.attach(root);
     lastIdx = -2;
     paused = null;
     notified = null;
@@ -91,6 +94,9 @@ export function createEngine(root, ctx) {
 
   function setLyrics(prepared) {
     lines = prepared;
+    ctx.song = readSong(lines);
+    moods.song(ctx.song);
+    moods.reset();
     ctx.beat = lines.length ? analyzeBeat(lines) : { period: 500, bpm: 120, confidence: 0 };
     lastIdx = -2;
     lastWord = -1;
@@ -117,13 +123,14 @@ export function createEngine(root, ctx) {
       // freeze the whole scene on pause: running animations stop where they are
       try { for (const a of root.getAnimations({ subtree: true })) playing ? a.play() : a.pause(); } catch {}
       safe(inst.onPause, !playing);
+      moods.pause(!playing);
     }
     const idx = lines.length ? findIdx(pos) : -1;
     if (idx !== lastIdx) {
       const jump = lastIdx !== -2 && idx !== lastIdx + 1;
       lastIdx = idx;
       lastWord = -1;
-      if (idx >= 0) safe(inst.onLine, lines[idx], { jump });
+      if (idx >= 0) { safe(inst.onLine, lines[idx], { jump }); if (!jump && playing) moods.line(lines[idx]); }
       else if (jump) safe(inst.onReset);
     }
     const line = idx >= 0 ? lines[idx] : null;
@@ -140,6 +147,7 @@ export function createEngine(root, ctx) {
       }
       if (word > lastWord) {
         for (let k = lastWord + 1; k <= word; k++) safe(inst.onWord, { line, index: k, word: line.words[k], time: wt[k] });
+        if (playing && word - lastWord <= 2) for (let k = lastWord + 1; k <= word; k++) moods.word(line, k);
         lastWord = word;
       }
     }
@@ -150,10 +158,11 @@ export function createEngine(root, ctx) {
     beat.level = level;
     beat.energy = Math.min(1, level * (0.55 + 0.45 * beat.kick));
     if (!playing) { beat.kick = 0; beat.energy = level * 0.4; }
-    if (playing && lastBeat !== null && beat.index > lastBeat) safe(inst.onBeat, beat);
+    if (playing && lastBeat !== null && beat.index > lastBeat) { safe(inst.onBeat, beat); moods.beat(beat); }
     if (lastBeat === null || beat.index > lastBeat || beat.index < lastBeat - 2) lastBeat = beat.index;
     ctx.now = beat;
 
+    moods.tick(playing ? dt : 0);
     // while paused, time stands still for the scene too (canvases stop moving)
     safe(inst.onTick, { dt: playing ? dt : 0, now, pos, p, line, word, wordP, beat, playing });
   }

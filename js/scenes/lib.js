@@ -329,7 +329,8 @@ export function lyric(box, line, opts = {}) {
   let { size } = fitRows(words.join(' ') || ' ', { family, weight, maxWidth: W, maxHeight: H, maxSize, minSize, lineHeight });
   box.style.font = `${weight} ${size}px / ${lineHeight} ${family}`;
   const spans = words.map((w, i) => {
-    const s = el('span', 'lw' + (timed ? ' wait' : ''), box, w);
+    const kw = line?.kw?.[i];
+    const s = el('span', 'lw' + (timed ? ' wait' : '') + (kw ? ` kw kw-${kw}` : ''), box, w);
     if (i < words.length - 1) s.style.marginRight = gap + 'em';
     return s;
   });
