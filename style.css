@@ -271,6 +271,8 @@ body.idle .remote:not(:focus-within):not(.open) { opacity: 0; transform: transla
 .rm-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 40px; white-space: nowrap; padding: 0 11px; border-radius: 11px; background: transparent; font-size: 14px; font-weight: 500; transition: background-color 0.15s, color 0.15s; }
 .sel-arrow:hover, .rm-btn:hover, .sel-card:hover { background: rgba(255, 255, 255, 0.11); color: #fff; }
 .rm-btn.round { width: 40px; padding: 0; }
+.rm-btn.play .i-play, .rm-btn.play[aria-pressed="true"] .i-pause { display: none; }
+.rm-btn.play[aria-pressed="true"] .i-play { display: block; }
 .songs { display: flex; gap: 2px; }
 .rm-btn[aria-pressed='true'], .rm-btn[aria-pressed='true']:hover { background: #f4f1ec; color: var(--ink); }
 .rm-btn.cta { margin-left: 9px; padding: 0 14px; background: #f4f1ec; color: var(--ink); font-weight: 600; }

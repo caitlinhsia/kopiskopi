@@ -33,7 +33,7 @@
             </button>
           </div>
           <figcaption class="telly-caption">
-            <span>Now showing: <b id="preview-name">Group Chat</b></span>
+            <span>Now showing: <b id="preview-name">Answering Machine</b></span>
             <button type="button" id="demo-btn" class="btn ghost">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" /></svg>
               Watch the demo song
@@ -126,6 +126,7 @@
     <button type="button" data-action="shuffle" id="shuffle-btn" class="rm-btn" aria-pressed="false" aria-label="New scene every song (R)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3.5c2 0 3 1 4.2 2.8l1.6 2.4C14.5 14 15.5 15 17.5 15H20M4 15h3.5c1.3 0 2.2-.4 3-1.2M13.5 8.2c.8-.8 1.7-1.2 4-1.2H20M17.5 4.5 20 7l-2.5 2.5M17.5 12.5 20 15l-2.5 2.5"/></svg><span class="rm-label">Shuffle</span></button>
     <div id="songs" class="songs hidden" role="group" aria-label="Demo song">
       <button type="button" data-action="song-prev" class="rm-btn round" aria-label="Previous song ([)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v14M18 6l-8 6 8 6z"/></svg></button>
+      <button type="button" data-action="playpause" id="play-btn" class="rm-btn round play" aria-label="Pause (space)" aria-pressed="false"><svg class="ic i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.5v13M15.5 5.5v13"/></svg><svg class="ic i-play" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M8 5.5v13l10.5-6.5z"/></svg></button>
       <button type="button" data-action="song-next" class="rm-btn round" aria-label="Next song (])"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 5v14M6 6l8 6-8 6z"/></svg></button>
     </div>
     <button type="button" data-action="spotify" id="use-spotify" class="rm-btn cta hidden">Use my Spotify</button>
@@ -152,6 +153,7 @@
     <dl>
       <dt><kbd>S</kbd></dt><dd>Open the jukebox</dd>
       <dt><kbd>N</kbd> <kbd>P</kbd></dt><dd>Next / previous scene</dd>
+      <dt><kbd>Space</kbd></dt><dd>Pause / play (demo)</dd>
       <dt><kbd>[</kbd> <kbd>]</kbd></dt><dd>Previous / next song (demo)</dd>
       <dt><kbd>R</kbd></dt><dd>Shuffle: a new scene every song</dd>
       <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Words earlier / later</dd>

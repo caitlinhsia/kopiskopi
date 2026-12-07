@@ -37,7 +37,7 @@ const engine = createEngine($('scene'), ctx);
 const PREVIEW = params.has('preview');
 // Mac app: lyrics as the desktop wallpaper, behind the icons. No controls, a new scene every song.
 if (params.has('wall')) document.body.classList.add('wall');
-const PREVIEW_SCENES = ['chat', 'turntable', 'sticky', 'graffiti', 'typewriter', 'polaroid', 'shatter', 'cassette'];
+const PREVIEW_SCENES = ['voicemail', 'sticky', 'subway', 'karaokebar', 'polaroid', 'neonsign', 'filmcards', 'turntable'];
 if (PREVIEW) { document.body.classList.add('preview'); state.shuffle = false; }
 
 // Scene faces are only fetched once a scene is about to play, so the welcome
@@ -75,8 +75,12 @@ function loop() {
   if (playing !== !wasPaused) {
     wasPaused = !playing;
     const live = state.mode === 'spotify' || state.mode === 'local';
-    document.body.classList.toggle('paused', !playing && live);
-    $('track-note').textContent = !playing && live ? `Paused in ${state.track?.source === 'music' ? 'Music' : 'Spotify'}` : state.note;
+    const shown = live || state.mode === 'demo';
+    document.body.classList.toggle('paused', !playing && shown);
+    $('track-note').textContent = !playing && shown ? (live ? `Paused in ${state.track?.source === 'music' ? 'Music' : 'Spotify'}` : 'Paused') : state.note;
+    const pb = $('play-btn');
+    pb.setAttribute('aria-pressed', String(!playing));
+    pb.setAttribute('aria-label', playing ? 'Pause (space)' : 'Play (space)');
   }
   const pos = positionMs();
   // the demo plays the playlist through, one song after another
@@ -306,6 +310,11 @@ const actions = {
   'offset-down': () => { state.offsetMs -= 250; updateOffset(true); },
   fullscreen: () => { closeMenu(); toggleFullscreen(); },
   spotify: () => { location.href = spotify.redirectUri() + '#connect'; },
+  playpause: () => {
+    if (state.mode !== 'demo' || !state.track) return;
+    const c = state.clock;
+    state.clock = c.playing ? { baseMs: positionMs(), at: performance.now(), playing: false } : { baseMs: c.baseMs, at: performance.now(), playing: true };
+  },
   'song-next': () => { if (state.mode === 'demo' && !demo.busy) playSong(demo.i + 1); },
   'song-prev': () => { if (state.mode === 'demo' && !demo.busy) playSong(demo.i - 1); },
   logout: () => {
@@ -424,7 +433,8 @@ function bindControls() {
       return;
     }
     if (e.key === 'Escape') return closeMenu();
-    const map = { s: 'picker', n: 'next', p: 'prev', r: 'shuffle', f: 'fullscreen', '?': 'help', ArrowLeft: 'offset-down', ArrowRight: 'offset-up', ']': 'song-next', '[': 'song-prev' };
+    const map = { s: 'picker', n: 'next', p: 'prev', r: 'shuffle', f: 'fullscreen', '?': 'help', ArrowLeft: 'offset-down', ArrowRight: 'offset-up', ']': 'song-next', '[': 'song-prev', ' ': 'playpause', k: 'playpause' };
+    if (e.key === ' ' && e.target.closest?.('button, summary, a')) return; // space on a focused button presses that button
     if (map[e.key]) { e.preventDefault(); actions[map[e.key]](); }
   });
 
