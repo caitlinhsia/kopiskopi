@@ -12,7 +12,20 @@ import { analyzeBeat, beatAt } from './beat.js';
 const norm = (s) => s.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, '').replace(/\s+/g, ' ').trim();
 
 /** Adds per-line info that scenes use: chorus detection, durations, gaps. */
+// Swear words keep their shape with one letter starred: f*ck, sh*t, b*tch.
+const SWEAR = /\b(mother ?f[u*]ck\w*|f[u]ck\w*|f[u]k\w*|sh[i]t\w*|bullsh[i]t\w*|b[i]tch\w*|c[u]nt\w*|dick(s|head|heads)?|puss(y|ies)|ass(hole|holes)?|dam(n|mit)\w*|nigg\w*|wh[o]re\w*|sl[u]t\w*|h[o]es?|fag(s|got|gots)?|cock(s|sucker)?|tits?|twats?|pricks?|bastards?)\b/gi;
+export function censor(text) {
+  return String(text).replace(SWEAR, (w) => {
+    const f = w.search(/f[u]c?k/i); // motherf*cker
+    if (f > 0) return w.slice(0, f + 1) + '*' + w.slice(f + 2);
+    const v = w.slice(1).search(/[aeiouy]/i);
+    const i = v >= 0 ? v + 1 : 1;
+    return w.slice(0, i) + '*' + w.slice(i + 1);
+  });
+}
+
 export function prepareLines(raw, durationMs) {
+  raw = raw.map((l) => ({ ...l, text: censor(l.text || '') }));
   const counts = new Map();
   raw.forEach((l) => { const k = norm(l.text || ''); if (k) counts.set(k, (counts.get(k) || 0) + 1); });
   const firstReal = raw.findIndex((l) => norm(l.text || ''));
@@ -99,7 +112,12 @@ export function createEngine(root, ctx) {
     const dt = Math.min(0.1, (now - lastNow) / 1000);
     lastNow = now;
     if (!inst) return;
-    if (playing !== paused) { paused = playing; safe(inst.onPause, !playing); }
+    if (playing !== paused) {
+      paused = playing;
+      // freeze the whole scene on pause: running animations stop where they are
+      try { for (const a of root.getAnimations({ subtree: true })) playing ? a.play() : a.pause(); } catch {}
+      safe(inst.onPause, !playing);
+    }
     const idx = lines.length ? findIdx(pos) : -1;
     if (idx !== lastIdx) {
       const jump = lastIdx !== -2 && idx !== lastIdx + 1;
@@ -136,7 +154,8 @@ export function createEngine(root, ctx) {
     if (lastBeat === null || beat.index > lastBeat || beat.index < lastBeat - 2) lastBeat = beat.index;
     ctx.now = beat;
 
-    safe(inst.onTick, { dt, now, pos, p, line, word, wordP, beat, playing });
+    // while paused, time stands still for the scene too (canvases stop moving)
+    safe(inst.onTick, { dt: playing ? dt : 0, now, pos, p, line, word, wordP, beat, playing });
   }
 
   return {
