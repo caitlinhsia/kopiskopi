@@ -21,7 +21,7 @@ const KINDS = {
   money: /^(money|cash|rich\w*|gold\w*|diamonds?|dollars?|bands|paid|bills|millions?|racks|ice[d]?out|bling)$/,
   light: /^(light\w*|sun\w*|shin(e|es|in'?|ing)|bright\w*|glow\w*|stars?|starlight|sunlight|gleam\w*|sparkl\w*|golden)$/,
   dark:  /^(dark\w*|night\w*|midnight|shadows?|black|blackout|gloom\w*|grave)$/,
-  shake: /^(scream\w*|shout\w*|yell\w*|loud\w*|crazy|insane|wild|boom|bang\w*|explod\w*|shak(e|es|in'?|ing)|quake\w*|earthquake|rage|mad|angry|riot)$/,
+  shake: /^(scream\w*|shout\w*|yell\w*|loud\w*|crazy|craziest|insane|wild\w*|boom\w*|bang\w*|explod\w*|shak(e|es|en|in'?|ing|y)|quake\w*|earthquake|rage|raging|mad|madness|angry|riot\w*|reckless\w*|wreckless|careless|chaos|chaotic|psycho\w*|ballistic|trembl\w*|shiver\w*|rumbl\w*|thunderous|pound\w*|thump\w*|slam\w*|punch\w*|fight\w*|kick\w*|rock(in'?|ing)?|hit|hits|lit|turnt|outta|outrageous|dangerous|danger|savage|feral|unhinged)$/,
   break: /^(break\w*|broke|broken|shatter\w*|crack\w*|smash\w*|crash\w*|glass|torn|tear(ing)?|ruin\w*|wreck\w*)$/,
   up:    /^(fly\w*|flyin'?|high\w*|sky|skies|float\w*|heaven\w*|rise|risin'?|rising|up|above|clouds?|wings?|soar\w*|moon)$/,
   down:  /^(fall\w*|fallin'?|fell|down|drown\w*|sink\w*|sank|low|lower|ground|deep|under\w*|bottom)$/,
@@ -217,8 +217,16 @@ export function createMoods() {
     },
     dark() { tint('radial-gradient(ellipse at 50% 45%, rgba(0,0,0,.2), rgba(0,0,0,.85))', 0.9, 3400); },
     shake() {
-      nudge([0, 1, 2, 3, 4, 5, 6, 7].map((i) => ({ translate: i === 7 ? '0 0' : `${rnd(-1, 1) * (8 - i) * 0.25}vmin ${rnd(-1, 1) * (8 - i) * 0.2}vmin` })), { duration: 520, easing: 'linear' });
-      tint('rgba(255,255,255,.25)', 1, 260, 'screen');
+      // a real jolt: big at first, rattling down, with a tilt and a smear
+      const n = 12;
+      nudge([...Array(n)].map((_, i) => {
+        const k = i === n - 1 ? 0 : (n - i) / n;
+        return { translate: `${(rnd(-1, 1) * 2.6 * k).toFixed(2)}vmin ${(rnd(-1, 1) * 2 * k).toFixed(2)}vmin`, rotate: `${(rnd(-1, 1) * 1.2 * k).toFixed(2)}deg` };
+      }), { duration: 780, easing: 'linear' });
+      if (root && !still.matches) play(root, [{ filter: 'blur(0px)' }, { filter: 'blur(1.6px)', offset: 0.12 }, { filter: 'blur(0px)', offset: 0.5 }], { duration: 780 });
+      tint('rgba(255,255,255,.3)', 1, 220, 'screen');
+      const s = div('split', layer);
+      play(s, [{ opacity: 0.8 }, { opacity: 0 }], { duration: 360, easing: 'steps(3)' }).finished.then(() => s.remove(), () => s.remove());
     },
     break() {
       const s = div('split', layer);
@@ -298,7 +306,7 @@ export function createMoods() {
     fire(kind, chorus) {
       const now = clock;
       if (now - lastAny < 1.4) return;
-      if (now - (last[kind] ?? -99) < (chorus ? 6 : 4)) return;
+      if (now - (last[kind] ?? -99) < (kind === 'shake' || kind === 'break' ? 2.5 : chorus ? 6 : 4)) return;
       lastAny = now; last[kind] = now;
       try { FX[kind]?.(); } catch (e) { console.error('[moods]', e); }
     },

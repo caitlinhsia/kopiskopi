@@ -140,6 +140,26 @@ export function fitRows(text, { family, weight = 400, maxWidth, maxHeight, maxSi
   return { size, rows: rows || [text], font: `${weight} ${size}px ${family}` };
 }
 
+/**
+ * Loads extra Google Fonts for one scene, beyond the shared set, e.g.
+ * useFonts('Shadows+Into+Light', 'Kalam:wght@400;700'). Resolves when the
+ * stylesheet is in (or after 3s). Each family is fetched once per page.
+ */
+const fontLinks = new Map();
+export function useFonts(...specs) {
+  return Promise.all(specs.map((spec) => {
+    if (!fontLinks.has(spec)) fontLinks.set(spec, new Promise((ok) => {
+      const l = document.createElement('link');
+      l.rel = 'stylesheet';
+      l.href = `https://fonts.googleapis.com/css2?family=${spec}&display=swap`;
+      l.onload = l.onerror = ok;
+      document.head.appendChild(l);
+      setTimeout(ok, 3000);
+    }));
+    return fontLinks.get(spec);
+  }));
+}
+
 export const fontReady = (family, weight = 400) =>
   document.fonts.load(`${weight} 40px ${family}`).catch(() => {});
 
