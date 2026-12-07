@@ -1,7 +1,8 @@
 // Word Wall: the cover sits in the middle like a photo on a wall, and the
 // line is laid over and around it in a heavy grotesque, each word its own
-// size. Words wait in a faint grey and light up in the cover's colour as
-// they're sung. The last line blurs back and away as the next one arrives.
+// size. Words wait thin and faint, then swell to heavy in the cover's
+// colour as they're sung (Inter Tight is a variable font, so the weight
+// animates). The last line blurs back and away as the next one arrives.
 import { el, css, anim, sequencer, measure, fontReady, clamp, rand, pick, palette } from './lib.js';
 
 const FAM = "'Inter Tight', 'Schibsted Grotesk', system-ui, sans-serif";
@@ -14,8 +15,8 @@ css('wordwall', `
 .sc-wordwall .card img, .sc-wordwall .card .blank { display: block; width: var(--cs); height: var(--cs); object-fit: cover; border-radius: 2px; background: var(--acc); }
 .sc-wordwall .wall { position: absolute; inset: 0; pointer-events: none; }
 .sc-wordwall .w { position: absolute; white-space: nowrap; font: 800 var(--fs) / 1 ${FAM}; letter-spacing: -0.035em; color: rgba(255,255,255,.16);
-  transition: color .22s ease-out, opacity .3s, filter .3s, transform .3s cubic-bezier(.2,.8,.2,1); transform-origin: 0 80%; }
-.sc-wordwall .w.on { color: var(--lit); }
+  font-weight: 250; transition: color .22s ease-out, font-weight .45s cubic-bezier(.2,.8,.2,1), opacity .3s, filter .3s, transform .3s cubic-bezier(.2,.8,.2,1); transform-origin: 0 80%; }
+.sc-wordwall .w.on { color: var(--lit); font-weight: 800; }
 .sc-wordwall .w.now { transform: scale(1.04); }
 `);
 

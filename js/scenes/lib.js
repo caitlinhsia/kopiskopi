@@ -348,3 +348,24 @@ export function lyric(box, line, opts = {}) {
     get lit() { return lit; },
   };
 }
+
+/* ---------- libraries, loaded only by the scenes that use them ---------- */
+
+const VENDOR = new URL('../../vendor/', import.meta.url);
+const once = (f) => { let p; return () => (p ??= f()); };
+
+/** GSAP with MotionPath, SplitText and CustomEase registered. */
+export const gsapLib = once(() => import(new URL('gsap.js', VENDOR).href).then((m) => m.gsap));
+/** The whole three.js module namespace. */
+export const threeLib = once(() => import(new URL('three.js', VENDOR).href));
+/** lottie-web (SVG player): lottieLib().then((l) => l.loadAnimation({ container, path, loop, autoplay })). */
+export const lottieLib = once(() => import(new URL('lottie.js', VENDOR).href).then((m) => m.default));
+/** Rive (canvas runtime): riveLib().then((r) => new r.Rive({ src, canvas, autoplay: true })). */
+export const riveLib = once(() => new Promise((ok, fail) => {
+  if (window.rive) return ok(window.rive);
+  const s = document.createElement('script');
+  s.src = new URL('rive/rive.js', VENDOR).href;
+  s.onload = () => { window.rive.RuntimeLoader.setWasmUrl(new URL('rive/rive.wasm', VENDOR).href); ok(window.rive); };
+  s.onerror = fail;
+  document.head.append(s);
+}));

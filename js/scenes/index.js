@@ -5,11 +5,11 @@
 export const GROUPS = [
   { code: 'A', name: 'Graphic', scenes: [
     ['poster', 'Poster', 'Each line typeset as a poster in the cover’s colours'],
-    ['wordwall', 'Word Wall', 'The line laid over the cover, lighting up as it’s sung'],
+    ['wordwall', 'Word Wall', 'The cover and the line set like a magazine spread'],
   ] },
   { code: 'B', name: 'Things you know', scenes: [
     ['chat', 'Group Chat', 'Lines arrive as texts, typing dots and all'],
-    ['turntable', 'Record Player', 'The words circle the record under the needle'],
+    ['turntable', 'Record Player', 'The record spins the words round; the liner notes print them big'],
     ['cassette', 'Walkman', 'Each line written on the tape label in marker'],
     ['voicemail', 'Answering Machine', 'A voicemail transcribing itself as it plays'],
     ['typewriter', 'Typewriter', 'Hammered out key by key, ding, carriage return'],
@@ -67,6 +67,7 @@ export const GROUPS = [
     ['fireworks', 'Fireworks', 'Lines burst out of fireworks'],
     ['stadium', 'Stadium Screen', 'Up on the big screen with the crowd'],
     ['drones', 'Drone Show', 'A swarm of lights spells each line in the sky'],
+    ['nightdrive', 'Night Drive', 'A 3D highway at night, each line up on the sign ahead'],
   ] },
   { code: 'I', name: 'All of it', scenes: [
     ['mashup', 'Mashup', 'Every scene in one song, changing at each new section'],
@@ -83,7 +84,7 @@ export const READY = new Set([
   'steam', 'stars', 'rain', 'scrapbook', 'sand', 'bottle', 'skywriting',
   'latte', 'mirror', 'tickets', 'embroidery', 'ice', 'plane',
   't9', 'popups', 'pager', 'search', 'equalizer', 'speaker', 'waveform',
-  'fireworks', 'stadium', 'drones', 'diary', 'loveletter',
+  'fireworks', 'stadium', 'drones', 'nightdrive', 'diary', 'loveletter',
   'mashup',
 ]);
 

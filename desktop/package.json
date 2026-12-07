@@ -1,7 +1,7 @@
 {
   "name": "kopiskopi",
   "productName": "kopiskopi",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Synced lyrics as animated scenes, following what's playing in Spotify or Apple Music on your Mac.",
   "main": "main.js",
   "private": true,
@@ -19,7 +19,7 @@
     "artifactName": "kopiskopi-mac.${ext}",
     "files": ["main.js", "preload.js", "nowplaying.js", "package.json", "trayTemplate.png", "trayTemplate@2x.png"],
     "extraResources": [
-      { "from": "..", "to": "web", "filter": ["index.html", "mini.html", "style.css", "js/**/*"] }
+      { "from": "..", "to": "web", "filter": ["index.html", "mini.html", "style.css", "js/**/*", "vendor/**/*"] }
     ],
     "mac": {
       "category": "public.app-category.music",

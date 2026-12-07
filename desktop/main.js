@@ -3,17 +3,27 @@
 // served from an app:// origin so ES modules and localStorage work as they
 // do on the website.
 //
+// The scenes come from the website, so changes there reach the app without a
+// new download: each file is fetched from kopiskopi.vercel.app and kept in a
+// cache; offline, the cached copy is used, and failing that the copy built
+// into the app. Only changes to this desktop side (menu bar, desktop mode,
+// reading Spotify) need a new version, and the app says when there is one.
+//
 // Three ways to watch:
 //  - the big window (scenes, the jukebox)
 //  - a dropdown from the menu bar icon: just the line being sung
 //  - lyrics on the desktop, behind your icons, like a wallpaper
-const { app, BrowserWindow, Tray, Menu, nativeImage, protocol, shell, screen, ipcMain } = require('electron');
+const { app, BrowserWindow, Tray, Menu, nativeImage, protocol, shell, screen, ipcMain, net, Notification } = require('electron');
 const path = require('path');
 const fs = require('fs/promises');
 const { nowPlaying } = require('./nowplaying');
 
 const WEB = app.isPackaged ? path.join(process.resourcesPath, 'web') : path.join(__dirname, '..');
-const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json' };
+const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json', '.wasm': 'application/wasm', '.woff2': 'font/woff2' };
+const SITE = 'https://kopiskopi.vercel.app';
+const DOWNLOAD = 'https://github.com/caitlinhsia/kopiskopi/releases/latest/download/kopiskopi-mac.dmg';
+const CACHE = path.join(app.getPath('userData'), 'web-cache');
+const LIVE = app.isPackaged; // while developing, serve the files on disk
 
 protocol.registerSchemesAsPrivileged([
   { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } },
@@ -22,6 +32,7 @@ protocol.registerSchemesAsPrivileged([
 let main = null, mini = null, wall = null, tray = null;
 let timer = null, last; // last stays undefined until Spotify or Music has been asked once
 let trayMenu = null;
+let update = null; // { version, url } when a newer desktop app is out
 const alive = (w) => w && !w.isDestroyed();
 const windows = () => [main, mini, wall].filter(alive);
 const PRELOAD = path.join(__dirname, 'preload.js');
@@ -115,6 +126,7 @@ function toggleWall() {
 function menu() {
   if (!tray) return;
   trayMenu = Menu.buildFromTemplate([
+    ...(update ? [{ label: `Download the new version (${update.version})…`, click: () => shell.openExternal(update.url) }, { type: 'separator' }] : []),
     { label: 'Show the lyrics', click: toggleMini },
     { label: 'Open kopiskopi', click: openMain },
     { label: 'Lyrics on the desktop', type: 'checkbox', checked: alive(wall), click: toggleWall },
@@ -133,6 +145,48 @@ function makeTray() {
   tray.on('right-click', () => tray.popUpContextMenu(trayMenu));
 }
 
+/* ---------- files: the website first, then the cache, then the built-in copy ---------- */
+
+let offlineUntil = 0;
+async function fromSite(p, cached) {
+  if (Date.now() < offlineUntil) return null;
+  try {
+    const res = await net.fetch(SITE + p, { cache: 'no-cache', signal: AbortSignal.timeout(4000) });
+    if (!res.ok) return null;
+    const body = Buffer.from(await res.arrayBuffer());
+    fs.mkdir(path.dirname(cached), { recursive: true }).then(() => fs.writeFile(cached, body)).catch(() => {});
+    return body;
+  } catch {
+    offlineUntil = Date.now() + 60_000; // offline: don't wait on every file
+    return null;
+  }
+}
+const read = (f) => fs.readFile(f).catch(() => null);
+
+/* ---------- is there a newer desktop app? ---------- */
+
+const newer = (a, b) => {
+  const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number);
+  for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0);
+  return false;
+};
+async function checkUpdate() {
+  if (!LIVE) return;
+  try {
+    const res = await net.fetch(SITE + '/app-version.json', { cache: 'no-cache', signal: AbortSignal.timeout(6000) });
+    const info = await res.json();
+    if (!info?.mac || !newer(info.mac, app.getVersion())) return;
+    const first = !update;
+    update = { version: info.mac, url: info.url || DOWNLOAD };
+    menu();
+    if (first && Notification.isSupported()) {
+      const n = new Notification({ title: 'A new kopiskopi for Mac is out', body: info.notes || `Version ${info.mac}. Click to download it.` });
+      n.on('click', () => shell.openExternal(update.url));
+      n.show();
+    }
+  } catch { /* offline: try again later */ }
+}
+
 /* ---------- start ---------- */
 
 ipcMain.on('open-main', () => { if (alive(mini)) mini.hide(); openMain(); });
@@ -141,19 +195,19 @@ app.whenReady().then(() => {
   protocol.handle('app', async (req) => {
     let p = decodeURIComponent(new URL(req.url).pathname);
     if (p === '/' || p === '') p = '/index.html';
-    const file = path.normalize(path.join(WEB, p));
-    if (!file.startsWith(WEB)) return new Response('Not found', { status: 404 });
-    try {
-      const body = await fs.readFile(file);
-      return new Response(body, { headers: { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream' } });
-    } catch {
-      return new Response('Not found', { status: 404 });
-    }
+    const type = { 'content-type': TYPES[path.extname(p)] || 'application/octet-stream' };
+    const local = path.normalize(path.join(WEB, p));
+    const cached = path.normalize(path.join(CACHE, p));
+    if (!local.startsWith(WEB) || !cached.startsWith(CACHE)) return new Response('Not found', { status: 404 });
+    const body = (LIVE && await fromSite(p, cached)) || await read(cached) || await read(local);
+    return body ? new Response(body, { headers: type }) : new Response('Not found', { status: 404 });
   });
   makeTray();
   makeMini();
   openMain();
   app.on('activate', openMain);
+  checkUpdate();
+  setInterval(checkUpdate, 6 * 60 * 60 * 1000);
 });
 
 // closing the big window keeps kopiskopi in the menu bar; Quit is in its menu

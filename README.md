@@ -33,6 +33,13 @@ being sung. Right-click it for **Lyrics on the desktop**, which puts the
 scenes behind your desktop icons like a wallpaper, a new scene every song.
 Closing the big window keeps kopiskopi in the menu bar; quit from its menu.
 
+Scenes update on their own: the app loads them from the website each time
+(keeping a copy for when you're offline), so new scenes and fixes show up
+without a new download. A new download is only needed when the desktop side
+itself changes; the app then shows a notification and a **Download the new
+version** item in the menu bar menu. To announce one, bump `version` in
+`desktop/package.json` and `mac` in `app-version.json` together.
+
 The app isn't signed with a paid Apple developer account, so the first time,
 macOS says it can't check it: go to System Settings → Privacy & Security and
 press **Open Anyway**. macOS then asks whether kopiskopi may see what Spotify
@@ -40,7 +47,15 @@ or Music is playing; say OK.
 
 The app lives in `desktop/` (Electron). `.github/workflows/desktop.yml`
 builds it on a Mac and publishes it as the *kopiskopi for Mac* release on
-every push. To run it from source on a Mac: `cd desktop && npm install && npm start`.
+every push. To run it from source on a Mac: `cd desktop && npm install && npm start`
+(from source it always uses the files on disk, not the website).
+
+## Libraries
+
+Bundled in `vendor/` and loaded only by the scenes that use them (see
+`vendor/README.md`): GSAP, three.js (the Night Drive scene), lottie-web and
+Rive. Fonts come from Google Fonts as variable fonts where available, so
+weights can animate (the Word Wall's words swell as they're sung).
 
 ## Use it with your Spotify
 

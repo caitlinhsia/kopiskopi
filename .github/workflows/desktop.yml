@@ -6,7 +6,7 @@ name: Mac app
 on:
   push:
     branches: [claude/funny-archimedes-ipbk0r]
-    paths: ['desktop/**', 'js/**', 'index.html', 'style.css', '.github/workflows/desktop.yml']
+    paths: ['desktop/**', 'js/**', 'vendor/**', 'index.html', 'mini.html', 'style.css', '.github/workflows/desktop.yml']
   workflow_dispatch:
 
 permissions:
