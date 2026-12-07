@@ -17,9 +17,9 @@
     "appId": "app.kopiskopi.desktop",
     "productName": "kopiskopi",
     "artifactName": "kopiskopi-mac.${ext}",
-    "files": ["main.js", "preload.js", "nowplaying.js", "package.json"],
+    "files": ["main.js", "preload.js", "nowplaying.js", "package.json", "trayTemplate.png", "trayTemplate@2x.png"],
     "extraResources": [
-      { "from": "..", "to": "web", "filter": ["index.html", "style.css", "js/**/*"] }
+      { "from": "..", "to": "web", "filter": ["index.html", "mini.html", "style.css", "js/**/*"] }
     ],
     "mac": {
       "category": "public.app-category.music",

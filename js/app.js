@@ -24,7 +24,7 @@ const state = {
   clock: { baseMs: 0, at: 0, playing: false },
   offsetMs: Number(localStorage.getItem('kk_offset') || 0), // speaker/Bluetooth delay is per device, so it's kept
   sceneId: params.get('scene') || localStorage.getItem('kk_scene') || 'chat',
-  shuffle: localStorage.getItem('kk_shuffle') === '1',
+  shuffle: params.has('wall') || localStorage.getItem('kk_shuffle') === '1',
   pollTimer: null,
   note: '',
 };
@@ -35,6 +35,8 @@ const engine = createEngine($('scene'), ctx);
 // ?preview runs inside the welcome screen's little telly: demo song, no
 // chrome, a new scene every few lines, and it never touches saved settings.
 const PREVIEW = params.has('preview');
+// Mac app: lyrics as the desktop wallpaper, behind the icons. No controls, a new scene every song.
+if (params.has('wall')) document.body.classList.add('wall');
 const PREVIEW_SCENES = ['chat', 'turntable', 'sticky', 'graffiti', 'typewriter', 'polaroid', 'shatter', 'cassette'];
 if (PREVIEW) { document.body.classList.add('preview'); state.shuffle = false; }
 

@@ -28,6 +28,11 @@ It follows whatever's playing in Spotify or Apple Music on the Mac, with no
 login: it asks the apps directly (AppleScript), so there's no Spotify
 developer app or user list involved. It only sees music playing on that Mac.
 
+Click the menu bar icon (two little bars) for a dropdown with just the line
+being sung. Right-click it for **Lyrics on the desktop**, which puts the
+scenes behind your desktop icons like a wallpaper, a new scene every song.
+Closing the big window keeps kopiskopi in the menu bar; quit from its menu.
+
 The app isn't signed with a paid Apple developer account, so the first time,
 macOS says it can't check it: go to System Settings → Privacy & Security and
 press **Open Anyway**. macOS then asks whether kopiskopi may see what Spotify

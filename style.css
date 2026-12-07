@@ -396,3 +396,7 @@ kbd {
 body.preview .remote, body.preview .meta, body.preview .status { display: none !important; }
 body.preview { cursor: default; }
 .copy-fallback { display: block; margin-top: 4px; padding: 4px 8px; background: #fff; color: #1b1410; font: 13px 'DM Mono', monospace; overflow-wrap: anywhere; user-select: all; }
+
+/* Mac app: lyrics as the desktop wallpaper. Nothing to click, so no controls. */
+body.wall .remote, body.wall .status.soft { display: none !important; }
+body.wall .meta { pointer-events: none; }
