@@ -1,144 +1,94 @@
-// Karaoke Bar: the cheesy karaoke screen. A looping backdrop (sunset,
-// palm silhouettes, lens flares) behind two lines of lyrics: the current
-// line fills with colour word by word as it's sung while a ball hops along
-// it, the next line waits underneath. Gaps count you in; the chorus earns
-// a score pop.
-import { el, css, anim, rand, pick, sequencer, fitRows, fontReady, clamp, measure } from './lib.js';
+// Karaoke Bar: a private karaoke room, neon on the walls, a big TV on a
+// stand and the mic waiting in the foreground. The TV plays the cheesy
+// backdrop (the cover, slowly panning, with a lens flare) and the lyrics in
+// classic outlined karaoke type: each word turns from white to yellow as
+// it's sung, the next line waiting underneath. Gaps count you in with dots;
+// the chorus gets a score pop.
+import { el, css, anim, rand, pick, sequencer, fontReady, room, lyric } from './lib.js';
+
+const FAM = "'Inter Tight', system-ui, sans-serif";
 
 css('karaokebar', `
-.sc-karaokebar { background: #12051f; overflow: hidden; }
-.sc-karaokebar .sky { position: absolute; inset: 0; background: linear-gradient(#2b0b4a, #a8326e 48%, #ff9a52 62%, #2b0b4a 63%, #12051f); }
-.sc-karaokebar .sun { position: absolute; left: 50%; top: 62%; width: 38vmin; aspect-ratio: 1; translate: -50% -60%; border-radius: 50%;
-  background: repeating-linear-gradient(#ffd36b 0 8%, #ff7a52 8% 10%); -webkit-mask: linear-gradient(#000 60%, transparent 60%); mask: linear-gradient(#000 60%, transparent 60%); }
-.sc-karaokebar .sea { position: absolute; left: 0; right: 0; top: 63%; bottom: 0; background: repeating-linear-gradient(#1a0833 0 6px, #2a0f4a 6px 9px); opacity: .9; }
-.sc-karaokebar .palm { position: absolute; bottom: 28%; width: 30vmin; aspect-ratio: 1; }
-.sc-karaokebar .palm path { fill: #0b0314; }
-.sc-karaokebar .flare { position: absolute; width: 18vmin; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,.35), rgba(255,180,220,.1) 40%, transparent 70%); mix-blend-mode: screen; }
-.sc-karaokebar .lyr { position: absolute; left: 4%; right: 4%; bottom: 10%; display: flex; flex-direction: column; gap: 1.6vmin; }
-.sc-karaokebar .ln { position: relative; width: max-content; max-width: 100%; font: 400 var(--fs, 50px)/1.15 'Fredoka', sans-serif; font-weight: 700; white-space: nowrap; }
-.sc-karaokebar .ln.l0 { align-self: flex-start; } .sc-karaokebar .ln.l1 { align-self: flex-end; }
-.sc-karaokebar .ln .base { color: #fff; -webkit-text-stroke: calc(var(--fs) * .07) #1a0a4a; paint-order: stroke fill; }
-.sc-karaokebar .ln .fill { position: absolute; left: 0; top: 0; color: #ffe14a; -webkit-text-stroke: calc(var(--fs) * .07) #c4161c; paint-order: stroke fill;
-  clip-path: inset(-20% calc(100% - var(--fill, 0px)) -20% -5%); }
-.sc-karaokebar .ln.chorus .fill { color: #6bf0ff; -webkit-text-stroke-color: #1a3ad4; }
-.sc-karaokebar .ball { position: absolute; width: calc(var(--fs) * .32); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #ff5ec4 60%, #a0156a);
-  box-shadow: 0 .4vmin .8vmin rgba(0,0,0,.4); top: calc(var(--fs) * -.5); left: 0; }
-.sc-karaokebar .count { position: absolute; left: 50%; bottom: 30%; translate: -50% 0; display: flex; gap: 2.4vmin; }
-.sc-karaokebar .count i { width: 4vmin; aspect-ratio: 1; border-radius: 50%; background: #ffe14a; box-shadow: 0 0 0 .5vmin #c4161c; }
-.sc-karaokebar .inst { position: absolute; left: 50%; bottom: 14%; translate: -50% 0; color: #fff; font: 700 clamp(22px, 5vmin, 54px) 'Fredoka', sans-serif;
-  -webkit-text-stroke: 4px #1a0a4a; paint-order: stroke fill; white-space: nowrap; }
-.sc-karaokebar .score { position: absolute; right: 6%; top: 10%; padding: .4em .8em; border-radius: 1em; background: #ffe14a; color: #c4161c;
-  font: 700 clamp(20px, 4.5vmin, 46px) 'Fredoka', sans-serif; box-shadow: 0 .6vmin 0 #c4161c; }
-.sc-karaokebar .title { position: absolute; left: 4%; top: 7%; color: #fff; font: 700 clamp(16px, 3vmin, 30px) 'Fredoka', sans-serif; -webkit-text-stroke: 3px #1a0a4a; paint-order: stroke fill; }
-.sc-karaokebar .title small { display: block; font-size: .65em; color: #ffe14a; }
+.sc-karaokebar .walls { position: absolute; inset: 0; background: linear-gradient(90deg, #1a0d2a, #2a1240 50%, #1a0d2a); }
+.sc-karaokebar .neon { position: absolute; border-radius: 99px; border: .5vmin solid #ff4fd8; box-shadow: 0 0 1vmin #ff4fd8, 0 0 4vmin #ff4fd8, inset 0 0 1vmin #ff4fd8; opacity: .85; }
+.sc-karaokebar .neon.b { border-color: #3ef2ff; box-shadow: 0 0 1vmin #3ef2ff, 0 0 4vmin #3ef2ff, inset 0 0 1vmin #3ef2ff; }
+.sc-karaokebar .tv { position: relative; width: var(--tw); aspect-ratio: 16 / 9.6; padding: 1.6%; border-radius: calc(var(--tw) * .018); transform: rotateX(4deg);
+  background: linear-gradient(#2a2a2e, #0d0d10); box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 calc(var(--tw) * .05) calc(var(--tw) * .09) rgba(0,0,0,.7), 0 0 calc(var(--tw) * .12) rgba(120,60,255,.35); }
+.sc-karaokebar .screen { position: relative; height: 100%; border-radius: calc(var(--tw) * .008); overflow: hidden; background: #000; display: grid; grid-template-rows: 14% 1fr auto 6%; padding: 0 5%; }
+.sc-karaokebar .bg { position: absolute; inset: -10%; background: center / cover no-repeat; filter: saturate(1.4) brightness(.55) blur(2px); animation: kk-pan 24s ease-in-out infinite alternate; }
+@keyframes kk-pan { from { transform: scale(1.1) translateX(-3%); } to { transform: scale(1.25) translateX(3%); } }
+.sc-karaokebar .bg2 { position: absolute; inset: 0; background: radial-gradient(circle at 78% 22%, rgba(255,255,230,.7), rgba(255,200,120,.2) 8%, transparent 20%), linear-gradient(transparent 50%, rgba(0,0,40,.75)); }
+.sc-karaokebar .hdr { position: relative; display: flex; align-items: center; justify-content: space-between; font: 700 calc(var(--tw) * .022) / 1 ${FAM}; color: #fff; text-shadow: 0 2px 0 #000; }
+.sc-karaokebar .hdr b { padding: .3em .6em; border-radius: 4px; background: #e8124f; }
+.sc-karaokebar .txt { position: relative; color: #fff; font-style: italic; letter-spacing: -.01em; --ghost: 1; padding-top: 2%;
+  -webkit-text-stroke: .045em #1f2bd6; paint-order: stroke fill; text-shadow: 0 .06em 0 #000; }
+.sc-karaokebar .txt .lw { transition: color .12s; }
+.sc-karaokebar .txt .lw:not(.wait) { color: #ffe23a; -webkit-text-stroke-color: #d6125a; }
+.sc-karaokebar .nxt { position: relative; color: #fff; font: italic 800 calc(var(--tw) * .034) / 1.2 ${FAM}; -webkit-text-stroke: .045em #1f2bd6; paint-order: stroke fill; opacity: .9; padding: 2% 0 1%; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sc-karaokebar .dots { position: absolute; left: 50%; top: 50%; translate: -50% -50%; display: flex; gap: calc(var(--tw) * .03); }
+.sc-karaokebar .dots i { width: calc(var(--tw) * .04); aspect-ratio: 1; border-radius: 50%; background: #ffe23a; box-shadow: 0 0 0 .5vmin #d6125a; }
+.sc-karaokebar .score { position: absolute; right: 5%; top: 18%; font: italic 900 calc(var(--tw) * .07) / 1 ${FAM}; color: #ffe23a; -webkit-text-stroke: .05em #d6125a; paint-order: stroke fill; }
+.sc-karaokebar .stand { position: absolute; left: 50%; bottom: 0; width: 18%; height: 14%; translate: -50% 0; background: linear-gradient(90deg, #111, #333 50%, #111); clip-path: polygon(35% 0, 65% 0, 100% 100%, 0 100%); }
+.sc-karaokebar .mic { position: absolute; right: 7%; bottom: -4%; width: 9vmin; height: 34vmin; rotate: -14deg; pointer-events: none; }
+.sc-karaokebar .mic i { position: absolute; left: 0; right: 0; top: 0; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, rgba(0,0,0,.45) 1px, transparent 1.6px) 0 0 / 5px 5px, radial-gradient(circle at 35% 30%, #eee, #888 40%, #333 75%); box-shadow: 0 0 2vmin rgba(255,79,216,.5); }
+.sc-karaokebar .mic b { position: absolute; left: 22%; right: 22%; top: 40%; bottom: 0; border-radius: 0 0 40% 40% / 0 0 10% 10%; background: linear-gradient(90deg, #111, #444 45%, #111); }
 `);
-
-const PALM = '<svg viewBox="0 0 100 100"><path d="M48 100 C 50 70 52 50 56 34 L 60 35 C 56 52 55 72 54 100 Z"/><path d="M57 33 C 40 20 20 22 6 34 C 24 26 40 28 56 37 Z M58 33 C 70 14 88 12 98 22 C 84 18 70 24 59 37 Z M57 32 C 52 14 40 4 26 4 C 40 10 50 20 56 35 Z M58 33 C 72 28 90 36 96 50 C 84 40 72 36 59 37 Z M57 34 C 40 34 26 46 22 60 C 32 48 44 40 57 38 Z"/></svg>';
 
 export default function karaokebar(root, ctx) {
   root.classList.add('sc-karaokebar');
-  const sky = el('div', 'sky', root);
-  const sun = el('div', 'sun', root);
-  el('div', 'sea', root);
-  [[4, 1], [74, -1]].forEach(([x, f]) => { const p = el('div', 'palm', root); p.innerHTML = PALM; p.style.left = x + '%'; p.style.transform = `scaleX(${f})`; });
-  const flares = [0, 1, 2].map(() => el('div', 'flare', root));
-  const title = el('div', 'title', root);
-  const lyr = el('div', 'lyr', root);
+  const { stage } = room(root, { wall: 'linear-gradient(90deg, #1a0d2a, #2a1240 50%, #1a0d2a)', light: ['50%', '40%'], lightColor: 'rgba(160, 90, 255, .25)', floor: 'linear-gradient(#2a1238, #0d0614)', floorHeight: '30%', vignette: 0.7 });
+  [[6, 14, 14, 30, ''], [82, 10, 12, 40, 'b'], [10, 62, 22, 6, 'b'], [76, 70, 18, 5, '']].forEach(([x, y, w, h, c]) => { const n = el('div', 'neon ' + c); stage.parentNode.insertBefore(n, stage); n.style.cssText = `left:${x}%; top:${y}%; width:${w}vmin; height:${h}vmin;`; });
+  const tv = el('div', 'tv kk-obj', stage);
+  const screen = el('div', 'screen', tv);
+  const bg = el('div', 'bg', screen);
+  el('div', 'bg2', screen);
+  const hdr = el('div', 'hdr', screen);
+  const title = el('span', null, hdr);
+  el('b', null, hdr, 'KARAOKE');
+  const txt = el('div', 'txt', screen);
+  const nxt = el('div', 'nxt', screen);
+  el('div', null, screen);
+  const mic = el('div', 'mic', root);
+  el('b', null, mic); el('i', null, mic);
   const seq = sequencer();
-  let cur = null, next = null, ball = null, count = null, inst = null, kick = 0, t = 0;
+  let lyr = null, said = -1, dots = null;
 
-  function setTitle() {
-    title.textContent = ctx.track?.name || '';
-    if (ctx.track) el('small', '', title, ctx.track.artists);
-  }
-  setTitle();
+  const size = () => { const W = root.clientWidth, H = root.clientHeight; root.style.setProperty('--tw', Math.round(Math.min(W * (W < H ? 0.98 : 0.84), H * 0.82 * 16 / 9.6)) + 'px'); };
+  size();
+  const ro = new ResizeObserver(size);
+  ro.observe(root);
+  const cover = () => { const u = ctx.track?.artUrl; bg.style.backgroundImage = u ? `url("${u}")` : 'linear-gradient(#ff7a59, #6b2fd6)'; title.textContent = ctx.track ? `♪ ${ctx.track.name}` : ''; };
+  cover();
 
-  function makeLine(line, slot, size) {
-    const ln = el('div', `ln l${slot}` + (line.isChorus ? ' chorus' : ''), lyr);
-    ln.style.setProperty('--fs', size + 'px');
-    el('span', 'base', ln, line.text);
-    el('span', 'fill', ln, line.text);
-    ln._line = line;
-    // word edges, for the fill and the ball
-    const font = `700 ${size}px Fredoka`;
-    let acc = 0;
-    ln._edges = line.words.map((w, i) => { const x0 = acc; acc += measure(w + (i < line.words.length - 1 ? ' ' : ''), font); return [x0, x0 + measure(w, font)]; });
-    return ln;
-  }
-
-  async function onLine(line) {
+  async function onLine(l) {
     const alive = seq.next();
-    await fontReady("'Fredoka'", 700);
-    if (!alive()) return;
-    count?.remove(); count = null; inst?.remove(); inst = null;
-    const W = root.clientWidth * 0.9;
-    // one row each (the fill and the ball need it), so size to the width
-    const sizeFor = (l) => clamp(Math.min(root.clientHeight * 0.1, (100 * W * 0.92) / Math.max(1, measure(l.text, "700 100px 'Fredoka'"))), 14, 200);
-    if (cur) { const c = cur; anim(c, [{ opacity: 1, transform: 'translateY(0)' }, { opacity: 0, transform: 'translateY(-40%)' }], 250).finished.then(() => c.remove()); }
-    if (line.isGap) {
-      cur = null;
-      if (next) { next.remove(); next = null; }
-      inst = el('div', 'inst', root, pick(['♪ ~ music ~ ♪', '♪ instrumental ♪', '♪ get ready ♪']));
-      // count-in dots before the next line
-      const nl = line.nextLine;
-      if (nl && !nl.isGap) {
-        next = makeLine(nl, 1, sizeFor(nl));
-        anim(next, [{ opacity: 0 }, { opacity: 0.85 }], 400);
-        count = el('div', 'count', root);
-        const dots = [0, 1, 2, 3].map(() => el('i', '', count));
-        const beat = Math.min(900, line.duration / 5);
-        dots.forEach((d, i) => setTimeout(() => alive() && anim(d, [{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(.3)' }], 200), line.duration - beat * (4 - i)));
-      }
+    dots?.remove(); dots = null;
+    nxt.textContent = l.nextLine && !l.nextLine.isGap ? l.nextLine.text : '';
+    if (l.isGap) {
+      txt.textContent = ''; lyr = null;
+      dots = el('div', 'dots', screen);
+      const ds = [0, 1, 2, 3].map(() => el('i', null, dots));
+      ds.forEach((d, i) => anim(d, [{ opacity: 1 }, { opacity: 0.15 }], { duration: 300, delay: (l.duration / 4) * i, fill: 'forwards' }));
       return;
     }
-    const size = sizeFor(line);
-    // the waiting line moves up; otherwise make it
-    if (next && next._line === line) { cur = next; cur.classList.replace('l1', 'l0'); }
-    else { next?.remove(); cur = makeLine(line, 0, size); anim(cur, [{ opacity: 0 }, { opacity: 1 }], 200); }
-    next = null;
-    ball?.remove();
-    ball = el('div', 'ball', cur);
-    if (line.nextLine && !line.nextLine.isGap) {
-      next = makeLine(line.nextLine, 1, sizeFor(line.nextLine));
-      anim(next, [{ opacity: 0, transform: 'translateY(40%)' }, { opacity: 0.85, transform: 'translateY(0)' }], 300);
+    if (l.isChorus && !l.repeat) {
+      const s = el('div', 'score', screen, String(80 + Math.floor(rand(0, 20))));
+      anim(s, [{ transform: 'scale(.4)', opacity: 0 }, { transform: 'scale(1.15)', opacity: 1, offset: 0.4 }, { transform: 'scale(1)', opacity: 1, offset: 0.8 }, { opacity: 0 }], { duration: 1800 }).finished.then(() => s.remove());
     }
-    if (line.isChorus && line.repeat) {
-      const s = el('div', 'score', root, `♪ ${randScore()} pts`);
-      anim(s, [{ transform: 'scale(0) rotate(-10deg)' }, { transform: 'scale(1.15) rotate(4deg)', offset: 0.6 }, { transform: 'scale(1) rotate(0)' }], 450);
-      setTimeout(() => out(s), 1800);
-    }
+    await fontReady(FAM, 800);
+    if (!alive()) return;
+    lyr = lyric(txt, l, { family: FAM, weight: 800, lineHeight: 1.08, maxSize: 130, gap: 0.24 });
+    txt.style.fontStyle = 'italic';
+    if (said >= 0) lyr.light(said);
   }
-  const randScore = () => Math.floor(rand(86, 100));
-  const out = (e) => anim(e, [{ opacity: 1 }, { opacity: 0 }], 300).finished.then(() => e.remove());
 
   return {
-    meta: 'none',
-    onLine,
-    onBeat(b) { kick = b.bar === 0 ? 1 : 0.5; },
-    onTick({ dt: dtS, now, line, word, wordP, beat, playing }) {
-      const dt = dtS * 1000; // engine gives seconds
-      t += playing ? dt : 0;
-      kick *= Math.pow(0.04, dt / 1000);
-      sky.style.filter = `brightness(${(1 + kick * 0.12 * beat.level).toFixed(3)}) hue-rotate(${Math.sin(t / 9000) * 12}deg)`;
-      sun.style.transform = `translateY(${Math.sin(t / 4000) * 1.5}%)`;
-      flares.forEach((f, i) => { f.style.left = 50 + Math.sin(t / (3000 + i * 900) + i) * 40 + '%'; f.style.top = 20 + Math.cos(t / (4000 + i * 700) + i) * 15 + '%'; });
-      if (!cur || cur._line !== line || !cur._edges.length) return;
-      const edges = cur._edges;
-      let fill = 0, bx = 0, by = 0;
-      if (word < 0) { fill = 0; bx = edges[0][0]; }
-      else {
-        const [a, b] = edges[word];
-        fill = a + (b - a) * Math.min(1, wordP * 1.6);
-        // the ball hops from this word's middle to the next one's
-        const from = (a + b) / 2, to = word + 1 < edges.length ? (edges[word + 1][0] + edges[word + 1][1]) / 2 : from;
-        bx = from + (to - from) * wordP;
-        by = -Math.sin(Math.PI * wordP) * parseFloat(cur.style.getPropertyValue('--fs')) * 0.6;
-      }
-      cur.style.setProperty('--fill', fill + 'px');
-      if (ball) ball.style.transform = `translate(${bx - ball.offsetWidth / 2}px, ${by}px)`;
-      void now;
-    },
-    onTrack() { setTitle(); lyr.textContent = ''; cur = next = null; },
-    destroy() { seq.cancel(); },
+    meta: 'light',
+    onLine(l) { said = -1; return onLine(l); },
+    onWord({ index }) { said = index; lyr?.light(index); },
+    onBeat(b) { if (b.bar === 0) anim(mic, [{ translate: '0 0' }, { translate: '0 -1%' }, { translate: '0 0' }], 260); },
+    onTrack: cover,
+    onReset() { txt.textContent = ''; lyr = null; },
+    destroy() { seq.cancel(); ro.disconnect(); },
   };
 }

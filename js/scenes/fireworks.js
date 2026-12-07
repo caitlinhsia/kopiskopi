@@ -54,7 +54,7 @@ export default function fireworks(root, ctx) {
     }
     const W = cv.w * 0.86, H = cv.h * 0.5;
     const family = "'Archivo Black'";
-    const step = clamp(Math.round(Math.min(W, H * 2) / 90), 4, 10);
+    const step = clamp(Math.round(Math.min(W, H * 2) / 125), 3, 8);
     const res = await textPoints(l.text, { family, weight: 400, maxWidth: W, maxHeight: H, step, maxSize: Math.min(H * 0.5, 170), lineHeight: 1.1 });
     if (!alive()) return;
     const cx = cv.w / 2, cy = cv.h * 0.36;

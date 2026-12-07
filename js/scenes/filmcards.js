@@ -1,119 +1,97 @@
-// Silent Film: every line is an intertitle card in a flickering, scratched
-// reel. Cards cut in with gate weave and the odd splice jump; the chorus
-// irises in on a bigger card; instrumental gaps run a countdown leader.
-import { el, css, anim, out, rand, pick, chance, sequencer, fitRows, fontReady, canvas, clamp } from './lib.js';
+// Silent Film: an old picture house. Velvet curtains, the projector's beam
+// cutting through the dust over rows of seats, and on the screen each line
+// is an intertitle card in an art deco frame, the words fading up as
+// they're sung. The picture flickers, weaves in the gate and gets the odd
+// scratch. Chorus = the card irises in; gaps = a countdown leader.
+import { el, css, anim, rand, sequencer, fontReady, room, lyric } from './lib.js';
+
+const FAM = "'Playfair Display', Georgia, serif";
 
 css('filmcards', `
-.sc-filmcards { background: #0b0a08; }
-.sc-filmcards .reel { position: absolute; inset: 0; display: grid; place-items: center; filter: sepia(.55) contrast(1.15) brightness(var(--flick, 1)); }
-.sc-filmcards .card { position: absolute; width: min(82vw, 1000px, calc(84vh * 4 / 3)); aspect-ratio: 4 / 3; display: grid; place-items: center;
-  background: radial-gradient(ellipse at center, #1b1813 0%, #0c0b09 75%); color: #f2ead8; }
-.sc-filmcards .card::before { content: ''; position: absolute; inset: 5%; border: 3px double #d9cfb6; outline: 1px solid rgba(217,207,182,.45); outline-offset: 7px; }
-.sc-filmcards .card .orn { position: absolute; width: 9%; aspect-ratio: 1; border: 2px solid #d9cfb6; transform: rotate(45deg); }
-.sc-filmcards .card .orn::after { content: ''; position: absolute; inset: 28%; background: #d9cfb6; }
-.sc-filmcards .card .orn.tl { left: 5%; top: 5%; translate: -50% -50%; } .sc-filmcards .card .orn.tr { right: 5%; top: 5%; translate: 50% -50%; }
-.sc-filmcards .card .orn.bl { left: 5%; bottom: 5%; translate: -50% 50%; } .sc-filmcards .card .orn.br { right: 5%; bottom: 5%; translate: 50% 50%; }
-.sc-filmcards .card .txt { width: 76%; text-align: center; font: italic 400 var(--fs, 60px)/1.18 'Playfair Display', serif; text-wrap: balance; }
-.sc-filmcards .card.big .txt { font-style: normal; font-weight: 900; letter-spacing: .02em; text-transform: uppercase; }
-.sc-filmcards .card .rule { position: absolute; left: 30%; right: 30%; height: 2px; background: #d9cfb6; }
-.sc-filmcards .card .rule.top { top: 17%; } .sc-filmcards .card .rule.bot { bottom: 17%; }
-.sc-filmcards .grain { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen; opacity: .55; }
-.sc-filmcards .vig { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 45%, rgba(0,0,0,.85) 100%); }
-.sc-filmcards .leader { position: absolute; width: min(60vmin, 520px); aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center;
-  background: conic-gradient(rgba(242,234,216,.25) var(--sweep, 0deg), transparent 0); border: 3px solid #d9cfb6; color: #f2ead8; font: 900 min(30vmin, 260px)/1 'Playfair Display', serif; }
-.sc-filmcards .leader::before, .sc-filmcards .leader::after { content: ''; position: absolute; background: #d9cfb6; }
-.sc-filmcards .leader::before { left: -10%; right: -10%; top: 50%; height: 2px; } .sc-filmcards .leader::after { top: -10%; bottom: -10%; left: 50%; width: 2px; }
+.sc-filmcards .curtain { position: absolute; top: 0; bottom: 18%; width: 16%; background: repeating-linear-gradient(90deg, #5e0d14 0 2vmin, #8e1a24 2vmin 3.4vmin, #4a0a10 3.4vmin 4.6vmin); box-shadow: inset 0 0 4vmin rgba(0,0,0,.6); z-index: 2; }
+.sc-filmcards .curtain.l { left: 0; border-radius: 0 0 40% 0; }
+.sc-filmcards .curtain.r { right: 0; border-radius: 0 0 0 40%; }
+.sc-filmcards .valance { position: absolute; left: 0; right: 0; top: 0; height: 9%; z-index: 3; background: repeating-linear-gradient(90deg, #6e1019 0 3vmin, #9a2230 3vmin 5vmin); box-shadow: 0 1vmin 2vmin rgba(0,0,0,.6);
+  -webkit-mask: radial-gradient(60% 100% at 50% 0, #000 98%, transparent) 0 0 / 6vmin 100%; mask: radial-gradient(60% 100% at 50% 0, #000 98%, transparent) 0 0 / 6vmin 100%; }
+.sc-filmcards .screen { position: absolute; left: 50%; top: 42%; width: var(--sw); aspect-ratio: 1.37; translate: -50% -50%; background: #0c0b09; overflow: hidden;
+  box-shadow: 0 0 0 calc(var(--sw) * .012) #111, 0 0 calc(var(--sw) * .25) rgba(255,240,200,.18); }
+.sc-filmcards .pic { position: absolute; inset: 0; display: grid; place-items: center; animation: kk-weave .18s steps(2) infinite; }
+@keyframes kk-weave { 0% { transform: translate(0, 0); } 50% { transform: translate(.15%, -.2%); } }
+.sc-filmcards .card { position: relative; width: 88%; height: 80%; padding: 7% 9%; display: flex; color: #f3ecd9; text-align: center; }
+.sc-filmcards .card::before { content: ''; position: absolute; inset: 0; border: calc(var(--sw) * .005) solid rgba(243,236,217,.85); outline: calc(var(--sw) * .002) solid rgba(243,236,217,.6); outline-offset: calc(var(--sw) * -.016); }
+.sc-filmcards .card::after { content: ''; position: absolute; left: 50%; bottom: 4%; width: 22%; height: calc(var(--sw) * .02); translate: -50% 0;
+  background: radial-gradient(circle, rgba(243,236,217,.85) 30%, transparent 34%) center / calc(var(--sw) * .02) 100% no-repeat, linear-gradient(transparent 46%, rgba(243,236,217,.7) 46%, rgba(243,236,217,.7) 54%, transparent 54%); }
+.sc-filmcards .corner { position: absolute; width: 7%; aspect-ratio: 1; border: calc(var(--sw) * .004) solid rgba(243,236,217,.85); rotate: 45deg; }
+.sc-filmcards .card .txt { flex: 1; --ghost: 0; }
+.sc-filmcards .card .txt .lw { transition: opacity .35s ease-out, filter .35s; }
+.sc-filmcards .flick { position: absolute; inset: 0; background: #fff; mix-blend-mode: overlay; opacity: 0; pointer-events: none; }
+.sc-filmcards .grainy { position: absolute; inset: 0; pointer-events: none; opacity: .35; mix-blend-mode: screen;
+  background: radial-gradient(circle, rgba(255,255,255,.5) .5px, transparent 1px) 0 0 / 3px 4px; animation: kk-grain .12s steps(3) infinite; }
+@keyframes kk-grain { 33% { background-position: 1px 2px; } 66% { background-position: -2px 1px; } }
+.sc-filmcards .scratch { position: absolute; top: 0; bottom: 0; width: 1px; background: rgba(255,255,255,.6); }
+.sc-filmcards .vig { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(0,0,0,.7)); pointer-events: none; }
+.sc-filmcards .leader { position: absolute; inset: 0; display: grid; place-items: center; color: #e9e1cc; font: 900 calc(var(--sw) * .3) / 1 ${FAM}; background: radial-gradient(circle, #3a352c, #14120e 70%); }
+.sc-filmcards .leader::before { content: ''; position: absolute; width: 60%; aspect-ratio: 1; border-radius: 50%; border: calc(var(--sw) * .006) solid rgba(233,225,204,.6); }
+.sc-filmcards .beam { position: absolute; left: 50%; bottom: 8%; width: var(--sw); height: 60%; translate: -50% 0; pointer-events: none; z-index: 1;
+  background: linear-gradient(0deg, rgba(255,240,200,.12), rgba(255,240,200,0) 70%); clip-path: polygon(48% 100%, 52% 100%, 100% 0, 0 0); mix-blend-mode: screen; }
+.sc-filmcards .seats { position: absolute; left: -2%; right: -2%; bottom: -2%; height: 20%; z-index: 4;
+  background: radial-gradient(ellipse 4.5vmin 6vmin at 50% 100%, #050404 96%, transparent) 0 100% / 8vmin 60% repeat-x, radial-gradient(ellipse 4.5vmin 6vmin at 50% 100%, #0b0908 96%, transparent) 4vmin 30% / 8vmin 60% repeat-x; }
 `);
 
 export default function filmcards(root, ctx) {
   root.classList.add('sc-filmcards');
-  const reel = el('div', 'reel', root);
-  const fx = canvas(root, 'grain');
-  el('div', 'vig', root);
+  const { stage } = room(root, { wall: '#120d0b', floor: false, light: ['50%', '40%'], lightColor: 'rgba(255, 235, 190, .12)', vignette: 0.75 });
+  const screen = el('div', 'screen', stage);
+  const pic = el('div', 'pic', screen);
+  const flick = el('div', 'flick', screen);
+  el('div', 'grainy', screen);
+  el('div', 'vig', screen);
+  el('div', 'curtain l', stage);
+  el('div', 'curtain r', stage);
+  el('div', 'valance', stage);
+  el('div', 'beam', stage);
+  el('div', 'seats', stage);
   const seq = sequencer();
-  let leaderT = 0, card = null, leader = null, weave = 0, splice = 0, kick = 0;
-  const scratches = [];
+  let lyr = null, said = -1, scratch = [];
 
-  function makeCard(big) {
-    const c = el('div', 'card' + (big ? ' big' : ''), reel);
-    ['tl', 'tr', 'bl', 'br'].forEach((k) => el('div', 'orn ' + k, c));
-    if (big) { el('div', 'rule top', c); el('div', 'rule bot', c); }
-    return c;
-  }
+  const size = () => { const W = root.clientWidth, H = root.clientHeight; root.style.setProperty('--sw', Math.round(Math.min(W * (W < H ? 0.96 : 0.64), H * 0.64 * 1.37)) + 'px'); };
+  size();
+  const ro = new ResizeObserver(size);
+  ro.observe(root);
 
-  async function onLine(line) {
+  async function onLine(l) {
     const alive = seq.next();
-    const prev = card;
-    if (leader) { leader.remove(); leader = null; }
-    if (line.isGap) {
-      if (prev) out(prev, [{ opacity: 1 }, { opacity: 0 }], 120);
-      card = null;
-      leader = el('div', 'leader', reel);
-      let n = clamp(Math.round(line.duration / 1000), 3, 8);
-      const tick = () => {
-        if (!alive() || !leader) return;
-        leader.textContent = n;
-        leaderT = performance.now();
-        if (--n > 0) setTimeout(tick, 1000);
-      };
-      tick();
+    pic.textContent = '';
+    if (l.isGap) {
+      const ld = el('div', 'leader', pic, '3');
+      let n = 3;
+      const iv = setInterval(() => { n--; if (n <= 0 || !ld.isConnected) { clearInterval(iv); return; } ld.textContent = String(n); }, Math.max(400, l.duration / 3.2));
       return;
     }
-    const big = line.isChorus;
-    await fontReady("'Playfair Display'", big ? 900 : 400);
+    const card = el('div', 'card', pic);
+    [[3, 3], [90, 3], [3, 86], [90, 86]].forEach(([x, y]) => { const c = el('div', 'corner', card); c.style.left = x + '%'; c.style.top = y + '%'; });
+    const txt = el('div', 'txt', card);
+    if (l.isChorus) anim(card, [{ clipPath: 'circle(0% at 50% 50%)' }, { clipPath: 'circle(80% at 50% 50%)' }], { duration: 700, easing: 'ease-out' });
+    else anim(card, [{ opacity: 0 }, { opacity: 1 }], { duration: 120, easing: 'steps(2)' });
+    await fontReady(FAM, 700);
     if (!alive()) return;
-    const c = makeCard(big);
-    const txt = el('div', 'txt', c);
-    const cw = Math.min(innerWidth * 0.82, 1000, innerHeight * 0.84 * 4 / 3);
-    const W = cw * 0.76, H = cw * 0.75 * 0.6;
-    const text = big ? line.text : `“${line.text}”`;
-    const { size } = fitRows(big ? text.toUpperCase() : text, { family: "'Playfair Display'", weight: big ? 900 : 400, maxWidth: W, maxHeight: H, maxSize: big ? 110 : 84, lineHeight: 1.18 });
-    txt.style.setProperty('--fs', size + 'px');
-    txt.textContent = text;
-    card = c;
-    // a hard cut, like a splice: the old card is simply gone
-    if (prev) prev.remove();
-    if (big) anim(c, [{ clipPath: 'circle(0% at 50% 50%)' }, { clipPath: 'circle(75% at 50% 50%)' }], { duration: 700, easing: 'cubic-bezier(.5,0,.2,1)' });
-    else if (chance(0.35)) splice = 1; // the frame jumps as the reel catches
-    anim(txt, [{ opacity: 0 }, { opacity: 0, offset: 0.25 }, { opacity: 1 }], 380);
+    lyr = lyric(txt, l, { family: FAM, weight: 700, lineHeight: 1.12, maxSize: 130, gap: 0.26 });
+    if (said >= 0) lyr.light(said);
   }
 
   return {
     meta: 'light',
-    onLine,
-    onBeat(b) { kick = b.bar === 0 ? 1 : 0.5; },
-    onTick({ dt: dtS, now, beat, playing }) {
-      const dt = dtS * 1000; // engine gives seconds
-      const t = now / 1000;
-      // projector flicker and gate weave
-      kick *= Math.pow(0.02, dt / 1000);
-      const flick = (playing ? 0.9 + Math.random() * 0.12 : 0.8) + kick * 0.08 * beat.level;
-      reel.style.setProperty('--flick', flick.toFixed(3));
-      if (leader) leader.style.setProperty('--sweep', (Math.min(1, (performance.now() - leaderT) / 1000) * 360).toFixed(1) + 'deg');
-      weave = Math.sin(t * 7.3) * 1.2 + (Math.random() - 0.5) * 1.5;
-      splice = Math.max(0, splice - dt / 160);
-      reel.style.transform = `translate(${(Math.random() - 0.5) * 1.2}px, ${weave - splice * root.clientHeight * 0.18}px)`;
-      // grain + scratches + dust
-      const { g, w, h } = fx;
-      g.clearRect(0, 0, w, h);
-      if (!playing) return;
-      g.fillStyle = 'rgba(255,248,230,0.08)';
-      for (let i = 0; i < 260; i++) g.fillRect(Math.random() * w, Math.random() * h, 1.4, 1.4);
-      if (chance(0.08)) scratches.push({ x: Math.random() * w, life: rand(200, 900), a: rand(0.15, 0.4) });
-      for (let i = scratches.length - 1; i >= 0; i--) {
-        const s = scratches[i];
-        s.life -= dt; s.x += rand(-2, 2);
-        if (s.life <= 0) { scratches.splice(i, 1); continue; }
-        g.fillStyle = `rgba(255,248,230,${s.a})`;
-        g.fillRect(s.x, 0, 1, h);
+    onLine(l) { said = -1; return onLine(l); },
+    onWord({ index }) { said = index; lyr?.light(index); },
+    onTick({ dt }) {
+      if (Math.random() < dt * 8) anim(flick, [{ opacity: rand(0.05, 0.2) }, { opacity: 0 }], 80);
+      if (Math.random() < dt * 1.5) {
+        const s = el('div', 'scratch', screen);
+        s.style.left = rand(5, 95) + '%';
+        setTimeout(() => s.remove(), rand(80, 300));
       }
-      if (chance(0.25)) {
-        g.fillStyle = 'rgba(255,248,230,0.35)';
-        g.beginPath(); g.arc(Math.random() * w, Math.random() * h, rand(1, 3.5), 0, 7); g.fill();
-      }
-      if (chance(0.03)) { g.fillStyle = 'rgba(0,0,0,0.5)'; g.fillRect(rand(0, w), rand(0, h), rand(4, 30), rand(1, 3)); }
     },
-    onTrack() { card?.remove(); card = null; },
-    destroy() { seq.cancel(); fx.destroy(); },
+    onReset() { pic.textContent = ''; lyr = null; },
+    destroy() { seq.cancel(); ro.disconnect(); },
   };
 }
