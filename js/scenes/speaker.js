@@ -58,6 +58,9 @@ export default function speaker(root, ctx) {
     box.style.setProperty('--fs', size + 'px');
     let wi = 0;
     rows.forEach((r, ri) => { if (ri) el('br', '', box); r.split(' ').forEach((w, j) => { if (j) box.append(' '); words[wi++] = el('span', 'w', box, w); }); });
+    // the real glyphs and spacing can wrap wider than measured: shrink until it fits
+    let fs = size;
+    for (let i = 0; i < 14 && box.offsetHeight > H; i++) { fs *= 0.92; box.style.setProperty('--fs', fs + 'px'); }
     if (l.wordTimes?.length) for (let i = 0; i <= Math.max(0, said); i++) punch(words[i]);
     else words.forEach((w, i) => setTimeout(() => alive() && punch(w), i * clamp(l.duration / words.length * 0.5, 60, 260)));
     if (l.isChorus) shake = 1;

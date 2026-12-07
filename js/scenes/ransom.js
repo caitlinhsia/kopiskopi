@@ -6,7 +6,7 @@ import { el, css, anim, out, sleep, rand, pick, chance, sequencer, clamp } from 
 
 css('ransom', `
 .sc-ransom { background: linear-gradient(160deg, #3b2f28, #1c1612); display: grid; place-items: center; }
-.sc-ransom .sheet { position: relative; width: min(92vw, 150vh); height: min(78vh, 60vw); margin-bottom: 6vh; background: #f4f1ea; box-shadow: 0 30px 60px rgba(0,0,0,.6);
+.sc-ransom .sheet { position: relative; width: min(92vw, 150vh); height: min(78vh, 130vw); margin-bottom: 6vh; background: #f4f1ea; box-shadow: 0 30px 60px rgba(0,0,0,.6);
   transform: rotate(-1deg); padding: 4%; display: flex; flex-direction: column; justify-content: center; gap: 3%; overflow: hidden;
   background-image: radial-gradient(rgba(0,0,0,.04) 1px, transparent 1px); background-size: 4px 4px; }
 .sc-ransom .row { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .15em .5em; font-size: var(--fs, 48px); }
@@ -62,7 +62,7 @@ export default function ransom(root, ctx) {
     const row = el('div', 'row', sheet);
     const len = line.text.length;
     const W = sheet.clientWidth * 0.9;
-    const fs = clamp(Math.sqrt((W * sheet.clientHeight * 0.3) / Math.max(8, len)) * 0.72, 20, sheet.clientHeight * 0.13);
+    const fs = clamp(Math.sqrt((W * sheet.clientHeight * 0.3) / Math.max(8, len)) * 0.95, 20, sheet.clientHeight * 0.18);
     row.style.fontSize = (line.isChorus ? fs * 1.15 : fs) + 'px';
     wordCuts = line.words.map((word) => {
       const w = el('span', 'word', row);
