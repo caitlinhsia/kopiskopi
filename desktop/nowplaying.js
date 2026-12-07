@@ -12,18 +12,18 @@ const isRunning = async (name) => !(await run('pgrep', ['-x', name], 1500)).err;
 // Fields come back one per line; song titles don't contain line breaks.
 const SPOTIFY = `
 tell application "Spotify"
-  set st to player state as string
-  if st is "stopped" then return "stopped"
+  set pState to player state as string
+  if pState is "stopped" then return "stopped"
   set t to current track
-  return st & linefeed & (id of t) & linefeed & (name of t) & linefeed & (artist of t) & linefeed & (album of t) & linefeed & (duration of t) & linefeed & (player position as string) & linefeed & (artwork url of t)
+  return pState & linefeed & (id of t) & linefeed & (name of t) & linefeed & (artist of t) & linefeed & (album of t) & linefeed & (duration of t) & linefeed & (player position as string) & linefeed & (artwork url of t)
 end tell`;
 
 const MUSIC = `
 tell application "Music"
-  set st to player state as string
-  if st is "stopped" then return "stopped"
+  set pState to player state as string
+  if pState is "stopped" then return "stopped"
   set t to current track
-  return st & linefeed & (persistent ID of t) & linefeed & (name of t) & linefeed & (artist of t) & linefeed & (album of t) & linefeed & ((duration of t) as string) & linefeed & (player position as string) & linefeed & ""
+  return pState & linefeed & (persistent ID of t) & linefeed & (name of t) & linefeed & (artist of t) & linefeed & (album of t) & linefeed & ((duration of t) as string) & linefeed & (player position as string) & linefeed & ""
 end tell`;
 
 // Some regions write decimals with a comma ("12,5"); AppleScript follows that.
