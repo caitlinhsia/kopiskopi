@@ -1,92 +1,85 @@
-// Paper Planes: rooftops at golden hour. Each line arrives as a paper
-// plane that glides in and unfolds into a sheet of notebook paper; when
-// the next one lands, the old sheet folds back up and is thrown off into
-// the distance. Chorus = a whole flock; gaps = planes looping overhead.
-import { el, css, anim, rand, pick, sequencer, fitRows, fontReady, clamp } from './lib.js';
+// Paper Planes: rooftops at golden hour. Each line glides in as a paper
+// plane and unfolds into a big sheet of notebook paper, the words written
+// on it in pen as they're sung. When the next one lands, the old sheet
+// folds back up and is thrown off into the sunset. Chorus = a flock passes
+// behind; gaps = a plane loops overhead.
+import { el, css, anim, rand, sequencer, fontReady, room, lyric } from './lib.js';
+
+const FAM = "'Caveat', cursive";
+const PLANE = `<svg viewBox="0 0 100 50"><path d="M2 26 98 4 40 30z" fill="#fbfaf4"/><path d="M40 30 98 4 52 46z" fill="#dcd8cc"/><path d="M40 30 52 46 46 33z" fill="#b9b4a6"/></svg>`;
 
 css('plane', `
-.sc-plane { background: linear-gradient(#f7b267 0%, #f79d65 30%, #f4845f 55%, #c8607a 100%); overflow: hidden; perspective: 1400px; }
-.sc-plane .sun { position: absolute; left: 18%; top: 58%; width: 26vmin; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, #fff3c4, #ffd27f 55%, transparent 70%); }
-.sc-plane .roofs { position: absolute; left: 0; right: 0; bottom: 0; height: 26%; background: #3d2240;
-  clip-path: polygon(0 40%, 8% 40%, 8% 20%, 16% 20%, 16% 45%, 26% 45%, 30% 10%, 34% 45%, 44% 45%, 44% 30%, 52% 30%, 52% 50%, 62% 50%, 62% 18%, 66% 18%, 66% 50%, 76% 50%, 80% 28%, 84% 50%, 92% 50%, 92% 35%, 100% 35%, 100% 100%, 0 100%); }
-.sc-plane .roofs2 { position: absolute; left: 0; right: 0; bottom: 0; height: 16%; background: #2a1530;
-  clip-path: polygon(0 30%, 12% 30%, 18% 0, 24% 30%, 40% 30%, 40% 10%, 50% 10%, 50% 40%, 70% 40%, 74% 15%, 78% 40%, 100% 40%, 100% 100%, 0 100%); }
-.sc-plane .sheet { position: absolute; left: 50%; top: 42%; min-width: var(--sw, 60vw); white-space: nowrap; padding: 1.2em 1.4em 1.2em 3em; translate: -50% -50%; z-index: 3; transform-style: preserve-3d;
-  background: linear-gradient(90deg, transparent 2.2em, #e8a0a0 2.2em 2.3em, transparent 2.3em), repeating-linear-gradient(#fdfcf6 0 calc(1.1em * var(--k, 1) - 1px), #a9c8e8 calc(1.1em * var(--k, 1) - 1px) calc(1.1em * var(--k, 1))), #fdfcf6;
-  box-shadow: 0 1.6vmin 3vmin rgba(80,20,40,.35); color: #24306e; font: 700 var(--fs, 44px)/1.1 'Caveat', cursive; text-align: left; }
-.sc-plane .sheet::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0,0,0,.05) 0 1px, transparent 1px 25%, rgba(0,0,0,.05) 25% calc(25% + 1px), transparent 0 50%, rgba(0,0,0,.05) 50% calc(50% + 1px), transparent 0 75%, rgba(0,0,0,.05) 75% calc(75% + 1px), transparent 0); pointer-events: none; }
-.sc-plane .sheet .w { opacity: 0; transition: opacity .15s; } .sc-plane .sheet .w.on { opacity: 1; }
-.sc-plane .pl { position: absolute; left: 0; top: 0; width: clamp(50px, 10vmin, 110px); z-index: 4; }
-.sc-plane .pl svg { width: 100%; overflow: visible; filter: drop-shadow(0 1vmin .8vmin rgba(60,10,30,.3)); }
+.sc-plane .sky { position: absolute; inset: 0; background: linear-gradient(#3d4f86 0%, #b5627a 38%, #f19a5a 62%, #ffd38a 76%); }
+.sc-plane .sun { position: absolute; left: 62%; top: 58%; width: 22vmin; aspect-ratio: 1; border-radius: 50%; translate: -50% -50%; background: radial-gradient(circle, #fff4c8, #ffc56b 55%, transparent 72%); filter: blur(1px); }
+.sc-plane .roofs { position: absolute; left: 0; right: 0; bottom: 0; height: 30%; }
+.sc-plane .roofs svg { position: absolute; left: 0; bottom: 0; width: 100%; height: 100%; }
+.sc-plane .sheet { position: absolute; left: 50%; top: 45%; width: var(--pw); height: calc(var(--pw) * .62); translate: -50% -50%; transform-origin: 50% 50%;
+  padding: calc(var(--pw) * .05) calc(var(--pw) * .06) calc(var(--pw) * .04) calc(var(--pw) * .13); display: flex;
+  background: linear-gradient(transparent calc(var(--pw) * .085 - 1px), rgba(80,120,200,.32) calc(var(--pw) * .085 - 1px), rgba(80,120,200,.32) calc(var(--pw) * .085), transparent calc(var(--pw) * .085)) 0 calc(var(--pw) * .02) / 100% calc(var(--pw) * .085),
+    linear-gradient(170deg, #fffef8, #f4efe2);
+  box-shadow: 0 calc(var(--pw) * .02) calc(var(--pw) * .02) rgba(60,20,20,.2), 0 calc(var(--pw) * .06) calc(var(--pw) * .1) rgba(60,20,30,.35); }
+.sc-plane .sheet::before { content: ''; position: absolute; left: 9%; top: 0; bottom: 0; width: 2px; background: rgba(220,70,70,.55); }
+.sc-plane .sheet::after { content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(90deg, transparent 33%, rgba(0,0,0,.05) 33.3%, transparent 34%, transparent 66%, rgba(0,0,0,.05) 66.3%, transparent 67%), linear-gradient(transparent 49.6%, rgba(0,0,0,.06) 50%, transparent 50.6%); }
+.sc-plane .sheet .txt { flex: 1; color: #1b2a5c; --ljust: flex-start; --lalign: left; --ghost: 0; }
+.sc-plane .sheet .txt .lw:not(.wait) { animation: kk-pl .28s ease-out; }
+@keyframes kk-pl { from { clip-path: inset(-10% 100% -10% 0); } to { clip-path: inset(-10% -4% -10% 0); } }
+.sc-plane .sheet .txt.chorus { color: #b3243a; }
+.sc-plane .pl { position: absolute; left: 0; top: 0; width: calc(var(--pw) * .16); pointer-events: none; filter: drop-shadow(0 6px 6px rgba(60,20,30,.3)); }
+.sc-plane .pl svg { display: block; width: 100%; }
 `);
-
-const PLANE = '<svg viewBox="0 0 100 50"><path d="M0 24 L100 4 L40 30 Z" fill="#fdfcf6"/><path d="M40 30 L100 4 L48 44 Z" fill="#dcd7c8"/><path d="M0 24 L40 30 L30 34 Z" fill="#c9c3b2"/></svg>';
 
 export default function plane(root, ctx) {
   root.classList.add('sc-plane');
-  el('div', 'sun', root);
-  el('div', 'roofs', root);
-  el('div', 'roofs2', root);
+  const { stage } = room(root, { floor: false, light: ['62%', '58%'], lightColor: 'rgba(255, 220, 150, .3)', grain: 0.12, vignette: 0.45 });
+  el('div', 'sky', stage);
+  el('div', 'sun', stage);
+  const roofs = el('div', 'roofs', stage);
+  roofs.innerHTML = `<svg viewBox="0 0 1000 300" preserveAspectRatio="none"><path fill="#4a2a3e" d="M0 170 L60 170 L60 120 L110 90 L160 120 L160 160 L230 160 L230 70 L260 70 L260 50 L280 50 L280 70 L320 70 L320 150 L390 150 L430 110 L470 150 L520 150 L520 90 L600 90 L600 140 L660 140 L700 100 L740 140 L800 140 L800 60 L820 40 L840 60 L840 150 L900 150 L940 120 L1000 150 L1000 300 L0 300Z" opacity=".75"/><path fill="#2a1626" d="M0 220 L80 220 L120 180 L160 220 L240 220 L240 170 L330 170 L330 210 L420 210 L470 160 L520 210 L600 210 L600 180 L700 180 L700 220 L780 220 L830 175 L880 220 L1000 220 L1000 300 L0 300Z"/></svg>`;
+  const air = el('div', null, stage);
   const seq = sequencer();
-  let sheet = null, words = [], said = -1;
+  let sheet = null, lyr = null, said = -1;
 
-  function fly(from, to, { dur = 900, size = 1, delay = 0, loop = false } = {}) {
-    const p = el('div', 'pl', root);
+  const size = () => { const W = root.clientWidth, H = root.clientHeight; root.style.setProperty('--pw', Math.round(Math.min(W * (W < H ? 0.92 : 0.72), H * 0.66 / 0.62)) + 'px'); };
+  size();
+  const ro = new ResizeObserver(size);
+  ro.observe(root);
+
+  function fly(from, to, dur, delay = 0, scale = 1) {
+    const p = el('div', 'pl', air);
     p.innerHTML = PLANE;
-    const W = root.clientWidth, H = root.clientHeight;
-    const mid = { x: (from.x + to.x) / 2, y: Math.min(from.y, to.y) - H * rand(0.1, 0.25) };
-    const kf = [];
-    for (let i = 0; i <= 10; i++) {
-      const t = i / 10;
-      const x = (1 - t) ** 2 * from.x + 2 * (1 - t) * t * mid.x + t * t * to.x;
-      const y = (1 - t) ** 2 * from.y + 2 * (1 - t) * t * mid.y + t * t * to.y;
-      const dx = 2 * (1 - t) * (mid.x - from.x) + 2 * t * (to.x - mid.x), dy = 2 * (1 - t) * (mid.y - from.y) + 2 * t * (to.y - mid.y);
-      const s = size * (loop ? 1 : 1 - t * (to.shrink || 0));
-      kf.push({ transform: `translate(${x * W}px, ${y * H}px) rotate(${Math.atan2(dy * H, dx * W) * 57.3}deg) scale(${s})` });
-    }
-    return anim(p, kf, { duration: dur, delay, easing: 'cubic-bezier(.3,.1,.4,1)' }).finished.then(() => p.remove());
+    const a = anim(p, [{ transform: `translate(${from[0]}px, ${from[1]}px) rotate(${from[2] || 0}deg) scale(${scale})` }, { transform: `translate(${to[0]}px, ${to[1]}px) rotate(${to[2] || 0}deg) scale(${scale * (to[3] || 1)})` }], { duration: dur, delay, easing: 'cubic-bezier(.3,.1,.3,1)', fill: 'both' });
+    a.finished.then(() => p.remove(), () => p.remove());
+    return a;
   }
 
   async function onLine(l) {
     const alive = seq.next();
-    words = []; said = -1;
+    const W = root.clientWidth, H = root.clientHeight;
+    if (l.isGap) { fly([-W * 0.2, H * 0.3, 10], [W * 1.1, H * 0.15, -15], 2600); return; }
+    // the old sheet folds up and is thrown into the sunset
     if (sheet) {
-      const s = sheet; sheet = null;
-      anim(s, [{ transform: 'rotateY(0) scale(1)', opacity: 1 }, { transform: 'rotateY(80deg) scale(.4)', opacity: 0 }], { duration: 260, easing: 'ease-in' }).finished.then(() => s.remove());
-      setTimeout(() => fly({ x: 0.48, y: 0.4 }, { x: rand(0.75, 1.05), y: rand(0.05, 0.25), shrink: 0.85 }, { dur: 1300 }), 200);
+      const old = sheet;
+      anim(old, [{ transform: 'none', opacity: 1 }, { transform: 'scale(.3, .06) rotate(-8deg)', opacity: 1, offset: 0.35 }, { transform: 'translate(40%, 10%) scale(.04)', opacity: 0 }], { duration: 650, easing: 'cubic-bezier(.5,0,.3,1)' }).finished.then(() => old.remove());
     }
-    if (l.isGap) {
-      for (let i = 0; i < 3; i++) fly({ x: -0.1, y: rand(0.2, 0.5) }, { x: 1.1, y: rand(0.1, 0.4) }, { dur: 2200, delay: i * 400, size: rand(0.6, 1), loop: true });
-      return;
-    }
-    if (l.isChorus) for (let i = 0; i < 5; i++) fly({ x: -0.1, y: rand(0.3, 0.7) }, { x: 1.1, y: rand(0.05, 0.4), shrink: 0.5 }, { dur: 1600 + i * 150, delay: i * 120, size: rand(0.5, 0.9) });
-    // the plane that carries this line in
-    fly({ x: -0.1, y: 0.75 }, { x: 0.45, y: 0.4 }, { dur: 420, size: 1.2 });
-    await fontReady("'Caveat'", 700);
-    if (!alive()) return;
-    const sw = clamp(root.clientWidth * 0.72, 260, 980);
-    const { size, rows } = fitRows(l.text, { family: "'Caveat'", weight: 700, maxWidth: sw - size0(sw), maxHeight: root.clientHeight * 0.42, maxSize: root.clientHeight * 0.12, lineHeight: 1.1 });
-    await new Promise((r) => setTimeout(r, 360));
-    if (!alive()) return;
-    const s = el('div', 'sheet', root);
-    s.style.setProperty('--sw', sw + 'px');
-    s.style.setProperty('--fs', size + 'px');
-    let wi = 0;
-    rows.forEach((r, i) => { if (i) el('br', '', s); r.split(' ').forEach((w, j) => { words[wi++] = el('span', 'w', s, (j ? ' ' : '') + w); }); });
-    s.style.rotate = rand(-3, 3) + 'deg';
-    anim(s, [{ transform: 'rotateY(-80deg) scale(.3)', opacity: 0 }, { transform: 'rotateY(0) scale(1)', opacity: 1 }], { duration: 380, easing: 'cubic-bezier(.2,.9,.3,1.1)' });
+    if (l.isChorus) for (let i = 0; i < 5; i++) fly([-W * 0.2, H * rand(0.1, 0.4), 6], [W * 1.1, H * rand(0, 0.3), -6], rand(2200, 3200), i * 160, 0.6);
+    // the new one glides in, then opens into the sheet
+    const a = fly([-W * 0.25, H * 0.1, 8], [W * 0.44, H * 0.4, 0, 1.4], 520);
+    const s = el('div', 'sheet', stage);
     sheet = s;
-    if (l.wordTimes?.length) words.forEach((w, i) => i <= Math.max(0, said) && w.classList.add('on'));
-    else words.forEach((w) => w.classList.add('on'));
+    const txt = el('div', 'txt', s);
+    anim(s, [{ transform: 'scale(.12, .05) rotate(4deg)', opacity: 0 }, { transform: 'scale(.12, .05) rotate(4deg)', opacity: 1, offset: 0.01 }, { transform: 'scale(1.02) rotate(-.6deg)', opacity: 1, offset: 0.8 }, { transform: 'rotate(-.6deg)', opacity: 1 }], { duration: 520, delay: 460, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    await fontReady(FAM, 700);
+    if (!alive()) return;
+    lyr = lyric(txt, l, { family: FAM, weight: 700, lineHeight: 1.05, maxSize: 140, gap: 0.22 });
+    if (said >= 0) lyr.light(said);
   }
-  const size0 = (sw) => Math.min(120, sw * 0.16);
 
   return {
     meta: 'light',
-    onLine,
-    onWord({ index }) { said = index; for (let i = 0; i <= index; i++) words[i]?.classList.add('on'); },
-    onBeat(b) { if (b.bar === 0 && sheet) anim(sheet, [{ transform: 'translateY(0)' }, { transform: `translateY(-${(4 * b.level).toFixed(1)}px)` }, { transform: 'translateY(0)' }], 500); },
-    onTrack() { sheet?.remove(); sheet = null; },
-    destroy() { seq.cancel(); },
+    onLine(l) { said = -1; return onLine(l); },
+    onWord({ index }) { said = index; lyr?.light(index); },
+    onReset() { sheet?.remove(); sheet = null; lyr = null; },
+    destroy() { seq.cancel(); ro.disconnect(); },
   };
 }

@@ -1,152 +1,86 @@
-// Skywriting: a bright afternoon sky. A little plane flies back and forth
-// puffing each line out in smoke; the puffs swell and drift on the wind,
-// and the old line blows apart as the next one starts. Chorus = two planes
-// and coloured air-show smoke; gaps = the plane loops a heart.
-import { el, css, rand, pick, sequencer, textPoints, canvas, clamp, noise } from './lib.js';
+// Skywriting: a bright afternoon sky. A little stunt plane writes each line
+// in smoke, reaching each word as it's sung; the smoke is soft and wobbly
+// at the edges. When the next line starts, the old one swells and drifts
+// apart on the wind. Chorus = coloured air-show smoke; gaps = the plane
+// loops a heart.
+import { el, css, anim, rand, sequencer, fontReady, room, lyric } from './lib.js';
+
+const FAM = "'Pacifico', cursive";
+const PLANE = `<svg viewBox="0 0 64 28"><path d="M6 14c10-3 30-4 44-2l8-7h4l-4 9 4 1-4 2 4 9h-4l-8-7c-14 2-34 1-44-2z" fill="#d8262a"/><path d="M24 4h10l-3 9h-8zM24 24h10l-3-9h-8z" fill="#f3f3f3"/><circle cx="50" cy="13" r="2" fill="#1d3a5c"/></svg>`;
 
 css('skywriting', `
-.sc-skywriting { background: linear-gradient(#2f7fd6, #6fb2ee 55%, #bfe0f7); overflow: hidden; }
-.sc-skywriting .sun { position: absolute; right: 9%; top: 9%; width: 12vmin; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, #fffbe8 40%, rgba(255,250,220,.6) 55%, transparent 70%); }
-.sc-skywriting .cloud { position: absolute; width: 22vmin; height: 7vmin; border-radius: 4vmin; background: rgba(255,255,255,.85); filter: blur(1px); }
-.sc-skywriting .cloud::before, .sc-skywriting .cloud::after { content: ''; position: absolute; background: inherit; border-radius: 50%; }
-.sc-skywriting .cloud::before { width: 9vmin; height: 9vmin; left: 3vmin; top: -4.5vmin; }
-.sc-skywriting .cloud::after { width: 12vmin; height: 12vmin; left: 8vmin; top: -7vmin; }
-.sc-skywriting canvas { position: absolute; inset: 0; }
+.sc-skywriting .sky { position: absolute; inset: 0; background: linear-gradient(#2b78d6, #5aa3ec 45%, #a9d3f7 80%, #d6ecfb); }
+.sc-skywriting .cloud { position: absolute; border-radius: 50%; background: #fff; filter: blur(6px); opacity: .85; }
+.sc-skywriting .cloud::before, .sc-skywriting .cloud::after { content: ''; position: absolute; border-radius: 50%; background: inherit; }
+.sc-skywriting .cloud::before { width: 60%; height: 120%; left: 15%; top: -55%; }
+.sc-skywriting .cloud::after { width: 45%; height: 95%; left: 48%; top: -35%; }
+.sc-skywriting .smoke { position: absolute; left: 7%; right: 7%; top: 12%; bottom: 22%; filter: url(#kk-smoke); }
+.sc-skywriting .txt { position: absolute; inset: 0; color: #fff; text-shadow: 0 0 .06em #fff, 0 0 .22em rgba(255,255,255,.7); --ghost: 0; }
+.sc-skywriting .txt .lw:not(.wait) { animation: kk-sky .5s ease-out; }
+@keyframes kk-sky { from { clip-path: inset(-20% 100% -20% -10%); filter: blur(4px); } to { clip-path: inset(-20% -10% -20% -10%); filter: blur(0); } }
+.sc-skywriting .txt.chorus .lw:nth-child(3n+1) { color: #ffd0d3; text-shadow: 0 0 .1em #ff5a64, 0 0 .3em rgba(255,90,100,.7); }
+.sc-skywriting .txt.chorus .lw:nth-child(3n+2) { color: #d9ecff; text-shadow: 0 0 .1em #3d8bff, 0 0 .3em rgba(61,139,255,.7); }
+.sc-skywriting .pl { position: absolute; left: 0; top: 0; width: clamp(40px, 7vmin, 90px); transition: translate .5s cubic-bezier(.4,0,.3,1); filter: drop-shadow(0 6px 6px rgba(0,40,90,.25)); z-index: 2; }
+.sc-skywriting .pl svg { display: block; width: 100%; }
+.sc-skywriting .ground { position: absolute; left: 0; right: 0; bottom: 0; height: 13%; background: linear-gradient(#5d9c4d, #3c7034); }
+.sc-skywriting .ground::before { content: ''; position: absolute; left: 0; right: 0; top: -30%; height: 40%; background: radial-gradient(ellipse 30% 100% at 20% 100%, #4f8a43 60%, transparent 62%), radial-gradient(ellipse 40% 100% at 75% 100%, #57934a 60%, transparent 62%); }
 `);
-
-const SMOKE = [[255, 255, 255]];
-const SHOW = [[255, 92, 130], [255, 210, 70], [90, 200, 255]];
 
 export default function skywriting(root, ctx) {
   root.classList.add('sc-skywriting');
-  el('div', 'sun', root);
-  const clouds = Array.from({ length: 4 }, (_, i) => {
-    const c = el('div', 'cloud', root);
-    return { el: c, x: rand(-0.1, 1), y: 0.12 + i * 0.2 + rand(-0.04, 0.04), s: rand(0.6, 1.3), v: rand(0.006, 0.014) };
+  const { stage } = room(root, { floor: false, light: ['80%', '0%'], lightColor: 'rgba(255, 250, 220, .5)', grain: 0.06, vignette: 0.25 });
+  el('div', 'sky', stage);
+  const clouds = [[8, 18, 16], [70, 10, 22], [40, 62, 14], [85, 52, 12]].map(([x, y, w]) => {
+    const c = el('div', 'cloud', stage);
+    c.style.cssText = `left:${x}%; top:${y}%; width:${w}vmin; height:${w * 0.42}vmin;`;
+    return { c, x, v: rand(0.3, 0.8) };
   });
-  const cv = canvas(root);
+  el('div', 'ground', stage);
+  // a soft wobble on the smoke's edges
+  const defs = el('div', null, stage);
+  defs.innerHTML = `<svg width="0" height="0" style="position:absolute"><filter id="kk-smoke" x="-10%" y="-20%" width="120%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="3"><animate attributeName="seed" values="3;9;3" dur="8s" repeatCount="indefinite"/></feTurbulence><feDisplacementMap in="SourceGraphic" scale="9"/><feGaussianBlur stdDeviation=".8"/></filter></svg>`;
+  const sky = el('div', 'smoke', stage);
+  const pl = el('div', 'pl', stage);
+  pl.innerHTML = PLANE;
   const seq = sequencer();
-  let puffs = [], planes = [], t = 0, kick = 0, wind = 8;
+  let txt = null, lyr = null, said = -1, t = 0;
 
-  function plane(rows, span, rowTop, rowH, colors, offset = 0, step = 8) {
-    // one pass per row, left to right
-    planes.push({ rows, span, rowTop, rowH, age: -offset, colors, done: false, step });
+  function goTo(i) {
+    const s = lyr?.spans[i];
+    if (!s) return;
+    const r = s.getBoundingClientRect(), b = root.getBoundingClientRect();
+    pl.style.translate = `${r.right - b.left}px ${r.top - b.top + r.height * 0.25}px`;
   }
 
   async function onLine(l) {
     const alive = seq.next();
-    puffs.forEach((p) => { p.loose = true; });
-    planes = [];
-    const W = cv.w * 0.88, H = cv.h * 0.56;
+    if (txt) {
+      const old = txt;
+      txt = null;
+      anim(old, [{ opacity: 1, transform: 'scale(1)', filter: 'blur(0)' }, { opacity: 0, transform: `scale(1.15) translate(${rand(3, 8)}%, -6%)`, filter: 'blur(14px)' }], { duration: 1600, easing: 'ease-out' }).finished.then(() => old.remove());
+    }
     if (l.isGap) {
-      const pts = [];
-      for (let i = 0; i < 80; i++) {
-        const a = (i / 80) * Math.PI * 2;
-        const x = 16 * Math.sin(a) ** 3, y = -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a));
-        pts.push({ x: (x / 17) * H * 0.4, y: (y / 17) * H * 0.4 });
-      }
-      planes.push({ path: pts.map((p) => ({ x: cv.w / 2 + p.x, y: cv.h * 0.42 + p.y })), span: 2.2, age: 0, colors: SHOW.slice(0, 1) });
+      const W = root.clientWidth, H = root.clientHeight;
+      anim(pl, [0, 1, 2, 3, 4].map((k) => ({ translate: `${W * (0.5 + 0.2 * Math.sin(k * Math.PI / 2))}px ${H * (0.4 - 0.15 * Math.cos(k * Math.PI / 2))}px` })), { duration: 2400, easing: 'ease-in-out', fill: 'none' });
       return;
     }
-    const step = clamp(Math.round(Math.min(W, H * 2) / 75), 6, 14);
-    const res = await textPoints(l.text, { family: "'Fredoka'", weight: 700, maxWidth: W, maxHeight: H, step, maxSize: Math.min(H * 0.55, 190), lineHeight: 1.1 });
+    txt = el('div', 'txt', sky);
+    await fontReady(FAM);
     if (!alive()) return;
-    const cx = cv.w / 2, cy = cv.h * 0.42;
-    const rowH = res.size * 1.1;
-    const top = cy - res.height / 2 + res.size * 0.15;
-    const rows = res.rows.map(() => []);
-    for (const p of res.points) {
-      const ri = clamp(Math.floor((p.y + res.height / 2 - res.size * 0.15) / rowH), 0, rows.length - 1);
-      rows[ri].push({ x: cx + p.x, y: cy + p.y, shown: false });
-    }
-    rows.forEach((r) => r.sort((a, b) => a.x - b.x));
-    const span = clamp(l.duration * 0.62, 700, 3800) / 1000;
-    const colors = l.isChorus ? SHOW : SMOKE;
-    plane(rows, span, top, rowH, colors, 0, step);
-    if (l.isChorus) plane(rows.map((r) => r.map((p) => ({ ...p, shown: false, extra: true }))), span, top, rowH, SHOW.slice(0, 1), 0.15, step);
-  }
-
-  function emit(x, y, c, r) {
-    puffs.push({ x: x + rand(-1.5, 1.5), y: y + rand(-1.5, 1.5), r, r0: r, age: 0, c, seed: rand(100), loose: false });
-  }
-
-  function drawPlane(g, x, y, dir) {
-    g.save();
-    g.translate(x, y); g.scale(dir, 1);
-    g.fillStyle = '#c93a2f';
-    g.beginPath(); g.ellipse(0, 0, 18, 4.5, 0, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#f2f2f2';
-    g.fillRect(-4, -14, 7, 28);
-    g.fillStyle = '#c93a2f';
-    g.beginPath(); g.moveTo(-16, 0); g.lineTo(-22, -8); g.lineTo(-18, 0); g.fill();
-    g.fillStyle = 'rgba(40,40,40,.6)';
-    g.fillRect(18, -6, 2, 12);
-    g.restore();
+    lyr = lyric(txt, l, { family: FAM, lineHeight: 1.25, maxSize: 170, gap: 0.24, fill: 0.92 });
+    if (said >= 0) { lyr.light(said); goTo(said); }
+    else if (lyr.spans[0]) { const r = lyr.spans[0].getBoundingClientRect(), b = root.getBoundingClientRect(); pl.style.translate = `${r.left - b.left - 60}px ${r.top - b.top}px`; }
   }
 
   return {
     meta: 'light',
-    onLine,
-    onBeat(b) { kick = b.bar === 0 ? 1 : 0.4; },
-    onTick({ dt, playing }) {
+    onLine(l) { said = -1; return onLine(l); },
+    onWord({ index }) { said = index; lyr?.light(index); goTo(index); },
+    onTick({ dt }) {
       t += dt;
-      kick *= Math.pow(0.04, dt);
-      wind = 8 + noise(t * 0.2) * 6;
-      const W = root.clientWidth, Hh = root.clientHeight;
-      for (const c of clouds) {
-        c.x += c.v * dt * (playing ? 1 : 0.2);
-        if (c.x > 1.15) c.x = -0.3;
-        c.el.style.transform = `translate(${c.x * W}px, ${c.y * Hh}px) scale(${c.s})`;
-      }
-      const { g, w, h } = cv;
-      g.clearRect(0, 0, w, h);
-      const planeDraws = [];
-      for (const P of planes) {
-        if (playing) P.age += dt;
-        if (P.path) {
-          const k = clamp(P.age / P.span, 0, 1);
-          const i = Math.floor(k * (P.path.length - 1));
-          for (let j = P.done || 0; j <= i; j++) emit(P.path[j].x, P.path[j].y, P.colors[0], 7);
-          P.done = i + 1;
-          if (k < 1) { const p = P.path[i], q = P.path[Math.min(P.path.length - 1, i + 1)]; planeDraws.push([p.x, p.y, q.x >= p.x ? 1 : -1]); }
-          continue;
-        }
-        if (P.age < 0) continue;
-        const n = P.rows.length;
-        const per = P.span / n;
-        const ri = Math.min(n - 1, Math.floor(P.age / per));
-        const k = clamp((P.age - ri * per) / per, 0, 1);
-        // reveal everything in rows before, and up to the plane's x in this row
-        for (let r = 0; r <= ri; r++) {
-          const row = P.rows[r];
-          if (!row.length) continue;
-          const minX = row[0].x, maxX = row[row.length - 1].x;
-          const px = r < ri ? Infinity : minX + (maxX - minX + 40) * k - 20;
-          for (const p of row) if (!p.shown && p.x <= px) { p.shown = true; emit(p.x, p.y, P.colors[r % P.colors.length], P.step * (p.extra ? 0.3 : 0.5)); }
-          if (r === ri && P.age < P.span) planeDraws.push([px + 22, P.rowTop + P.rowH * (r + 0.5) - P.rowH * 0.15 + Math.sin(t * 8) * 2, 1]);
-        }
-      }
-      for (let i = puffs.length - 1; i >= 0; i--) {
-        const p = puffs[i];
-        if (playing) p.age += dt;
-        if (p.loose) {
-          p.x += (wind * 3 + noise(t + p.seed, p.seed) * 30) * dt;
-          p.y += (noise(t * 0.7 + p.seed, p.seed * 2) * 14 - 24) * dt;
-          p.r += dt * 5;
-        } else {
-          p.x += wind * 0.06 * dt;
-          p.r = p.r0 * (1 + Math.min(1, p.age * 1.4) * 0.3);
-        }
-        const a = p.loose ? Math.max(0, 0.6 - (p.age - (p.looseAt ??= p.age)) * 0.9) : Math.min(0.85, p.age * 6);
-        if (a <= 0) { puffs.splice(i, 1); continue; }
-        g.fillStyle = `rgba(${p.c},${(a * 0.3).toFixed(3)})`;
-        g.beginPath(); g.arc(p.x, p.y, p.r * 1.35, 0, Math.PI * 2); g.fill();
-        g.fillStyle = `rgba(${p.c},${a.toFixed(3)})`;
-        g.beginPath(); g.arc(p.x, p.y, p.r, 0, Math.PI * 2); g.fill();
-      }
-      for (const [x, y, d] of planeDraws) drawPlane(g, x, y, d);
+      clouds.forEach((c) => { c.c.style.transform = `translateX(${Math.sin(t * 0.05 * c.v) * 4}vw)`; });
     },
-    onTrack() { puffs = []; planes = []; },
-    destroy() { seq.cancel(); cv.destroy(); },
+    onReset() { sky.textContent = ''; txt = null; lyr = null; },
+    destroy() { seq.cancel(); },
   };
 }

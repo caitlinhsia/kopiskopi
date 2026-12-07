@@ -1,134 +1,97 @@
-// Kopi Steam: a cup of kopi on a marble kopitiam table. Each word curls up
-// out of the cup in the steam and settles into the line above it; the old
-// line drifts off and dissolves. Chorus = a fresh pour and thicker steam;
-// gaps = just steam, and the spoon gives it a stir.
-import { el, css, anim, rand, sequencer, fitRows, fontReady, canvas, noise, clamp } from './lib.js';
+// Kopi Steam: a cup of kopi on a marble kopitiam table, early morning light
+// through the shutters. Each word rises out of the cup in the steam as it's
+// sung and settles into the line above it; the old line drifts off and
+// dissolves. Chorus = a fresh pour, thicker steam; gaps = the spoon stirs.
+import { el, css, anim, rand, sequencer, canvas, fontReady, room, lyric } from './lib.js';
+
+const FAM = "'Caveat', cursive";
 
 css('steam', `
-.sc-steam { background: #e9e3d3; overflow: hidden; }
-.sc-steam .wall { position: absolute; inset: 0 0 34% 0;
-  background: conic-gradient(#2f6b55 25%, #f1ece0 0 50%, #2f6b55 0 75%, #f1ece0 0) 0 0 / 4.4vmin 4.4vmin; }
-.sc-steam .wall::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 35%, rgba(24,14,8,.62), rgba(20,12,6,.82)); }
-.sc-steam .dado { position: absolute; left: 0; right: 0; bottom: 34%; height: 2.4vmin; background: #b8892f; box-shadow: 0 .6vmin 0 #7a5a1d; }
-.sc-steam .table { position: absolute; left: 0; right: 0; bottom: 0; height: 34%;
-  background: radial-gradient(ellipse at 30% 40%, rgba(255,255,255,.7), transparent 50%),
-    repeating-linear-gradient(115deg, transparent 0 40px, rgba(120,120,130,.12) 40px 42px, transparent 42px 90px), #ecebe6;
-  box-shadow: inset 0 1.2vmin 1.6vmin -1vmin rgba(0,0,0,.35); }
-.sc-steam canvas.steamcv { position: absolute; inset: 0; pointer-events: none; }
-.sc-steam .cup { position: absolute; left: 50%; bottom: 13%; width: clamp(110px, 22vmin, 240px); aspect-ratio: 1 / .78; translate: -50% 0; }
-.sc-steam .saucer { position: absolute; left: -22%; right: -22%; bottom: -9%; height: 22%; border-radius: 50%; background: radial-gradient(ellipse at 50% 30%, #fff, #d9d4c8 70%); box-shadow: 0 1vmin 1.6vmin rgba(0,0,0,.25); }
-.sc-steam .body { position: absolute; inset: 8% 0 0 0; border-radius: 6% 6% 42% 42% / 6% 6% 55% 55%; background: linear-gradient(90deg, #d8d2c4, #fff 35%, #f1ede4 60%, #c9c2b2);
-  box-shadow: inset 0 -1vmin 1.6vmin rgba(0,0,0,.12); overflow: hidden; }
-.sc-steam .body::after { content: ''; position: absolute; left: 0; right: 0; top: 34%; height: 9%; background: #2f6b55; opacity: .85; }
-.sc-steam .handle { position: absolute; right: -19%; top: 22%; width: 30%; height: 44%; border: clamp(6px, 1.6vmin, 16px) solid #e6e1d6; border-left: none; border-radius: 0 50% 50% 0; }
-.sc-steam .top { position: absolute; left: 0; right: 0; top: 0; height: 18%; border-radius: 50%; background: #f6f3ec; }
-.sc-steam .kopi { position: absolute; left: 5%; right: 5%; top: 14%; bottom: 14%; border-radius: 50%; background: radial-gradient(ellipse at 45% 40%, #a8743f, #5a3518 70%); }
-.sc-steam .spoon { position: absolute; left: 76%; bottom: -2%; width: 46%; height: 9%; border-radius: 40% 10% 10% 40%; background: linear-gradient(#f4f4f4, #a9a9a9); transform-origin: 0 50%; rotate: -12deg; }
-.sc-steam .line { position: absolute; left: 6%; right: 6%; top: 9%; height: 48%; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center;
-  font: 700 var(--fs, 60px)/1.05 'Caveat', cursive; color: #fffaf0; text-shadow: 0 0 .25em rgba(255,240,220,.5), 0 .05em .2em rgba(30,15,5,.6); }
-.sc-steam .line .w { display: inline-block; white-space: pre; opacity: 0; }
-.sc-steam .line.chorus { color: #ffe3a3; }
+.sc-steam .wall { position: absolute; inset: 0 0 34% 0; background: linear-gradient(#4a3a2e, #6b5240); }
+.sc-steam .wall::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(0,0,0,.14) 0 2px, transparent 2px 22px); }
+.sc-steam .tiles { position: absolute; left: 0; right: 0; bottom: 34%; height: 9%; background: linear-gradient(90deg, #1f7a68 0 50%, #e9e2d0 50%) 0 0 / 6vmin 50%, linear-gradient(90deg, #e9e2d0 0 50%, #1f7a68 50%) 0 100% / 6vmin 50%; background-repeat: repeat-x; opacity: .9; }
+.sc-steam .table { position: absolute; left: -10%; right: -10%; bottom: -8%; height: 44%; transform: perspective(800px) rotateX(38deg); transform-origin: bottom;
+  background: radial-gradient(ellipse at 30% 30%, rgba(255,255,255,.5), transparent 50%), linear-gradient(115deg, transparent 40%, rgba(120,120,130,.25) 41%, transparent 43%, transparent 70%, rgba(120,120,130,.18) 71%, transparent 72%), linear-gradient(#f4f2ee, #d9d6d0); box-shadow: inset 0 18px 30px rgba(0,0,0,.15); }
+.sc-steam .cup { position: absolute; left: 50%; bottom: 7%; width: var(--cw); aspect-ratio: 1.5; translate: -50% 0; }
+.sc-steam .saucer { position: absolute; left: -24%; right: -24%; bottom: -6%; height: 34%; border-radius: 50%; background: radial-gradient(ellipse at 50% 35%, #fff, #e6e1d6 60%, #c9c2b3); box-shadow: 0 calc(var(--cw) * .05) calc(var(--cw) * .07) rgba(0,0,0,.25); }
+.sc-steam .bowl { position: absolute; left: 0; right: 0; top: 14%; bottom: 8%; border-radius: 8% 8% 46% 46% / 10% 10% 70% 70%; background: linear-gradient(90deg, #d7d1c4, #fff 35%, #f1ece2 65%, #c9c2b3);
+  box-shadow: inset 0 -10px 18px rgba(0,0,0,.08); overflow: hidden; }
+.sc-steam .bowl::after { content: ''; position: absolute; left: 0; right: 0; top: 28%; height: 9%; background: #1f7a68; }
+.sc-steam .rim { position: absolute; left: 0; right: 0; top: 4%; height: 22%; border-radius: 50%; background: radial-gradient(ellipse at 50% 50%, #5b3016 55%, #3a1d0b 70%, #f6f2ea 72%, #ddd6c8); }
+.sc-steam .handle { position: absolute; right: -16%; top: 28%; width: 26%; height: 42%; border: calc(var(--cw) * .05) solid #ece6da; border-left: 0; border-radius: 0 50% 50% 0; }
+.sc-steam canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.sc-steam .field { position: absolute; left: 7%; right: 7%; top: 8%; bottom: 46%; }
+.sc-steam .txt { position: absolute; inset: 0; color: #fff; text-shadow: 0 0 .1em rgba(255,255,255,.9), 0 .04em .2em rgba(80,40,10,.35); --ghost: 0; --gblur: 10px; --gy: 1.2em; }
+.sc-steam .txt .lw { transition: opacity .5s ease-out, filter .6s ease-out, transform .7s cubic-bezier(.2,.8,.2,1); }
+.sc-steam .txt.chorus { color: #fff8ec; }
 `);
 
 export default function steam(root, ctx) {
   root.classList.add('sc-steam');
-  el('div', 'wall', root);
-  el('div', 'dado', root);
-  el('div', 'table', root);
-  const cv = canvas(root, 'steamcv');
-  const cup = el('div', 'cup', root);
+  const { stage } = room(root, { wall: '#2a1d14', floor: false, light: ['20%', '-10%'], lightColor: 'rgba(255, 236, 200, .5)', grain: 0.1, vignette: 0.4 });
+  el('div', 'wall', stage);
+  el('div', 'tiles', stage);
+  el('div', 'table', stage);
+  const cup = el('div', 'cup', stage);
   el('div', 'saucer', cup);
   el('div', 'handle', cup);
-  el('div', 'body', cup);
-  const top = el('div', 'top', cup);
-  const kopi = el('div', 'kopi', top);
-  const spoon = el('div', 'spoon', cup);
+  el('div', 'bowl', cup);
+  el('div', 'rim', cup);
+  const cv = canvas(stage);
+  const field = el('div', 'field', stage);
   const seq = sequencer();
-  let said = -1, line = null, words = [], thick = 1, kick = 0, t = 0;
+  let txt = null, lyr = null, said = -1, thick = 1, t = 0;
   const puffs = [];
 
-  function mouth() {
-    const r = top.getBoundingClientRect(), rr = root.getBoundingClientRect();
-    return { x: r.left - rr.left + r.width / 2, y: r.top - rr.top + r.height / 2, w: r.width };
-  }
-
-  function rise(w, i) {
-    if (!w || w.dataset.up) return;
-    w.dataset.up = '1';
-    const m = mouth();
-    const r = w.getBoundingClientRect(), rr = root.getBoundingClientRect();
-    const dx = m.x - (r.left - rr.left + r.width / 2), dy = m.y - (r.top - rr.top + r.height / 2);
-    const curl = (i % 2 ? 1 : -1) * rand(30, 70);
-    anim(w, [
-      { transform: `translate(${dx}px, ${dy}px) scale(.25)`, opacity: 0, filter: 'blur(8px)' },
-      { transform: `translate(${dx * 0.55 + curl}px, ${dy * 0.5}px) scale(.6) rotate(${curl / 8}deg)`, opacity: 0.6, filter: 'blur(4px)', offset: 0.45 },
-      { transform: 'translate(0,0) scale(1)', opacity: 1, filter: 'blur(0)' },
-    ], { duration: 950, easing: 'cubic-bezier(.3,.1,.3,1)' });
-    for (let k = 0; k < 6; k++) puff(true);
-  }
-
-  function puff(burst) {
-    const m = mouth();
-    puffs.push({ x: m.x + rand(-m.w * 0.3, m.w * 0.3), y: m.y, r: rand(6, 14), a: burst ? 0.22 : 0.12, seed: rand(100), age: 0, life: rand(2.2, 3.6) });
-  }
+  const size = () => { const W = root.clientWidth, H = root.clientHeight; root.style.setProperty('--cw', Math.round(Math.min(W * 0.3, H * 0.26)) + 'px'); };
+  size();
+  const ro = new ResizeObserver(size);
+  ro.observe(root);
 
   async function onLine(l) {
     const alive = seq.next();
-    if (line) {
-      const old = line;
-      anim(old, [{ transform: 'translateY(0)', opacity: 1, filter: 'blur(0)' }, { transform: 'translateY(-14%)', opacity: 0, filter: 'blur(10px)' }], { duration: 900, easing: 'ease-in' }).finished.then(() => old.remove());
-      line = null;
+    if (txt) {
+      const old = txt;
+      txt = null;
+      anim(old, [{ opacity: 1, filter: 'blur(0)', transform: 'none' }, { opacity: 0, filter: 'blur(12px)', transform: 'translateY(-18%) scale(1.06)' }], { duration: 1200, easing: 'ease-out' }).finished.then(() => old.remove());
     }
-    words = []; said = -1;
-    if (l.isGap) {
-      anim(spoon, [{ rotate: '-12deg' }, { rotate: '-40deg' }, { rotate: '10deg' }, { rotate: '-30deg' }, { rotate: '-12deg' }], { duration: 1600, easing: 'ease-in-out' });
-      thick = 1.6;
-      return;
-    }
-    thick = l.isChorus ? 2.2 : 1;
-    if (l.isChorus) anim(kopi, [{ scale: 0.6, filter: 'brightness(1.4)' }, { scale: 1, filter: 'brightness(1)' }], 700);
-    await fontReady("'Caveat'", 700);
+    thick = l.isChorus ? 2.2 : l.isGap ? 0.6 : 1;
+    if (l.isGap) return;
+    txt = el('div', 'txt', field);
+    await fontReady(FAM, 700);
     if (!alive()) return;
-    const W = root.clientWidth * 0.86, H = root.clientHeight * 0.46;
-    const { size, rows } = fitRows(l.text, { family: "'Caveat'", weight: 700, maxWidth: W, maxHeight: H, maxSize: H * 0.5, lineHeight: 1.05 });
-    const box = el('div', 'line' + (l.isChorus ? ' chorus' : ''), root);
-    box.style.setProperty('--fs', size + 'px');
-    let wi = 0;
-    rows.forEach((r) => {
-      const row = el('div', '', box);
-      r.split(' ').forEach((w, j) => { words[wi++] = el('span', 'w', row, (j ? ' ' : '') + w); });
-    });
-    line = box;
-    if (l.wordTimes?.length) for (let i = 0; i <= Math.max(0, said); i++) rise(words[i], i);
-    else words.forEach((w, i) => setTimeout(() => alive() && rise(w, i), i * clamp(l.duration / words.length * 0.6, 80, 300)));
+    lyr = lyric(txt, l, { family: FAM, weight: 700, lineHeight: 1.02, maxSize: 160, gap: 0.24 });
+    if (said >= 0) lyr.light(said);
+  }
+
+  function draw(dt) {
+    const { g, w, h } = cv;
+    if (!w) return;
+    const cw = parseFloat(getComputedStyle(root).getPropertyValue('--cw')) || 200;
+    const cx = w / 2, cy = h * 0.93 - cw / 1.5 * 0.86;
+    if (Math.random() < dt * 14 * thick) puffs.push({ x: cx + rand(-cw * 0.3, cw * 0.3), y: cy, r: rand(cw * 0.08, cw * 0.16), life: 0, v: rand(30, 60), s: rand(6) });
+    g.clearRect(0, 0, w, h);
+    for (let i = puffs.length - 1; i >= 0; i--) {
+      const p = puffs[i];
+      p.life += dt;
+      p.y -= p.v * dt;
+      p.x += Math.sin(t * 1.2 + p.s) * 12 * dt;
+      p.r += dt * 14;
+      const a = Math.max(0, Math.min(1, p.life * 2) * (1 - p.life / 3.2)) * 0.16;
+      if (a <= 0 && p.life > 1) { puffs.splice(i, 1); continue; }
+      const gr = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
+      gr.addColorStop(0, `rgba(255,255,255,${a})`); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = gr;
+      g.beginPath(); g.arc(p.x, p.y, p.r, 0, 7); g.fill();
+    }
   }
 
   return {
     meta: 'light',
-    onLine,
-    onWord({ index }) { said = index; for (let i = 0; i <= index; i++) rise(words[i], i); },
-    onBeat(b) { kick = b.bar === 0 ? 1 : 0.5; },
-    onTick({ dt, beat, playing }) {
-      t += dt;
-      kick *= Math.pow(0.02, dt);
-      thick += (1 - thick) * Math.min(1, dt * 0.4);
-      kopi.style.transform = `scale(${(1 + kick * 0.03 * beat.level).toFixed(3)})`;
-      if (playing && Math.random() < dt * 14 * thick) puff(false);
-      const { g, w, h } = cv;
-      g.clearRect(0, 0, w, h);
-      for (let i = puffs.length - 1; i >= 0; i--) {
-        const p = puffs[i];
-        p.age += dt;
-        if (p.age > p.life) { puffs.splice(i, 1); continue; }
-        p.y -= dt * h * 0.12;
-        p.x += noise(t * 0.8 + p.seed, p.seed) * dt * 40;
-        p.r += dt * 18;
-        const k = p.age / p.life;
-        g.fillStyle = `rgba(255,255,255,${(p.a * Math.sin(Math.PI * Math.min(1, k * 1.4 + 0.05)) * (1 - k)).toFixed(3)})`;
-        g.beginPath(); g.arc(p.x, p.y, p.r, 0, Math.PI * 2); g.fill();
-      }
-    },
-    onTrack() { line?.remove(); line = null; },
-    destroy() { seq.cancel(); cv.destroy(); },
+    onLine(l) { said = -1; return onLine(l); },
+    onWord({ index }) { said = index; lyr?.light(index); },
+    onTick({ dt }) { t += dt; draw(dt); },
+    onReset() { field.textContent = ''; txt = null; lyr = null; },
+    destroy() { seq.cancel(); ro.disconnect(); cv.destroy(); },
   };
 }

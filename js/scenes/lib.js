@@ -286,6 +286,7 @@ css('kk-room', `
 .kk-lyric .lw { display: inline-block; white-space: pre; transition: opacity .16s ease-out, filter .24s ease-out, transform .24s cubic-bezier(.2,.8,.2,1), color .2s; }
 .kk-lyric .lw.wait { opacity: var(--ghost, .2); filter: blur(var(--gblur, 0px)); transform: translateY(var(--gy, 0)); }
 .kk-lyric.chorus .lw:not(.wait) { color: var(--chorus, inherit); }
+.kk-lyric.kk-fitting .lw { transform: none !important; translate: none !important; rotate: none !important; scale: none !important; animation: none !important; transition: none !important; }
 `);
 
 /**
@@ -333,10 +334,13 @@ export function lyric(box, line, opts = {}) {
     return s;
   });
   // word gaps and real glyphs can wrap wider than the measure: shrink to fit
+  // (with the words held still, so an entrance offset doesn't count as overflow)
+  box.classList.add('kk-fitting');
   for (let i = 0; i < 16 && (box.scrollHeight > box.clientHeight + 1 || box.scrollWidth > box.clientWidth + 1) && size > minSize; i++) {
     size *= 0.93;
     box.style.fontSize = size + 'px';
   }
+  box.classList.remove('kk-fitting');
   let lit = -1;
   return {
     spans, size,
