@@ -4,6 +4,7 @@
 // alphabet letters in primary colours. The cover is stuck up in the corner
 // like a takeout menu; the door rattles on instrumentals.
 import { el, css, anim, rand, pick, sequencer, fontReady, room, lyric } from './lib.js';
+import { artCycler, applyLook } from './art.js';
 
 const SERIF = "'Playfair Display', Georgia, serif";
 const TOY = "'Fredoka', 'Inter Tight', sans-serif";
@@ -18,6 +19,7 @@ css('magnets', `
 .sc-magnets .handle { position: absolute; right: 3.5%; top: 14%; width: 2.2%; min-width: 12px; height: 50%; border-radius: 99px;
   background: linear-gradient(90deg, #9eaab0, #f6f8f9 45%, #8996a0); box-shadow: -6px 10px 16px rgba(0,0,0,.22); }
 .sc-magnets .menu { position: absolute; left: 4%; top: 6%; width: min(17vw, 24vh); padding: .5% .5% 2.5%; background: #fbfbf7; rotate: -4deg; box-shadow: 0 6px 14px rgba(0,0,0,.25); }
+.sc-magnets .menu .ph { overflow: hidden; }
 .sc-magnets .menu img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
 .sc-magnets .menu i { position: absolute; left: 50%; top: -6%; width: 18%; aspect-ratio: 1; translate: -50% 0; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffd166, #e09a00 60%, #9a6500); box-shadow: 0 3px 5px rgba(0,0,0,.35); }
 .sc-magnets .txt { position: absolute; left: 10%; right: 10%; top: 20%; bottom: 30%; --ghost: 0; }
@@ -36,14 +38,21 @@ export default function magnets(root, ctx) {
   el('div', 'seam', door);
   el('div', 'handle', door);
   const menu = el('div', 'menu', door);
-  const art = el('img', null, menu);
+  const art = el('img', null, el('div', 'ph', menu));
   art.alt = '';
+  // the magnet-pinned photo gets swapped every few lines, pinned at a new angle
+  const pics = artCycler(ctx, (url, look, info) => {
+    const swap = () => { art.src = url; applyLook(art, look); };
+    if (info.first) return swap();
+    menu.animate([{ transform: 'none' }, { transform: 'translateY(-6%) rotate(3deg)', opacity: 0.4 }, { transform: 'none' }], { duration: 700, easing: 'ease-in-out' });
+    setTimeout(() => { swap(); menu.style.rotate = (Math.random() * 10 - 6).toFixed(1) + 'deg'; }, 350);
+  }, { tilt: 3, every: 4 });
   el('i', null, menu);
   const txt = el('div', 'txt', door);
   const seq = sequencer();
   let lyr = null, said = -1;
 
-  const cover = () => { const u = ctx.track?.artUrl; menu.style.display = u ? '' : 'none'; if (u) art.src = u; };
+  const cover = () => { const u = ctx.track?.artUrl; menu.style.display = u ? '' : 'none'; pics.track(); };
   cover();
 
   async function onLine(l) {
@@ -71,7 +80,7 @@ export default function magnets(root, ctx) {
 
   return {
     meta: 'dark',
-    onLine(l) { said = -1; return onLine(l); },
+    onLine(l) { said = -1; pics.line(l); return onLine(l); },
     onWord({ index }) { said = index; lyr?.light(index); },
     onTrack: cover,
     onReset() { txt.textContent = ''; lyr = null; },

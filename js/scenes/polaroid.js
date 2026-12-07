@@ -4,9 +4,9 @@
 // strip in marker as it's sung. Earlier shots lie scattered underneath,
 // out of focus.
 import { el, css, anim, rand, pick, sequencer, fontReady, room, lyric } from './lib.js';
+import { artCycler, applyLook } from './art.js';
 
 const FAM = "'Caveat', cursive";
-const TONES = ['none', 'sepia(.35) saturate(1.2)', 'saturate(1.4) contrast(1.05)', 'grayscale(1) contrast(1.15)', 'hue-rotate(-12deg) saturate(1.3)', 'contrast(1.1) brightness(1.05) saturate(.85)'];
 
 css('polaroid', `
 .sc-polaroid .table { position: absolute; inset: 0; background:
@@ -47,18 +47,20 @@ export default function polaroid(root, ctx) {
   const ro = new ResizeObserver(size);
   ro.observe(root);
 
+  let shot = null;
+  const pics = artCycler(ctx, (url, look) => { shot = { url, look }; }, { every: 1, tilt: 8 });
+  pics.track();
+
   function make(line) {
     const p = el('div', 'pol', hand);
     const pic = el('div', 'pic', p);
-    const art = ctx.track?.artUrl;
-    if (art) {
+    // every photo is a different shot: the song's cover or another of the
+    // artist's, framed and toned its own way
+    if (shot) {
       const img = el('img', null, pic);
       img.alt = '';
-      img.src = art;
-      img.style.filter = pick(TONES);
-      // a different crop each time
-      const z = rand(1, 1.5);
-      img.style.transform = `scale(${z}) translate(${rand(-12, 12) / z}%, ${rand(-12, 12) / z}%)`;
+      img.src = shot.url;
+      applyLook(img, { ...shot.look, rotate: shot.look.rotate * 0.5 }, { ms: 0 });
     }
     const milk = el('div', 'milk', pic);
     el('div', 'gloss', pic);
@@ -72,6 +74,7 @@ export default function polaroid(root, ctx) {
   async function onLine(line) {
     const alive = seq.next();
     if (line.isGap) return;
+    pics.line(line);
     // the last photo drops onto the pile
     if (cur) {
       const old = cur.p;
@@ -100,7 +103,7 @@ export default function polaroid(root, ctx) {
     onLine(l) { said = -1; return onLine(l); },
     onWord({ index }) { said = index; cur?.lyr?.light(index); },
     onReset() { pile.textContent = ''; hand.textContent = ''; cur = null; },
-    onTrack() { pile.textContent = ''; },
+    onTrack() { pile.textContent = ''; pics.track(); },
     destroy() { seq.cancel(); ro.disconnect(); },
   };
 }

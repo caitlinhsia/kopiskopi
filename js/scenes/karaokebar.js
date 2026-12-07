@@ -5,6 +5,7 @@
 // it's sung, the next line waiting underneath. Gaps count you in with dots;
 // the chorus gets a score pop.
 import { el, css, anim, rand, pick, sequencer, fontReady, room, lyric } from './lib.js';
+import { artCycler, artFrame } from './art.js';
 
 const FAM = "'Inter Tight', system-ui, sans-serif";
 
@@ -57,7 +58,9 @@ export default function karaokebar(root, ctx) {
   size();
   const ro = new ResizeObserver(size);
   ro.observe(root);
-  const cover = () => { const u = ctx.track?.artUrl; bg.style.backgroundImage = u ? `url("${u}")` : 'linear-gradient(#ff7a59, #6b2fd6)'; title.textContent = ctx.track ? `♪ ${ctx.track.name}` : ''; };
+  bg.style.overflow = 'hidden';
+  const pics = artCycler(ctx, artFrame(bg, { ms: 1400 }), { tilt: 6, every: 3 });
+  const cover = () => { bg.style.backgroundImage = ctx.track?.artUrl ? 'none' : 'linear-gradient(#ff7a59, #6b2fd6)'; pics.track(); title.textContent = ctx.track ? `♪ ${ctx.track.name}` : ''; };
   cover();
 
   async function onLine(l) {
@@ -84,7 +87,7 @@ export default function karaokebar(root, ctx) {
 
   return {
     meta: 'light',
-    onLine(l) { said = -1; return onLine(l); },
+    onLine(l) { said = -1; pics.line(l); return onLine(l); },
     onWord({ index }) { said = index; lyr?.light(index); },
     onBeat(b) { if (b.bar === 0) anim(mic, [{ translate: '0 0' }, { translate: '0 -1%' }, { translate: '0 0' }], 260); },
     onTrack: cover,

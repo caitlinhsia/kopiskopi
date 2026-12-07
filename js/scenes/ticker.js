@@ -3,6 +3,7 @@
 // bottom. The chorus slams in a full-width BREAKING banner; gaps go to a
 // weather map. The LIVE bug pulses on the beat.
 import { el, css, anim, rand, pick, sequencer, fitRows, fontReady, clamp } from './lib.js';
+import { artCycler, artFrame } from './art.js';
 
 css('ticker', `
 .sc-ticker { background: #0b1220; overflow: hidden; }
@@ -38,6 +39,8 @@ css('ticker', `
 export default function ticker(root, ctx) {
   root.classList.add('sc-ticker');
   const bg = el('div', 'bg', root);
+  bg.style.overflow = 'hidden';
+  const pics = artCycler(ctx, artFrame(bg, { ms: 1200 }), { tilt: 4, every: 3 });
   el('div', 'grid', root);
   el('div', 'globe', root);
   const bug = el('div', 'bug', root);
@@ -52,7 +55,7 @@ export default function ticker(root, ctx) {
 
   function setTrack() {
     chanEl.textContent = ctx.track ? `${ctx.track.artists} · ${ctx.track.name}` : 'KOPI NEWS';
-    bg.style.backgroundImage = ctx.track?.artUrl ? `url("${ctx.track.artUrl}")` : '';
+    pics.track();
   }
   setTrack();
 
@@ -65,6 +68,7 @@ export default function ticker(root, ctx) {
   }
 
   async function onLine(line) {
+    pics.line(line);
     const alive = seq.next();
     if (third) { const t = third; anim(t, [{ transform: 'translateY(0)', opacity: 1 }, { transform: 'translateY(40%)', opacity: 0 }], 260).finished.then(() => t.remove()); third = null; }
     if (map) { map.remove(); map = null; }

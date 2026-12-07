@@ -4,6 +4,7 @@
 // colour as they're sung (Inter Tight is a variable font, so the weight
 // animates). The last line blurs back and away as the next one arrives.
 import { el, css, anim, sequencer, measure, fontReady, clamp, rand, pick, palette } from './lib.js';
+import { artCycler, artFrame } from './art.js';
 
 const FAM = "'Inter Tight', 'Schibsted Grotesk', system-ui, sans-serif";
 
@@ -12,7 +13,8 @@ css('wordwall', `
 .sc-wordwall .amb { position: absolute; inset: -20%; background: center / cover no-repeat; filter: blur(70px) saturate(1.3); opacity: .38; transform: scale(1.1); transition: background-image .6s; }
 .sc-wordwall .card { position: absolute; left: var(--cx, 50%); top: var(--cy, 46%); translate: -50% -50%; padding: calc(var(--cs) * .045); border-radius: calc(var(--cs) * .03);
   background: #eceae6; box-shadow: 0 2px 0 rgba(255,255,255,.4) inset, 0 calc(var(--cs) * .08) calc(var(--cs) * .2) rgba(0,0,0,.45); transition: transform .5s cubic-bezier(.2,.8,.2,1); }
-.sc-wordwall .card img, .sc-wordwall .card .blank { display: block; width: var(--cs); height: var(--cs); object-fit: cover; border-radius: 2px; background: var(--acc); }
+.sc-wordwall .card .pic { position: relative; overflow: hidden; }
+.sc-wordwall .card .pic, .sc-wordwall .card .blank { display: block; width: var(--cs); height: var(--cs); object-fit: cover; border-radius: 2px; background: var(--acc); }
 .sc-wordwall .wall { position: absolute; inset: 0; pointer-events: none; }
 .sc-wordwall .w { position: absolute; white-space: nowrap; font: 800 var(--fs) / 1 ${FAM}; letter-spacing: -0.035em; color: rgba(255,255,255,.16);
   font-weight: 250; transition: color .22s ease-out, font-weight .45s cubic-bezier(.2,.8,.2,1), opacity .3s, filter .3s, transform .3s cubic-bezier(.2,.8,.2,1); transform-origin: 0 80%; }
@@ -24,7 +26,7 @@ export default function wordwall(root, ctx) {
   root.classList.add('sc-wordwall');
   const amb = el('div', 'amb', root);
   const card = el('div', 'card', root);
-  let img = null;
+  let img = null, pics = null;
   const seq = sequencer();
   let pal = palette(ctx), wall = null, spans = [], said = -1, line = null;
 
@@ -38,8 +40,18 @@ export default function wordwall(root, ctx) {
   function cover() {
     const url = ctx.track?.artUrl;
     card.textContent = '';
-    if (url) { img = el('img', '', card); img.src = url; img.alt = ''; amb.style.backgroundImage = `url("${url}")`; }
-    else { el('div', 'blank', card); amb.style.backgroundImage = 'none'; }
+    if (url) {
+      img = el('div', 'pic', card);
+      const frame = artFrame(img);
+      // a new spread every few lines: another cover, another crop and grade,
+      // and the print itself sits at a new angle
+      pics = artCycler(ctx, (u, l, info) => {
+        frame(u, l);
+        amb.style.backgroundImage = `url("${u}")`;
+        card.style.rotate = info.first ? '0deg' : rand(-4, 4).toFixed(1) + 'deg';
+      }, { tilt: 3 });
+      pics.track();
+    } else { pics = null; el('div', 'blank', card); amb.style.backgroundImage = 'none'; }
   }
   // magazine spread: the cover on one side, the words in the space beside it
   let box = { x: 0, y: 0, w: 1, h: 1 };
@@ -87,6 +99,7 @@ export default function wordwall(root, ctx) {
 
   async function show(l) {
     const alive = seq.next();
+    if (l !== line) pics?.line(l);
     line = l; said = -1;
     paint();
     if (wall) {

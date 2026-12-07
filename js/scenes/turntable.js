@@ -2,6 +2,7 @@
 // under the needle and the letters light up as the needle "plays" them.
 // The arm tracks inward over the song; the platter spins up/down on play/pause.
 import { el, css, svg, anim, rand, measure, fontReady, clamp, sequencer, lyric } from './lib.js';
+import { artCycler } from './art.js';
 
 css('turntable', `
 .sc-turntable { background:
@@ -96,6 +97,15 @@ export default function turntable(root, ctx) {
   svg('circle', { r: 142, fill: 'var(--accent)' }, label);
   const art = svg('image', { x: -138, y: -138, width: 276, height: 276, 'clip-path': 'url(#tt-label)', preserveAspectRatio: 'xMidYMid slice' }, label);
   svg('circle', { r: 138, fill: 'none', stroke: 'rgba(0,0,0,.35)', 'stroke-width': 3 }, label);
+  // a new stretch of the song puts a different pressing on: another of the
+  // artist's covers on the label, tinted its own way
+  const pics = artCycler(ctx, (url, look, info) => {
+    const swap = () => { art.setAttribute('href', url); art.style.filter = look.filter; };
+    if (info.first) return swap();
+    label.animate([{ opacity: 1 }, { opacity: 0.2 }, { opacity: 1 }], { duration: 600, easing: 'ease-in-out' });
+    setTimeout(swap, 300);
+  }, { every: 6 });
+  if (ctx.track) pics.track();
   svg('circle', { r: 9, fill: '#ddd', stroke: '#777', 'stroke-width': 2 }, world);
   // sheen (does not rotate)
   svg('path', { d: 'M0 0 L -300 -290 A 412 412 0 0 1 -60 -408 Z', fill: 'url(#tt-sheen)' }, world);
@@ -144,6 +154,7 @@ export default function turntable(root, ctx) {
   };
 
   async function onLine(line) {
+    pics.line(line);
     showLyric(line);
     if (current) {
       const old = current.g;
@@ -201,7 +212,7 @@ export default function turntable(root, ctx) {
     destroy() { lseq.cancel(); ro.disconnect(); },
     onTrack(track) {
       sideText();
-      if (track.artUrl) art.setAttribute('href', track.artUrl);
+      pics.track();
       rings.innerHTML = '';
       current = null;
     },

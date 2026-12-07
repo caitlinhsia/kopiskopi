@@ -4,6 +4,7 @@
 // poster type, panel by panel, as it's sung. Chorus = chase lights run
 // round the frame; gaps = the lamps flicker and the sign shows the song.
 import { el, css, anim, rand, sequencer, fontReady, room, lyric, palette } from './lib.js';
+import { artCycler, artFrame } from './art.js';
 
 const FAM = "'Bebas Neue', 'Inter Tight', sans-serif";
 
@@ -19,8 +20,8 @@ css('billboard', `
 .sc-billboard .board::after { content: ''; position: absolute; inset: 0; pointer-events: none;
   background: linear-gradient(90deg, transparent calc(25% - 1px), rgba(0,0,0,.12) 25%, transparent calc(25% + 1px), transparent calc(50% - 1px), rgba(0,0,0,.12) 50%, transparent calc(50% + 1px), transparent calc(75% - 1px), rgba(0,0,0,.12) 75%, transparent calc(75% + 1px)),
     linear-gradient(rgba(255,240,200,.32), transparent 35%, transparent 60%, rgba(0,0,0,.35)); }
-.sc-billboard .art { position: relative; background: center / cover no-repeat #222; }
-.sc-billboard .art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent 70%, var(--acc)); }
+.sc-billboard .art { position: relative; background: #222; overflow: hidden; }
+.sc-billboard .art::after { content: ''; position: absolute; inset: 0; z-index: 2; background: linear-gradient(90deg, transparent 70%, var(--acc)); }
 .sc-billboard .copy { position: relative; padding: 5% 5% 5% 3%; display: flex; flex-direction: column; }
 .sc-billboard .copy .txt { flex: 1; color: var(--ink); --ljust: flex-start; --lalign: left; --ghost: 0; letter-spacing: .01em; }
 .sc-billboard .copy .txt .lw:not(.wait) { animation: kk-bb .3s cubic-bezier(.2,.8,.2,1); }
@@ -60,7 +61,8 @@ export default function billboard(root, ctx) {
   let lyr = null, said = -1;
 
   const paint = () => { const p = palette(ctx); root.style.setProperty('--acc', p.accent); root.style.setProperty('--ink', p.ink); };
-  const cover = () => { const u = ctx.track?.artUrl; art.style.backgroundImage = u ? `url("${u}")` : 'none'; tag.textContent = ctx.track ? `${ctx.track.artists} · ${ctx.track.name}` : 'now playing'; };
+  const pics = artCycler(ctx, artFrame(art), { tilt: 5 });
+  const cover = () => { pics.track(); tag.textContent = ctx.track ? `${ctx.track.artists} · ${ctx.track.name}` : 'now playing'; };
   paint(); cover();
   const size = () => {
     const W = root.clientWidth, H = root.clientHeight, tall = W < H;
@@ -89,7 +91,7 @@ export default function billboard(root, ctx) {
 
   return {
     meta: 'light',
-    onLine(l) { said = -1; return onLine(l); },
+    onLine(l) { said = -1; pics.line(l); return onLine(l); },
     onWord({ index }) { said = index; lyr?.light(index); },
     onColors: paint,
     onTrack() { cover(); paint(); },

@@ -2,6 +2,7 @@
 // show; the words come up as closed captions, word by word. The chorus is a
 // channel change (static, the picture rolls); gaps cut to a test card.
 import { el, css, anim, rand, pick, chance, sequencer, canvas } from './lib.js';
+import { artCycler, artFrame } from './art.js';
 
 css('crt', `
 .sc-crt { background: radial-gradient(ellipse at 50% 45%, #2a1d16, #0a0706 70%); display: grid; place-items: center; }
@@ -9,7 +10,8 @@ css('crt', `
   background: linear-gradient(#5b4433, #3b2a1f); box-shadow: inset 0 .4vmin 0 rgba(255,255,255,.15), 0 4vmin 8vmin -2vmin rgba(0,0,0,.9); }
 .sc-crt .screen { position: relative; width: 100%; height: 100%; border-radius: 9% / 11%; overflow: hidden; background: #0c0d0c;
   box-shadow: 0 0 0 .8vmin #1a1410, inset 0 0 6vmin rgba(0,0,0,.9); }
-.sc-crt .show { position: absolute; inset: -4%; background-size: cover; background-position: center; filter: saturate(1.3) contrast(1.1) blur(.6px); transform-origin: 50% 50%; }
+.sc-crt .show { position: absolute; inset: -4%; background-size: cover; background-position: center; filter: saturate(1.3) contrast(1.1) blur(.6px); transform-origin: 50% 50%; overflow: hidden; }
+.sc-crt .show.noart .kk-art { display: none; }
 .sc-crt .show.noart { background: radial-gradient(circle at 30% 40%, var(--a1, #c46d2b), transparent 50%), radial-gradient(circle at 70% 60%, var(--a2, #2b6dc4), transparent 55%), #111; }
 .sc-crt .scan { position: absolute; inset: 0; background: repeating-linear-gradient(rgba(0,0,0,.28) 0 2px, transparent 2px 4px); pointer-events: none; mix-blend-mode: multiply; }
 .sc-crt .glass { position: absolute; inset: 0; background: radial-gradient(ellipse at 35% 25%, rgba(255,255,255,.14), transparent 40%), radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.7)); pointer-events: none; }
@@ -59,12 +61,17 @@ export default function crt(root, ctx) {
   const ro = new ResizeObserver(fit);
   ro.observe(root);
 
+  // each new stretch of the song is a new channel: another cover, another look
+  const frame = artFrame(show, { ms: 250 });
+  const pics = artCycler(ctx, (url, l, info) => {
+    if (!info.first && !info.chorus) channelChange();
+    frame(url, l);
+  }, { tilt: 3 });
   function setArt() {
-    if (ctx.track?.artUrl) { show.classList.remove('noart'); show.style.backgroundImage = `url("${ctx.track.artUrl}")`; }
-    else { show.classList.add('noart'); show.style.backgroundImage = ''; }
+    show.classList.toggle('noart', !ctx.track?.artUrl);
     show.style.setProperty('--a1', `rgb(${ctx.accent})`);
   }
-  setArt();
+  setArt(); pics.track();
 
   function channelChange() {
     chan = (chan % 12) + 1;
@@ -78,6 +85,7 @@ export default function crt(root, ctx) {
     meta: 'none',
     onLine(line) {
       const alive = seq.next();
+      pics.line(line);
       cc.textContent = '';
       words = [];
       if (bars) { bars.remove(); bars = null; }
@@ -136,7 +144,7 @@ export default function crt(root, ctx) {
       }
       void now;
     },
-    onTrack() { setArt(); channelChange(); },
+    onTrack() { setArt(); pics.track(); channelChange(); },
     onColors() { setArt(); },
     destroy() { seq.cancel(); stat.destroy(); ro.disconnect(); },
   };
