@@ -22,7 +22,7 @@ const STYLES = [
 const MARQUEE = { font: "'Tilt Neon'", w: 400, case: 'upper', lh: 1.1, box: false, marquee: true };
 // spots on the wall, as % of the wall: [x, y, width, tilt]
 const SPOTS = [[50, 34, 74, 0], [38, 28, 58, -3], [62, 40, 56, 2.5], [44, 46, 62, 0], [58, 26, 60, -1.5], [50, 50, 70, 1]];
-const SPOTS_TALL = [[50, 30, 90, 0], [50, 42, 88, -2], [50, 22, 86, 2], [50, 50, 90, 0]];
+const SPOTS_TALL = [[50, 36, 90, 0], [50, 46, 88, -2], [50, 32, 86, 2], [50, 50, 90, 0]];
 
 css('neonsign', `
 .sc-neonsign { background: #07060a; overflow: hidden; }
