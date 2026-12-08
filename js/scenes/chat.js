@@ -86,6 +86,14 @@ css('chat', `
 .sc-chat .kb i.f { background: #4a4a4d; width: calc(var(--w) * .12); }
 .sc-chat .kb i.hit { background: #a5a5aa; transform: translateY(-14%) scale(1.15); }
 .sc-chat .home { height: 4px; width: 34%; margin: calc(var(--w) * .02) auto calc(var(--w) * .02); border-radius: 9px; background: #fff; opacity: .85; }
+.sc-chat .phone { transition: translate 1.6s cubic-bezier(.22,1,.36,1), rotate 1.6s cubic-bezier(.22,1,.36,1), scale 1.6s cubic-bezier(.22,1,.36,1); }
+.sc-chat .me .msg.sms { background: linear-gradient(#36c95a, #2bb24c); } .sc-chat .me .msg.sms.tail::before { background: #2bb24c; }
+.sc-chat .msg .lw.hero:not(.wait) { font-weight: 700; }
+.sc-chat .msg.f-round { font-family: 'Fredoka', sans-serif; font-weight: 500; letter-spacing: 0; }
+.sc-chat .msg.f-serif { font-family: 'Playfair Display', serif; font-style: italic; letter-spacing: 0; }
+.sc-chat .msg.ink .lw.wait { filter: blur(.28em); opacity: .9; }
+.sc-chat .msg.ink .lw { transition: filter .5s, opacity .2s; }
+.sc-chat .fx { align-self: center; font-size: .5em; color: #8e8e93; margin-top: .3em; }
 @media (prefers-reduced-motion: reduce) { .sc-chat .kb { transition: none; } .sc-chat .dots i { animation: none; opacity: .7; } }
 `);
 
@@ -163,7 +171,6 @@ export default function chat(root, ctx) {
     phone.style.setProperty('--w', w + 'px');
     phone.style.setProperty('--h', h + 'px');
     root.style.setProperty('--kbh', Math.round(w * 0.56) + 'px');
-    phone.style.rotate = tall ? '0deg' : '-1.5deg';
   }
   size();
   const ro = new ResizeObserver(size);
@@ -186,26 +193,40 @@ export default function chat(root, ctx) {
     return r;
   }
 
-  function bubble(side, text, { big = false, line = null } = {}) {
+  function bubble(side, text, { big = false, line = null, effect = null } = {}) {
     const r = row(side);
-    const b = el('div', `msg tail kk-lyric${big ? ' big' : ''}`);
+    const face = !line || big ? '' : pick(['', '', '', ' f-round', ' f-serif']);
+    const sms = side === 'me' && chance(0.12) ? ' sms' : '';
+    const b = el('div', `msg tail kk-lyric${big ? ' big' : ''}${face}${sms}${effect === 'ink' ? ' ink' : ''}`);
     const spans = [];
     if (line) {
       line.words.forEach((w, i) => {
         if (i) b.appendChild(document.createTextNode(' '));
         const kw = line.kw?.[i];
-        spans.push(el('span', 'lw' + (line.wordTimes?.length ? ' wait' : '') + (kw ? ` kw kw-${kw}` : ''), b, w));
+        spans.push(el('span', 'lw' + (line.wordTimes?.length || effect === 'ink' ? ' wait' : '') + (kw ? ` kw kw-${kw}` : ''), b, w));
       });
+      // the line's hero word: its loaded word, else its longest
+      let h = line.keywords?.[0]?.index ?? -1;
+      if (h < 0 && line.words.length >= 3) line.words.forEach((w, i) => { if (w.length >= 5 && (h < 0 || w.length > line.words[h].length)) h = i; });
+      spans[h]?.classList.add('hero');
     } else b.textContent = text;
     const before = list.scrollHeight;
     r.appendChild(b);
     const h = list.scrollHeight - before;
     if (!reduce) {
       anim(list, [{ transform: `translateY(${h}px)` }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2,.8,.3,1)' });
-      anim(b, [{ transform: 'scale(.6) translateY(30%)', opacity: 0 }, { transform: 'scale(1.03)', opacity: 1, offset: 0.65 }, { transform: 'none', opacity: 1 }],
-        { duration: 340, easing: 'cubic-bezier(.3,1.3,.5,1)', fill: 'backwards' });
       b.style.transformOrigin = side === 'me' ? '100% 100%' : '0 100%';
+      // the send effects: slam, loud, gentle, or the plain pop
+      const E = {
+        slam: [[{ transform: 'scale(2.4) translateY(-40%)', opacity: 0 }, { transform: 'scale(.92)', opacity: 1, offset: 0.55 }, { transform: 'scale(1.03)', offset: 0.75 }, { transform: 'none', opacity: 1 }], 520],
+        loud: [[{ transform: 'scale(.6)', opacity: 0 }, { transform: 'scale(1.6)', opacity: 1, offset: 0.35 }, { transform: 'scale(1.6) rotate(-3deg)', offset: 0.45 }, { transform: 'scale(1.6) rotate(3deg)', offset: 0.55 }, { transform: 'scale(1.6) rotate(-2deg)', offset: 0.65 }, { transform: 'none', opacity: 1 }], 1100],
+        gentle: [[{ transform: 'scale(.35)', opacity: 0, filter: 'blur(4px)' }, { transform: 'scale(.55)', opacity: 1, filter: 'blur(0)', offset: 0.4 }, { transform: 'none', opacity: 1, filter: 'blur(0)' }], 1600],
+        pop: [[{ transform: 'scale(.6) translateY(30%)', opacity: 0 }, { transform: 'scale(1.03)', opacity: 1, offset: 0.65 }, { transform: 'none', opacity: 1 }], 340],
+      };
+      const [frames, ms] = E[effect] || E.pop;
+      anim(b, frames, { duration: ms, easing: 'cubic-bezier(.3,1.2,.5,1)', fill: 'backwards' });
     }
+    if (effect && effect !== 'pop') el('div', 'fx', r, `Sent with ${effect === 'ink' ? 'Invisible Ink' : effect[0].toUpperCase() + effect.slice(1)}`);
     lastBubble = b;
     return { b, spans };
   }
@@ -277,8 +298,24 @@ export default function chat(root, ctx) {
     return alive();
   }
 
+  // which send effect a line gets: loud for shouts and loaded words, slam on the chorus coming in, gentle and ink for quiet ones
+  function fx(line) {
+    if (line.isChorus && !line.prevLine?.isChorus) return 'slam';
+    if (line.keywords?.some((k) => k.kind === 'shake' || k.kind === 'fire' || k.kind === 'break') || /!$/.test(line.text)) return 'loud';
+    if (line.keywords?.some((k) => k.kind === 'cry' || k.kind === 'dream' || k.kind === 'dark')) return pick(['gentle', 'ink']);
+    return chance(0.12) ? pick(['gentle', 'ink', 'slam']) : 'pop';
+  }
+  // the camera eases to a new framing of the phone each line
+  function frame() {
+    const tall = root.clientWidth < root.clientHeight;
+    phone.style.rotate = (tall ? rand(-1.5, 1.5) : rand(-4, 3)).toFixed(1) + 'deg';
+    phone.style.translate = tall ? `${rand(-1, 1).toFixed(1)}% ${rand(-1, 1).toFixed(1)}%` : `${rand(-18, 18).toFixed(1)}% ${rand(-1.5, 1.5).toFixed(1)}%`;
+    phone.style.scale = (tall ? 1 : rand(0.97, 1.04)).toFixed(3);
+  }
+
   async function onLine(line) {
     const alive = seq.next();
+    if (!reduce) frame();
     if (voice) voice.dead = true;
     voice = null;
     current = null;
@@ -328,7 +365,7 @@ export default function chat(root, ctx) {
       root.classList.remove('typing');
       ftext.textContent = '';
       send.classList.remove('ready');
-      const m = bubble('me', line.text, { big, line });
+      const m = bubble('me', line.text, { big, line, effect: fx(line) });
       current = m;
       sent.set(line.text, m.b);
       receipt('Delivered');
@@ -346,7 +383,7 @@ export default function chat(root, ctx) {
       root.classList.remove('typing');
       if (!(await theyType(alive, Math.min(line.duration * 0.28, 950)))) return;
       rcpt?.remove(); rcpt = null;
-      const m = bubble('in', line.text, { big, line });
+      const m = bubble('in', line.text, { big, line, effect: fx(line) });
       current = m;
       sent.set(line.text, m.b);
       if (line.isChorus && chance(0.35)) setTimeout(() => tapback(m.b, 'in'), rand(500, 1300));

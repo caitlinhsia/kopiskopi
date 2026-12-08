@@ -37,9 +37,10 @@ css('graffiti', `
 .sc-graffiti .pipe::before { top: 22%; } .sc-graffiti .pipe::after { top: 64%; }
 .sc-graffiti .lamp { position: absolute; top: 0; width: 12vmin; height: 3vmin; translate: -50% 0; background: linear-gradient(#2a2a2a, #111); border-radius: 0 0 50% 50% / 0 0 100% 100%; z-index: 6; }
 .sc-graffiti .lamp::after { content: ''; position: absolute; left: 30%; right: 30%; bottom: -.6vmin; height: 1vmin; border-radius: 50%; background: #fff4cf; box-shadow: 0 0 2vmin 1vmin rgba(255,230,160,.8); }
-.sc-graffiti .cone { position: absolute; top: 2vmin; width: 140vmin; height: 110vh; translate: -50% 0; pointer-events: none; z-index: 5; mix-blend-mode: soft-light;
+.sc-graffiti .cone { position: absolute; top: 2vmin; width: 140vmin; height: 110vh; translate: -50% 0; pointer-events: none; z-index: 1; mix-blend-mode: soft-light;
   background: radial-gradient(ellipse 30% 70% at 50% 0%, rgba(255,230,170,.9), rgba(255,230,170,.25) 50%, transparent 75%); filter: brightness(var(--glow, 1)); }
-.sc-graffiti .shade { position: absolute; inset: 0; pointer-events: none; z-index: 5; background: radial-gradient(ellipse 60% 70% at var(--lampx, 50%) 0%, transparent 40%, rgba(0,0,0,.5) 100%); }
+.sc-graffiti .shade { position: absolute; inset: 0; pointer-events: none; z-index: 1; background: radial-gradient(ellipse 60% 70% at var(--lampx, 50%) 0%, transparent 40%, rgba(0,0,0,.45) 100%); }
+.sc-graffiti .vig { position: absolute; inset: 0; pointer-events: none; z-index: 5; background: radial-gradient(ellipse 80% 90% at 50% 30%, transparent 60%, rgba(0,0,0,.35)); }
 .sc-graffiti .sweep { position: absolute; top: 0; bottom: 0; width: 30%; pointer-events: none; z-index: 5; background: linear-gradient(90deg, transparent, rgba(255,250,230,.14), transparent); mix-blend-mode: screen; opacity: 0; }
 .sc-graffiti .piece { position: absolute; z-index: 2; --ghost: 1; transform-origin: 50% 50%; }
 .sc-graffiti .piece .lw { color: var(--col); filter: blur(.35px); }
@@ -55,7 +56,7 @@ css('graffiti', `
   background-image: linear-gradient(170deg, rgba(255,255,255,.4), transparent 40%), repeating-linear-gradient(95deg, rgba(0,0,0,.035) 0 1px, transparent 1px 6px); }
 .sc-graffiti .piece.paste .lw { color: #141414; filter: none; }
 .sc-graffiti .piece.paste .lw:nth-child(3n) { color: var(--col); }
-.sc-graffiti .board { position: absolute; z-index: 3; background: #b88c55; box-shadow: .5vmin 1vmin 1.6vmin rgba(0,0,0,.5); background-image: repeating-linear-gradient(0deg, rgba(0,0,0,.06) 0 2px, transparent 2px 6px); }
+.sc-graffiti .board { position: absolute; z-index: 1; background: var(--col); opacity: 0; filter: blur(14px); border-radius: 6px; }
 .sc-graffiti .drp { position: absolute; width: var(--dw, 5px); border-radius: 0 0 4px 4px; background: var(--col); height: 0; opacity: .9; }
 .sc-graffiti .drp::after { content: ''; position: absolute; bottom: -3px; left: -1px; right: -1px; height: 7px; border-radius: 50%; background: var(--col); }
 .sc-graffiti .mist { position: absolute; width: 5px; height: 5px; border-radius: 50%; background: var(--col); filter: blur(1.5px); pointer-events: none; z-index: 2; }
@@ -78,6 +79,7 @@ export default function graffiti(root, ctx) {
   const cone = el('div', 'cone', root);
   const shade = el('div', 'shade', root);
   const sweep = el('div', 'sweep', root);
+  el('div', 'vig', root);
   const can = el('div', 'can', root);
   can.style.opacity = 0;
   const seq = sequencer();
@@ -124,8 +126,12 @@ export default function graffiti(root, ctx) {
     const alive = seq.next();
     said = -1;
     pieces = pieces.filter((p) => p.isConnected);
-    pieces.forEach((p, i) => { p.style.transition = 'opacity .6s, filter .6s'; p.style.filter = 'saturate(.55) brightness(.75)'; p.style.opacity = i === pieces.length - 1 ? '.4' : '.22'; });
-    while (pieces.length > 4) buff(pieces.shift());
+    pieces.forEach((p, i) => {
+      p.style.transition = 'opacity .6s, filter .6s';
+      if (p.classList.contains('board')) { p.getAnimations().forEach((x) => x.cancel()); p.style.opacity = '.06'; return; }
+      p.style.filter = 'saturate(.55) brightness(.75)'; p.style.opacity = i >= pieces.length - 2 ? '.42' : '.22';
+    });
+    while (pieces.length > 5) buff(pieces.shift());
     if (line.isGap) { cur = null; burstSweep(); return; }
     const big = !!line.isChorus;
     const style = big ? 'throw' : pick(['tag', 'spray', 'drip', 'stencil', 'paste', 'spray', 'tag'].filter((s) => s !== lastStyle));
@@ -163,10 +169,11 @@ export default function graffiti(root, ctx) {
     } else if (style === 'stencil') {
       // the cardboard stencil goes up first, then is pulled away at the end
       const b = el('div', 'board', root);
-      Object.assign(b.style, { left: pos.x - maxW * 0.04 + 'px', top: pos.y - hgt * 0.12 + 'px', width: maxW * 1.08 + 'px', height: hgt * 1.35 + 'px', rotate: p.style.rotate, opacity: 0.0 });
-      b.style.mask = 'linear-gradient(#000, #000)';
-      cur.board = b;
-      anim(b, [{ opacity: 0, transform: 'translateY(-10%)' }, { opacity: 0.35, transform: 'none' }], { duration: 300 });
+      // stencil art leaves a faint box of overspray round the letters
+      Object.assign(b.style, { left: pos.x - maxW * 0.03 + 'px', top: pos.y - hgt * 0.1 + 'px', width: maxW * 1.06 + 'px', height: hgt * 1.3 + 'px', rotate: p.style.rotate });
+      b.style.setProperty('--col', col);
+      anim(b, [{ opacity: 0 }, { opacity: 0.16 }], { duration: 900 });
+      pieces.push(b);
     }
     can.style.setProperty('--col', col);
     if (style !== 'paste') can.style.opacity = 1;
@@ -198,7 +205,6 @@ export default function graffiti(root, ctx) {
       const hold = cur;
       setTimeout(() => {
         if (cur === hold) can.style.opacity = 0;
-        if (hold.board) { anim(hold.board, [{ opacity: 0.35, transform: 'none' }, { opacity: 0, transform: 'translate(8%, -14%) rotate(10deg)' }], { duration: 500 }).finished.then(() => hold.board.remove(), () => hold.board.remove()); }
         if (hold.style === 'throw') sparks(hold.p);
       }, ms + 150);
     }

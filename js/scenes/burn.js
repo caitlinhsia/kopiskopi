@@ -143,7 +143,8 @@ export default function burn(root, ctx) {
       txt.style.rotate = rand(-2, 2).toFixed(1) + 'deg';
       if (hand.it) txt.style.fontStyle = 'italic';
       sheet.txt = txt;
-      sheet.lyr = lyric(txt, line, { family: hand.fam, weight: hand.w, lineHeight: hand.lh, maxSize: box.h * 0.17 * (hand.max || 1), gap: 0.3, fill: 0.96 });
+      txt.style.setProperty('--hero', big ? '#c2410c' : pick(['#8e1a12', '#1f3f8a', '#5a2a14']));
+      sheet.lyr = lyric(txt, line, { entrance: false, family: hand.fam, weight: hand.w, lineHeight: hand.lh, maxSize: box.h * 0.17 * (hand.max || 1), gap: 0.3, fill: 0.96 });
       if (hand.it) sheet.lyr.spans.forEach((sp) => (sp.style.fontStyle = 'italic'));
     }
     return sheet;

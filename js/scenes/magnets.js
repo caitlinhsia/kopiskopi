@@ -81,6 +81,7 @@ css('magnets', `
 .sc-magnets .txt .lw.wait { opacity: 0; transform: translateY(-.6em) scale(1.15) rotate(var(--r, 0deg)); filter: none; }
 .sc-magnets .txt .lw:not(.wait) { transform: rotate(var(--r, 0deg)); transition: opacity .1s, transform .3s cubic-bezier(.3,1.7,.5,1); }
 .sc-magnets .txt.tiles .lw { padding: .1em .32em .14em; margin-bottom: .32em; background: linear-gradient(#fff, #f0eee8); box-shadow: 0 .04em 0 rgba(0,0,0,.2), 0 .12em .2em rgba(0,0,0,.26); }
+.sc-magnets .txt.poetry .lw.hero:not(.wait), .sc-magnets .txt.dymo .lw.hero:not(.wait) { color: #fff; }
 .sc-magnets .txt.poetry .lw { padding: .12em .34em .16em; margin-bottom: .3em; color: #f4f1ea; background: linear-gradient(#262626, #111); box-shadow: 0 .05em 0 #000, 0 .14em .22em rgba(0,0,0,.35); }
 .sc-magnets .txt.dymo .lw { padding: .16em .4em; margin-bottom: .34em; color: #fff; letter-spacing: .08em; background: var(--tape, #c4161c); border-radius: .08em;
   text-shadow: 0 -1px 0 rgba(0,0,0,.45), 0 1px 0 rgba(255,255,255,.35); box-shadow: 0 .06em .14em rgba(0,0,0,.35), inset 0 .05em 0 rgba(255,255,255,.25); }
@@ -252,7 +253,8 @@ export default function magnets(root, ctx) {
     txt.style.rotate = rand(-3, 3).toFixed(1) + 'deg';
     txt.style.setProperty('--ljust', pick(['flex-start', 'center', 'flex-start', 'flex-end']));
     if (style === 'dymo') txt.style.setProperty('--tape', pick(['#c4161c', '#1b1b1b', '#1d4fa8', '#1e7a3c']));
-    lyr = lyric(txt, l, { family: fam, weight: 700, lineHeight: 1.35, maxSize: 140, gap: style === 'toy' ? 0.5 : 0.34, fill: 0.9, upper: style === 'dymo' });
+    txt.style.setProperty('--hero', pick(['#c4161c', '#1d4fa8', '#121212']));
+    lyr = lyric(txt, l, { entrance: false, family: fam, weight: 700, lineHeight: 1.35, maxSize: 140, gap: style === 'toy' ? 0.5 : 0.34, fill: 0.9, upper: style === 'dymo' });
     lyr.spans.forEach((s) => {
       s.style.setProperty('--r', rand(-5, 5).toFixed(1) + 'deg');
       if (style === 'toy') {

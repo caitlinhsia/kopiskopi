@@ -40,6 +40,8 @@ css('speaker', `
 
 const FONTS = [["'Bebas Neue'", 400, '.02em', true], ["'Anton'", 400, '.01em', true], ["'Archivo Black'", 400, '-.01em', true], ["'Bungee'", 400, '0', true]];
 const still = matchMedia('(prefers-reduced-motion: reduce)');
+const INKS = ['#ffffff', '#fff1d6', '#9fe8ff', '#ff9ccf', '#d2ff8a', '#ffd36b', '#c9b8ff'];
+const GLOWS = ['0 .05em .08em rgba(0,0,0,.9), 0 0 .5em rgba(0,0,0,.8)', '0 0 .25em currentColor, 0 .05em .1em rgba(0,0,0,.9)', '0 .08em 0 rgba(0,0,0,.85), 0 .16em .3em rgba(0,0,0,.6)'];
 
 export default function speaker(root, ctx) {
   root.classList.add('sc-speaker');
@@ -59,7 +61,7 @@ export default function speaker(root, ctx) {
   const surf = el('div', 'surf', water);
   const dust = canvas(root);
   const seq = sequencer();
-  let box = null, words = [], said = -1, kick = 0, pump = 0, parts = [], shake = 0, t = 0, slosh = 0, layout = 'block', origin = { x: 0, y: 0 };
+  let box = null, words = [], said = -1, kick = 0, pump = 0, parts = [], shake = 0, t = 0, slosh = 0, layout = 'block', origin = { x: 0, y: 0 }, drift = { ax: 0, ay: 0, ph: 0 };
 
   const size = () => {
     const W = root.clientWidth, H = root.clientHeight;
@@ -79,7 +81,7 @@ export default function speaker(root, ctx) {
     w.classList.add('on');
     if (layout === 'fly' && w._to) {
       const { x, y } = w._to;
-      anim(w, [{ left: origin.x + 'px', top: origin.y + 'px', transform: 'scale(.15)', opacity: 0, filter: 'blur(4px)' }, { opacity: 1, offset: 0.25 }, { left: x + 'px', top: y + 'px', transform: 'scale(1.12)', filter: 'blur(0)', offset: 0.75 }, { left: x + 'px', top: y + 'px', transform: 'scale(1)' }], { duration: 420, easing: 'cubic-bezier(.2,.8,.3,1)' });
+      anim(w, [{ left: origin.x + 'px', top: origin.y + 'px', transform: `scale(.15) rotate(${-w._rot * 3}deg)`, opacity: 0, filter: 'blur(4px)' }, { opacity: 1, offset: 0.25 }, { left: x + 'px', top: y + 'px', transform: `scale(1.12) rotate(${w._rot}deg)`, filter: 'blur(0)', offset: 0.75 }, { left: x + 'px', top: y + 'px', transform: `scale(1) rotate(${w._rot}deg)` }], { duration: 420, easing: 'cubic-bezier(.2,.8,.3,1)' });
     } else if (layout === 'ring' && w._to) {
       const { x, y } = w._to;
       anim(w, [{ left: origin.x + 'px', top: origin.y + 'px', transform: 'scale(.4) rotate(0deg)', opacity: 0 }, { left: x + 'px', top: y + 'px', transform: `scale(1.15) rotate(${w._rot}deg)`, opacity: 1, offset: 0.7 }, { left: x + 'px', top: y + 'px', transform: `scale(1) rotate(${w._rot}deg)` }], { duration: 360, easing: 'cubic-bezier(.2,.9,.3,1.2)' });
@@ -91,7 +93,18 @@ export default function speaker(root, ctx) {
 
   async function onLine(l) {
     const alive = seq.next();
-    if (box) { const b = box; anim(b, [{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(.85)' }], 220).finished.then(() => b.remove()); box = null; }
+    if (box) {
+      // each line leaves its own way
+      const b = box;
+      const out = pick([
+        [{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(.8)' }],
+        [{ opacity: 1, transform: 'none', filter: 'blur(0)' }, { opacity: 0, transform: 'translateY(-30%)', filter: 'blur(8px)' }],
+        [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(40%) rotate(6deg)' }],
+        [{ opacity: 1, transform: 'scale(1)', filter: 'blur(0)' }, { opacity: 0, transform: 'scale(1.6)', filter: 'blur(10px)' }],
+      ]);
+      anim(b, out, { duration: 260, easing: 'ease-in', fill: 'forwards' }).finished.then(() => b.remove(), () => b.remove());
+      box = null;
+    }
     words = []; said = -1;
     root.style.setProperty('--rl', l.isChorus ? '#ff3b6b' : pick(['#3fb8ff', '#3fb8ff', '#8a6bff', '#3fffb0']));
     if (l.isGap) return;
@@ -103,12 +116,17 @@ export default function speaker(root, ctx) {
     const text = l.text.toUpperCase();
     const list = text.split(/\s+/).filter(Boolean);
     layout = l.isChorus ? 'block' : pick(tall ? ['block', 'fly', 'ring', 'fly'] : ['block', 'side', 'fly', 'ring', 'fly', 'ring']);
-    if ((layout === 'ring' && list.length > 7) || (layout === 'fly' && list.length > 12)) layout = 'block';
+    if (layout === 'ring' && list.length > 14) layout = 'fly';
     const cc = coneCentre();
     origin = { x: cc.x, y: cc.y };
     box = el('div', 'words ' + (layout === 'fly' || layout === 'ring' ? 'free' : layout) + (l.isChorus ? ' chorus' : ''), root);
     box.style.setProperty('--ff', fam);
     box.style.setProperty('--ls', ls);
+    // this line's colour, glow, angle and drift
+    if (!l.isChorus) box.style.color = pick(INKS);
+    box.style.textShadow = pick(GLOWS);
+    if (layout === 'block' || layout === 'side') box.style.rotate = (Math.random() < 0.35 ? 0 : rand(-5, 5)).toFixed(1) + 'deg';
+    drift = still.matches ? { ax: 0, ay: 0, ph: 0 } : { ax: rand(4, 14), ay: rand(3, 10), ph: rand(6) };
     const kwOf = (i) => (l.kw?.[i] ? ` kw kw-${l.kw[i]}` : '');
     if (layout === 'block' || layout === 'side') {
       const left = Math.random() < 0.5;
@@ -129,18 +147,22 @@ export default function speaker(root, ctx) {
         let x, y, fs = base * rand(0.8, 1.25);
         if (layout === 'ring') {
           // read left to right over the top of the rim
-          const span = Math.min(Math.PI * 1.4, n * Math.PI * 0.26);
-          const a = -span / 2 + (i / Math.max(1, n - 1)) * span;
+          // long lines split over two arcs: over the top, then along the bottom
+          const top = n > 7 ? Math.ceil(n / 2) : n;
+          const onTop = i < top, m = onTop ? top : n - top, j = onTop ? i : i - top;
+          const span = Math.min(Math.PI * 1.3, m * Math.PI * 0.24);
+          const a = onTop ? -span / 2 + (j / Math.max(1, m - 1)) * span : Math.PI + span / 2 - (j / Math.max(1, m - 1)) * span;
           const R = cc.r * (1.12 + (i % 2) * 0.1);
           x = cc.x + Math.cos(a - Math.PI / 2) * R * (tall ? 0.9 : 1.15); y = cc.y + Math.sin(a - Math.PI / 2) * R;
           s._rot = rand(-10, 10).toFixed(1);
         } else {
           // fly: words land in reading order on a loose grid over the whole room
-          const cols = tall ? 2 : Math.min(4, Math.ceil(Math.sqrt(n * 1.6)));
+          const cols = tall ? (n > 10 ? 3 : 2) : Math.min(5, Math.ceil(Math.sqrt(n * 1.6)));
           const rowsN = Math.ceil(n / cols);
           const cx = (i % cols + 0.5) / cols, cy = (Math.floor(i / cols) + 0.5) / rowsN;
           x = RW * (0.1 + cx * 0.8) + rand(-RW * 0.03, RW * 0.03); y = RH * (0.14 + cy * 0.68) + rand(-RH * 0.02, RH * 0.02);
-          fs *= rowsN > 3 ? 0.8 : 1;
+          fs *= rowsN > 5 ? 0.62 : rowsN > 3 ? 0.8 : 1;
+          s._rot = (Math.random() < 0.5 ? 0 : rand(-8, 8)).toFixed(1);
         }
         s.style.fontSize = fs + 'px';
         s.style.left = x + 'px'; s.style.top = y + 'px';
@@ -200,7 +222,10 @@ export default function speaker(root, ctx) {
       glass.style.translate = `${(Math.sin(t * 60) * slosh * 1.2).toFixed(2)}px 0`;
       const sx = (Math.random() - 0.5) * shake * 8, sy = (Math.random() - 0.5) * shake * 8;
       cab.style.translate = shake > 0.02 ? `${sx.toFixed(1)}px ${sy.toFixed(1)}px` : '';
-      if (box) box.style.scale = (1 + pump * 0.025).toFixed(4);
+      if (box) {
+        box.style.scale = (1 + pump * 0.025).toFixed(4);
+        box.style.transform = `translate(${(Math.sin(t * 0.5 + drift.ph) * drift.ax).toFixed(1)}px, ${(Math.cos(t * 0.4 + drift.ph) * drift.ay).toFixed(1)}px)`;
+      }
       const { g, w, h } = dust;
       g.clearRect(0, 0, w, h);
       g.fillStyle = 'rgba(255,236,210,.6)';

@@ -26,6 +26,14 @@ css('pager', `
   box-shadow: inset 0 0 3vmin rgba(20,40,10,.55); transition: background .25s, box-shadow .25s; font: 400 var(--fs, 50px)/1 'VT323', monospace; }
 .sc-pager .lcd.urgent { animation: pg-flash .5s steps(1) 4; }
 @keyframes pg-flash { 50% { background: #e2ffb8; } }
+.sc-pager .lcd.amber { --lit: #ffc95a; --ink: #3a2004; } .sc-pager .lcd.ice { --lit: #9fe6ff; --ink: #062a3a; }
+.sc-pager .lcd.amber, .sc-pager .lcd.ice { color: var(--ink); }
+.sc-pager .lcd.amber.lit, .sc-pager .lcd.ice.lit { background: var(--lit); box-shadow: inset 0 0 3vmin rgba(0,0,0,.25), 0 0 4vmin var(--lit); }
+.sc-pager.amber .pool { background: radial-gradient(ellipse, rgba(255,200,90,.38), transparent 65%); } .sc-pager.ice .pool { background: radial-gradient(ellipse, rgba(140,220,255,.38), transparent 65%); }
+.sc-pager .rows.f-px { font-family: 'Silkscreen', monospace; font-size: .62em; letter-spacing: .02em; }
+.sc-pager .rows.f-8b { font-family: 'Press Start 2P', monospace; font-size: .42em; line-height: 1.5; }
+.sc-pager .rows.f-big { font-size: 1.25em; }
+.sc-pager .rows.a-c { text-align: center; align-items: center; } .sc-pager .rows.a-r { align-items: flex-end; }
 .sc-pager .lcd.lit { background: #b6f27a; box-shadow: inset 0 0 3vmin rgba(20,40,10,.3), 0 0 4vmin rgba(160,255,100,.6); }
 .sc-pager .lcd::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle, transparent 55%, rgba(20,40,10,.14) 56%) 0 0 / 4px 4px; pointer-events: none; }
 .sc-pager .rows { position: absolute; inset: 6% 3%; display: flex; flex-direction: column; justify-content: center; gap: .08em; white-space: pre; letter-spacing: .04em; }
@@ -129,7 +137,16 @@ export default function pager(root, ctx) {
     br.textContent = `${count}/${Math.max(count, 20)}`;
     if (count % 2) pressBtn(0); else pressBtn(1);
     const urgentStart = l.isChorus && !l.prevLine?.isChorus;
+    // each page its own look: a face, a size, an alignment, and now and then another backlight
+    const face = l.text.length < 18 ? pick(['', 'f-big', 'f-px']) : l.text.length < 34 ? pick(['', '', 'f-px', 'f-8b']) : '';
+    rowsEl.className = 'rows ' + face + ' ' + pick(['', '', 'a-c', 'a-r']);
+    const tint = l.isChorus ? '' : pick(['', '', '', 'amber', 'ice']);
+    ['amber', 'ice'].forEach((t) => { lcd.classList.toggle(t, t === tint); root.classList.toggle(t, t === tint); });
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) anim(rowsEl, [{ opacity: 0, filter: 'blur(4px)', transform: `translateX(${pick([-6, 6])}%)` }, { opacity: 1, filter: 'blur(0)', transform: 'none' }], { duration: 260, easing: 'steps(5)' });
+    const saved = cols;
+    cols = Math.max(8, Math.floor(saved / (face === 'f-big' ? 1.25 : face === 'f-8b' ? 0.75 : face === 'f-px' ? 0.75 : 1)));
     const rows = wrapCols(l.isChorus ? '*** ' + l.text + ' ***' : l.text);
+    cols = saved;
     const pages = [];
     const per1 = root.clientWidth < root.clientHeight ? 4 : 2;
     for (let i = 0; i < rows.length; i += per1) pages.push(rows.slice(i, i + per1));

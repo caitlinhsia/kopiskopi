@@ -80,7 +80,7 @@ css('search', `
 .sc-search .feat { grid-column: 1; border-radius: 1.4cqh; background: #fff; box-shadow: 0 0 0 1px #e6e1d8; padding: 2cqh 2.4cqw 2.2cqh; }
 .sc-search .feat .src { font-size: 1.8cqh; color: #6d665e; margin-bottom: .8cqh; }
 .sc-search .feat .ans { height: var(--ah); color: #1f1f1f; --ljust: flex-start; --lalign: left; --ghost: .28; }
-.sc-search .feat .ans .lw:not(.wait) { background: linear-gradient(transparent 62%, #ffe9a6 62%); }
+.sc-search .feat .ans .lw:not(.wait) { background: linear-gradient(transparent 62%, var(--hl, #ffe9a6) 62%); }
 .sc-search .imgs { grid-column: 1; display: flex; gap: 1cqw; height: 15cqh; }
 .sc-search .imgs div { flex: 1; min-width: 0; border-radius: 1cqh; overflow: hidden; background: #ddd; }
 .sc-search .imgs img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -210,7 +210,13 @@ export default function search(root, ctx) {
     res.classList.add('on');
     url.textContent = `kopisearch.com/search?q=${encodeURIComponent(typed).slice(0, 40)}`;
     await fontReady(SERIF, 600);
-    lyr = lyric(ans, l, { family: SERIF, weight: 600, lineHeight: 1.12, maxSize: scr.clientHeight * 0.1, gap: 0.24, fill: 0.98 });
+    // a different face and highlighter colour for each answer
+    const [fam, wt, lh] = pick([[SERIF, 600, 1.12], [FAM, 600, 1.1], ["'Fredoka', sans-serif", 600, 1.08], [SERIF, 400, 1.12]]);
+    await fontReady(fam, wt);
+    feat.style.setProperty('--hl', pick(['#ffe9a6', '#ffd3df', '#c9f0d2', '#d5e4ff']));
+    ans.style.fontStyle = fam === SERIF && wt === 400 ? 'italic' : '';
+    lyr = lyric(ans, l, { family: fam, weight: wt, lineHeight: lh, maxSize: scr.clientHeight * 0.1, gap: 0.24, fill: 0.98 });
+    ans.style.setProperty('--hero', '#c23b3b');
     if (said >= 0) lyr.light(said);
     scrollT = 0;
   }
@@ -224,6 +230,9 @@ export default function search(root, ctx) {
     if (l.isGap) { res.classList.remove('on'); q.textContent = ''; sugg?.remove(); sugg = null; box.classList.remove('open'); url.textContent = 'kopisearch.com'; return; }
     // the chorus and every other line go through to a results page; the rest stay on the box
     const toResults = l.isChorus || l.index % 2 === 0;
+    // the camera eases to a new angle on the screen
+    if (!reduce) { lap.style.transition = 'rotate 1.6s cubic-bezier(.22,1,.36,1), scale 1.6s cubic-bezier(.22,1,.36,1), translate 1.6s cubic-bezier(.22,1,.36,1)'; lap.style.rotate = rand(-2, 2).toFixed(1) + 'deg'; lap.style.scale = (toResults ? rand(1, 1.05) : rand(0.96, 1.01)).toFixed(3); lap.style.translate = `${rand(-2, 2).toFixed(1)}% ${rand(-1.5, 1.5).toFixed(1)}%`; }
+    box.style.top = pick(['26%', '30%', '34%']);
     res.classList.remove('on');
     url.textContent = 'kopisearch.com';
     q.textContent = '';

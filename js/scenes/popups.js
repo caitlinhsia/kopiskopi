@@ -272,7 +272,16 @@ export default function popups(root, ctx) {
     const { txt, pad } = makeWin(l);
     await fontReady(FAM, 600);
     if (!alive()) return;
-    lyr = lyric(txt, l, pad ? { family: "'Courier Prime', monospace", weight: 400, lineHeight: 1.15, maxSize: 70, gap: 0.5, fill: 0.95 } : { family: FAM, weight: 600, lineHeight: 1.08, maxSize: 100, gap: 0.26, fill: 0.96 });
+    // a different face and ink for each box
+    const faces = [[FAM, 600, 1.08], [UI, 600, 1.1], ["'Archivo Black', sans-serif", 400, 1.05], ["'Playfair Display', serif", 700, 1.1]];
+    const [fam, wt, lh] = pad ? ["'Courier Prime', monospace", 400, 1.15] : l.isChorus ? faces[2] : pick(faces);
+    await fontReady(fam, wt);
+    if (!alive()) return;
+    txt.style.color = pad ? '#000' : l.isChorus ? '#7a0c0c' : pick(['#000', '#000', '#000080', '#1d3b1d', '#3b1d3b']);
+    txt.style.setProperty('--hero', l.isChorus ? '#d01414' : '#0a3fd0');
+    lyr = lyric(txt, l, { family: fam, weight: wt, lineHeight: lh, maxSize: pad ? 70 : 100, gap: pad ? 0.5 : 0.26, fill: 0.95 });
+    // the camera leans in a little differently each time
+    if (!reduce) { mon.style.transition = 'rotate 1.4s cubic-bezier(.22,1,.36,1), scale 1.4s cubic-bezier(.22,1,.36,1), translate 1.4s cubic-bezier(.22,1,.36,1)'; mon.style.rotate = rand(-2.5, 2.5).toFixed(1) + 'deg'; mon.style.scale = (l.isChorus ? rand(1.03, 1.07) : rand(0.97, 1.02)).toFixed(3); mon.style.translate = `${rand(-2, 2).toFixed(1)}% ${rand(-1, 1).toFixed(1)}%`; }
     if (said >= 0) lyr.light(said);
     const w = wins[wins.length - 1];
     if (w) { const r = rectOf(w); moveTo(r.x + r.w * rand(0.3, 0.7), r.y + r.h * rand(0.75, 0.95), 700); }

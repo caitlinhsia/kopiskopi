@@ -51,6 +51,9 @@ const SCHEMES = {
 };
 const FONTS = [["'Archivo Black'", 400, 0.9], ["'Bebas Neue'", 400, 1.05], ["'Press Start 2P'", 400, 0.62], ["'Fredoka'", 700, 0.92]];
 const still = matchMedia('(prefers-reduced-motion: reduce)');
+const LIT = ['#fffbe6', '#bff6ff', '#ffd6f0', '#e6ffd0', '#ffe2a8', '#ffffff'];
+const VFD = ['#6ff7e0', '#7fd0ff', '#ffb35a', '#b6ff7a', '#ff8ad0'];
+const INS = ['sweep', 'rise', 'drop', 'flash', 'scatter'];
 
 export default function equalizer(root, ctx) {
   root.classList.add('sc-equalizer');
@@ -95,6 +98,8 @@ export default function equalizer(root, ctx) {
   const mg = mask.getContext('2d', { willReadFrequently: true });
   let COLS = 31, ROWS = 18, lit = null, levels = new Array(64).fill(0), peaks = new Array(64).fill(0), t = 0, chorus = false, kick = 0, vAnim = null;
   let mode = 'word', font = FONTS[0], band = 0.5, scheme = SCHEMES.classic, marquee = null, tune = 0.3;
+  // this line's look: lit colour, glow, how dim the rest goes, slant, sideways spot, entrance
+  let look = { lit: LIT[0], glow: 0.7, dim: 0.3, ang: 0, xc: 0.5, inn: 'sweep' }, reveal = 1, ghost = null, ghostAge = 0, scat = null;
 
   const size = () => {
     const W = root.clientWidth, H = root.clientHeight, tall = W < H;
@@ -127,8 +132,17 @@ export default function equalizer(root, ctx) {
     mg.font = `${wt} ${fs}px ${fam}`;
     mg.textAlign = 'center'; mg.textBaseline = 'middle'; mg.fillStyle = '#fff';
     const cy = clamp(ROWS * band, fs * 0.55, ROWS - fs * 0.55);
-    mg.fillText(word, COLS / 2, cy + fs * 0.06);
+    const ww = Math.min(COLS * 0.96, mg.measureText(word).width);
+    const cx = clamp(COLS * look.xc, ww / 2 + 0.5, COLS - ww / 2 - 0.5);
+    mg.save();
+    mg.translate(cx, cy + fs * 0.06);
+    mg.rotate(look.ang * Math.PI / 180);
+    mg.fillText(word, 0, 0);
+    mg.restore();
     read();
+    // each new word comes in its own way
+    reveal = still.matches ? 1 : 0;
+    scat = look.inn === 'scatter' ? Array.from({ length: COLS }, () => Math.random()) : null;
   }
   function read() {
     const d = mg.getImageData(0, 0, COLS, ROWS).data;
@@ -179,6 +193,18 @@ export default function equalizer(root, ctx) {
     words = l.words || [];
     lineDur = l.duration || 4000;
     marquee = null;
+    // the old words fall out of the bars
+    if (lit) { ghost = lit; ghostAge = 0; }
+    look = {
+      lit: chorus ? '#ffe9d6' : pick(LIT),
+      glow: rand(0.3, 1.3),
+      dim: rand(0.15, 0.5),
+      ang: chorus || Math.random() < 0.4 ? 0 : rand(-10, 10),
+      xc: pick([0.5, 0.5, 0.36, 0.64]),
+      inn: pick(INS),
+    };
+    vtxt.style.color = pick(VFD);
+    vtxt.style.textShadow = `0 0 .3em ${vtxt.style.color}`;
     if (l.isGap) { setMask(''); vfdShow('— instrumental —'); scheme = pick(Object.values(SCHEMES)); return; }
     vfdShow(l.text);
     // a new look every few lines: colours, face, where the words sit
@@ -210,6 +236,9 @@ export default function equalizer(root, ctx) {
       tune = clamp(tune, 0.08, 0.92);
       ptr.style.left = (tune * 100).toFixed(2) + '%';
       if (mode === 'marquee' && playing) marqueeStep(dt);
+      if (playing) { reveal = Math.min(1, reveal + dt / 0.32); ghostAge += dt; }
+      if (ghostAge > 0.45) ghost = null;
+      const re = 1 - (1 - reveal) ** 3;
       const { g, w, h } = cv;
       if (!w) return;
       if (!mask.width) setMask('');
@@ -226,15 +255,30 @@ export default function equalizer(root, ctx) {
         for (let r = 0; r < ROWS; r++) {
           const fromBottom = ROWS - 1 - r;
           const on = fromBottom < n;
-          const isLit = lit && lit[r * COLS + c];
+          // entrance: which lit cells are showing yet
+          let isLit = 0;
+          if (lit) {
+            if (look.inn === 'drop') { const sr = r + Math.round((1 - re) * ROWS * 0.6); isLit = sr < ROWS ? lit[sr * COLS + c] : 0; }
+            else {
+              isLit = lit[r * COLS + c];
+              if (isLit && look.inn === 'sweep' && c / COLS > re) isLit = 0;
+              if (isLit && look.inn === 'rise' && fromBottom / ROWS > re) isLit = 0;
+              if (isLit && look.inn === 'scatter' && scat && scat[c] > re) isLit = 0;
+            }
+          }
+          // exit: last line's letters sliding down and away
+          const gsrc = ghost && r - Math.round(ghostAge * ROWS * 1.6);
+          const isGhost = !isLit && ghost && gsrc >= 0 && ghost[gsrc * COLS + c];
           let col;
-          if (isLit) col = chorus ? '#ffe9d6' : '#fffbe6';
+          if (isLit) col = look.lit;
+          else if (isGhost) col = look.lit;
           else if (on) col = chorus ? (fromBottom > ROWS * 0.6 ? '#ff3b2f' : '#ff7a3c') : scheme(fromBottom / ROWS);
           else if (fromBottom === pk) col = '#ffc23a';
           else col = 'rgba(80,90,100,.16)';
           g.fillStyle = col;
-          g.globalAlpha = lit && !isLit ? 0.3 : 1;
-          if (isLit) { g.shadowColor = '#fff2c8'; g.shadowBlur = cw * 0.7; } else g.shadowBlur = 0;
+          g.globalAlpha = isGhost ? 0.5 * (1 - ghostAge / 0.45) : lit && !isLit ? look.dim : 1;
+          const flashK = look.inn === 'flash' ? 1 + (1 - re) * 3 : 1;
+          if (isLit) { g.shadowColor = look.lit; g.shadowBlur = cw * look.glow * flashK; } else g.shadowBlur = 0;
           g.fillRect(c * cw + cw * 0.1, r * rh + rh * 0.14, cw * 0.8, rh * 0.72);
         }
       }

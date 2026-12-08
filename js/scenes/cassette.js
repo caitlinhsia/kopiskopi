@@ -84,7 +84,7 @@ css('cassette', `
 .sc-cassette .nr { position: absolute; left: 3%; bottom: 1.5%; font: 600 calc(var(--pw) * .012) / 1 'Inter Tight', sans-serif; letter-spacing: .2em; color: rgba(23,23,28,.55); }
 .sc-cassette .area { position: absolute; left: 13%; right: 3%; top: 13%; height: 34%; }
 .sc-cassette .ink { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; text-align: left; color: var(--ink);
-  font-family: var(--hand); font-weight: var(--hw); font-size: var(--fs, 40px); line-height: var(--lh, 1.1); transform: rotate(var(--rot, -1deg)); }
+  font-family: var(--hand); font-weight: var(--hw); font-size: var(--fs, 40px); line-height: var(--lh, 1.1); transform: rotate(var(--rot, -1deg)); justify-content: var(--jy, center); }
 .sc-cassette .pen { position: absolute; left: 0; top: 0; width: 4%; height: 30%; pointer-events: none; z-index: 3; }
 .sc-cassette .pen::before { content: ''; position: absolute; left: 0; bottom: 0; width: 34%; height: 100%; border-radius: 40% 40% 0 0;
   background: linear-gradient(90deg, #111, #4a4a52, #111); transform: rotate(28deg); transform-origin: bottom left; box-shadow: 4px 6px 6px rgba(0,0,0,.25); }
@@ -305,6 +305,13 @@ export default function cassette(root, ctx) {
     const chorus = !!line.isChorus;
     if (chorus !== lastChorus && line.prevLine) { lastChorus = chorus; flip(); await new Promise((r) => setTimeout(r, 650)); if (!alive()) return; }
     lastChorus = chorus;
+    // the camera drifts to a new angle on the player each line
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      tilt.style.setProperty('--rz', (tall ? rand(-8, -2) : rand(-6, 2)).toFixed(1) + 'deg');
+      rig.style.transition = 'scale 1.6s cubic-bezier(.22,1,.36,1), translate 1.6s cubic-bezier(.22,1,.36,1)';
+      rig.style.scale = (chorus ? rand(1.04, 1.1) : rand(0.95, 1.03)).toFixed(3);
+      rig.style.translate = `calc(-50% + ${rand(-3, 3).toFixed(1)}%) calc(-50% + ${rand(-2, 2).toFixed(1)}%)`;
+    }
     const hand = chorus ? HANDS[0] : pick(HANDS);
     await fontReady(hand.fam, hand.w);
     if (!alive()) return;
@@ -329,10 +336,19 @@ export default function cassette(root, ctx) {
       const { size: fs } = fitRows(line.text, { family: hand.fam, weight: hand.w, maxWidth: area.clientWidth * 0.95, maxHeight: area.clientHeight * 0.95, maxSize: area.clientHeight * 0.52 * big * small, lineHeight: hand.lh });
       set(area, fs);
       area.style.setProperty('--rot', rot);
-      const w = write(area, line.text, { cls: 'ink', duration: clamp(line.duration * 0.42, 450, 2200), maxWidth: area.clientWidth * 0.97, pen, alive });
-      current = w.el;
-      pen.style.opacity = 1;
-      w.done.then(() => { if (alive()) pen.style.opacity = 0; });
+      area.style.setProperty('--jy', pick(['flex-start', 'center', 'center', 'flex-end']));
+      if (chance(0.3)) {
+        // sometimes it's already there, coming up through the paper like a felt tip soaking in
+        const ink = el('div', 'ink', area);
+        line.text.split(/\s+/).forEach((w, i) => { const sp = el('span', null, ink, (i ? ' ' : '') + w); anim(sp, [{ opacity: 0, filter: 'blur(6px)' }, { opacity: 1, filter: 'blur(0)' }], { duration: 500, delay: i * 90, fill: 'backwards' }); });
+        ink.style.display = 'block'; ink.style.paddingTop = '2%';
+        current = ink;
+      } else {
+        const w = write(area, line.text, { cls: 'ink', duration: clamp(line.duration * 0.42, 450, 2200), maxWidth: area.clientWidth * 0.97, pen, alive });
+        current = w.el;
+        pen.style.opacity = 1;
+        w.done.then(() => { if (alive()) pen.style.opacity = 0; });
+      }
     } else if (spot === 'strip') {
       const maxW = lw * 0.62;
       const { size: fs } = fitRows(line.text, { family: hand.fam, weight: hand.w, maxWidth: maxW, maxHeight: lh * 0.36, maxSize: lh * 0.2, lineHeight: hand.lh });

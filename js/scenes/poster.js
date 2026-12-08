@@ -49,6 +49,8 @@ export default function poster(root, ctx) {
   let sheet = null, spans = [], said = -1, line = null, n = 0;
   let style = pick(['bars', 'swiss', 'gig']), since = 0, lastChorus = null, riso = 0;
   let pic = null;
+  // every line sits, sizes, tilts, drifts and colours itself differently
+  let v = { k: 1, ay: 0.5, flip: false, alt: false, ang: 0, dx: 0, dy: 0, sc: 1, blur: 0, t0: 0 }, clock = 0;
   const pics = artCycler(ctx, (url, look) => { pic = { url, look }; }, { every: 3 });
   pics.track();
 
@@ -120,7 +122,8 @@ export default function poster(root, ctx) {
     const top = m, availH = H - m - bottom;
     let left = m;
     const s = el('div', 'sheet', root);
-    const cols = line?.isChorus ? [pal.ink, pal.paper, pal.ink] : [pal.accent, pal.paper, pal.accent, pal.ink];
+    let cols = line?.isChorus ? [pal.ink, pal.paper, pal.ink] : [pal.accent, pal.paper, pal.accent, pal.ink];
+    if (v.flip) cols = [...cols].reverse();
     const textOn = (bg) => (bg === pal.ink ? pal.paper : pal.ink);
     let ci = n % cols.length;
     const parts = [], list = [];
@@ -138,9 +141,9 @@ export default function poster(root, ctx) {
       body = words.slice(1); offset = 1;
     }
     const gap = m * 0.3;
-    const fit = stack(body, { font: (i, z) => `900 ${z}px ${FAM}`, track: -0.04, W: (W - left - m) * 0.97, H: availH - gap * 5, lh: BH });
+    const fit = stack(body, { font: (i, z) => `900 ${z}px ${FAM}`, track: -0.04, W: (W - left - m) * 0.97 * v.k, H: (availH - gap * 5) * (0.8 + v.k * 0.2), lh: BH });
     const used = fit.sizes.reduce((a, b) => a + b * BH, 0) + gap * (fit.rs.length - 1);
-    let y = top + (offset ? 0 : Math.max(0, (availH - used) / 2)), idx = offset;
+    let y = top + (offset ? 0 : Math.max(0, (availH - used) * v.ay)), idx = offset;
     fit.rs.forEach((r, i) => {
       const size = fit.sizes[i];
       const bg = cols[ci++ % cols.length];
@@ -164,7 +167,7 @@ export default function poster(root, ctx) {
     const d = el('div', 'disc', s);
     const D = Math.min(W, H) * rand(0.62, 0.9);
     const corner = pick([[1, 0], [1, 1], [0, 1], [0.5, 1]]);
-    d.style.cssText = `width:${D}px; height:${D}px; left:${corner[0] * W - D * rand(0.35, 0.65)}px; top:${corner[1] * H - D * rand(0.35, 0.65)}px; background:${pal.accent};`;
+    d.style.cssText = `width:${D}px; height:${D}px; left:${corner[0] * W - D * rand(0.35, 0.65)}px; top:${corner[1] * H - D * rand(0.35, 0.65)}px; background:${v.flip ? pal.soft : pal.accent};`;
     // the masthead: a heavy rule and three columns of small type
     const r = el('div', 'rule', s);
     r.style.cssText = `left:${m}px; right:${m}px; top:${m}px; border-top:${Math.max(4, m * 0.16)}px solid ${ink};`;
@@ -185,18 +188,20 @@ export default function poster(root, ctx) {
       p.style.cssText = `left:${picBox.x}px; top:${picBox.y}px; width:${P}px; height:${P}px; background-image:url("${pic.url}"); filter:grayscale(1) contrast(1.25); mix-blend-mode:multiply; background-position:${pic.look.x}% ${pic.look.y}%; background-size:${pic.look.scale * 100}%;`;
       anim(p, [{ clipPath: 'inset(100% 0 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 700, delay: 200, easing: 'cubic-bezier(.7,0,.2,1)' });
     }
-    const boxW = tall ? W - m * 2 : W * 0.74 - m;
+    const boxW = (tall ? W - m * 2 : W * 0.74 - m) * (0.7 + v.k * 0.3);
     const boxH = H - textTop - bottom - (tall && picBox ? picBox.w + m * 0.5 : 0) - m * 0.4;
     const lh = 0.92;
-    const fit = stack(words, { font: (i, z) => `800 ${z}px ${FAM}`, track: -0.045, W: boxW * 0.98, H: boxH, uniform: true, lh, maxRows: 7 });
+    const sw = v.alt ? 650 : 800;
+    const fit = stack(words, { font: (i, z) => `${sw} ${z}px ${FAM}`, track: -0.045, W: boxW * 0.98, H: boxH, uniform: true, lh, maxRows: 7 });
     const list = [], parts = [];
-    let y = textTop + (boxH - fit.sizes[0] * lh * fit.rs.length) * (line?.isChorus ? 0.5 : 0), idx = 0;
+    let y = textTop + Math.max(0, boxH - fit.sizes[0] * lh * fit.rs.length) * v.ay, idx = 0;
+    const sx = m + (tall ? 0 : (W * 0.74 - m - boxW) * (v.flip ? 1 : 0));
     fit.rs.forEach((rw, i) => {
       const z = fit.sizes[i];
       const c = el('div', 'clip', s);
-      c.style.cssText = `left:${m}px; top:${y}px; width:${boxW + 40}px; height:${z * lh + z * 0.12}px;`;
+      c.style.cssText = `left:${sx}px; top:${y}px; width:${boxW + 40}px; height:${z * lh + z * 0.12}px;`;
       const row = el('div', 'row', c);
-      row.style.cssText = `left:0; top:0; font:800 ${z}px/${lh} ${FAM}; letter-spacing:-0.045em; color:${ink};`;
+      row.style.cssText = `left:0; top:0; font:${sw} ${z}px/${lh} ${FAM}; letter-spacing:-0.045em; color:${i === fit.rs.length - 1 && v.flip ? pal.accent : ink};`;
       fill(row, rw, idx, ghost, list);
       idx += rw.length;
       anim(row, [{ transform: 'translateY(105%)' }, { transform: 'none' }], { duration: 620, delay: 60 + i * 80, easing: 'cubic-bezier(.16,1,.3,1)' });
@@ -228,14 +233,15 @@ export default function poster(root, ctx) {
     const foot = el('div', 'pmeta', s, (t?.name || '').toUpperCase());
     foot.style.cssText += `left:0; right:0; bottom:${bottom + m * 0.3}px; text-align:center; font:400 ${Math.max(13, Math.min(W, H) * 0.03)}px/1 ${BEBAS}; letter-spacing:.4em; color:${pal.soft};`;
     const top = m * 1.2 + Math.min(W, H) * 0.08, avail = H - top - bottom - m * 1.6 - Math.min(W, H) * 0.04;
-    const fit = stack(words, { font: (i, z) => `400 ${z}px ${ANTON}`, track: 0.01, W: (W - m * 3) * 0.96, H: avail, lh: 1.02, upper: true });
+    const GF = v.alt ? BEBAS : ANTON;
+    const fit = stack(words, { font: (i, z) => `400 ${z}px ${GF}`, track: 0.01, W: (W - m * 3) * 0.96 * v.k, H: avail * (0.75 + v.k * 0.25), lh: 1.02, upper: true });
     const used = fit.sizes.reduce((a, b) => a + b * 1.02, 0);
-    let y = top + (avail - used) / 2, idx = 0;
+    let y = top + (avail - used) * v.ay, idx = 0;
     const list = [], parts = [];
     fit.rs.forEach((rw, i) => {
       const z = fit.sizes[i];
       const row = el('div', 'row', s);
-      row.style.cssText = `left:0; right:0; top:${y}px; text-align:center; font:400 ${z}px/1.02 ${ANTON}; text-transform:uppercase; letter-spacing:.01em; color:${i % 2 ? pal.accent : pal.paper};`;
+      row.style.cssText = `left:0; right:0; top:${y}px; text-align:center; font:400 ${z}px/1.02 ${GF}; text-transform:uppercase; letter-spacing:.01em; color:${(i + (v.flip ? 1 : 0)) % 2 ? pal.accent : pal.paper};`;
       if (i % 2 && line?.isChorus) row.style.color = pal.soft;
       fill(row, rw, idx, ghost, list);
       idx += rw.length;
@@ -263,13 +269,13 @@ export default function poster(root, ctx) {
       dots.style.cssText = `left:${x}px; top:${y}px; width:${P}px; height:${P}px; background:radial-gradient(circle, transparent 45%, #f1ebdf 52%) 0 0 / 5px 5px; opacity:.35; rotate:${blk.style.rotate};`;
       anim(blk, [{ transform: 'translate(3%, -2%)' }, { transform: 'none' }], { duration: 900, easing: 'cubic-bezier(.16,1,.3,1)' });
     }
-    const boxW = tall ? W - m * 2 : W * 0.62;
-    const boxH = tall ? H * 0.5 : H - m * 2.4 - bottom;
+    const boxW = (tall ? W - m * 2 : W * 0.62) * (0.72 + v.k * 0.28);
+    const boxH = (tall ? H * 0.5 : H - m * 2.4 - bottom) * (0.8 + v.k * 0.2);
     const fit = stack(words, { font: (i, z) => `400 ${z}px ${ARCH}`, track: -0.02, W: boxW, H: boxH, lh: 1, maxRows: 6 });
     const used = fit.sizes.reduce((x, z) => x + z, 0);
     const list = [], parts = [];
     for (const [layer, ink] of [[0, a], [1, b]]) {
-      let y = m * 1.4 + (tall ? 0 : (boxH - used) / 2), idx = 0;
+      let y = m * 1.4 + Math.max(0, boxH - used) * v.ay, idx = 0;
       fit.rs.forEach((rw, i) => {
         const z = fit.sizes[i];
         const row = el('div', 'row', s);
@@ -298,9 +304,9 @@ export default function poster(root, ctx) {
     const avail = H - m * 2 - bottom, ruleGap = Math.min(W, H) * 0.035;
     // the stack is measured upper-cased where the face is set in caps
     const upperWords = words.map((w) => w);
-    const fit = stack(upperWords, { font, track: 0.01, W: (W - m * 3) * 0.95, H: avail - ruleGap * 5, lh: 1.04, maxRows: 5, upper: true });
+    const fit = stack(upperWords, { font, track: 0.01, W: (W - m * 3) * 0.95 * v.k, H: (avail - ruleGap * 5) * (0.8 + v.k * 0.2), lh: 1.04, maxRows: 5, upper: true });
     const used = fit.sizes.reduce((x, z) => x + z * 1.04, 0) + ruleGap * (fit.rs.length - 1);
-    let y = m + (avail - used) / 2, idx = 0;
+    let y = m + Math.max(0, avail - used) * v.ay, idx = 0;
     const list = [], parts = [];
     const red = '#b3271e', black = '#1d1a17';
     fit.rs.forEach((rw, i) => {
@@ -312,7 +318,7 @@ export default function poster(root, ctx) {
         y += ruleGap;
       }
       const row = el('div', 'row', s);
-      row.style.cssText = `left:0; right:0; top:${y}px; text-align:center; font:${font(i, z)}; line-height:1.04; letter-spacing:${f[2]}em; color:${i % 2 ? red : black}; ${f[3] ? 'text-transform:uppercase;' : ''} text-shadow: 0 1px 0 rgba(255,255,255,.35);`;
+      row.style.cssText = `left:0; right:0; top:${y}px; text-align:center; font:${font(i, z)}; line-height:1.04; letter-spacing:${f[2]}em; color:${(i + (v.flip ? 1 : 0)) % 2 ? red : black}; ${f[3] ? 'text-transform:uppercase;' : ''} text-shadow: 0 1px 0 rgba(255,255,255,.35);`;
       fill(row, rw, idx, ghost, list);
       idx += rw.length;
       anim(row, [{ transform: 'scale(1.08)', opacity: 0 }, { transform: 'scale(.995)', opacity: 1, offset: 0.7 }, { transform: 'none', opacity: 1 }], { duration: 300, delay: 80 + i * 150, easing: 'cubic-bezier(.5,0,.75,0)' });
@@ -334,6 +340,7 @@ export default function poster(root, ctx) {
     const old = sheet;
     sheet = null;
     old.parts.forEach((p, i) => old.out(p, i));
+    anim(old.s, [{ filter: 'blur(0px)' }, { filter: `blur(${rand(0, 6).toFixed(1)}px)` }], { duration: 380, easing: 'ease-in', fill: 'forwards' });
     setTimeout(() => old.s.remove(), 420 + old.parts.length * 35);
   }
 
@@ -347,12 +354,16 @@ export default function poster(root, ctx) {
     since = 0;
     const pool = (chorus ? ['bars', 'gig', 'riso', 'press'] : STYLES).filter((x) => x !== style);
     style = pick(pool);
-    if (style === 'riso') riso += 1;
   }
 
   async function show(l, again = false) {
     const alive = seq.next();
-    if (!again) { pics.line(l); nextStyle(l); n++; }
+    if (!again) {
+      pics.line(l); nextStyle(l); n++;
+      if (style === 'riso') riso += 1;
+      const tilt = { bars: 1.6, swiss: 3, gig: 4, riso: 7, press: 2.5 }[style];
+      v = { k: rand(0.74, 1), ay: pick([0, 0.2, 0.5, 0.8, 1]), flip: chance(0.5), alt: chance(0.4), ang: rand(-tilt, tilt), dx: rand(-6, 6), dy: rand(-4, 4), sc: 1 + Math.abs(rand(-tilt, tilt)) * 0.012, blur: pick([0, 0, 4, 10]), t0: clock };
+    }
     line = l; said = -1;
     clear();
     await Promise.all([fontReady(FAM, 900), fontReady(ANTON), fontReady(SLAB), fontReady(FAT), fontReady(ARCH), fontReady(BEBAS), fontReady(PLAY, 900)]);
@@ -362,8 +373,17 @@ export default function poster(root, ctx) {
     if (!words.length) return;
     sheet = PRESS[style](words, ghost);
     spans = l.isGap ? [] : sheet.list;
+    hold(0);
+    if (v.blur) anim(sheet.s, [{ filter: `blur(${v.blur}px)`, opacity: 0.3 }, { filter: 'blur(0px)', opacity: 1 }], { duration: 520, easing: 'cubic-bezier(.16,1,.3,1)' });
   }
 
+  /** The sheet drifts and breathes while the line holds. */
+  function hold(dt) {
+    clock += dt;
+    if (!sheet || matchMedia('(prefers-reduced-motion: reduce)').matches) { if (sheet) sheet.s.style.transform = `rotate(${v.ang}deg) scale(${v.sc})`; return; }
+    const e = Math.min(clock - v.t0, 8);
+    sheet.s.style.transform = `translate(${(v.dx * e).toFixed(1)}px, ${(v.dy * e).toFixed(1)}px) rotate(${(v.ang + Math.sin(clock * 0.6) * 0.25).toFixed(2)}deg) scale(${(v.sc + Math.sin(clock * 1.1) * 0.006 + e * 0.002).toFixed(4)})`;
+  }
   const light = (i) => { for (let k = 0; k <= i; k++) spans[k]?.forEach((s) => s.classList.remove('wait')); };
   let ro = new ResizeObserver(() => { if (line && sheet) { const keep = said; show(line, true).then(() => { said = keep; light(keep); }); } });
   ro.observe(root);
@@ -379,6 +399,7 @@ export default function poster(root, ctx) {
         anim(bar, [{ filter: 'brightness(1)' }, { filter: 'brightness(1.12)' }, { filter: 'brightness(1)' }], 260);
       }
     },
+    onTick({ dt }) { if (dt > 0) hold(dt); },
     onTrack() { pics.track(); if (line?.isGap) show(line, true); },
     destroy() { seq.cancel(); ro.disconnect(); },
   };

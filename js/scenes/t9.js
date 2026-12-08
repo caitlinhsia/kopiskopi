@@ -5,7 +5,7 @@
 // the chorus comes in a text arrives first: the phone buzzes across the
 // desk and the envelope blinks. Every sent line goes with a little progress
 // bar. In the instrumental gaps you play snake.
-import { el, css, anim, rand, pick, sequencer, clamp, svg } from './lib.js';
+import { el, css, anim, rand, pick, chance, sequencer, clamp, svg, useFonts } from './lib.js';
 
 css('t9', `
 .sc-t9 { overflow: hidden; background: radial-gradient(ellipse at 40% 20%, #4d6e7c, #18262e 70%, #0c1418); }
@@ -33,7 +33,14 @@ css('t9', `
 .sc-t9 .msgs { position: absolute; left: .32em; right: .32em; top: 1.25em; bottom: 1.15em; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; }
 .sc-t9 .msg { margin-top: .25em; word-wrap: break-word; }
 .sc-t9 .msg.old { opacity: .4; font-size: .8em; }
-.sc-t9 .msg.in { border-left: 3px solid #17220f; padding-left: .25em; }
+.sc-t9 .msg.in { padding: .05em .25em; background: #17220f; color: #b6dc7a; border-radius: 2px; }
+.sc-t9 .msg.old.in { background: none; color: inherit; border-left: 3px solid #17220f; }
+.sc-t9 .msg.f-px { font-family: 'Silkscreen', monospace; font-size: .78em; line-height: 1.2; letter-spacing: .02em; }
+.sc-t9 .msg.f-8b { font-family: 'Press Start 2P', monospace; font-size: .5em; line-height: 1.5; }
+.sc-t9 .msg.f-big { font-size: 1.35em; line-height: .95; }
+.sc-t9 .msg.c-r { text-align: right; } .sc-t9 .msg.c-c { text-align: center; }
+.sc-t9 .msg.old[class] { font-size: .7em; line-height: 1.05; }
+.sc-t9 .rig { transition: rotate 1.4s cubic-bezier(.22,1,.36,1), translate 1.4s cubic-bezier(.22,1,.36,1), scale 1.4s cubic-bezier(.22,1,.36,1); }
 .sc-t9 .cur { display: inline-block; width: .45em; height: .95em; vertical-align: -.1em; background: #17220f; animation: t9-blink 1s steps(1) infinite; }
 @keyframes t9-blink { 50% { opacity: 0; } }
 .sc-t9 .soft { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; padding: 0 .32em; height: 1.05em; align-items: center; border-top: 2px solid #17220f; font-size: .7em; background: inherit; z-index: 2; }
@@ -64,6 +71,7 @@ const ENV = 'M4 8h40v26H4zM4 8l20 15 20-15';
 
 export default function t9(root, ctx) {
   root.classList.add('sc-t9');
+  useFonts('Silkscreen');
   el('div', 'grain', root);
   const rig = el('div', 'rig', root);
   const phone = el('div', 'phone', rig);
@@ -197,7 +205,16 @@ export default function t9(root, ctx) {
     const fromThem = incoming || (l.isChorus && l.index % 2);
     later(() => {
       if (!alive()) return;
-      const m = el('div', 'msg' + (fromThem ? ' in' : ''), msgs);
+      // each message its own look: font, size, alignment; the phone at a new angle
+      const face = l.isChorus && l.text.length < 26 ? ' f-big' : l.text.length < 22 ? pick(['', ' f-big', ' f-px']) : l.text.length < 40 ? pick(['', '', ' f-px', ' f-8b']) : '';
+      const align = fromThem ? '' : pick(['', '', ' c-c', ' c-r']);
+      const m = el('div', 'msg' + (fromThem ? ' in' : '') + face + align, msgs);
+      if (!reduce) {
+        rig.style.rotate = (tall ? rand(-4, 1) : rand(-9, -1)).toFixed(1) + 'deg';
+        rig.style.translate = `calc(-50% + ${rand(-4, 4).toFixed(1)}%) ${rand(-2, 2).toFixed(1)}%`;
+        rig.style.scale = (l.isChorus ? rand(1.03, 1.08) : rand(0.97, 1.02)).toFixed(3);
+        anim(m, [{ opacity: 0, filter: 'blur(3px)', transform: 'translateY(40%)' }, { opacity: 1, filter: 'blur(0)', transform: 'none' }], { duration: fromThem ? 380 : 160, easing: 'cubic-bezier(.2,.8,.2,1)' });
+      }
       const txt = el('span', '', m);
       last = { el: txt, text: l.text };
       if (fromThem) {

@@ -8,14 +8,21 @@
 // Chorus = the formation trails coloured smoke; gaps = a loop-the-loop.
 import { el, css, rand, pick, sequencer, canvas, clamp, chance, fontReady } from './lib.js';
 
-const FAM = "'Overpass', 'Inter Tight', sans-serif";
+const FACES = [
+  { fam: "'Overpass', 'Inter Tight', sans-serif", w: 900, k: 0.82 },
+  { fam: "'Archivo Black', 'Inter Tight', sans-serif", w: 400, k: 0.78 },
+  { fam: "'Fredoka', 'Inter Tight', sans-serif", w: 700, k: 0.86 },
+  { fam: "'Bebas Neue', 'Inter Tight', sans-serif", w: 400, k: 1.05 },
+];
+// smoke isn't always pure white: the sun warms it, the dusk tints it
+const SMOKES = ['255,255,255', '255,246,232', '246,240,255', '255,236,240', '236,246,255'];
 
 const SKIES = {
   noon: { sky: ['#2f74c7', '#5d9de0', '#a9cff0'], sun: [0.8, 0.14], sunC: '255,252,235', hill: ['#6f9c5c', '#4f7d45', '#365f33'], cloud: '255,255,255', smoke: '255,255,255', shade: '170,190,215' },
   golden: { sky: ['#3b6aa8', '#e7a15f', '#f7d08a'], sun: [0.2, 0.62], sunC: '255,226,160', hill: ['#8a7a52', '#5f5a3c', '#3c3a28'], cloud: '255,236,210', smoke: '255,246,232', shade: '200,150,120' },
   dusk: { sky: ['#2c2f6a', '#9a5f9c', '#f19a8e'], sun: [0.7, 0.7], sunC: '255,190,170', hill: ['#4d3d5e', '#36294a', '#221a33'], cloud: '255,200,210', smoke: '255,240,245', shade: '160,120,170' },
 };
-const COLOURS = ['255,120,140', '255,196,80', '255,150,90', '120,190,255'];
+const COLOURS = ['255,110,140', '255,190,70', '255,140,90', '200,120,255'];
 
 css('skywriting', `
 .sc-skywriting { overflow: hidden; background: #5d9de0; }
@@ -40,15 +47,16 @@ export default function skywriting(root, ctx) {
 
   // ---- the text, rasterised to a coarse grid: one row per plane
   async function plan(l) {
-    await fontReady(FAM, 900);
+    const face = pick(FACES);
+    await fontReady(face.fam, face.w);
     const W = back.w, H = back.h, tall = W < H;
     const rowsN = 9; // dots from ascender to descender
     const words = l.words.length ? l.words : [l.text];
-    let cell = clamp(Math.min(W / (tall ? 34 : 84), H / 26), 6, 16);
-    const STEP = 6, fpx = rowsN * STEP * 0.82; // render big, sample every STEP px
+    let cell = rand(0.8, 1.15) * clamp(Math.min(W / (tall ? 34 : 84), H / 26), 6, 16);
+    const STEP = 6, fpx = rowsN * STEP * face.k; // render big, sample every STEP px
     const c = document.createElement('canvas');
     const g = c.getContext('2d', { willReadFrequently: true });
-    const font = `900 ${fpx}px ${FAM}`;
+    const font = `${face.w} ${fpx}px ${face.fam}`;
     g.font = font;
     const colsOf = (txt) => g.measureText(txt).width / STEP;
     let lines;
@@ -89,7 +97,7 @@ export default function skywriting(root, ctx) {
     lastH = blockH;
     lastY = y0;
     const x0 = rand(W * 0.04, Math.max(W * 0.05, W * 0.96 - blockW));
-    return { lines: out, cell, x0, y0, rowsN, timed: !!l.wordTimes?.length, age: 0, dur: clamp(l.duration / 1000, 1.2, 8), chorus: !!l.isChorus, tint: pick(COLOURS) };
+    return { lines: out, cell, x0, y0, rowsN, timed: !!l.wordTimes?.length, age: 0, dur: clamp(l.duration / 1000, 1.2, 8), chorus: !!l.isChorus, tint: pick(COLOURS), smoke: pick(SMOKES), rot: rand(-0.09, 0.07), puffK: rand(0.85, 1.2), soft: rand(0.82, 1) };
   }
 
   async function onLine(l) {
@@ -98,6 +106,7 @@ export default function skywriting(root, ctx) {
     cur = null;
     // the last line's smoke starts breaking up
     for (const p of puffs) p.life = Math.min(p.life, p.age + rand(3, 5));
+    wind = rand(-6, 16); // the wind shifts, so old smoke leaves a different way each time
     if (l.isGap) { form.loop = 0; return; }
     const p = await plan(l);
     if (!alive()) return;
@@ -117,8 +126,10 @@ export default function skywriting(root, ctx) {
     return clamp(col, 0, ln.cols);
   }
 
-  function puff(x, y, size, colour) {
-    puffs.push({ x, y, r: size * 0.3, R: size * rand(0.62, 0.75), a: 1, age: 0, c: colour, sx: rand(-0.4, 0.4), life: rand(9, 12) });
+  // each line is written at its own slight slope, pivoting on its first dot
+  const turn = (p, x, y) => { const dx = x - p.x0, dy = y - p.y0, c = Math.cos(p.rot), sn = Math.sin(p.rot); return [p.x0 + dx * c - dy * sn, p.y0 + dx * sn + dy * c]; };
+  function puff(x, y, size, colour, soft = 1) {
+    puffs.push({ soft, x, y, r: size * 0.3, R: size * rand(0.62, 0.75), a: 1, age: 0, c: colour, sx: rand(-0.4, 0.4), life: rand(9, 12) });
   }
 
   function step(dt) {
@@ -142,11 +153,12 @@ export default function skywriting(root, ctx) {
         form.x += clamp(form.tx - form.x, -sp, sp);
         // puff every dot the formation has passed
         const passed = (form.x - cur.x0) / cur.cell;
-        const colour = cur.chorus ? cur.tint : S.smoke;
+        const colour = cur.chorus ? cur.tint : cur.smoke;
         for (const d of ln.dots) {
           if (d.done || d.x > passed) continue;
           d.done = true;
-          puff(cur.x0 + d.x * cur.cell + rand(-1, 1), form.y + d.y * cur.cell + rand(-1, 1), cur.cell, colour);
+          const [px, py] = turn(cur, cur.x0 + d.x * cur.cell + rand(-1, 1), form.y + d.y * cur.cell + rand(-1, 1));
+          puff(px, py, cur.cell * cur.puffK, colour, cur.soft);
         }
         if (passed >= ln.cols && cur.li < cur.lines.length - 1) cur.li++;
       }
@@ -232,7 +244,7 @@ export default function skywriting(root, ctx) {
     s.clearRect(0, 0, W, H);
     for (const p of puffs) {
       const gr = s.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
-      gr.addColorStop(0, `rgba(${p.c},${(0.95 * p.a).toFixed(3)})`); gr.addColorStop(0.55, `rgba(${p.c},${(0.6 * p.a).toFixed(3)})`); gr.addColorStop(1, `rgba(${p.c},0)`);
+      gr.addColorStop(0, `rgba(${p.c},${(0.95 * p.a * p.soft).toFixed(3)})`); gr.addColorStop(0.55, `rgba(${p.c},${(0.6 * p.a * p.soft).toFixed(3)})`); gr.addColorStop(1, `rgba(${p.c},0)`);
       s.fillStyle = gr; s.beginPath(); s.arc(p.x, p.y, p.r, 0, 6.283); s.fill();
     }
 
@@ -245,9 +257,10 @@ export default function skywriting(root, ctx) {
       const n = cur ? cur.rowsN : form.n;
       const lead = Math.sin(t * 4) * 0.06;
       for (let k = 0; k < n; k++) {
-        const y = form.y + k * form.gap + Math.sin(t * 2 + k) * 0.8;
-        const x = form.x + cur?.cell * 0.4 + Math.sin(t * 1.5 + k * 0.7) * 1.2;
-        plane(f, x, y, Math.max(7, form.gap * 0.95), lead);
+        let y = form.y + k * form.gap + Math.sin(t * 2 + k) * 0.8;
+        let x = form.x + (cur?.cell || 8) * 0.4 + Math.sin(t * 1.5 + k * 0.7) * 1.2;
+        if (cur) [x, y] = turn(cur, x, y);
+        plane(f, x, y, Math.max(7, form.gap * 0.95), lead + (cur?.rot || 0));
       }
     }
     if (form.loop >= 0) {
