@@ -69,6 +69,8 @@ css('neonsign', `
 .sc-neonsign .sign .c { display: inline-block; color: #3d2c31; -webkit-text-stroke: 1px rgba(255,255,255,.07); transition: color .06s, text-shadow .06s; }
 .sc-neonsign .sign .c.lit { color: #fff7fb; -webkit-text-stroke: 0; text-shadow: 0 0 calc(var(--fs) * .03) #fff, 0 0 calc(var(--fs) * .1 * var(--glow, 1)) var(--neon), 0 0 calc(var(--fs) * .28 * var(--glow, 1)) var(--neon), 0 0 calc(var(--fs) * .55 * var(--glow, 1)) var(--neon); }
 .sc-neonsign .sign.two .c.lit { color: var(--neon2); }
+.sc-neonsign .sign .lw.hero { font-size: 1.14em; }
+.sc-neonsign .sign .lw.hero .c.lit { color: #fff; text-shadow: 0 0 calc(var(--fs) * .03) #fff, 0 0 calc(var(--fs) * .1 * var(--glow, 1)) var(--neon2), 0 0 calc(var(--fs) * .3 * var(--glow, 1)) var(--neon2), 0 0 calc(var(--fs) * .6 * var(--glow, 1)) var(--neon2); }
 .sc-neonsign .board.boxed::after { content: ''; position: absolute; inset: calc(var(--fs) * .12); border-radius: calc(var(--fs) * .1); border: calc(var(--fs) * .055) solid #3d2c31; pointer-events: none; transition: border-color .1s, box-shadow .1s; }
 .sc-neonsign .board.boxed.lit::after { border-color: #fff; box-shadow: 0 0 calc(var(--fs) * .08) var(--neon2), 0 0 calc(var(--fs) * .3) var(--neon2), inset 0 0 calc(var(--fs) * .2) var(--neon2); }
 .sc-neonsign .board.dead .c, .sc-neonsign .board.dead .c.lit { color: #2c2226; text-shadow: none; transition: color .5s, text-shadow .5s; }
@@ -167,12 +169,21 @@ export default function neonsign(root, ctx) {
   }
   dressStreet();
 
+  const heroOf = (words, kws) => {
+    if (words.length < 3) return -1;
+    const k = Object.keys(kws || {}).map(Number).find((i) => i < words.length);
+    if (k != null) return k;
+    let h = -1;
+    words.forEach((w, i) => { if (w.replace(/\W/g, '').length >= 5 && (h < 0 || w.length > words[h].length)) h = i; });
+    return h;
+  };
   function makeSign(host, words, st, kws) {
+    const hero = heroOf(words, kws);
     const board = el('div', 'board' + (st.box ? ' boxed' : '') + (st.marquee || st.box || chance(0.5) ? '' : ' clear'), host);
     const s = el('div', 'sign kk-lyric', board);
     const chars = [];
     words.forEach((w, i) => {
-      const span = el('span', 'lw wait' + (kws[i] ? ` kw kw-${kws[i]}` : ''), s);
+      const span = el('span', 'lw wait' + (kws[i] ? ` kw kw-${kws[i]}` : '') + (i === hero ? ' hero' : ''), s);
       const cs = [];
       for (const ch of w) cs.push(el('span', 'c', span, ch));
       chars.push(cs);
@@ -206,8 +217,13 @@ export default function neonsign(root, ctx) {
     const alive = seq.next();
     if (sign) {
       const old = sign;
-      [old.a, old.b].forEach((p) => p.board.classList.add('dead'));
-      anim(old.a.board, [{ opacity: 1 }, { opacity: 0.5 }], { duration: 300, delay: 200 });
+      if (chance(0.5)) {
+        [old.a, old.b].forEach((p) => p.board.classList.add('dead'));
+        anim(old.a.board, [{ opacity: 1 }, { opacity: 0.5 }], { duration: 300, delay: 200 });
+      } else {
+        // a stutter, then out
+        [old.a, old.b].forEach((p) => anim(p.board, [{ opacity: 1 }, { opacity: 0.2 }, { opacity: 0.9 }, { opacity: 0.1 }, { opacity: 0.6 }, { opacity: 0 }], { duration: 420, easing: 'steps(6)', fill: 'forwards' }));
+      }
       setTimeout(() => { old.a.board.remove(); old.b.board.remove(); }, 650);
       sign = null;
     }
@@ -223,7 +239,7 @@ export default function neonsign(root, ctx) {
     const words = line.words.map((w) => (st.case === 'upper' ? w.toUpperCase() : w));
     const W = wall.clientWidth * wPct / 100 * 0.82, H = wall.clientHeight * (chorus ? 0.5 : 0.38);
     const { size } = fitRows(words.join(' '), { family: st.font, weight: st.w, maxWidth: W, maxHeight: H, maxSize: H * 0.62 * (st.big || 1), lineHeight: st.lh });
-    const fs = size * (st.small || 1);
+    const fs = size * (st.small || 1) * rand(0.86, 1.02);
     const col = chorus ? '#ff3d8b' : pick(COLORS);
     const col2 = chorus ? '#ffb43d' : pick(COLORS.filter((c) => c !== col));
     const make = (host) => {
@@ -239,7 +255,9 @@ export default function neonsign(root, ctx) {
     };
     const a = make(real.wall), b = make(ghost.wall);
     if (a.s.classList.contains('two')) b.s.classList.add('two'); else b.s.classList.remove('two');
-    sign = { a, b, id: Math.random(), chorus, box: st.box || st.marquee, col };
+    sign = { a, b, id: Math.random(), chorus, box: st.box || st.marquee, col, tilt, sw: rand(0.4, 1.4), ph: rand(6) };
+    // some signs come into focus, as if the camera pulled focus onto them
+    if (!still && chance(0.35)) [a, b].forEach((p) => anim(p.board, [{ filter: 'blur(8px)', opacity: 0.4 }, { filter: 'blur(0)', opacity: 1 }], { duration: 700, easing: 'cubic-bezier(.2,.8,.2,1)' }));
     real.spill.style.background = ghost.spill.style.background = `radial-gradient(ellipse ${wPct * 0.9}% 40% at ${x}% ${y}%, color-mix(in srgb, ${col} 30%, transparent), transparent 70%)`;
     // the camera drifts toward the sign that's on
     camTo = (50 - x) * 0.6;
@@ -271,6 +289,11 @@ export default function neonsign(root, ctx) {
       root.style.setProperty('--glow', glow.toFixed(3));
       camX += (camTo - camX) * Math.min(1, dt * 0.6);
       push += (pushTo - push) * Math.min(1, dt * 0.8);
+      if (!still && sign) {
+        // hanging signs sway a little on their wires
+        const sw = Math.sin(camT * 0.9 * sign.sw + sign.ph) * 0.8 * sign.sw;
+        sign.a.board.style.rotate = sign.b.board.style.rotate = (sign.tilt + sw).toFixed(2) + 'deg';
+      }
       if (!still) {
         world.style.transform = `translateX(${(camX * 0.12 + Math.sin(camT * 0.1) * 0.6).toFixed(2)}%) scale(${(1.02 + push * 0.05).toFixed(4)})`;
         far.style.transform = `translateX(${(-camX * 0.08).toFixed(2)}%)`;

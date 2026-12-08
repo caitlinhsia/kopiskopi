@@ -223,7 +223,7 @@ export default function plane(root, ctx) {
     let si; do { si = Math.floor(rand(0, spots.length)); } while (si === lastSpot && spots.length > 1);
     lastSpot = si;
     const [fx, fy] = chorus ? [0.5, 0.36] : spots[si];
-    const sw = Math.min(tall ? W * 0.88 : W * (chorus ? 0.6 : 0.46), H * 0.95), shh = sw * (tall ? 0.78 : 0.62);
+    const sw = Math.min(tall ? W * rand(0.8, 0.9) : W * (chorus ? 0.6 : rand(0.38, 0.5)), H * 0.95), shh = sw * (tall ? 0.78 : 0.62);
     const sh = el('div', 'sheet ' + P.cls, root);
     const lhPx = Math.round(sw * (tall ? 0.12 : 0.1));
     Object.assign(sh.style, { width: sw + 'px', height: shh + 'px', left: clamp(fx * W - sw / 2, W * 0.03, W * 0.97 - sw) + 'px', top: clamp(fy * H - shh / 2, H * 0.04, H * 0.8 - shh) + 'px' });

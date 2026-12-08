@@ -268,10 +268,13 @@ export default function latte(root, ctx) {
     await Promise.all([fontReady(H.family, H.weight), new Promise((r) => setTimeout(r, still ? 0 : 450))]);
     if (!alive()) return;
     const box = el('div', 'etch', liquid);
-    const bw = R * (chorus ? 1.25 : 1.45), bh = R * (chorus ? 0.8 : 1.15);
+    const bw = R * (chorus ? 1.4 : 1.45), bh = R * (chorus ? 0.9 : 1.15);
     Object.assign(box.style, { left: px - bw / 2 + 'px', top: py - bh / 2 - (chorus ? R * 0.12 : 0) + 'px', width: bw + 'px', height: bh + 'px', rotate: (chorus ? 0 : rand(-14, 14)) + 'deg' });
-    lyr = lyric(box, l, { family: H.family, weight: H.weight, lineHeight: H.lh, maxSize: R * 0.42, gap: 0.24, fill: 0.92 });
-    etch = { box };
+    lyr = lyric(box, l, { family: H.family, weight: H.weight, lineHeight: H.lh, maxSize: R * (chorus ? 0.5 : 0.42), gap: 0.24, fill: 0.92 });
+    const inks = ['#5a2c12', '#6e3517', '#3e1b08', '#7d4220'];
+    box.style.color = pick(inks);
+    box.style.setProperty('--hero', '#2e1204');
+    etch = { box, rot: parseFloat(box.style.rotate) || 0, born: spin };
     if (said >= 0) lyr.light(said);
     pickEl.style.opacity = lyr.spans.length ? 1 : 0;
     movePick(0);
@@ -304,6 +307,8 @@ export default function latte(root, ctx) {
       if (!dt) return;
       spin += dt;
       crema.style.rotate = (spin * 2).toFixed(2) + 'deg';
+      // the foam (and the words in it) turn slowly with the coffee
+      if (etch && !still) etch.box.style.rotate = (etch.rot + (spin - etch.born) * 1.6).toFixed(2) + 'deg';
       for (const p of pools) { p.age += dt; if (p.fading) p.alpha -= dt * 0.55; }
       pools = pools.filter((p) => p.alpha > 0);
       if (stirring) stir = Math.min(1, stir + dt / 2.2);

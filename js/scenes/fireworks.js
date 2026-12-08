@@ -11,7 +11,7 @@ import { el, css, rand, pick, sequencer, textPoints, canvas, clamp, measure } fr
 css('fireworks', `
 .sc-fireworks { background: linear-gradient(#03020a, #0d0a24 55%, #1f1638 80%, #120d22); overflow: hidden; }
 .sc-fireworks canvas { position: absolute; inset: 0; }
-.sc-fireworks .refl { opacity: .32; filter: blur(1.5px); }
+.sc-fireworks .refl { opacity: .62; filter: blur(1px) saturate(1.2); mix-blend-mode: screen; }
 `);
 
 const HUES = ['255,90,120', '120,200,255', '255,220,120', '170,255,140', '220,140,255', '255,150,80', '255,255,255'];
@@ -26,7 +26,7 @@ export default function fireworks(root, ctx) {
   const cv = canvas(root);
   const front = canvas(root);
   const seq = sequencer();
-  let groups = [], rockets = [], sparks = [], glitter = [], smoke = [], said = -1, launched = new Set(), flash = 0, flashCol = '255,220,180', gold = false, t = 0, line = null;
+  let look = { ang: 0, glow: 3.6, bright: 0.85, wind: 0, cx: 0, cy: 0 }, groups = [], rockets = [], sparks = [], glitter = [], smoke = [], said = -1, launched = new Set(), flash = 0, flashCol = '255,220,180', gold = false, t = 0, line = null;
   const crowd = [];
 
   /* ---------- the set: sky, two skylines, a bridge, the water, the crowd ---------- */
@@ -136,7 +136,15 @@ export default function fireworks(root, ctx) {
   async function onLine(l) {
     const alive = seq.next();
     line = l;
-    for (const s of sparks) glitter.push({ x: s.tx, y: s.ty, vx: rand(-10, 10), vy: rand(-10, 20), age: 0, life: rand(1, 2), col: s.col });
+    // the old letters go a different way each time: drip, blow away on the wind, or pop outward
+    const exit = pick(['drip', 'wind', 'pop']);
+    const wx = rand(-1, 1) > 0 ? 1 : -1;
+    for (const s of sparks) {
+      const x = s.tx + look.wind * s.age, y = s.ty;
+      if (exit === 'drip') glitter.push({ x, y, vx: rand(-10, 10), vy: rand(-10, 20), age: 0, life: rand(1, 2), col: s.col });
+      else if (exit === 'wind') glitter.push({ x, y, vx: wx * rand(60, 160), vy: rand(-30, 10), age: 0, life: rand(0.8, 1.6), col: s.col, drag: true });
+      else { const a = Math.atan2(y - look.cy, x - look.cx); glitter.push({ x, y, vx: Math.cos(a) * rand(80, 200), vy: Math.sin(a) * rand(80, 200), age: 0, life: rand(0.6, 1.2), col: s.col }); }
+    }
     sparks = []; rockets = []; groups = []; launched = new Set(); said = -1;
     gold = l.isChorus;
     if (l.isGap) {
@@ -164,10 +172,16 @@ export default function fireworks(root, ctx) {
       let x = -rw / 2;
       r.split(' ').forEach((wd) => { const ww = measure(wd, font); gs.push({ x0: x - sp / 2, x1: x + ww + sp / 2, y: rowY, cx: cx + x + ww / 2, cy: cy + rowY, pts: [], col: Math.random() < 0.6 ? wordCol : pick(HUES) }); x += ww + sp; });
     });
-    for (const p of res.points) {
-      const gr = gs.find((g) => Math.abs(p.y - g.y) < res.size * lh * 0.55 && p.x >= g.x0 && p.x <= g.x1) || gs.reduce((b, g) => (Math.abs(g.cx - cx - p.x) < Math.abs(b.cx - cx - p.x) ? g : b), gs[0]);
+    // this line's slant, spark size, brightness and breeze
+    const ang = (l.isChorus || Math.random() < 0.4 ? 0 : rand(-12, 12)) * Math.PI / 180;
+    look = { ang, glow: rand(2.4, 5), bright: rand(0.6, 1), wind: Math.random() < 0.5 ? 0 : rand(-6, 6), cx, cy };
+    const ca = Math.cos(ang), sa = Math.sin(ang);
+    for (const p0 of res.points) {
+      const p = { x: p0.x * ca - p0.y * sa, y: p0.x * sa + p0.y * ca, ox: p0.x, oy: p0.y };
+      const gr = gs.find((g) => Math.abs(p.oy - g.y) < res.size * lh * 0.55 && p.ox >= g.x0 && p.ox <= g.x1) || gs.reduce((b, g) => (Math.abs(g.cx - cx - p.ox) < Math.abs(b.cx - cx - p.ox) ? g : b), gs[0]);
       gr?.pts.push({ tx: cx + p.x, ty: cy + p.y });
     }
+    for (const g of gs) { const dx = g.cx - cx, dy = g.cy - cy; g.cx = cx + dx * ca - dy * sa; g.cy = cy + dx * sa + dy * ca; }
     groups = gs;
     if (l.wordTimes?.length) for (let i = 0; i <= Math.max(0, said); i++) launch(groups[i], i);
     else groups.forEach((g, i) => setTimeout(() => alive() && launch(g, i), i * clamp(l.duration / groups.length * 0.55, 80, 300)));
@@ -209,11 +223,11 @@ export default function fireworks(root, ctx) {
         const e = 1 - (1 - k) ** 3;
         const bx = s.x + (s.ox - s.x) * Math.min(1, k * 2.5);
         const by = s.y + (s.oy - s.y) * Math.min(1, k * 2.5);
-        const x = bx + (s.tx - bx) * e, y = by + (s.ty - by) * e + Math.max(0, s.age - 2.5) * 3;
+        const x = bx + (s.tx - bx) * e + look.wind * Math.max(0, s.age - 0.75), y = by + (s.ty - by) * e + Math.max(0, s.age - 2.5) * 3;
         const tw = 0.7 + 0.3 * Math.sin(s.age * 10 + s.tw);
-        g.fillStyle = `rgba(${s.col},${(0.3 * tw).toFixed(3)})`;
-        g.beginPath(); g.arc(x, y, 3.6, 0, 7); g.fill();
-        g.fillStyle = `rgba(255,255,255,${(0.85 * tw).toFixed(3)})`;
+        g.fillStyle = `rgba(${s.col},${(0.3 * tw * look.bright).toFixed(3)})`;
+        g.beginPath(); g.arc(x, y, look.glow, 0, 7); g.fill();
+        g.fillStyle = `rgba(255,255,255,${(look.bright * tw).toFixed(3)})`;
         g.fillRect(x - 1, y - 1, 2, 2);
       }
       for (let i = glitter.length - 1; i >= 0; i--) {

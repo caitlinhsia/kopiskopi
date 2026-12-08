@@ -20,16 +20,18 @@ css('steam', `
 .sc-steam { overflow: hidden; background: #2b211a; }
 .sc-steam .wall { position: absolute; inset: 0 0 38% 0; background:
   linear-gradient(180deg, rgba(0,0,0,.25), transparent 40%),
-  linear-gradient(90deg, #d9cdb5, #cbbd9f); }
+  radial-gradient(ellipse at 20% 0%, #6b5440, transparent 70%),
+  linear-gradient(90deg, #3a2c21, #2a2019); }
 .sc-steam .tiles { position: absolute; left: 0; right: 0; top: 34%; bottom: 38%; background:
   linear-gradient(90deg, rgba(255,255,255,.5) 1px, transparent 1px) 0 0 / 4.2vmin 4.2vmin,
   linear-gradient(rgba(255,255,255,.5) 1px, transparent 1px) 0 0 / 4.2vmin 4.2vmin,
-  linear-gradient(#3f7f6c, #2f6b5a); filter: blur(1.6px); box-shadow: inset 0 1.2vmin 1.4vmin rgba(0,0,0,.25); }
+  linear-gradient(#24493f, #1b3a32); filter: blur(1.6px); box-shadow: inset 0 1.2vmin 1.4vmin rgba(0,0,0,.25); }
 .sc-steam .sun { position: absolute; inset: 0; background: radial-gradient(ellipse at 18% 8%, rgba(255,214,150,.55), transparent 55%); mix-blend-mode: soft-light; pointer-events: none; }
-.sc-steam .blinds { position: absolute; inset: -20%; background: repeating-linear-gradient(-28deg, rgba(255,226,170,.0) 0 4vmin, rgba(255,226,170,.22) 4vmin 7vmin); mix-blend-mode: screen; pointer-events: none; transform-origin: 10% 0; }
+.sc-steam .blinds { position: absolute; inset: -20%; background: repeating-linear-gradient(-28deg, rgba(255,226,170,.0) 0 4vmin, rgba(255,226,170,.13) 4vmin 7vmin); mix-blend-mode: screen; pointer-events: none; transform-origin: 10% 0; }
 .sc-steam canvas { position: absolute; inset: 0; }
 .sc-steam .props { position: absolute; inset: 0; pointer-events: none; }
-.sc-steam .props svg { position: absolute; overflow: visible; }
+.sc-steam .props > div { position: absolute; }
+.sc-steam .props svg { display: block; width: 100%; height: auto; overflow: visible; }
 .sc-steam .words { position: absolute; color: #fffaf2; text-shadow: 0 0 .25em rgba(255,255,255,.55), 0 0 .8em rgba(255,240,220,.35); --ghost: .08; --gblur: 6px; will-change: filter, transform, opacity; }
 .sc-steam .words.it { font-style: italic; }
 `);
@@ -127,7 +129,7 @@ export default function steam(root, ctx) {
 
   function placeProps() {
     const W = table.w, H = table.h, tall = W < H, u = Math.min(W, H);
-    const cw = u * (tall ? 0.56 : 0.42);
+    const cw = u * (tall ? 0.62 : 0.5);
     Object.assign(cup.style, { left: W * cupAt.x - cw / 2 + 'px', top: H * cupAt.y - cw * 0.66 + 'px', width: cw + 'px' });
     cup.firstElementChild.style.width = '100%';
     const pw = u * (tall ? 0.5 : 0.44);
@@ -144,7 +146,7 @@ export default function steam(root, ctx) {
 
   // the cup's rim in screen px: where steam starts
   function rim() {
-    const W = table.w, H = table.h, cw = Math.min(W, H) * (W < H ? 0.56 : 0.42);
+    const W = table.w, H = table.h, cw = Math.min(W, H) * (W < H ? 0.62 : 0.5);
     return { x: W * cupAt.x, y: H * cupAt.y - cw * 0.66 + cw * (78 / 300), rx: cw * (70 / 300) };
   }
 
@@ -214,21 +216,19 @@ export default function steam(root, ctx) {
     g.clearRect(0, 0, w, h);
     const r = rim();
     const rate = (milk > 0 ? 26 : 14) * (still ? 0.3 : 1);
-    for (let i = 0; i < rate * dt; i++) wisps.push({ x: r.x + rand(-r.rx, r.rx) * 0.7, y: r.y, vx: rand(-4, 4), vy: rand(-26, -16), s: rand(10, 18) * (w / 1000 + 0.6), a: 0, life: rand(3.5, 6), age: 0, seed: rand(100) });
-    g.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < rate * dt; i++) wisps.push({ x: r.x + rand(-r.rx, r.rx) * 0.8, y: r.y - rand(0, 6), vx: rand(-6, 6), vy: rand(-55, -32), s: rand(5, 9) * (w / 1000 + 0.6), a: 0, life: rand(3, 5), age: 0, seed: rand(100) });
     for (const p of wisps) {
       p.age += dt;
       const k = p.age / p.life;
       // curl: a slow side-to-side that grows as it rises
       p.vx += Math.sin(t * 0.9 + p.seed + p.y * 0.01) * 18 * dt * k;
       p.x += p.vx * dt; p.y += p.vy * dt * (1 - k * 0.3);
-      p.s += dt * 9;
-      const a = Math.sin(Math.min(1, k) * Math.PI) * 0.09;
+      p.s += dt * 16;
+      const a = Math.sin(Math.min(1, k) * Math.PI) * 0.055 * (1 - k * 0.5);
       const gr = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.s);
       gr.addColorStop(0, `rgba(255,250,240,${a.toFixed(3)})`); gr.addColorStop(1, 'rgba(255,250,240,0)');
       g.fillStyle = gr; g.beginPath(); g.arc(p.x, p.y, p.s, 0, 6.283); g.fill();
     }
-    g.globalCompositeOperation = 'source-over';
     wisps = wisps.filter((p) => p.age < p.life);
   }
 

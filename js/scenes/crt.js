@@ -24,16 +24,16 @@ css('crt', `
 .sc-crt .room { position: absolute; inset: -4%; transform-origin: 50% 45%; will-change: transform; }
 .sc-crt .wallp { position: absolute; inset: 0 0 24% 0; background: linear-gradient(#17110f, #0e0a09);
   background-image: repeating-linear-gradient(90deg, rgba(255,255,255,.018) 0 2px, transparent 2px 5.5vmin), linear-gradient(#1a1311, #0d0a09); }
-.sc-crt .glowwall { position: absolute; inset: 0; mix-blend-mode: screen; pointer-events: none; background: radial-gradient(ellipse 46% 42% at 50% 40%, var(--glow, rgba(120,150,220,.3)), transparent 70%); opacity: var(--gl, .7); }
+.sc-crt .glowwall { position: absolute; inset: 0; mix-blend-mode: screen; pointer-events: none; background: radial-gradient(ellipse 60% 55% at 50% 42%, var(--glow, rgba(120,150,220,.3)), transparent 72%); opacity: calc(var(--gl, .7) * 1.4); }
 .sc-crt .floorp { position: absolute; left: 0; right: 0; bottom: 0; height: 24%; background: linear-gradient(#1b130e, #0b0806); }
 .sc-crt .floorp::after { content: ''; position: absolute; left: 25%; right: 25%; top: 0; height: 70%; background: radial-gradient(ellipse at 50% 0, var(--glow, rgba(120,150,220,.3)), transparent 70%); opacity: calc(var(--gl, .7) * .6); mix-blend-mode: screen; }
-.sc-crt .cab { position: absolute; left: 50%; bottom: 13%; width: calc(var(--tw) * 1.25); height: 14%; translate: -50% 0; background: linear-gradient(#3a2618, #24170f); border-radius: .6vmin;
+.sc-crt .cab { position: absolute; left: 50%; bottom: 8%; width: calc(var(--tw) * 1.25); height: 14%; translate: -50% 0; background: linear-gradient(#3a2618, #24170f); border-radius: .6vmin;
   box-shadow: inset 0 .4vmin 0 rgba(255,220,180,.12), 0 2vmin 4vmin rgba(0,0,0,.7); }
 .sc-crt .cab::before { content: ''; position: absolute; left: 4%; right: 4%; top: 22%; bottom: 18%; background: repeating-linear-gradient(90deg, #1d120b 0 49.6%, #120b07 49.6% 50.4%); border-radius: .3vmin; }
 .sc-crt .vcr { position: absolute; left: 50%; top: -38%; width: 58%; height: 38%; translate: -50% 0; background: linear-gradient(#2b2b2e, #18181a); border-radius: .4vmin; box-shadow: 0 .6vmin 1vmin rgba(0,0,0,.5); }
 .sc-crt .vcr i { position: absolute; left: 6%; top: 30%; width: 40%; height: 18%; background: #070707; border-radius: .2vmin; }
 .sc-crt .vcr b { position: absolute; right: 6%; top: 20%; padding: 0 .3em; background: #0a0a0a; color: #42ff7a; font: 400 calc(var(--tw) * .035) / 1.1 ${VT}; text-shadow: 0 0 4px #42ff7a; }
-.sc-crt .set { position: absolute; left: 50%; bottom: calc(13% + 14% + var(--tw) * .045); width: var(--tw); aspect-ratio: 4 / 3.15; translate: -50% 0; padding: 3.2% 3.2% 9%; border-radius: 4% / 5%;
+.sc-crt .set { position: absolute; left: 50%; bottom: calc(8% + 14% + var(--tw) * .045); width: var(--tw); aspect-ratio: 4 / 3.15; translate: -50% 0; padding: 3.2% 3.2% 9%; border-radius: 4% / 5%;
   background: linear-gradient(#5b4433, #3b2a1f); box-shadow: inset 0 .4vmin 0 rgba(255,255,255,.15), 0 4vmin 8vmin -2vmin rgba(0,0,0,.9); }
 .sc-crt .ears { position: absolute; left: 50%; bottom: 100%; width: 20%; height: 50%; translate: -50% 0; pointer-events: none; }
 .sc-crt .ears::before { content: ''; position: absolute; left: 25%; right: 25%; bottom: 0; height: 12%; border-radius: 50% 50% 0 0; background: #222; }
@@ -46,7 +46,7 @@ css('crt', `
 .sc-crt .scan { position: absolute; inset: 0; z-index: 4; background: repeating-linear-gradient(rgba(0,0,0,.28) 0 2px, transparent 2px 4px); pointer-events: none; mix-blend-mode: multiply; }
 .sc-crt .glass { position: absolute; inset: 0; z-index: 5; background: radial-gradient(ellipse at 35% 25%, rgba(255,255,255,.14), transparent 40%), radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.7)); pointer-events: none; }
 .sc-crt canvas.static { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; opacity: 0; image-rendering: pixelated; }
-.sc-crt .prog { position: absolute; inset: 0; z-index: 2; }
+.sc-crt .prog { position: absolute; inset: 0; z-index: 2; will-change: transform; }
 .sc-crt .cc { position: absolute; left: 8%; right: 8%; bottom: 10%; display: flex; flex-direction: column; align-items: center; gap: .25em;
   font: 500 var(--cs, 30px)/1.2 ${MONO}; color: #f4f4f0; letter-spacing: -.02em; }
 .sc-crt .cc.top { bottom: auto; top: 10%; }
@@ -54,10 +54,13 @@ css('crt', `
 .sc-crt .cc .row.chorus { color: #ffe14a; }
 .sc-crt .cc .wd { opacity: 0; padding: .05em 0; } .sc-crt .cc .wd.on { opacity: 1; background: rgba(0,0,0,.86); }
 .sc-crt .cc .wd:first-child { padding-left: .4em; } .sc-crt .cc .wd:last-child { padding-right: .4em; }
-.sc-crt .video { position: absolute; left: 7%; bottom: 11%; width: 64%; }
+.sc-crt .video { position: absolute; left: 7%; bottom: 11%; width: 78%; }
+.sc-crt .video.r { left: auto; right: 7%; text-align: right; }
+.sc-crt .video.r .txt { --ljust: flex-end; --lalign: right; }
+.sc-crt .video.t { bottom: auto; top: 10%; }
 .sc-crt .video .who { font: 600 calc(var(--cs) * .55) / 1.2 ${VIDEO}; color: #fff; text-shadow: 0 2px 6px rgba(0,0,0,.8); }
 .sc-crt .video .who b { display: block; font-weight: 800; }
-.sc-crt .video .txt { position: relative; height: calc(var(--cs) * 3.2); margin-top: .4em; color: #fff; --ljust: flex-start; --lalign: left; --ghost: 0; text-shadow: 0 2px 8px rgba(0,0,0,.85), 0 0 2px rgba(0,0,0,.9); font-style: italic; }
+.sc-crt .video .txt { position: relative; height: calc(var(--cs) * 4.2); margin-top: .4em; color: #fff; --ljust: flex-start; --lalign: left; --ghost: 0; text-shadow: 0 2px 8px rgba(0,0,0,.85), 0 0 2px rgba(0,0,0,.9); font-style: italic; }
 .sc-crt .tt { position: absolute; inset: 6% 6%; display: grid; grid-template-rows: auto auto 1fr auto; gap: .3em; font: 400 var(--cs) / 1 ${VT}; color: #fff; background: rgba(0,0,0,.82); padding: .3em .5em; }
 .sc-crt .tt .hdr { display: flex; justify-content: space-between; color: #fff; }
 .sc-crt .tt .hdr b { font-weight: 400; color: #ffe14a; }
@@ -113,7 +116,7 @@ export default function crt(root, ctx) {
   earL.style.rotate = '-28deg'; earR.style.rotate = '24deg';
   const screen = el('div', 'screen', set);
   const show = el('div', 'show noart', screen);
-  const prog = el('div', 'prog', screen);
+  let prog = el('div', 'prog', screen);
   const stat = canvas(screen, 'static');
   el('div', 'scan', screen);
   el('div', 'glass', screen);
@@ -134,7 +137,7 @@ export default function crt(root, ctx) {
   const fit = () => {
     const W = root.clientWidth, H = root.clientHeight, tall = W < H;
     root.classList.toggle('tall', tall);
-    root.style.setProperty('--tw', Math.round(tall ? W * 0.94 : Math.min(W * 0.62, H * 0.6 * 4 / 3.15)) + 'px');
+    root.style.setProperty('--tw', Math.round(tall ? W * 0.94 : Math.min(W * 0.66, H * 0.66 * 4 / 3.15)) + 'px');
   };
   fit();
   const ro = new ResizeObserver(fit);
@@ -150,7 +153,7 @@ export default function crt(root, ctx) {
     show.classList.toggle('noart', !ctx.track?.artUrl);
     show.style.setProperty('--a1', `rgb(${ctx.accent})`);
     const a = ctx.accent || [120, 150, 220];
-    room.style.setProperty('--glow', `rgba(${Math.round(a[0] * 0.5 + 60)},${Math.round(a[1] * 0.5 + 75)},${Math.round(a[2] * 0.5 + 110)},.34)`);
+    room.style.setProperty('--glow', `rgba(${Math.round(a[0] * 0.5 + 60)},${Math.round(a[1] * 0.5 + 75)},${Math.round(a[2] * 0.5 + 110)},.5)`);
   }
   setArt(); pics.track();
 
@@ -193,7 +196,12 @@ export default function crt(root, ctx) {
   async function onLine(line) {
     const alive = seq.next();
     pics.line(line);
-    prog.textContent = '';
+    // the old programme blurs away; a fresh layer takes its place, drifting its own way
+    const old = prog;
+    prog = el('div', 'prog', screen);
+    screen.insertBefore(prog, old.nextSibling);
+    anim(old, [{ opacity: 1, filter: 'blur(0)' }, { opacity: 0, filter: 'blur(5px)' }], { duration: 260, easing: 'ease-in' }).finished.then(() => old.remove(), () => old.remove());
+    prog.dx = rand(-1, 1); prog.dy = rand(-0.6, 0.6); prog.t = 0;
     words = []; lyr = null;
     if (line.isGap) {
       const bars = el('div', 'bars', prog);
@@ -210,7 +218,7 @@ export default function crt(root, ctx) {
     else if (chance(0.15)) staticAmt = 0.35;
     pushTo = line.isChorus ? 1 : 0;
     const pr = line.isChorus ? 'video' : programme;
-    if (pr === 'cc') return captions(line, chance(0.25));
+    if (pr === 'cc') { captions(line, chance(0.3)); const cc = prog.querySelector('.cc'); cc.style.alignItems = pick(['center', 'center', 'flex-start', 'flex-end']); return; }
     await fontsIn;
     const fam = { video: VIDEO, teletext: VT, movie: MOVIE, shop: SHOP }[pr];
     await fontReady(fam, pr === 'video' ? 800 : 400);
@@ -218,12 +226,15 @@ export default function crt(root, ctx) {
     const cs = parseFloat(getComputedStyle(screen).getPropertyValue('--cs')) || 30;
     let box, opts;
     if (pr === 'video') {
-      const v = el('div', 'video', prog);
+      const v = el('div', 'video' + (chance(0.4) ? ' r' : '') + (chance(0.3) ? ' t' : ''), prog);
       const who = el('div', 'who', v);
       el('b', '', who, `"${ctx.track?.name || 'Untitled'}"`);
       who.append(ctx.track?.artists || '');
       box = el('div', 'txt', v);
-      opts = { family: fam, weight: 800, lineHeight: 1.05, maxSize: cs * 1.5, gap: 0.24 };
+      const vf = pick([VIDEO, VIDEO, "'Playfair Display', serif"]);
+      await fontReady(vf, 800);
+      opts = { family: vf, weight: 800, lineHeight: 1.05, maxSize: cs * rand(1.8, 2.4), gap: 0.24 };
+      box.style.setProperty('--hero', pick(['#ffe14a', '#7fe3ff', '#ff8fb8']));
       anim(v, [{ opacity: 0, transform: 'translateX(-4%)' }, { opacity: 1, transform: 'none' }], { duration: 500, easing: 'ease-out' });
     } else if (pr === 'teletext') {
       const tt = el('div', 'tt', prog);
@@ -231,8 +242,10 @@ export default function crt(root, ctx) {
       el('span', '', hdr, `P${100 + chan * 7}`);
       el('b', '', hdr, 'KOPIFAX');
       el('span', '', hdr, new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
-      el('div', 'band', tt, pick(['MUSIC', 'NEWS', 'LYRICS', 'TONIGHT']) + ' ' + (ctx.track?.artists || '').toUpperCase().slice(0, 14));
+      const band = el('div', 'band', tt, pick(['MUSIC', 'NEWS', 'LYRICS', 'TONIGHT']) + ' ' + (ctx.track?.artists || '').toUpperCase().slice(0, 14));
       box = el('div', 'txt', tt);
+      const [bb, tc] = pick([['#0033cc', '#00ffff'], ['#cc0000', '#ffff30'], ['#008800', '#ffffff'], ['#aa00aa', '#30ff30']]);
+      band.style.background = bb; box.style.color = tc;
       const foot = el('div', 'foot', tt);
       [['#ff3030', 'NEWS'], ['#30ff30', 'SPORT'], ['#ffff30', 'TV'], ['#30ffff', 'INDEX']].forEach(([c, t]) => { const s = el('span', '', foot, t); s.style.background = c; });
       opts = { family: fam, weight: 400, lineHeight: 1, maxSize: cs * 1.6, gap: 0.5, upper: true };
@@ -240,11 +253,15 @@ export default function crt(root, ctx) {
       el('div', 'lb', prog).style.top = '0';
       el('div', 'lb', prog).style.bottom = '0';
       box = el('div', 'movie', prog);
-      opts = { family: fam, weight: 700, lineHeight: 1.15, maxSize: cs * 1.05, gap: 0.3 };
+      box.style.color = pick(['#fdfdf2', '#fff27a']);
+      opts = { family: fam, weight: 700, lineHeight: 1.15, maxSize: cs * rand(0.9, 1.2), gap: 0.3 };
     } else {
       box = el('div', 'shop', prog);
+      box.style.transform = `rotate(${rand(-9, 5).toFixed(1)}deg)`;
+      box.style.color = pick(['#ffe14a', '#7fffef', '#ff9ad5']);
+      box.style.top = rand(6, 22) + '%';
       el('div', 'call', prog, pick(['CALL NOW!', 'ONLY $19.99', 'LIMITED TIME!', 'ORDER TODAY']));
-      opts = { family: fam, weight: 400, lineHeight: 1, maxSize: cs * 2.4, gap: 0.22, upper: true };
+      opts = { family: fam, weight: 400, lineHeight: 1, maxSize: cs * rand(2, 2.8), gap: 0.22, upper: true };
     }
     lyr = lyric(box, line, opts);
     if (said >= 0) lyr.light(said);
@@ -262,6 +279,7 @@ export default function crt(root, ctx) {
         push += (pushTo - push) * Math.min(1, dtS * 0.8);
         if (!still) room.style.transform = `translate(${(Math.sin(camT * 0.11) * 0.6).toFixed(2)}%, ${(push * 2).toFixed(2)}%) scale(${(1 + push * 0.12 + Math.sin(camT * 0.07) * 0.01).toFixed(4)})`;
         blink += dtS;
+        if (!still && prog.dx != null) { prog.t += dtS; prog.style.transform = `translate(${(prog.dx * prog.t * 0.6).toFixed(2)}%, ${(prog.dy * prog.t * 0.6).toFixed(2)}%)`; }
         vcrClock.style.opacity = Math.floor(blink * 1.2) % 2 ? '1' : '0.15';
       }
       kick *= Math.pow(0.04, dt / 1000);

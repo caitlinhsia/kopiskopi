@@ -210,7 +210,7 @@ export default function ice(root, ctx) {
     let geo;
     if (inice) geo = { l: 0, t: 0, w: etched.clientWidth, h: etched.clientHeight };
     else if (spot === 'big') geo = { l: W * 0.06, t: H * 0.1, w: W * 0.88, h: H * 0.36 };
-    else if (spot === 'high') geo = { l: W * 0.15, t: H * 0.06, w: W * 0.7, h: H * 0.24 };
+    else if (spot === 'high') geo = { l: W * 0.15, t: H * 0.09, w: W * 0.7, h: H * 0.24 };
     else geo = { l: spot === 'left' || tall ? W * 0.06 : W * 0.42, t: H * (tall ? 0.12 : 0.1), w: tall ? W * 0.88 : W * 0.52, h: H * 0.32 };
     Object.assign(box.style, { left: geo.l + 'px', top: geo.t + 'px', width: geo.w + 'px', height: geo.h + 'px', fontStyle: F.italic ? 'italic' : 'normal' });
     if (!inice) {
@@ -222,7 +222,12 @@ export default function ice(root, ctx) {
     }
     lyr = lyric(box, l, { family: F.family, weight: F.weight, lineHeight: F.lh, upper: F.up, maxSize: inice ? H * 0.12 : chorus ? H * 0.16 : H * 0.11, gap: F.up ? 0.4 : 0.26 });
     if (F.up) box.style.letterSpacing = '.08em';
-    cur = { box, inice };
+    if (!inice) {
+      box.style.color = pick(['#f2fbff', '#e2f6ff', '#efe8ff', '#e6fff4']);
+      box.style.rotate = (chorus ? 0 : rand(-4, 4)).toFixed(1) + 'deg';
+    }
+    box.style.setProperty('--hero', '#ffffff');
+    cur = { box, inice, ph: rand(0, 6), born: t };
     if (said >= 0) lyr.light(said);
   }
 
@@ -239,6 +244,7 @@ export default function ice(root, ctx) {
         truck += dt;
         for (const L of layers) L.el.style.transform = `translateX(${-((truck * L.speed * W / 800) % tileW).toFixed(1)}px)`;
       }
+      if (cur && !cur.inice && !still) cur.box.style.translate = `${(Math.sin((t - cur.born) * 0.5 + cur.ph) * 8).toFixed(1)}px ${(Math.sin((t - cur.born) * 0.7 + cur.ph) * 6).toFixed(1)}px`;
       drawAurora();
       drawSnow(dt);
     },

@@ -1,7 +1,7 @@
 // Record Player: each lyric is pressed into a groove ring. The ring turns
 // under the needle and the letters light up as the needle "plays" them.
 // The arm tracks inward over the song; the platter spins up/down on play/pause.
-import { el, css, svg, anim, rand, pick, measure, fontReady, useFonts, clamp, sequencer, lyric } from './lib.js';
+import { el, css, svg, anim, rand, pick, chance, measure, fontReady, useFonts, clamp, sequencer, lyric } from './lib.js';
 import { artCycler, artFrame } from './art.js';
 
 css('turntable', `
@@ -115,13 +115,32 @@ export default function turntable(root, ctx) {
     if (!alive()) return;
     txt.getAnimations().forEach((a) => a.cancel());
     txt.className = 'txt' + (f.cls ? ' ' + f.cls : '');
-    txt.style.fontStyle = f.style;
-    lyr = lyric(txt, line, { family: f.family, weight: f.weight, lineHeight: f.lh, maxSize: f.max, gap: f.gap, upper: f.upper });
-    txt.style.fontStyle = f.style;
+    // every line sets itself differently on the notes: alignment, size, slant, ink
+    const tallNow = root.classList.contains('tall');
+    const al = pick(tallNow ? ['center', 'flex-start', 'flex-end'] : ['flex-start', 'flex-start', 'center', 'flex-end']);
+    txt.style.setProperty('--ljust', al);
+    txt.style.setProperty('--lalign', al === 'center' ? 'center' : al === 'flex-end' ? 'right' : 'left');
+    txt.style.alignContent = pick(['flex-start', 'center', 'flex-end']);
+    const inks = line.isChorus ? ['#ffd38a', '#fff3dc'] : ['#f6e6c8', '#ffd38a', '#e9c9a0', '#fff3dc'];
+    txt.style.color = pick(inks);
+    const style = face === 'ital' && chance(0.3) ? 'normal' : f.style;
+    const weight = face === 'mono' ? 700 : face === 'caps' ? 400 : Math.round(f.weight - pick([0, 0, 200]));
+    lyr = lyric(txt, line, { family: f.family, weight, lineHeight: f.lh, maxSize: f.max * rand(0.7, 1.1), gap: f.gap, upper: f.upper, fill: rand(0.78, 0.94) });
+    txt.style.fontStyle = style;
+    held = { ang: rand(-3.5, 3.5), dx: rand(-4, 4), dy: rand(-3, 3), t0: clock };
     const from = face === 'caps' ? { opacity: 0, transform: 'scaleY(1.4)', filter: 'blur(6px)' } : face === 'mono' ? { opacity: 0, clipPath: 'inset(0 100% 0 0)' } : { opacity: 0, transform: 'translateY(.4em)' };
     const to = { opacity: 1, transform: 'none', filter: 'blur(0)', clipPath: 'inset(0 0 0 0)' };
     anim(txt, [from, to], { duration: face === 'mono' ? 700 : 420, easing: face === 'mono' ? 'steps(18)' : 'cubic-bezier(.2,.8,.2,1)' });
     if (said >= 0) lyr.light(said);
+  }
+  let held = { ang: 0, dx: 0, dy: 0, t0: 0 }, clock = 0;
+  function breathe(dt) {
+    clock += dt;
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const e = still ? 0 : Math.min(clock - held.t0, 8);
+    txt.style.translate = `${(held.dx * e).toFixed(1)}px ${(held.dy * e).toFixed(1)}px`;
+    txt.style.rotate = `${(held.ang + (still ? 0 : Math.sin(clock * 0.8) * 0.3)).toFixed(2)}deg`;
+    txt.style.scale = String((1 + (still ? 0 : Math.sin(clock * 1.3) * 0.007)).toFixed(4));
   }
   const plate = el('div', 'plate', deck);
   const s = svg('svg', { viewBox: '-560 -500 1120 1000' }, plate);
@@ -285,6 +304,7 @@ export default function turntable(root, ctx) {
     onReset() { rings.innerHTML = ''; current = null; txt.textContent = ''; lyr = null; },
     onPause(p) { playing = !p; power.setAttribute('fill', playing ? '#ff3b1f' : '#550'); },
     onTick({ dt, pos, p }) {
+      if (dt > 0) breathe(dt);
       songP = ctx.track ? clamp(pos / ctx.track.durationMs, 0, 1) : 0;
       omega += ((playing ? 200 : 0) - omega) * Math.min(1, dt * (playing ? 2.5 : 1.4));
       spin = (spin + omega * dt) % 360;

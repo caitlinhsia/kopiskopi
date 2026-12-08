@@ -309,8 +309,8 @@ export default function chat(root, ctx) {
   function frame() {
     const tall = root.clientWidth < root.clientHeight;
     phone.style.rotate = (tall ? rand(-1.5, 1.5) : rand(-4, 3)).toFixed(1) + 'deg';
-    phone.style.translate = tall ? `${rand(-1, 1).toFixed(1)}% ${rand(-1, 1).toFixed(1)}%` : `${rand(-18, 18).toFixed(1)}% ${rand(-1.5, 1.5).toFixed(1)}%`;
-    phone.style.scale = (tall ? 1 : rand(0.97, 1.04)).toFixed(3);
+    phone.style.translate = tall ? `${rand(-1, 1).toFixed(1)}% ${rand(-1, 1).toFixed(1)}%` : `${rand(-18, 18).toFixed(1)}% ${rand(0, 1.5).toFixed(1)}%`;
+    phone.style.scale = (tall ? 1 : rand(0.95, 1)).toFixed(3);
   }
 
   async function onLine(line) {

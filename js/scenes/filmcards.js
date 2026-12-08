@@ -174,8 +174,8 @@ export default function filmcards(root, ctx) {
   // the intertitle's dress for this line: [family, weight, builder]
   const LAYOUTS = {
     deco(c) { const k = el('div', 'card', c); el('div', 'frame', k); corners(k); const r = el('div', 'rule', k); r.style.bottom = '11%'; return { t: box(k, 14, 15, 72, 66), fam: pick([DECO, PLAY]), w: 400 }; },
-    dialogue(c) { const k = el('div', 'card', c); const q1 = el('div', 'quote', k, '“'); Object.assign(q1.style, { left: '5%', top: '-2%' }); const q2 = el('div', 'quote', k, '”'); Object.assign(q2.style, { right: '6%', bottom: '-18%' }); el('div', 'frame', k).style.inset = '9% 10%'; return { t: box(k, 16, 17, 68, 64), fam: FAT, w: 400, left: true }; },
-    caption(c) { el('div', 'band', c); return { t: box(c, 8, 70, 84, 24), fam: CINZEL, w: 700, pic: true }; },
+    dialogue(c) { const k = el('div', 'card', c); const q1 = el('div', 'quote', k, '“'); Object.assign(q1.style, { left: '5%', top: '-2%' }); const q2 = el('div', 'quote', k, '”'); Object.assign(q2.style, { right: '6%', bottom: '-18%' }); el('div', 'frame', k).style.inset = '9% 10%'; const sh = rand(-5, 5); return { t: box(k, 16 + sh, 17, 68, 64), fam: pick([FAT, PLAY]), w: pick([400, 700]), left: chance(0.7) }; },
+    caption(c) { const up = chance(0.35); const b = el('div', 'band', c); if (up) { b.style.top = '0'; b.style.bottom = 'auto'; b.style.background = 'linear-gradient(rgba(5,4,3,.92) 70%, transparent)'; } return { t: box(c, 8, up ? 6 : 70, 84, 24), fam: pick([CINZEL, PLAY]), w: 700, pic: true }; },
     portrait(c) { const k = el('div', 'card', c); const side = chance(0.5) ? 'left' : 'right'; irisPic(k, side); const r = el('div', 'rule', k); r.style.bottom = '12%'; r.style.left = side === 'left' ? '75%' : '25%'; r.style.width = '18%'; return { t: box(k, side === 'left' ? 56 : 6, 16, 38, 66), fam: pick([CINZEL, PLAY]), w: 700 }; },
     marquee(c) { const k = el('div', 'card', c); el('div', 'burst', k); el('div', 'frame', k).style.inset = '5% 5%'; corners(k); return { t: box(k, 12, 14, 76, 72), fam: DECO, w: 400, chorus: true }; },
   };
@@ -220,12 +220,19 @@ export default function filmcards(root, ctx) {
     if (kind === 'marquee' && !prev?.isChorus) anim(c, [{ clipPath: 'circle(0% at 50% 50%)' }, { clipPath: 'circle(75% at 50% 50%)' }], { duration: 800, easing: 'cubic-bezier(.5,0,.2,1)' });
     else if (kind === 'portrait') anim(c, [{ clipPath: 'inset(0 0 0 100%)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 380, easing: 'cubic-bezier(.6,0,.2,1)' });
     else anim(c, [{ opacity: 0, filter: 'brightness(3)' }, { opacity: 1, filter: 'brightness(1)' }], { duration: 160, easing: 'steps(3)' });
+    if (chance(0.3)) old.forEach((o) => anim(o, [{ opacity: 1, filter: 'blur(0)' }, { opacity: 0, filter: 'blur(3px)' }], { duration: 400, fill: 'forwards' }));
     setTimeout(() => old.forEach((o) => o.remove()), 420);
     const fam = spec.fam;
+    // every card sits a touch differently: tilt, size, ink
+    if (!still && kind !== 'caption') spec.t.style.rotate = rand(-1.6, 1.6).toFixed(2) + 'deg';
+    spec.t.style.color = kind === 'marquee' ? '#f0d48a' : pick(['#f2ead6', '#f2ead6', '#e8dcc0', '#fff8e6']);
+    spec.t.style.setProperty('--hero', kind === 'marquee' ? '#fff3cf' : '#e9c97a');
+    // the card creeps closer while it's up, like a slow push on a title stand
+    if (!still) anim(c, [{ transform: 'scale(1)' }, { transform: `scale(${rand(1.02, 1.06).toFixed(3)}) translate(${rand(-1, 1).toFixed(2)}%, ${rand(-1, 1).toFixed(2)}%)` }], { duration: Math.max(1500, l.duration + 600), easing: 'linear', fill: 'forwards' });
     await fontsIn;
     await Promise.all([fontReady(fam, spec.w), fontReady(PLAY, 700)]);
     if (!alive()) return;
-    lyr = lyric(spec.t, l, { family: fam, weight: spec.w, lineHeight: fam === DECO ? 1.15 : 1.1, maxSize: kind === 'caption' ? 64 : 140, gap: 0.26, upper: fam === CINZEL || (fam === DECO && chance(0.4)) });
+    lyr = lyric(spec.t, l, { family: fam, weight: spec.w, lineHeight: fam === DECO ? 1.15 : 1.1, maxSize: (kind === 'caption' ? 64 : 140) * rand(0.8, 1.1), gap: 0.26, upper: fam === CINZEL || (fam === DECO && chance(0.4)) });
     if (said >= 0) lyr.light(said);
     pushTo = l.isChorus ? 1 : 0;
   }

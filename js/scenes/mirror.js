@@ -174,6 +174,7 @@ export default function mirror(root, ctx) {
     x0 = clamp(x0, MW * 0.04, MW * 0.96 - bw); y0 = clamp(y0, MH * 0.05, MH * 0.95 - bh);
     const fit = fitRows(l.text, { family: H.family, weight: H.weight, maxWidth: bw, maxHeight: bh, maxSize: MH * 0.2 * H.k, minSize: 14, lineHeight: 1.1 });
     const rot = (chorus ? rand(-2, 2) : rand(-7, 7)) * Math.PI / 180;
+    const finger = rand(0.8, 1.5);
     const font = fit.font, size = fit.size, out = [];
     const lw = l.words;
     let wi = 0;
@@ -183,7 +184,7 @@ export default function mirror(root, ctx) {
       const y = y0 + size * 0.6 + ri * size * 1.1;
       for (const part of row.split(/\s+/).filter(Boolean)) {
         const w = measure(part, font);
-        out.push({ text: part, x, y, w, size, font, weight: H.weight > 500 ? 1.1 : 1, rot, cx: x0 + bw / 2, cy: y0 + bh / 2, kw: l.kw?.[wi], started: false });
+        out.push({ text: part, x, y, w, size, font, weight: (H.weight > 500 ? 1.1 : 1) * finger, rot, cx: x0 + bw / 2, cy: y0 + bh / 2, kw: l.kw?.[wi], started: false });
         x += w + measure(' ', font);
         wi++;
       }
@@ -231,7 +232,7 @@ export default function mirror(root, ctx) {
       t += dt;
       // the fog creeps back over everything, faster while the steam's thick
       boost = Math.max(0, boost - dt * 0.3);
-      fogAll(dt * (refog + boost * 0.1) + (burst > 0 && !wipe ? dt * 2.6 : 0));
+      fogAll(dt * (refog + boost * 0.1) + (burst > 0 && !wipe ? dt * 4 : 0));
       if (!wipe) burst = Math.max(0, burst - dt);
       if (Math.random() < dt * 6) beads(3, 0.6);
       if (plain) { const n = Math.floor((t - lineStart) / plain.gap) + 1; for (let i = 0; i < n; i++) startWord(i); }

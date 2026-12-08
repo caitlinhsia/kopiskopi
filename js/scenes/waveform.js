@@ -10,6 +10,9 @@ const FAM = "'DM Mono', ui-monospace, monospace";
 const FACES = [[FAM, 500, '-.02em', true], ["'VT323', monospace", 400, '.02em', true], ["'Major Mono Display', monospace", 400, '0', false], ["'Share Tech Mono', monospace", 400, '0', true]];
 const MODES = ['sine', 'square', 'saw', 'lissajous', 'sine', 'pulse'];
 const still = matchMedia('(prefers-reduced-motion: reduce)');
+// phosphors: [text, glow, trace]
+const PHOS = [['#b9ffd2', '61,255,138', '150,255,190'], ['#ffd9a0', '255,170,60', '255,200,120'], ['#d6ecff', '120,190,255', '170,215,255'], ['#c8fff6', '60,255,220', '140,255,235'], ['#f2fff6', '61,255,138', '200,255,220']];
+const INS = ['beam', 'power', 'roll', 'focus'];
 
 css('waveform', `
 .sc-waveform .kk-stage { perspective: 1500px; }
@@ -38,7 +41,7 @@ css('waveform', `
   background: linear-gradient(rgba(120,255,170,.18) 1px, transparent 1px) 0 0 / 100% 12.5%, linear-gradient(90deg, rgba(120,255,170,.18) 1px, transparent 1px) 0 0 / 10% 100%; }
 .sc-waveform .grat::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: rgba(120,255,170,.3); }
 .sc-waveform .screen canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.sc-waveform .txt { position: relative; z-index: 1; padding: 4% 6% 0; color: #b9ffd2; text-shadow: 0 0 .12em #3dff8a, 0 0 .5em rgba(61,255,138,.55); --ghost: .14; --gblur: 2px; text-transform: uppercase; letter-spacing: -.02em; }
+.sc-waveform .txt { position: relative; z-index: 1; padding: 4% 6% 0; color: var(--pt, #b9ffd2); text-shadow: 0 0 .12em rgb(var(--pg, 61,255,138)), 0 0 .5em rgba(var(--pg, 61,255,138),.55); --ghost: var(--gh, .14); --gblur: var(--gb, 2px); text-transform: uppercase; letter-spacing: -.02em; }
 .sc-waveform .txt.chorus { color: #f2fff6; }
 .sc-waveform .readout { position: absolute; left: 4%; right: 4%; bottom: 3%; display: flex; justify-content: space-between; z-index: 1; font: 500 calc(var(--sw) * .016) / 1 ${FAM}; color: rgba(160,255,195,.7); letter-spacing: .04em; }
 .sc-waveform .glass { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(130deg, rgba(255,255,255,.08), transparent 30%); z-index: 2; }
@@ -91,6 +94,7 @@ export default function waveform(root, ctx) {
   el('div', 'brand', scope, 'KOPI · SC-40');
 
   const seq = sequencer();
+  let phos = PHOS[0], drift = 0, old = null;
   let lyr = null, said = -1, line = null, t = 0, wild = 0, energy = 0.3, turns = [0, 0, 0], mode = 'sine', sinceMode = 0, flip = false;
 
   const size = () => {
@@ -108,7 +112,26 @@ export default function waveform(root, ctx) {
     line = l;
     rR.textContent = l.isGap ? 'NO SIGNAL' : `${(ctx.beat?.bpm || 120).toFixed(0)} BPM`;
     seg.textContent = (ctx.beat?.bpm || 120).toFixed(1);
+    // the old line: collapses to a bright line, or burns out slowly
+    if (txt.childElementCount && !still.matches) {
+      old = txt.cloneNode(true);
+      old.classList.add('old');
+      Object.assign(old.style, { position: 'absolute', left: txt.offsetLeft + 'px', top: txt.offsetTop + 'px', width: txt.offsetWidth + 'px', height: txt.offsetHeight + 'px', pointerEvents: 'none' });
+      screen.appendChild(old);
+      const o = old;
+      anim(o, pick([
+        [{ transform: 'scaleY(1)', filter: 'brightness(1)', opacity: 1 }, { transform: 'scaleY(.02)', filter: 'brightness(3)', opacity: 1, offset: 0.7 }, { transform: 'scaleY(0) scaleX(.2)', opacity: 0 }],
+        [{ opacity: 1, filter: 'blur(0)' }, { opacity: 0, filter: 'blur(6px)' }],
+        [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-40%) skewX(-12deg)' }],
+      ]), { duration: 380, easing: 'ease-in', fill: 'forwards' }).finished.then(() => o.remove(), () => o.remove());
+    }
     if (l.isGap) { txt.textContent = ''; lyr = null; mode = 'lissajous'; return; }
+    // a new phosphor colour, ghost blur, size and slant every line
+    phos = l.isChorus ? PHOS[4] : pick(PHOS.slice(0, 4));
+    txt.style.setProperty('--pt', phos[0]); txt.style.setProperty('--pg', phos[1]);
+    txt.style.setProperty('--gh', rand(0.06, 0.24).toFixed(2)); txt.style.setProperty('--gb', rand(0, 4).toFixed(1) + 'px');
+    txt.style.rotate = (Math.random() < 0.5 ? 0 : rand(-3, 3)).toFixed(1) + 'deg';
+    drift = rand(6);
     // a new trace and a new layout every few lines
     if (++sinceMode >= 3 || l.isChorus) { sinceMode = 0; mode = l.isChorus ? 'burst' : pick(MODES); flip = !l.isChorus && Math.random() < 0.4; }
     screen.classList.toggle('flip', flip);
@@ -121,9 +144,13 @@ export default function waveform(root, ctx) {
     await useFonts('Major+Mono+Display', 'Share+Tech+Mono');
     await fontReady(fam, wt);
     if (!alive()) return;
-    lyr = lyric(txt, l, { family: fam, weight: wt, lineHeight: 1.05, maxSize: 150, gap: 0.5, fill: 0.94, upper: up });
-    // the beam writes the line on, left to right
-    if (!still.matches) {
+    lyr = lyric(txt, l, { family: fam, weight: wt, lineHeight: 1.05, maxSize: 150, gap: 0.5, fill: l.isChorus ? 0.96 : pick([0.94, 0.8, 0.66]), upper: up, entrance: false });
+    // the line comes on its own way: the beam writes it, the tube powers up, it rolls in, or it pulls into focus
+    const inn = still.matches ? 'none' : pick(INS);
+    if (inn === 'power') anim(txt, [{ transform: 'scale(1.2, .02)', filter: 'brightness(4)' }, { transform: 'scale(1, 1)', filter: 'brightness(1)' }], { duration: 360, easing: 'cubic-bezier(.2,.9,.3,1)' });
+    else if (inn === 'roll') anim(txt, [{ transform: 'translateY(-120%)', opacity: 0 }, { transform: 'translateY(8%)', opacity: 1, offset: 0.7 }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.3,.7,.3,1)' });
+    else if (inn === 'focus') anim(txt, [{ filter: 'blur(10px)', opacity: 0.3, transform: 'scale(1.08)' }, { filter: 'blur(0)', opacity: 1, transform: 'none' }], { duration: 520, easing: 'ease-out' });
+    else if (inn === 'beam') {
       anim(txt, [{ clipPath: 'inset(0 100% 0 0)', filter: 'brightness(2.2)' }, { clipPath: 'inset(0 0 0 0)', filter: 'brightness(1)' }], { duration: 420, easing: 'cubic-bezier(.3,.7,.3,1)' });
       const tr = txt.getBoundingClientRect(), sr = screen.getBoundingClientRect();
       const y = tr.top - sr.top + tr.height / 2;
@@ -143,8 +170,8 @@ export default function waveform(root, ctx) {
     const amp = gap ? 0.04 : (0.18 + energy * 0.5) * (1 + wild * 0.9);
     const mid = h * (gap ? 0.5 : flip ? 0.17 : 0.83), A = h * 0.13 * amp / 0.5;
     g.lineWidth = Math.max(1.5, w * 0.003);
-    g.strokeStyle = 'rgba(150, 255, 190, .95)';
-    g.shadowColor = '#3dff8a';
+    g.strokeStyle = `rgba(${phos[2]}, .95)`;
+    g.shadowColor = `rgb(${phos[1]})`;
     g.shadowBlur = 12;
     g.beginPath();
     if (mode === 'lissajous' || gap) {
@@ -186,7 +213,11 @@ export default function waveform(root, ctx) {
     onTick({ dt, beat, playing }) {
       t += dt;
       wild = Math.max(0, wild - dt * 2.5);
-      if (!still.matches) root.style.setProperty('--ry', (Math.sin(t * 0.16) * 7).toFixed(2) + 'deg');
+      if (!still.matches) {
+        root.style.setProperty('--ry', (Math.sin(t * 0.16) * 7).toFixed(2) + 'deg');
+        // a little vertical-hold wander while the line's up
+        txt.style.translate = `${(Math.sin(t * 0.6 + drift) * 4).toFixed(1)}px ${(Math.cos(t * 0.45 + drift) * 3).toFixed(1)}px`;
+      }
       energy += ((beat?.energy ?? 0.3) - energy) * Math.min(1, dt * 6);
       draw(dt, playing);
     },

@@ -36,7 +36,7 @@ export default function drones(root, ctx) {
   const windows = [];
   let t = 0, wave = -1, kick = 0, seeded = false, gapN = 0;
   // the formation: where it sits and how it moves
-  const form = { cx: 0.5, cy: 0.36, vx: 0, yaw: 0, yawAmp: 0.3, spin: 0, dotR: 2.2, pal: PALETTES[0], shape: 'text' };
+  const form = { cx: 0.5, cy: 0.36, vx: 0, yaw: 0, yawAmp: 0.3, spin: 0, dotR: 2.2, pal: PALETTES[0], shape: 'text', roll: 0, inn: 'arc', soft: 2.8, alpha: 0.95 };
 
   // the far shore: a low skyline with a few lit windows
   function paintBack() {
@@ -83,7 +83,9 @@ export default function drones(root, ctx) {
     const c = Math.cos(yaw), s = Math.sin(yaw);
     const x = d.px * c - d.pz * s, z = d.px * s + d.pz * c;
     const p = 1 / (1 + z / (S * 2.2));
-    return { x: form.cx * w + x * p, y: form.cy * h + d.py * p, p };
+    const cr = Math.cos(form.roll), sr = Math.sin(form.roll);
+    const X = x * p, Y = d.py * p;
+    return { x: form.cx * w + X * cr - Y * sr, y: form.cy * h + X * sr + Y * cr, p };
   }
 
   function park(d, i) { d.on = false; d.px = 0; d.parkX = (i + 0.5) / N; }
@@ -98,7 +100,12 @@ export default function drones(root, ctx) {
     order.forEach((di, k) => {
       const d = ds[di];
       d.sx = d.x; d.sy = d.y; d.k = 0; d.delay = rand(0, 0.3);
-      if (k < used) { const p = tg[Math.floor(k * stride)]; d.px = p.x; d.py = p.y; d.pz = p.z || 0; d.on = true; d.u = (p.x - lo) / (hi - lo || 1); }
+      if (k < used) {
+        const p = tg[Math.floor(k * stride)]; d.px = p.x; d.py = p.y; d.pz = p.z || 0; d.on = true; d.u = (p.x - lo) / (hi - lo || 1);
+        // how this line arrives: arcing over, raining down, rising off the water, or spiralling in
+        if (form.inn === 'rain') { d.sx = rand(0, cv.w); d.sy = -rand(10, cv.h * 0.4); d.delay = rand(0, 0.5); }
+        else if (form.inn === 'rise') { d.sy = cv.h * HORIZON + rand(0, 20); d.delay = rand(0, 0.45); }
+      }
       else park(d, k);
     });
   }
@@ -136,7 +143,7 @@ export default function drones(root, ctx) {
     }
     form.shape = kind;
     form.cx = rand(0.4, 0.6); form.cy = 0.4; form.vx = 0;
-    form.yaw = 0; form.yawAmp = kind === 'star' ? 0.5 : 0; form.spin = 0;
+    form.yaw = 0; form.yawAmp = kind === 'star' ? 0.5 : 0; form.spin = 0; form.roll = 0; form.inn = 'arc'; form.soft = 2.8; form.alpha = 0.95;
     form.dotR = clamp(Math.min(w, h) / 260, 1.6, 3);
     form.pal = kind === 'heart' ? () => '255,90,140' : kind === 'planet' ? (u) => (u > 0.55 ? '255,200,120' : '140,200,255') : kind === 'star' ? () => '255,226,140' : PALETTES[2];
     assign(pts);
@@ -164,6 +171,9 @@ export default function drones(root, ctx) {
     // a slow drift across the sky while the line is up, back toward the middle
     form.vx = ((0.5 - form.cx) * 0.6 + rand(-0.02, 0.02)) / Math.max(2, (l.duration || 3000) / 1000);
     form.yaw = 0; form.yawAmp = still.matches ? 0 : rand(0.18, 0.36); form.spin = 0;
+    form.roll = l.isChorus || Math.random() < 0.4 ? 0 : rand(-0.2, 0.2);
+    form.inn = still.matches ? 'arc' : pick(['arc', 'rain', 'rise', 'spiral']);
+    form.soft = rand(1.8, 4.2); form.alpha = rand(0.7, 1);
     form.phase = rand(6);
     form.dotR = clamp(step * 0.3, 1.4, 3.6);
     form.pal = l.isChorus ? PALETTES[0] : pick(PALETTES);
@@ -198,7 +208,10 @@ export default function drones(root, ctx) {
         const k = clamp((d.k - d.delay) / (1 - d.delay), 0, 1);
         const e = k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2;
         let tx, ty, p = 1;
-        if (d.on) { const q = project(d); tx = q.x; ty = q.y; p = q.p; }
+        if (d.on) {
+          const q = project(d); tx = q.x; ty = q.y; p = q.p;
+          if (form.inn === 'spiral' && e < 1) { const a = (1 - e) * Math.PI * 2.2, cx = form.cx * w, cy = form.cy * h, dx = tx - cx, dy = ty - cy, m = 1 + (1 - e) * 0.6; tx = cx + (dx * Math.cos(a) - dy * Math.sin(a)) * m; ty = cy + (dx * Math.sin(a) + dy * Math.cos(a)) * m; }
+        }
         else { tx = d.parkX * w; ty = hy - 8 + Math.sin(d.parkX * 40 + t) * 1.5; }
         // a lift on the way: drones arc up rather than sliding flat
         const lift = Math.sin(e * Math.PI) * h * 0.06 * (d.on ? 1 : 0.3);
@@ -209,9 +222,9 @@ export default function drones(root, ctx) {
         else if (wave >= 0) { const hue = ((d.x / w - wave) * 360 + 720) % 360; col = hsl(hue); }
         else col = form.pal(d.u);
         const flick = 0.85 + 0.15 * Math.sin(t * 6 + d.tw);
-        const a = (d.on ? 0.95 : 0.35) * flick * clamp(0.55 + p * 0.45, 0.3, 1);
+        const a = (d.on ? form.alpha : 0.35) * flick * clamp(0.55 + p * 0.45, 0.3, 1);
         const r = d.on ? (form.dotR + kick * 0.5) * p : 1.1;
-        g.fillStyle = `rgba(${col},${(a * 0.16).toFixed(3)})`; g.beginPath(); g.arc(d.x, d.y, r * 2.8, 0, 7); g.fill();
+        g.fillStyle = `rgba(${col},${(a * 0.16).toFixed(3)})`; g.beginPath(); g.arc(d.x, d.y, r * (d.on ? form.soft : 2.8), 0, 7); g.fill();
         g.fillStyle = `rgba(${col},${a.toFixed(3)})`; g.beginPath(); g.arc(d.x, d.y, r, 0, 7); g.fill();
         if (d.on && d.y < hy) refl.push(d.x, d.y, col);
       }

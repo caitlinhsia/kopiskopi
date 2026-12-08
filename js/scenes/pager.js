@@ -76,6 +76,11 @@ export default function pager(root, ctx) {
   const ENV = '<svg viewBox="0 0 24 24"><path d="M3 6h18v12H3zM3 6l9 7 9-7"/></svg>';
   const CODES = ['143', '07734', '911', '1-4-3', '831', '187', '520'];
   let drift = 0;
+  // timers that run on the song's clock, so pausing freezes typing mid-word
+  const tq = { t: 0, q: [] };
+  const later = (fn, ms) => { tq.q.push({ at: tq.t + ms / 1000, fn }); };
+  const runDue = (dt) => { tq.t += dt; let guard = 0; while (guard++ < 64) { let i = -1; for (let k = 0; k < tq.q.length; k++) if (tq.q[k].at <= tq.t && (i < 0 || tq.q[k].at < tq.q[i].at)) i = k; if (i < 0) break; const [j] = tq.q.splice(i, 1); try { j.fn(); } catch (e) { console.error(e); } } };
+
   const led = el('div', 'led', dev);
   const seq = sequencer();
   let cols = 16, timers = [], count = 0;
@@ -125,7 +130,7 @@ export default function pager(root, ctx) {
 
   function onLine(l) {
     const alive = seq.next();
-    timers.forEach(clearTimeout); timers = [];
+    tq.q.length = 0;
     tl.textContent = hhmm();
     clock.textContent = hhmm();
     tm.innerHTML = '';
@@ -144,7 +149,7 @@ export default function pager(root, ctx) {
     ['amber', 'ice'].forEach((t) => { lcd.classList.toggle(t, t === tint); root.classList.toggle(t, t === tint); });
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) anim(rowsEl, [{ opacity: 0, filter: 'blur(4px)', transform: `translateX(${pick([-6, 6])}%)` }, { opacity: 1, filter: 'blur(0)', transform: 'none' }], { duration: 260, easing: 'steps(5)' });
     const saved = cols;
-    cols = Math.max(8, Math.floor(saved / (face === 'f-big' ? 1.25 : face === 'f-8b' ? 0.75 : face === 'f-px' ? 0.75 : 1)));
+    cols = Math.max(8, Math.floor(saved * (face === 'f-big' ? 0.78 : face === 'f-8b' ? 1.1 : face === 'f-px' ? 0.8 : 1)));
     const rows = wrapCols(l.isChorus ? '*** ' + l.text + ' ***' : l.text);
     cols = saved;
     const pages = [];
@@ -153,7 +158,7 @@ export default function pager(root, ctx) {
     buzz(l.isChorus);
     lcd.classList.add('lit');
     root.classList.add('lit');
-    timers.push(setTimeout(() => { if (alive()) { lcd.classList.toggle('lit', !!l.isChorus); root.classList.toggle('lit', !!l.isChorus); } }, l.isChorus ? 2200 : 1400));
+    (later(() => { if (alive()) { lcd.classList.toggle('lit', !!l.isChorus); root.classList.toggle('lit', !!l.isChorus); } }, l.isChorus ? 2200 : 1400));
     let lead = 0;
     if (urgentStart) {
       // urgent: the numeric code comes first, flashing
@@ -163,12 +168,12 @@ export default function pager(root, ctx) {
       lead = Math.min(1100, l.duration * 0.3);
     }
     const per = Math.max(700, (l.duration * 0.92 - lead) / pages.length);
-    pages.forEach((p, i) => timers.push(setTimeout(() => {
+    pages.forEach((p, i) => (later(() => {
       if (!alive()) return;
       // characters print in quickly, like a slow LCD
       const full = p.join('\n');
       let k = 0;
-      const step = () => { if (!alive()) return; k = Math.min(full.length, k + 3); show(full.slice(0, k).split('\n')); if (k < full.length) timers.push(setTimeout(step, 16)); };
+      const step = () => { if (!alive()) return; k = Math.min(full.length, k + 3); show(full.slice(0, k).split('\n')); if (k < full.length) (later(step, 16)); };
       step();
     }, lead + i * per)));
   }
@@ -176,8 +181,9 @@ export default function pager(root, ctx) {
   return {
     meta: 'light',
     onLine,
+    onTick({ dt }) { runDue(dt); },
     onBeat(b) { if (b.bar === 0 && b.level > 0.8) led.classList.add('on'), setTimeout(() => led.classList.remove('on'), 80); },
     onTrack() { count = 0; show(['', '']); clock.textContent = hhmm(); },
-    destroy() { seq.cancel(); timers.forEach(clearTimeout); ro.disconnect(); },
+    destroy() { seq.cancel(); tq.q.length = 0; ro.disconnect(); },
   };
 }

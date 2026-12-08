@@ -81,6 +81,7 @@ css('search', `
 .sc-search .feat .src { font-size: 1.8cqh; color: #6d665e; margin-bottom: .8cqh; }
 .sc-search .feat .ans { height: var(--ah); color: #1f1f1f; --ljust: flex-start; --lalign: left; --ghost: .28; }
 .sc-search .feat .ans .lw:not(.wait) { background: linear-gradient(transparent 62%, var(--hl, #ffe9a6) 62%); }
+.sc-search .feat .ans .lw.hero { margin-left: .08em; padding-right: .06em; }
 .sc-search .imgs { grid-column: 1; display: flex; gap: 1cqw; height: 15cqh; }
 .sc-search .imgs div { flex: 1; min-width: 0; border-radius: 1cqh; overflow: hidden; background: #ddd; }
 .sc-search .imgs img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -130,7 +131,10 @@ export default function search(root, ctx) {
   const seq = sequencer();
   let timers = [], covers = [], lyr = null, said = -1, mobile = false, feed = null, scrollT = 0;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+  // timers that run on the song's clock, so pausing freezes typing mid-word
+  const tq = { t: 0, q: [] };
+  const later = (fn, ms) => { tq.q.push({ at: tq.t + ms / 1000, fn }); };
+  const runDue = (dt) => { tq.t += dt; let guard = 0; while (guard++ < 64) { let i = -1; for (let k = 0; k < tq.q.length; k++) if (tq.q[k].at <= tq.t && (i < 0 || tq.q[k].at < tq.q[i].at)) i = k; if (i < 0) break; const [j] = tq.q.splice(i, 1); try { j.fn(); } catch (e) { console.error(e); } } };
 
   const size = () => {
     const W = root.clientWidth, H = root.clientHeight;
@@ -223,7 +227,7 @@ export default function search(root, ctx) {
 
   async function onLine(l) {
     const alive = seq.next();
-    timers.forEach(clearTimeout); timers = [];
+    tq.q.length = 0;
     await fontReady(FAM);
     if (!alive()) return;
     lyr = null;
@@ -259,6 +263,7 @@ export default function search(root, ctx) {
     onLine(l) { said = -1; return onLine(l); },
     onWord({ index }) { said = index; lyr?.light(index); },
     onTick({ dt }) {
+      runDue(dt);
       // the results page drifts down slowly as you read
       if (feed && res.classList.contains('on') && !reduce) {
         scrollT += dt;
@@ -269,6 +274,6 @@ export default function search(root, ctx) {
     },
     onTrack(t) { q.textContent = ''; sugg?.remove(); sugg = null; res.classList.remove('on'); covers = []; coversFor(t).then((c) => { covers = c; }); },
     onReset() { res.classList.remove('on'); q.textContent = ''; },
-    destroy() { seq.cancel(); timers.forEach(clearTimeout); ro.disconnect(); },
+    destroy() { seq.cancel(); tq.q.length = 0; ro.disconnect(); },
   };
 }

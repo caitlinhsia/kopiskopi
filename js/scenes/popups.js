@@ -51,7 +51,7 @@ css('popups', `
 .sc-popups .ttl svg { height: 1.1em; }
 .sc-popups .ttl s { text-decoration: none; display: grid; place-items: center; width: 1.35em; height: 1.15em; background: #c3c3c3; color: #000; font-size: .9em; box-shadow: inset -1px -1px #000, inset 1px 1px #fff, inset -2px -2px #808080; }
 .sc-popups .win.off .ttl { background: linear-gradient(90deg, #808080, #b5b5b5); color: #d4d0c8; }
-.sc-popups .body { display: grid; grid-template-columns: auto 1fr; gap: 3%; align-items: center; padding: 3% 4% 1%; min-height: 0; }
+.sc-popups .body { display: grid; grid-template-columns: auto 1fr; gap: 3%; align-items: center; padding: 3% 4% 1%; min-height: 0; overflow: hidden; }
 .sc-popups .body .ic { width: calc(var(--mw) * .065); aspect-ratio: 1; align-self: start; margin-top: 2%; }
 .sc-popups .body .txt { height: 100%; color: #000; --ljust: flex-start; --lalign: left; --ghost: .25; }
 .sc-popups .btns { display: flex; justify-content: center; gap: 3%; padding: 0 0 3%; }
@@ -82,6 +82,7 @@ css('popups', `
 .sc-popups .bsod .big { font-size: 1.9em; line-height: 1.05; }
 .sc-popups .bsod .cur { display: inline-block; width: .55em; height: 1em; background: #fff; vertical-align: -.1em; animation: pp-blink 1s steps(1) infinite; }
 @keyframes pp-blink { 50% { opacity: 0; } }
+.sc-popups .txt .lw.hero { margin-left: .1em; padding-right: .1em; }
 .sc-popups .hang .win, .sc-popups .hang .icons { filter: saturate(.6) brightness(.93); }
 `);
 
@@ -279,9 +280,9 @@ export default function popups(root, ctx) {
     if (!alive()) return;
     txt.style.color = pad ? '#000' : l.isChorus ? '#7a0c0c' : pick(['#000', '#000', '#000080', '#1d3b1d', '#3b1d3b']);
     txt.style.setProperty('--hero', l.isChorus ? '#d01414' : '#0a3fd0');
-    lyr = lyric(txt, l, { family: fam, weight: wt, lineHeight: lh, maxSize: pad ? 70 : 100, gap: pad ? 0.5 : 0.26, fill: 0.95 });
+    lyr = lyric(txt, l, { family: fam, weight: wt, lineHeight: lh, maxSize: pad ? 70 : 100, gap: pad ? 0.5 : 0.3, fill: pad ? 0.95 : 0.86 });
     // the camera leans in a little differently each time
-    if (!reduce) { mon.style.transition = 'rotate 1.4s cubic-bezier(.22,1,.36,1), scale 1.4s cubic-bezier(.22,1,.36,1), translate 1.4s cubic-bezier(.22,1,.36,1)'; mon.style.rotate = rand(-2.5, 2.5).toFixed(1) + 'deg'; mon.style.scale = (l.isChorus ? rand(1.03, 1.07) : rand(0.97, 1.02)).toFixed(3); mon.style.translate = `${rand(-2, 2).toFixed(1)}% ${rand(-1, 1).toFixed(1)}%`; }
+    if (!reduce) { mon.style.transition = 'rotate 1.4s cubic-bezier(.22,1,.36,1), scale 1.4s cubic-bezier(.22,1,.36,1), translate 1.4s cubic-bezier(.22,1,.36,1)'; mon.style.rotate = rand(-2.5, 2.5).toFixed(1) + 'deg'; const tl = root.clientWidth < root.clientHeight; mon.style.scale = (tl ? rand(0.95, 1) : l.isChorus ? rand(1.02, 1.05) : rand(0.96, 1.01)).toFixed(3); mon.style.translate = `${rand(-1.5, 1.5).toFixed(1)}% ${rand(-1, 1).toFixed(1)}%`; }
     if (said >= 0) lyr.light(said);
     const w = wins[wins.length - 1];
     if (w) { const r = rectOf(w); moveTo(r.x + r.w * rand(0.3, 0.7), r.y + r.h * rand(0.75, 0.95), 700); }

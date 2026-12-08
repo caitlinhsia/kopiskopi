@@ -148,7 +148,7 @@ export default function poster(root, ctx) {
       const size = fit.sizes[i];
       const bg = cols[ci++ % cols.length];
       const b = el('div', 'bar', s);
-      b.style.cssText = `--fs:${size}px; left:${left}px; top:${y}px; right:-2px; height:${size * BH}px; background:${bg}; color:${textOn(bg)}; padding-left:${size * 0.06}px;`;
+      b.style.cssText = `--fs:${size}px; left:${left}px; top:${y}px; right:-8vw; height:${size * BH}px; background:${bg}; color:${textOn(bg)}; padding-left:${size * 0.06}px;`;
       fill(el('span', 'row', b), r, idx, ghost, list);
       idx += r.length;
       parts.push(b);

@@ -132,7 +132,10 @@ export default function tickets(root, ctx) {
     // each ticket goes up further along the rail; the camera follows
     const x = slot++ * tw * 1.25 + rand(-0.06, 0.06) * tw;
     t.style.left = `calc(50% - var(--tw) / 2 + ${x}px)`;
-    t.style.rotate = rand(-2.5, 2.5) + 'deg';
+    t.style.rotate = rand(-3, 3) + 'deg';
+    t.style.scale = rand(0.9, 1.06).toFixed(3);
+    t.style.marginTop = rand(0, 0.06) * tw + 'px';
+    t.style.setProperty('--hero', '#b3261e');
     camT = x;
     const h = el('header', null, t);
     el('span', null, h, `#${String(++n).padStart(4, '0')}`);

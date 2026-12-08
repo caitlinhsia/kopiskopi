@@ -124,10 +124,13 @@ export default function t9(root, ctx) {
     wake();
     const k = keyEls[ch.toLowerCase()] || keyEls['1'];
     k.classList.add('on');
-    timers.push(setTimeout(() => k.classList.remove('on'), 95));
+    later(() => k.classList.remove('on'), 95);
   }
-  const later = (fn, ms) => timers.push(setTimeout(fn, ms));
-  function clearTimers() { timers.forEach(clearTimeout); timers = []; }
+  // timers that run on the song's clock, so pausing freezes typing mid-word
+  const tq = { t: 0, q: [] };
+  const later = (fn, ms) => { tq.q.push({ at: tq.t + ms / 1000, fn }); };
+  const runDue = (dt) => { tq.t += dt; let guard = 0; while (guard++ < 64) { let i = -1; for (let k = 0; k < tq.q.length; k++) if (tq.q[k].at <= tq.t && (i < 0 || tq.q[k].at < tq.q[i].at)) i = k; if (i < 0) break; const [j] = tq.q.splice(i, 1); try { j.fn(); } catch (e) { console.error(e); } } };
+  function clearTimers() { tq.q.length = 0; }
   function showCard(build, ms) {
     card?.remove();
     card = el('div', 'card', lcd);
@@ -264,6 +267,7 @@ export default function t9(root, ctx) {
     onLine,
     onBeat(b) { if (b.bar === 0 && !snake) sigBars.forEach((s, i) => (s.style.opacity = i < 2 + Math.floor(rand(0, 3)) ? 1 : 0.2)); },
     onTick({ dt }) {
+      runDue(dt);
       if (litT > 0) { litT -= dt; if (litT <= 0) { lcd.classList.remove('lit'); phone.classList.remove('lit'); } }
       snake?.step(dt);
     },

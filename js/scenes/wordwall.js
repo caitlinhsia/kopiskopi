@@ -3,7 +3,7 @@
 // size. Words wait thin and faint, then swell to heavy in the cover's
 // colour as they're sung (Inter Tight is a variable font, so the weight
 // animates). The last line blurs back and away as the next one arrives.
-import { el, css, anim, sequencer, measure, fontReady, useFonts, clamp, rand, pick, palette } from './lib.js';
+import { el, css, anim, sequencer, measure, fontReady, useFonts, clamp, rand, pick, chance, palette } from './lib.js';
 import { artCycler, artFrame } from './art.js';
 
 const FAM = "'Inter Tight', 'Schibsted Grotesk', system-ui, sans-serif";
@@ -163,7 +163,13 @@ export default function wordwall(root, ctx) {
     if (turning) { await turn(); if (!alive()) return; }
     if (wall) {
       const old = wall; wall = null;
-      anim(old, [{ filter: 'blur(0px)', opacity: 1, transform: 'scale(1)' }, { filter: 'blur(14px)', opacity: 0, transform: 'scale(.96) translateY(-2%)' }], { duration: 520, easing: 'cubic-bezier(.4,0,.2,1)' }).finished.then(() => old.remove());
+      // each line leaves its own way: blurs back, slides off, or drops away
+      const exits = [
+        [{ filter: 'blur(0px)', opacity: 1, transform: old.style.transform }, { filter: 'blur(14px)', opacity: 0, transform: old.style.transform + ' scale(.94)' }],
+        [{ opacity: 1, transform: old.style.transform }, { opacity: 0, transform: old.style.transform + ` translateX(${pick([-1, 1]) * 12}%)` }],
+        [{ opacity: 1, transform: old.style.transform }, { opacity: 0, filter: 'blur(4px)', transform: old.style.transform + ' translateY(10%) rotate(3deg)' }],
+      ];
+      anim(old, pick(exits), { duration: 520, easing: 'cubic-bezier(.4,0,.2,1)' }).finished.then(() => old.remove(), () => old.remove());
     }
     anim(card, [{ transform: 'scale(1)' }, { transform: 'scale(.985)' }, { transform: 'scale(1)' }], { duration: 500, easing: 'ease-out' });
     if (l.isGap) return;
@@ -178,23 +184,47 @@ export default function wordwall(root, ctx) {
       const r = long >= 6 ? pick([1, 1.2, 1.35]) : long >= 4 ? pick([0.8, 1, 1.2]) : pick([0.62, 0.75, 0.9]);
       return r * (l.isChorus ? 1.1 : 1);
     });
-    let base = Math.min(H * 0.2, box.w * 0.3), f;
+    // this line's own spot inside the text area: a size, a corner, a tilt
+    const k = rand(0.7, 1);
+    const bw = maxW * k, bh = availH * (0.75 + k * 0.25);
+    let base = Math.min(H * 0.2, box.w * 0.3) * rand(0.8, 1.05), f;
     for (let i = 0; i < 40; i++) {
-      f = flow(l.words, weights, base, maxW, face);
-      if (f.height <= availH && f.widest <= maxW * 1.02) break;
+      f = flow(l.words, weights, base, bw, face);
+      if (f.height <= bh && f.widest <= bw * 1.02) break;
       base *= 0.93;
     }
-    const ox = box.x, oy = box.y + (box.h - f.height) / 2;
+    const ax = pick([0, 0.5, 1]), ay = pick([0, 0.35, 0.5, 0.7, 1]);
+    const ox = box.x + (box.w - f.widest) * ax, oy = box.y + (box.h - f.height) * ay;
     const timed = !!l.wordTimes?.length;
     const wl = el('div', 'wall', spread);
+    // colour and weight of the lit words change from line to line
+    const lits = l.isChorus ? [pal.accent, '#fff4e6'] : [pal.soft, pal.accent, '#f3ece2', `hsl(${(pal.h + 30) % 360} 70% 72%)`];
+    wl.style.setProperty('--lit', pick(lits));
+    wl.style.setProperty('--hi', Math.round(face.hi - rand(0, 200)));
+    if (face.style === 'italic' && chance(0.35)) wl.style.setProperty('--fst', 'normal');
+    hold = { ang: rand(-5, 5), dx: rand(-5, 5), dy: rand(-3, 3), t0: clock, ox: ox + f.widest / 2, oy: oy + f.height / 2 };
+    wl.style.transformOrigin = `${hold.ox}px ${hold.oy}px`;
+    breathe(0, wl);
+    const ent = pick(['blur', 'drop', 'side', 'scale']);
     spans = f.out.map((p, i) => {
       const s = el('span', 'w' + (timed ? '' : ' on'), wl, p.w);
       s.style.cssText = `--fs:${p.s}px; left:${ox + p.x}px; top:${oy + p.y}px;`;
-      anim(s, [{ opacity: 0, filter: 'blur(10px)', translate: '0 .12em' }, { opacity: 1, filter: 'blur(0px)', translate: '0 0' }], { duration: 420, delay: i * 28, easing: 'cubic-bezier(.2,.8,.2,1)' });
+      const from = ent === 'blur' ? { opacity: 0, filter: 'blur(10px)', translate: '0 .12em' } : ent === 'drop' ? { opacity: 0, translate: '0 -.6em', rotate: `${rand(-12, 12)}deg` } : ent === 'side' ? { opacity: 0, translate: `${ax > 0.5 ? '' : '-'}.8em 0` } : { opacity: 0, scale: '.4' };
+      anim(s, [from, { opacity: 1, filter: 'blur(0px)', translate: '0 0', rotate: '0deg', scale: '1' }], { duration: ent === 'drop' ? 560 : 420, delay: i * (ent === 'scale' ? 45 : 28), easing: ent === 'drop' ? 'cubic-bezier(.2,1.4,.4,1)' : 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
       return s;
     });
     wall = wl;
     if (timed) for (let i = 0; i <= said; i++) spans[i]?.classList.add('on');
+  }
+
+  /** The line drifts and breathes while it's held. */
+  let hold = null, clock = 0;
+  function breathe(dt, target = wall) {
+    clock += dt;
+    if (!target || !hold) return;
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const e = still ? 0 : Math.min(clock - hold.t0, 8);
+    target.style.transform = `translate(${(hold.dx * e).toFixed(1)}px, ${(hold.dy * e).toFixed(1)}px) rotate(${(hold.ang + (still ? 0 : Math.sin(clock * 0.7) * 0.4)).toFixed(2)}deg) scale(${(1 + (still ? 0 : Math.sin(clock * 1.2) * 0.008 + e * 0.003)).toFixed(4)})`;
   }
 
   const ro = new ResizeObserver(() => { size(); if (line && wall) { const keep = said; show(line).then(() => { said = keep; spans.forEach((s, i) => i <= keep && s.classList.add('on')); }); } });
@@ -209,6 +239,7 @@ export default function wordwall(root, ctx) {
     },
     onBeat(b) { if (b.bar === 0) anim(card, [{ transform: 'scale(1)' }, { transform: 'scale(1.012)' }, { transform: 'scale(1)' }], { duration: 380, easing: 'ease-out' }); },
     onColors() { paint(); },
+    onTick({ dt }) { if (dt > 0) breathe(dt); },
     onTrack() { cover(); paint(); },
     destroy() { seq.cancel(); ro.disconnect(); },
   };

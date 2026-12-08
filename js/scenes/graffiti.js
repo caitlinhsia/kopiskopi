@@ -100,11 +100,12 @@ export default function graffiti(root, ctx) {
   function buff(p) {
     if (!p.isConnected) return;
     const r = p.getBoundingClientRect(), rr = root.getBoundingClientRect();
-    const b = el('div', 'buff', root);
+    const b = el('div', 'buff', null);
+    p.after(b);
     Object.assign(b.style, { left: r.left - rr.left - 12 + 'px', top: r.top - rr.top - 12 + 'px', width: r.width + 24 + 'px', height: r.height + 24 + 'px' });
     anim(b, [{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: still.matches ? 1 : 700, easing: 'ease-in-out' }).finished.then(() => {
       p.remove();
-      out(b, [{ opacity: 1 }, { opacity: 0 }], { duration: 3000, delay: 600 });
+      out(b, [{ opacity: 0.9 }, { opacity: 0 }], { duration: 1600, delay: 300 });
     }, () => {});
   }
 
@@ -129,7 +130,9 @@ export default function graffiti(root, ctx) {
     pieces.forEach((p, i) => {
       p.style.transition = 'opacity .6s, filter .6s';
       if (p.classList.contains('board')) { p.getAnimations().forEach((x) => x.cancel()); p.style.opacity = '.06'; return; }
-      p.style.filter = 'saturate(.55) brightness(.75)'; p.style.opacity = i >= pieces.length - 2 ? '.42' : '.22';
+      p.style.filter = 'saturate(.55) brightness(.75)';
+      const paste = p.classList.contains('paste');
+      p.style.opacity = paste ? (i >= pieces.length - 2 ? '.28' : '.14') : i >= pieces.length - 2 ? '.42' : '.22';
     });
     while (pieces.length > 5) buff(pieces.shift());
     if (line.isGap) { cur = null; burstSweep(); return; }
@@ -142,7 +145,7 @@ export default function graffiti(root, ctx) {
     const col = pick(COLORS);
     const words = S.upper ? line.words.map((w) => w.toUpperCase()) : line.words;
     const tall = W < H;
-    const maxW = W * (tall ? 0.88 : big ? 0.84 : rand(0.46, 0.7));
+    const maxW = W * (tall ? 0.88 : big ? 0.84 : style === 'paste' ? rand(0.36, 0.5) : rand(0.46, 0.7));
     const maxH = H * (big ? 0.46 : 0.3);
     const { size, rows } = fitRows(words.join(' '), { family: S.fam, weight: S.w, maxWidth: maxW * (style === 'paste' ? 0.85 : 1), maxHeight: maxH, maxSize: H * (big ? 0.22 : 0.15), lineHeight: S.lh });
     const hgt = rows.length * size * S.lh + (style === 'paste' ? size * 0.8 : 0);

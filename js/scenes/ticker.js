@@ -59,7 +59,11 @@ css('ticker', `
 .sc-ticker .logo-bug { position: absolute; right: 4%; top: 5%; z-index: 6; display: grid; place-items: center; width: clamp(40px, 7vmin, 76px); aspect-ratio: 1; background: linear-gradient(135deg, #e0242e, #8e0c13); color: #fff; font: 700 clamp(14px, 2.6vmin, 28px) ${STRAP}; letter-spacing: .02em; box-shadow: 0 .4vmin 1vmin rgba(0,0,0,.4); opacity: .92; }
 .sc-ticker .third { position: absolute; left: 4%; right: 4%; bottom: 15%; z-index: 6; }
 .sc-ticker .third.left { right: 40%; }
-.sc-ticker .third.up { bottom: auto; top: 46%; }
+.sc-ticker .third.up { bottom: auto; top: 40%; right: 30%; }
+.sc-ticker .third.up .head { transform: skewX(-6deg); }
+.sc-ticker .head.navy { background: linear-gradient(#10244a, #0b1a38); color: #fff; }
+.sc-ticker .head.gold { background: linear-gradient(#ffd23f, #f4c400); color: #0b1220; }
+.sc-ticker .head.red { background: linear-gradient(#e0242e, #b0141d); color: #fff; }
 .sc-ticker .tagrow { display: flex; align-items: stretch; }
 .sc-ticker .tag { display: inline-block; padding: .3em .8em; background: #d6202a; color: #fff; font: 700 clamp(13px, 2.4vmin, 24px) ${STRAP}; letter-spacing: .1em; }
 .sc-ticker .tag.blue { background: #1d4fd8; }
@@ -260,17 +264,21 @@ export default function ticker(root, ctx) {
     await Promise.all([fontReady(HEAD, 800), fontReady(STRAP, 700)]);
     if (!alive()) return;
     const tall = root.clientWidth < root.clientHeight;
-    const t = el('div', 'third' + (kind !== 'graphic' && !tall ? ' left' : ''), root);
+    const t = el('div', 'third' + (kind === 'graphic' && chance(0.6) ? ' up' : kind !== 'graphic' && !tall ? ' left' : ''), root);
     const row = el('div', 'tagrow', t);
     el('span', 'tag' + (line.isChorus ? '' : ' blue'), row, tagText);
     el('span', 'loc', row, pick(['LIVE', 'KOPITIAM SQ.', 'DOWNTOWN', 'STUDIO 4', 'HARBOUR RD.']));
-    const hd = el('div', 'head', t);
+    const hd = el('div', 'head ' + (line.isChorus ? pick(['red', '', 'red']) : pick(['', '', 'navy', 'gold'])), t);
+    hd.style.setProperty('--hero', hd.classList.contains('red') || hd.classList.contains('navy') ? '#ffcf2e' : '#d6202a');
     hd.style.setProperty('--hh', Math.round(clamp(root.clientHeight * (tall ? 0.2 : 0.17), 70, 200)) + 'px');
     const sub = el('div', 'sub', t);
     el('b', '', sub, new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
     el('span', '', sub, line.isChorus ? 'Reports say it’s happening again' : pick(SUBS));
     third = t;
-    lyr = lyric(hd, line, { family: HEAD, weight: 800, lineHeight: 1.04, maxSize: clamp(root.clientHeight * 0.09, 24, 86), gap: 0.24, fill: 0.92 });
+    const face = pick([[HEAD, 800, false], [HEAD, 800, false], [STRAP, 700, true], ["'Inter Tight', sans-serif", 800, false]]);
+    if (face[0] !== HEAD) await fontReady(face[0], face[1]);
+    if (face[0].includes('Inter')) hd.style.fontStyle = 'italic';
+    lyr = lyric(hd, line, { family: face[0], weight: face[1], upper: face[2], lineHeight: 1.04, maxSize: clamp(root.clientHeight * 0.09, 24, 86) * rand(0.85, 1.05), gap: 0.24, fill: 0.92 });
     if (said >= 0) lyr.light(said);
     anim(hd, [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 420, delay: 120, easing: 'cubic-bezier(.6,0,.2,1)', fill: 'backwards' });
     anim(row, [{ transform: 'translateX(-120%)' }, { transform: 'translateX(0)' }], { duration: 300, easing: 'cubic-bezier(.2,.9,.3,1)' });

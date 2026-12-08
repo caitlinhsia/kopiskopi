@@ -37,7 +37,7 @@ css('receipt', `
 .sc-receipt .brand { position: absolute; left: 8%; bottom: 30%; font: 500 12px 'DM Mono'; letter-spacing: .3em; color: #888; }
 .sc-receipt .pled { position: absolute; right: 9%; bottom: 33%; width: 10px; height: 10px; border-radius: 50%; background: #2c5; box-shadow: 0 0 8px #2c5; opacity: .25; transition: opacity .08s; }
 .sc-receipt .pled.busy { opacity: 1 !important; background: #fb3; box-shadow: 0 0 10px #fb3; }
-.sc-receipt .paperwrap { position: absolute; left: 50%; bottom: calc(6% + 18vh - 18px); width: min(440px, 72vw); transform: translateX(-50%); z-index: 2; transform-origin: 50% 100%; }
+.sc-receipt .paperwrap { position: absolute; left: 50%; bottom: calc(6% + 18vh - 18px); width: min(500px, 74vw); transform: translateX(-50%); z-index: 2; transform-origin: 50% 100%; }
 .sc-receipt .paper { position: relative; background: linear-gradient(90deg, rgba(0,0,0,.07), transparent 6%, transparent 94%, rgba(0,0,0,.07)), #fbfaf6; color: #2a2a2a;
   font: 400 calc(var(--rfs, 26px) * var(--k, 1)) / 1.12 var(--fam, 'VT323'), monospace; padding: 26px 26px 12px; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
 .sc-receipt .paper::before { content: ''; position: absolute; left: 0; right: 0; top: -10px; height: 10px;
@@ -54,6 +54,8 @@ css('receipt', `
 .sc-receipt .r.inv .lw.wait { color: rgba(251,250,246,.2); }
 .sc-receipt .r.bold .t { text-shadow: .5px 0 0 currentColor, -.5px 0 0 currentColor; }
 .sc-receipt .r.faint { opacity: .6; }
+.sc-receipt .r.wide .t { letter-spacing: .16em; text-transform: uppercase; }
+.sc-receipt .r.tall .t { display: inline-block; transform: scaleY(1.5); transform-origin: 0 100%; margin-top: .25em; }
 .sc-receipt .r.logo { font-size: 2.6em; line-height: 1; justify-content: center; }
 .sc-receipt .r.coupon { border: 2px dashed #2a2a2a; padding: .3em .5em; margin: .3em 0; justify-content: center; text-align: center; }
 .sc-receipt .barcode { font: 400 calc(var(--rfs, 26px) * 2.4) 'Libre Barcode 39', cursive; text-align: center; line-height: 1; flex: 1; }
@@ -82,7 +84,7 @@ export default function receipt(root, ctx) {
 
   function size() {
     const w = wrap.clientWidth || 400;
-    root.style.setProperty('--rfs', Math.max(16, Math.min(30, w / 15)) + 'px');
+    root.style.setProperty('--rfs', Math.max(16, Math.min(30, w / 14)) + 'px');
   }
   function useShop(i) {
     const S = SHOPS[i % SHOPS.length];
@@ -196,7 +198,7 @@ export default function receipt(root, ctx) {
       rows.push({ cls: 'big bold inv', words: line.text.toUpperCase().split(/\s+/), timed });
       rows.push({ cls: 'faint', t: line.repeat ? `   REFILL x${line.repeat + 1}` : '   * house special *', p: money(price) });
     } else {
-      rows.push({ cls: chance(0.2) ? 'bold' : '', words: ['1', ...line.text.split(/\s+/)], timed, p: money(price) });
+      rows.push({ cls: pick(['', '', 'bold', 'wide', 'tall', 'big']), words: [`${Math.floor(rand(1, 4))}`, ...line.text.split(/\s+/)], timed, p: money(price) });
       if (chance(0.25)) rows.push({ cls: 'faint', t: `   SKU ${Math.floor(rand(10000, 99999))}  @ ${money(price)}` });
     }
     if (chance(0.08)) rows.push({ cls: 'coupon bold', t: `★ COUPON ★\n${pick(COUPONS)}` });
