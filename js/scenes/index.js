@@ -27,8 +27,7 @@ export const GROUPS = [
   { code: 'D', name: 'Out there', scenes: [
     ['stars', 'Winter Sky', ''],
     ['rain', 'Rainy Window', ''],
-    ['bottle', 'Message in a Bottle', ''],
-    ['plane', 'Paper Planes', ''],
+    ['plane', 'Far Away', ''],
   ] },
   { code: 'E', name: 'All of it', scenes: [
     ['mashup', 'Mashup', ''],
