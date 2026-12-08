@@ -7,72 +7,275 @@
 // beside the stack, others are spelt out word by word in bright segments
 // across the equalizer bars while the notes go quiet. The chorus does both,
 // with the bars running peak-red.
-import { el, css, svg, anim, rand, pick, chance, measure, fontReady, useFonts, clamp, sequencer, lyric, canvas, noise } from './lib.js';
+import { el, css, svg, anim, out, rand, pick, chance, measure, fontReady, useFonts, clamp, sequencer, lyric, canvas, noise, write, fitRows } from './lib.js';
 import { artCycler, artFrame } from './art.js';
 
 css('turntable', `
-.sc-turntable { background:
+/* two stations in one room, the camera pans between them */
+.sc-turntable { background: #1a1210; overflow: hidden; }
+.sc-turntable .cam { position: absolute; top: 0; left: 0; height: 100%; width: 200%; will-change: transform; }
+.sc-turntable .stn { position: absolute; top: 0; height: 100%; width: 50%; overflow: hidden; box-sizing: border-box; }
+.sc-turntable .dk { left: 0; }
+.sc-turntable .wkst { left: 50%; }
+
+.sc-turntable .dk { background:
   radial-gradient(ellipse at 30% 20%, rgba(255,220,170,.22), transparent 55%),
   repeating-linear-gradient(92deg, rgba(0,0,0,.08) 0 3px, transparent 3px 11px),
   linear-gradient(160deg, #5a3a22, #3a2414 60%, #24150b);
   display: flex; align-items: center; justify-content: center; gap: 4vw; padding: 4vh 5vw 12vh; }
 /* the room: a plaster wall with a lamp on it above the wooden sideboard */
-.sc-turntable::before { content: ''; position: absolute; inset: 0 0 38% 0; pointer-events: none;
+.sc-turntable .dk::before { content: ''; position: absolute; inset: 0 0 38% 0; pointer-events: none;
   background: radial-gradient(ellipse 50% 70% at 78% 0%, rgba(255,214,150,.28), transparent 70%), linear-gradient(#2b2019, #1f1712);
   box-shadow: 0 1px 0 rgba(255,220,170,.16), 0 18px 40px rgba(0,0,0,.45); }
-.sc-turntable.tall::before { inset: 0 0 52% 0; }
-.sc-turntable .mote { position: absolute; width: 2px; height: 2px; border-radius: 50%; background: rgba(255,236,200,.75); pointer-events: none; animation: tt-mote linear infinite; }
+.sc-turntable.tall .dk::before { inset: 0 0 52% 0; }
+.sc-turntable .dk .mote { position: absolute; width: 2px; height: 2px; border-radius: 50%; background: rgba(255,236,200,.75); pointer-events: none; animation: tt-mote linear infinite; }
 @keyframes tt-mote { 0% { transform: translate(0,0); opacity: 0; } 15% { opacity: .9; } 85% { opacity: .6; } 100% { transform: translate(var(--mx), var(--my)); opacity: 0; } }
-.sc-turntable .rig { position: relative; flex: none; }
-.sc-turntable .sleeve { position: absolute; width: 58%; aspect-ratio: 1; left: -13%; top: -11%; rotate: -7deg; z-index: 0; overflow: hidden; border-radius: 2px;
+.sc-turntable .dk .rig { position: relative; flex: none; }
+.sc-turntable .dk .sleeve { position: absolute; width: 58%; aspect-ratio: 1; left: -13%; top: -11%; rotate: -7deg; z-index: 0; overflow: hidden; border-radius: 2px;
   background: #1a1410; box-shadow: 0 30px 50px rgba(0,0,0,.55), inset 0 0 0 1px rgba(255,255,255,.08); transition: rotate .9s cubic-bezier(.2,.8,.2,1), translate .9s cubic-bezier(.2,.8,.2,1); }
-.sc-turntable .sleeve::after { content: ''; position: absolute; inset: 0; z-index: 2; background: linear-gradient(115deg, rgba(255,255,255,.14), transparent 40%), linear-gradient(transparent 70%, rgba(0,0,0,.35)); }
-.sc-turntable.tall .sleeve { width: 46%; left: -6%; top: -14%; }
-.sc-turntable .rig .deck { z-index: 1; }
-.sc-turntable .liner .txt.f-caps .lw { letter-spacing: .02em; }
-.sc-turntable .liner .txt.f-mono { text-shadow: none; }
-.sc-turntable .liner .side b { display: inline; margin-right: .6em; color: #ffd38a; font-weight: 500; }
-.sc-turntable.tall { flex-direction: column; gap: 3vh; padding: 9vh 5vw 12vh; }
-.sc-turntable .deck { position: relative; flex: none; width: var(--dw); aspect-ratio: 1.12; border-radius: 22px;
+.sc-turntable .dk .sleeve::after { content: ''; position: absolute; inset: 0; z-index: 2; background: linear-gradient(115deg, rgba(255,255,255,.14), transparent 40%), linear-gradient(transparent 70%, rgba(0,0,0,.35)); }
+.sc-turntable.tall .dk .sleeve { width: 46%; left: -6%; top: -14%; }
+.sc-turntable .dk .rig .deck { z-index: 1; }
+.sc-turntable .dk .liner .txt.f-caps .lw { letter-spacing: .02em; }
+.sc-turntable .dk .liner .txt.f-mono { text-shadow: none; }
+.sc-turntable .dk .liner .side b { display: inline; margin-right: .6em; color: #ffd38a; font-weight: 500; }
+.sc-turntable.tall .dk { flex-direction: column; gap: 3vh; padding: 9vh 5vw 12vh; }
+.sc-turntable .dk .deck { position: relative; flex: none; width: var(--dw); aspect-ratio: 1.12; border-radius: 22px;
   background: linear-gradient(145deg, #2a1a10, #1a0f08); padding: 2.2%;
   box-shadow: 0 50px 90px rgba(0,0,0,.6), inset 0 2px 0 rgba(255,255,255,.12); }
-.sc-turntable .plate { position: relative; width: 100%; height: 100%; border-radius: 14px;
+.sc-turntable .dk .plate { position: relative; width: 100%; height: 100%; border-radius: 14px;
   background: repeating-linear-gradient(90deg, #b9b6b0 0 1px, #c9c6c0 1px 3px), #c3c0ba;
   box-shadow: inset 0 0 0 1px rgba(0,0,0,.3), inset 0 10px 30px rgba(255,255,255,.3); overflow: hidden; }
-.sc-turntable svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.sc-turntable .lyr { font-family: 'Playfair Display', serif; font-style: italic; font-weight: 700; }
-.sc-turntable .lyr tspan { fill: #5d4e40; transition: fill .15s; }
-.sc-turntable .lyr tspan.on { fill: #fff3dc; }
-.sc-turntable .lyr.chorus tspan.on { fill: var(--accent); filter: brightness(1.8); }
-.sc-turntable .btn33 { font: 700 15px 'DM Mono', monospace; fill: #333; }
-.sc-turntable .speck { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: rgba(255,240,210,.7);
+.sc-turntable .dk svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sc-turntable .dk .lyr { font-family: 'Playfair Display', serif; font-style: italic; font-weight: 700; }
+.sc-turntable .dk .lyr tspan { fill: #5d4e40; transition: fill .15s; }
+.sc-turntable .dk .lyr tspan.on { fill: #fff3dc; }
+.sc-turntable .dk .lyr.chorus tspan.on { fill: var(--accent); filter: brightness(1.8); }
+.sc-turntable .dk .btn33 { font: 700 15px 'DM Mono', monospace; fill: #333; }
+.sc-turntable .dk .speck { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: rgba(255,240,210,.7);
   animation: tt-speck linear infinite; pointer-events: none; }
 @keyframes tt-speck { from { transform: translate(0,0); opacity: 0; } 20% { opacity: .8; } to { transform: translate(60px,-220px); opacity: 0; } }
-.sc-turntable .liner { position: relative; flex: 1; align-self: stretch; min-width: 0; display: flex; flex-direction: column; justify-content: center; color: #f6e6c8; }
-.sc-turntable.tall .liner { flex: 1; width: 100%; }
-.sc-turntable .liner .side { font: 500 clamp(10px, 1.5vmin, 14px) / 1 'DM Mono', monospace; letter-spacing: .2em; text-transform: uppercase; color: rgba(246,230,200,.55); padding-bottom: 1.6em; border-bottom: 1px solid rgba(246,230,200,.2); margin-bottom: 1.4em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sc-turntable .liner .txt { flex: 1; max-height: 70%; --ljust: flex-start; --lalign: left; --ghost: .22; text-shadow: 0 2px 18px rgba(0,0,0,.45); }
-.sc-turntable.tall .liner .txt { --ljust: center; --lalign: center; max-height: none; }
-.sc-turntable .liner .txt.chorus .lw:not(.wait) { color: #ffd38a; }
-.sc-turntable .notefly { font: 700 30px serif; fill: #fff3dc; }
-.sc-turntable .liner .txt { transition: opacity .5s; }
-.sc-turntable .liner.quiet .txt { opacity: .28; filter: blur(1px); }
-.sc-turntable .liner .txt { padding: 0 4%; --hero-scale: 1.06; }
-.sc-turntable .col { position: relative; flex: none; width: var(--dw); display: flex; flex-direction: column; gap: calc(var(--dw) * .035); }
-.sc-turntable .hifi { position: relative; z-index: 1; width: 100%; border-radius: calc(var(--dw) * .02); padding: calc(var(--dw) * .025) calc(var(--dw) * .03);
+.sc-turntable .dk .liner { position: relative; flex: 1; align-self: stretch; min-width: 0; display: flex; flex-direction: column; justify-content: center; color: #f6e6c8; }
+.sc-turntable.tall .dk .liner { flex: 1; width: 100%; }
+.sc-turntable .dk .liner .side { font: 500 clamp(10px, 1.5vmin, 14px) / 1 'DM Mono', monospace; letter-spacing: .2em; text-transform: uppercase; color: rgba(246,230,200,.55); padding-bottom: 1.6em; border-bottom: 1px solid rgba(246,230,200,.2); margin-bottom: 1.4em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sc-turntable .dk .liner .txt { flex: 1; max-height: 70%; --ljust: flex-start; --lalign: left; --ghost: .22; text-shadow: 0 2px 18px rgba(0,0,0,.45); }
+.sc-turntable.tall .dk .liner .txt { --ljust: center; --lalign: center; max-height: none; }
+.sc-turntable .dk .liner .txt.chorus .lw:not(.wait) { color: #ffd38a; }
+.sc-turntable .dk .notefly { font: 700 30px serif; fill: #fff3dc; }
+.sc-turntable .dk .liner .txt { transition: opacity .5s; }
+.sc-turntable .dk .liner { transition: opacity .5s, filter .5s; }
+.sc-turntable .dk .liner.quiet { opacity: .3; filter: blur(1px); }
+.sc-turntable .dk .liner .txt { padding: 0 4%; --hero-scale: 1.06; }
+.sc-turntable .dk .col { position: relative; flex: none; width: var(--dw); display: flex; flex-direction: column; gap: calc(var(--dw) * .035); }
+.sc-turntable .dk .hifi { position: relative; z-index: 1; width: 100%; border-radius: calc(var(--dw) * .02); padding: calc(var(--dw) * .025) calc(var(--dw) * .03);
   background: linear-gradient(#3d4046, #26282c 60%, #1d1f22); display: grid; grid-template-columns: 1fr 3.4fr 1fr; gap: calc(var(--dw) * .018) calc(var(--dw) * .025); align-items: center;
   box-shadow: inset 0 1px 0 rgba(255,255,255,.18), inset 0 -2px 0 rgba(0,0,0,.4), 0 calc(var(--dw) * .03) calc(var(--dw) * .06) rgba(0,0,0,.55); }
-.sc-turntable .hifi::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: repeating-linear-gradient(90deg, rgba(255,255,255,.03) 0 1px, transparent 1px 3px); pointer-events: none; }
-.sc-turntable .vu { position: relative; aspect-ratio: 1.3; border-radius: calc(var(--dw) * .008); background: radial-gradient(ellipse at 50% 120%, #fff4c9, #e8c97a 70%, #b8923e); box-shadow: inset 0 0 calc(var(--dw) * .015) rgba(80,40,0,.6), 0 0 0 calc(var(--dw) * .005) #111; overflow: hidden; }
-.sc-turntable .vu svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.sc-turntable .vu .pk { position: absolute; right: 7%; top: 10%; width: calc(var(--dw) * .014); aspect-ratio: 1; border-radius: 50%; background: #5a1a12; }
-.sc-turntable .vu .pk.on { background: #ff3b2f; box-shadow: 0 0 8px #ff3b2f; }
-.sc-turntable .glass { position: relative; aspect-ratio: 3.1; border-radius: calc(var(--dw) * .008); background: #050607; overflow: hidden; box-shadow: inset 0 0 0 calc(var(--dw) * .005) #0c0d0f, inset 0 calc(var(--dw) * .012) calc(var(--dw) * .025) rgba(0,0,0,.8); }
-.sc-turntable .glass canvas { position: absolute; inset: 0; }
-.sc-turntable .glass::after { content: ''; position: absolute; inset: 0; background: linear-gradient(160deg, rgba(255,255,255,.07), transparent 35%); pointer-events: none; }
-.sc-turntable .vfd { grid-column: 1 / -1; position: relative; height: calc(var(--dw) * .065); border-radius: calc(var(--dw) * .006); background: #04100e; overflow: hidden; box-shadow: inset 0 0 0 calc(var(--dw) * .004) #0c0d0f; }
-.sc-turntable .vfd span { position: absolute; top: 50%; left: 0; translate: 0 -50%; white-space: nowrap; color: #6ff7e0; font: 400 calc(var(--dw) * .052)/1 'VT323', monospace; letter-spacing: .08em; text-shadow: 0 0 .3em currentColor; }
+.sc-turntable .dk .hifi::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: repeating-linear-gradient(90deg, rgba(255,255,255,.03) 0 1px, transparent 1px 3px); pointer-events: none; }
+.sc-turntable .dk .vu { position: relative; aspect-ratio: 1.3; border-radius: calc(var(--dw) * .008); background: radial-gradient(ellipse at 50% 120%, #fff4c9, #e8c97a 70%, #b8923e); box-shadow: inset 0 0 calc(var(--dw) * .015) rgba(80,40,0,.6), 0 0 0 calc(var(--dw) * .005) #111; overflow: hidden; }
+.sc-turntable .dk .vu svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sc-turntable .dk .vu .pk { position: absolute; right: 7%; top: 10%; width: calc(var(--dw) * .014); aspect-ratio: 1; border-radius: 50%; background: #5a1a12; }
+.sc-turntable .dk .vu .pk.on { background: #ff3b2f; box-shadow: 0 0 8px #ff3b2f; }
+.sc-turntable .dk .glass { position: relative; aspect-ratio: 3.1; border-radius: calc(var(--dw) * .008); background: #050607; overflow: hidden; box-shadow: inset 0 0 0 calc(var(--dw) * .005) #0c0d0f, inset 0 calc(var(--dw) * .012) calc(var(--dw) * .025) rgba(0,0,0,.8); }
+.sc-turntable .dk .glass canvas { position: absolute; inset: 0; }
+.sc-turntable .dk .glass::after { content: ''; position: absolute; inset: 0; background: linear-gradient(160deg, rgba(255,255,255,.07), transparent 35%); pointer-events: none; }
+.sc-turntable .dk .vfd { grid-column: 1 / -1; position: relative; height: calc(var(--dw) * .065); border-radius: calc(var(--dw) * .006); background: #04100e; overflow: hidden; box-shadow: inset 0 0 0 calc(var(--dw) * .004) #0c0d0f; }
+.sc-turntable .dk .vfd span { position: absolute; top: 50%; left: 0; translate: 0 -50%; white-space: nowrap; color: #6ff7e0; font: 400 calc(var(--dw) * .052)/1 'VT323', monospace; letter-spacing: .08em; text-shadow: 0 0 .3em currentColor; }
+
+.sc-turntable .wk { overflow: hidden; background: #1c1a22; }
+.sc-turntable .wk .bed { position: absolute; inset: -6%;
+  background:
+    radial-gradient(ellipse at var(--lx, 35%) 20%, rgba(255,236,205,.28), transparent 55%),
+    repeating-linear-gradient(32deg, rgba(255,255,255,.035) 0 2px, transparent 2px 7px),
+    repeating-linear-gradient(-58deg, rgba(0,0,0,.08) 0 1px, transparent 1px 5px),
+    linear-gradient(160deg, color-mix(in srgb, var(--accent) 35%, #3b4a63), color-mix(in srgb, var(--accent) 18%, #151820)); }
+.sc-turntable .wk .bed::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 45%, transparent 40%, rgba(0,0,0,.6)); }
+.sc-turntable .wk .rig { position: absolute; left: 50%; top: 50%; width: var(--pw); translate: -50% -50%; perspective: 1600px; }
+.sc-turntable .wk .tilt { position: relative; transform: rotateX(14deg) rotateZ(var(--rz, -3deg)); transition: transform 1.6s cubic-bezier(.22,1,.36,1); }
+
+/* the player */
+.sc-turntable .wk .body { position: relative; width: 100%; aspect-ratio: 1.42; border-radius: calc(var(--pw) * .045);
+  background:
+    linear-gradient(105deg, rgba(255,255,255,.0) 30%, rgba(255,255,255,.22) 42%, rgba(255,255,255,0) 52%),
+    repeating-linear-gradient(90deg, rgba(255,255,255,.05) 0 1px, rgba(0,0,0,.04) 1px 3px),
+    linear-gradient(175deg, color-mix(in srgb, var(--accent) 22%, #d9dadf), color-mix(in srgb, var(--accent) 30%, #8b8e98));
+  box-shadow: 0 calc(var(--pw) * .05) calc(var(--pw) * .09) rgba(0,0,0,.55), 0 calc(var(--pw) * .012) calc(var(--pw) * .02) rgba(0,0,0,.4),
+    inset 0 2px 0 rgba(255,255,255,.7), inset 0 -3px 0 rgba(0,0,0,.25), inset 0 0 0 1px rgba(0,0,0,.2); }
+.sc-turntable .wk .trim { position: absolute; left: 3.5%; right: 3.5%; bottom: 4.5%; height: 9%; border-radius: calc(var(--pw) * .012);
+  background: linear-gradient(#26272c, #121216); box-shadow: inset 0 1px 0 rgba(255,255,255,.15); display: flex; align-items: center; justify-content: space-between; padding: 0 3%;
+  font: 600 calc(var(--pw) * .016) / 1 'Inter Tight', sans-serif; letter-spacing: .28em; color: #d9d6cf; text-transform: uppercase; }
+.sc-turntable .wk .trim b { font: 800 calc(var(--pw) * .026) / 1 'Inter Tight', sans-serif; letter-spacing: -.02em; color: #f1ede4; text-transform: none; font-style: italic; }
+.sc-turntable .wk .trim i { font-style: normal; color: #e0503a; }
+.sc-turntable .wk .led { position: absolute; right: 6%; top: 6%; width: 1.4%; aspect-ratio: 1; border-radius: 50%; background: #4a1410; box-shadow: inset 0 1px 1px rgba(0,0,0,.6); }
+.sc-turntable .wk.playing .led { background: #ff4a2a; box-shadow: 0 0 8px #ff4a2a, 0 0 2px #fff inset; }
+.sc-turntable .wk .grip { position: absolute; left: -1.6%; top: 18%; height: 62%; width: 2.6%; border-radius: 40% 0 0 40%;
+  background: linear-gradient(90deg, #6f727a, #b9bcc4 60%, #8a8d95); box-shadow: -3px 4px 8px rgba(0,0,0,.4); }
+.sc-turntable .wk .wheel { position: absolute; right: -2.2%; top: 30%; height: 26%; width: 3.4%; border-radius: 30%;
+  background: repeating-linear-gradient(0deg, #2a2b30 0 3px, #55575e 3px 5px); box-shadow: 3px 4px 8px rgba(0,0,0,.45); background-position: 0 var(--vol, 0px); }
+
+/* keys along the top edge */
+.sc-turntable .wk .keys { position: absolute; left: 12%; width: 58%; bottom: 100%; height: calc(var(--pw) * .055); display: flex; gap: 1.2%; }
+.sc-turntable .wk .key { flex: 1; position: relative; border-radius: calc(var(--pw) * .008) calc(var(--pw) * .008) 0 0; top: 0;
+  background: linear-gradient(#e9eaee, #b9bbc3); box-shadow: inset 0 1px 0 #fff, inset 0 -2px 0 rgba(0,0,0,.2), 0 -2px 6px rgba(0,0,0,.25); transition: top .12s, filter .12s; display: grid; place-items: center; }
+.sc-turntable .wk .key.play { background: linear-gradient(#f06a4c, #b8361f); }
+.sc-turntable .wk .key svg { width: 34%; height: 50%; fill: #2a2b30; }
+.sc-turntable .wk .key.play svg { fill: #fff3ea; }
+.sc-turntable .wk .key.down { top: 46%; filter: brightness(.92); }
+
+/* the lid window and the tape inside */
+.sc-turntable .wk .lid { position: absolute; left: 5.5%; right: 5.5%; top: 6%; height: 75%; border-radius: calc(var(--pw) * .028);
+  background: #101014; box-shadow: inset 0 0 0 calc(var(--pw) * .006) rgba(0,0,0,.55), inset 0 calc(var(--pw) * .01) calc(var(--pw) * .03) rgba(0,0,0,.8), 0 1px 0 rgba(255,255,255,.5);
+  overflow: hidden; transform-origin: 50% 0; }
+.sc-turntable .wk .glass { position: absolute; inset: 0; pointer-events: none; z-index: 6; border-radius: inherit;
+  background: linear-gradient(118deg, transparent 18%, rgba(255,255,255,.16) 24%, transparent 31%, transparent 62%, rgba(255,255,255,.08) 66%, transparent 70%); }
+.sc-turntable .wk .tape { position: absolute; left: 4%; right: 4%; top: 6%; bottom: 6%; border-radius: calc(var(--pw) * .016);
+  background: linear-gradient(170deg, rgba(70,72,80,.95), rgba(32,33,38,.98)); box-shadow: 0 6px 14px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.18);
+  }
+.sc-turntable .wk .screw { position: absolute; width: 2.4%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #d8d8d8, #6a6a6a); }
+.sc-turntable .wk .label { position: absolute; left: 5%; right: 5%; top: 5%; height: 66%; border-radius: calc(var(--pw) * .008); overflow: hidden;
+  background: var(--paper); box-shadow: inset 0 0 24px rgba(120,90,40,.16); }
+.sc-turntable .wk .label::before { content: ''; position: absolute; inset: 0; opacity: .5; pointer-events: none;
+  background: repeating-linear-gradient(transparent 0 calc(var(--ruled) - 1px), rgba(40,70,140,.22) calc(var(--ruled) - 1px) var(--ruled)); background-position: 0 var(--rtop); }
+.sc-turntable .wk .stripe { position: absolute; left: 0; right: 0; top: 0; height: 11%; background: var(--stripe); }
+.sc-turntable .wk .bands { position: absolute; left: 0; right: 0; bottom: 9%; height: 14%; background: linear-gradient(var(--stripe) 0 30%, transparent 30% 50%, var(--band) 50% 80%, transparent 80%); }
+.sc-turntable .wk .sideL { position: absolute; left: 2.6%; top: 15%; font: 400 calc(var(--pw) * .058) / 1 'Archivo Black', sans-serif; color: #17171c; }
+.sc-turntable .wk .tmeta { position: absolute; right: 3%; top: 2.6%; font: 600 calc(var(--pw) * .0135) / 1 'Inter Tight', sans-serif; letter-spacing: .22em; color: rgba(255,255,255,.95); text-transform: uppercase; white-space: nowrap; max-width: 78%; overflow: hidden; text-overflow: ellipsis; }
+.sc-turntable .wk .nr { position: absolute; left: 3%; bottom: 1.5%; font: 600 calc(var(--pw) * .012) / 1 'Inter Tight', sans-serif; letter-spacing: .2em; color: rgba(23,23,28,.55); }
+.sc-turntable .wk .area { position: absolute; left: 13%; right: 3%; top: 13%; height: 34%; }
+.sc-turntable .wk .ink { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; text-align: left; color: var(--ink);
+  font-family: var(--hand); font-weight: var(--hw); font-size: var(--fs, 40px); line-height: var(--lh, 1.1); transform: rotate(var(--rot, -1deg)); justify-content: var(--jy, center); }
+.sc-turntable .wk .pen { position: absolute; left: 0; top: 0; width: 4%; height: 30%; pointer-events: none; z-index: 3; }
+.sc-turntable .wk .pen::before { content: ''; position: absolute; left: 0; bottom: 0; width: 34%; height: 100%; border-radius: 40% 40% 0 0;
+  background: linear-gradient(90deg, #111, #4a4a52, #111); transform: rotate(28deg); transform-origin: bottom left; box-shadow: 4px 6px 6px rgba(0,0,0,.25); }
+
+/* masking tape and stickers stuck over the label */
+.sc-turntable .wk .mtape { position: absolute; z-index: 4; padding: .3em .6em; background: rgba(238,226,190,.94); color: var(--ink);
+  box-shadow: 0 2px 4px rgba(0,0,0,.25); clip-path: polygon(1% 6%, 4% 0, 9% 5%, 15% 0, 22% 4%, 30% 0, 40% 5%, 52% 0, 63% 4%, 75% 0, 86% 5%, 95% 0, 99% 6%, 100% 50%, 99% 94%, 94% 100%, 85% 95%, 72% 100%, 60% 96%, 47% 100%, 35% 95%, 22% 100%, 10% 95%, 3% 100%, 0 92%, 1% 50%);
+  font-family: var(--hand); font-weight: var(--hw); font-size: var(--fs); line-height: var(--lh); }
+.sc-turntable .wk .sticker { position: absolute; z-index: 4; display: grid; place-items: center; text-align: center; padding: 6%; color: #fff; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--stripe) 70%, #fff), var(--stripe)); box-shadow: 0 3px 6px rgba(0,0,0,.35), inset 0 0 0 3px rgba(255,255,255,.35);
+  font-family: var(--hand); font-weight: var(--hw); font-size: var(--fs); line-height: var(--lh); }
+
+.sc-turntable .wk .window { position: absolute; left: 22%; width: 56%; top: 47%; height: 19%; border-radius: 999px; z-index: 2;
+  background: rgba(12,8,6,.9); box-shadow: inset 0 0 0 2px rgba(0,0,0,.7), inset 0 5px 12px rgba(0,0,0,.8), 0 1px 0 rgba(255,255,255,.2); overflow: hidden; }
+.sc-turntable .wk .window::after { content: ''; position: absolute; inset: 0; background: linear-gradient(170deg, rgba(255,255,255,.16), transparent 45%); }
+.sc-turntable .wk .reel { position: absolute; top: 50%; aspect-ratio: 1; border-radius: 50%; translate: -50% -50%;
+  background: radial-gradient(circle at 40% 35%, rgba(255,215,170,.22), transparent 55%), repeating-radial-gradient(circle, #7a4622 0 1px, #5e3216 1px 2.4px); box-shadow: 0 0 0 1px #2a160a; }
+.sc-turntable .wk .hub { position: absolute; top: 50%; width: 16%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%;
+  background: radial-gradient(circle, #1a1a1a 0 34%, #f2f2f2 35%); box-shadow: 0 0 0 2px #bdbdbd; }
+.sc-turntable .wk .hub i { position: absolute; left: 44%; top: 30%; width: 12%; height: 18%; background: #f2f2f2; transform-origin: 50% 110%; }
+.sc-turntable .wk .run { position: absolute; left: 0; right: 0; bottom: 7%; height: 6%; background: #3a1f0c; }
+.sc-turntable .wk .base { position: absolute; left: 20%; right: 20%; bottom: 0; height: 17%; clip-path: polygon(6% 0, 94% 0, 100% 100%, 0 100%); background: linear-gradient(#34353b, #202126); }
+.sc-turntable .wk .base i { position: absolute; bottom: 26%; width: 5%; aspect-ratio: 1; border-radius: 50%; background: #050505; }
+
+/* headphones and cable */
+.sc-turntable .wk .cable { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.sc-turntable .wk .phones { position: absolute; width: calc(var(--pw) * .42); aspect-ratio: 1.3; pointer-events: none; overflow: visible; filter: drop-shadow(0 14px 16px rgba(0,0,0,.45)); }
+.sc-turntable .wk .slack { position: absolute; left: 30%; width: 40%; top: 92%; height: 30%; overflow: visible; z-index: 1; opacity: 0; transition: opacity .3s; }
+.sc-turntable .wk.paused .slack { opacity: 1; }
+.sc-turntable .wk .doodle { position: absolute; z-index: 3; width: var(--d); height: var(--d); color: var(--stripe); pointer-events: none; }
+.sc-turntable .wk .doodle path { fill: none; stroke: currentColor; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+.sc-turntable .wk .ffnote { position: absolute; right: 5%; top: 20%; font: 400 calc(var(--pw) * .04) 'Permanent Marker'; color: var(--stripe); z-index: 3; }
+.sc-turntable .wk .jcard { position: absolute; left: 7%; right: 7%; top: 61%; height: 29%; display: none; border-radius: 3px; rotate: 2deg;
+  background: linear-gradient(90deg, var(--stripe) 0 9%, rgba(0,0,0,.18) 9% calc(9% + 1px), transparent calc(9% + 1px)), repeating-linear-gradient(transparent 0 calc(var(--jr) - 1px), rgba(40,70,140,.22) calc(var(--jr) - 1px) var(--jr)) 0 var(--jt) / 100% 100% no-repeat, var(--paper, #f4ecd8);
+  box-shadow: 0 18px 30px rgba(0,0,0,.45), 0 2px 4px rgba(0,0,0,.3); }
+.sc-turntable .wk.tall .jcard { display: block; }
+.sc-turntable .wk.tall .phones { display: none; }
+.sc-turntable .wk .jcard .spine { position: absolute; left: 0; top: 0; bottom: 0; width: 9%; display: grid; place-items: center; }
+.sc-turntable .wk .jcard .spine span { writing-mode: vertical-rl; rotate: 180deg; font: 600 11px/1 'Inter Tight', sans-serif; letter-spacing: .24em; text-transform: uppercase; color: #fff; white-space: nowrap; overflow: hidden; max-height: 92%; }
+.sc-turntable .wk .jcard .head { position: absolute; left: 13%; top: 6%; font: 400 13px/1 'Archivo Black', sans-serif; letter-spacing: .04em; color: #17171c; }
+.sc-turntable .wk .jcard .jarea { position: absolute; left: 13%; right: 5%; top: 18%; bottom: 6%; }
+.sc-turntable .wk .jcard .pen { height: 20%; }
+@media (prefers-reduced-motion: reduce) { .sc-turntable .wk .tilt { transition: none; } }
+
+/* the tape deck in the stereo stack */
+.sc-turntable .dk .tdeck { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--dw) * .02); height: calc(var(--dw) * .085); }
+.sc-turntable .dk .door { position: relative; border-radius: calc(var(--dw) * .006); background: linear-gradient(#1b1c20, #0e0f11); box-shadow: inset 0 0 0 1px #000, inset 0 1px 0 rgba(255,255,255,.08); overflow: hidden; }
+.sc-turntable .dk .door .win { position: absolute; left: 20%; right: 20%; top: 24%; bottom: 20%; border-radius: calc(var(--dw) * .006); background: linear-gradient(var(--tl, #e9dcc0) 0 30%, rgba(30,22,14,.95) 30%); box-shadow: inset 0 0 0 1px rgba(0,0,0,.6); }
+.sc-turntable .dk .door .sp { position: absolute; top: 64%; width: calc(var(--dw) * .03); aspect-ratio: 1; border-radius: 50%; translate: -50% -50%;
+  background: radial-gradient(circle, #111 0 22%, transparent 23%), repeating-conic-gradient(#eee 0 14deg, transparent 14deg 60deg), radial-gradient(circle, #6b3a18 0 70%, #3d200c 71%); }
+.sc-turntable .dk .door::after { content: ''; position: absolute; left: 6%; top: 10%; width: 6%; aspect-ratio: 1; border-radius: 50%; background: #3a120d; }
+.sc-turntable .dk .door.rec::after { background: #ff3b2f; box-shadow: 0 0 6px #ff3b2f; }
+/* a phone face-up on the furniture, buzzing a lyric in */
+.sc-turntable .buzz { position: absolute; z-index: 5; right: 6%; bottom: -6%; width: clamp(200px, 24vw, 280px); aspect-ratio: .5; border-radius: 13% / 6.5%; padding: 2.6%;
+  background: linear-gradient(140deg, #2c2d33, #0b0b0e 40%); box-shadow: 0 34px 60px rgba(0,0,0,.65), 0 0 0 2px #1d1d22, inset 0 0 0 1px rgba(255,255,255,.14);
+  transform: translateY(170%); pointer-events: none; container-type: inline-size; }
+.sc-turntable.tall .buzz { right: auto; left: 15%; width: 70%; bottom: -32%; }
+.sc-turntable .buzz .scr { position: relative; height: 100%; border-radius: 11% / 5.5%; overflow: hidden; color: #fff; text-align: center; font-family: 'Inter Tight', system-ui, sans-serif;
+  background: radial-gradient(circle at 25% 15%, color-mix(in srgb, var(--accent) 60%, #fff 10%), transparent 55%), linear-gradient(165deg, color-mix(in srgb, var(--accent) 55%, #1b1626), #0e0b14); }
+.sc-turntable .buzz .clock { margin-top: 13%; font: 250 22cqw/1 'Inter Tight', system-ui, sans-serif; letter-spacing: -.03em; }
+.sc-turntable .buzz .date { margin-top: 2cqw; font: 500 5cqw/1 'Inter Tight', system-ui, sans-serif; opacity: .85; }
+.sc-turntable .buzz .note { margin: 9cqw 4cqw 0; padding: 4.4cqw 5cqw 5cqw; border-radius: 6cqw; background: rgba(246,244,250,.86); color: #121216; text-align: left; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
+.sc-turntable .buzz .top { display: flex; align-items: center; gap: 2.4cqw; font: 600 4.2cqw/1 'Inter Tight', system-ui, sans-serif; letter-spacing: .05em; color: rgba(18,18,22,.55); }
+.sc-turntable .buzz .top i { width: 6.4cqw; aspect-ratio: 1; border-radius: 1.7cqw; background: linear-gradient(#5ff27a, #20b445); }
+.sc-turntable .buzz .top em { margin-left: auto; font-style: normal; letter-spacing: 0; }
+.sc-turntable .buzz .note b { display: block; margin-top: 2.6cqw; font: 700 6.2cqw/1.15 'Inter Tight', system-ui, sans-serif; }
+.sc-turntable .buzz .note p { margin: 1.2cqw 0 0; font: 500 7.4cqw/1.25 'Inter Tight', system-ui, sans-serif; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+.sc-turntable .buzz .bar { position: absolute; left: 34%; right: 34%; bottom: 2.4%; height: 1.2cqw; border-radius: 1cqw; background: rgba(255,255,255,.8); }
+/* the J-card as a tracklist: every lyric so far is a song title */
+.sc-turntable .wk .jcard .tl { position: absolute; left: 13%; right: 5%; top: 16%; margin: 0; padding: 0; list-style: none; font: 700 clamp(11px, 1.8vmin, 15px)/1.55 'Courier Prime', monospace; color: rgba(23,23,28,.7); }
+.sc-turntable .wk .jcard .tl li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sc-turntable .wk .jcard .tl b { color: var(--stripe); margin-right: .55em; }
+.sc-turntable .wk.carded .jcard { display: block; left: 4%; right: auto; width: 41%; top: 15%; height: 64%; rotate: -2.5deg; }
+.sc-turntable .wk.carded .phones { display: none; }
+.sc-turntable .wk .jcard .head { font-size: clamp(11px, 1.9vmin, 16px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; right: 5%; }
+@media (prefers-reduced-motion: reduce) { .sc-turntable .cam { filter: none !important; } }
 `);
+
+const HANDS = [
+  { fam: "'Permanent Marker'", w: 400, lh: 1.08 },
+  { fam: "'Gochi Hand'", w: 400, lh: 1.05 },
+  { fam: "'Kalam'", w: 700, lh: 1.05 },
+  { fam: "'Rock Salt'", w: 400, lh: 1.35, small: 0.75 },
+  { fam: "'Caveat'", w: 700, lh: 1 },
+  { fam: "'Nanum Pen Script'", w: 400, lh: 0.95, big: 1.25 },
+];
+const INKS = ['#1f2c78', '#17171c', '#1f2c78', '#0f5a3a'];
+const LABELS = [
+  { paper: '#f4ecd8', stripe: '#d8452b', band: '#f0a43a' },
+  { paper: '#eef0ea', stripe: '#2c6fb0', band: '#7cc0d8' },
+  { paper: '#f6e7e1', stripe: '#b2346b', band: '#f19bb5' },
+];
+
+const PLAY = 'M6 4l14 8-14 8z', STOP = 'M5 5h14v14H5z', FF = 'M3 5l9 7-9 7zM12 5l9 7-9 7z', REW = 'M21 5l-9 7 9 7zM12 5l-9 7 9 7z';
+const DOODLES = [
+  'M50 12 L61 38 L90 40 L67 58 L75 88 L50 71 L25 88 L33 58 L10 40 L39 38 Z', // star
+  'M50 85 C 10 55, 12 20, 35 20 C 45 20, 50 30, 50 36 C 50 30, 55 20, 65 20 C 88 20, 90 55, 50 85 Z', // heart
+  'M35 75 L35 20 L80 12 L80 65 M35 75 a10 8 0 1 1 -1 0 M80 65 a10 8 0 1 1 -1 0', // note
+  'M15 50 Q 30 20, 45 50 T 75 50 T 95 50', // squiggle
+  'M20 30 L45 30 M30 15 L32 45 M60 60 L85 85 M85 60 L60 85', // sparks
+];
+
+const SENDERS = ['mum', 'Jess', 'unknown number', 'Dani ✿', 'the group chat', 'him', 'Bea', 'work (ignore)', 'little sis'];
+
+/** A phone lying face-up by the stereo: it buzzes, and the lyric is the message. */
+function makePhone(root, ctx, kit) {
+  const ph = el('div', 'buzz', root);
+  ph.innerHTML = '<div class="scr"><div class="clock"></div><div class="date"></div><div class="note"><div class="top"><i></i><span>MESSAGES</span><em>now</em></div><b></b><p></p></div><div class="bar"></div></div>';
+  const clock = ph.querySelector('.clock'), date = ph.querySelector('.date'), note = ph.querySelector('.note'), who = note.querySelector('b'), body = note.querySelector('p');
+  let up = false, n = 0, rot = -5;
+  const at = (r, off) => `translateY(${off}%) rotate(${r}deg)`;
+  return {
+    show(line) {
+      const d = new Date();
+      clock.textContent = `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
+      date.textContent = d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+      who.textContent = n++ % 3 === 2 && ctx.track ? ctx.track.name : pick(SENDERS);
+      body.textContent = line.text;
+      if (!up) {
+        rot = root.classList.contains('tall') ? rand(-4, 4) : rand(-11, -3);
+        kit.A(ph, [{ transform: at(rot + 8, 170) }, { transform: at(rot, 0) }], { duration: 650, easing: 'cubic-bezier(.2,1,.3,1)', fill: 'forwards' });
+      }
+      up = true;
+      kit.A(note, [{ opacity: 0, transform: 'translateY(-16px) scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 180, easing: 'cubic-bezier(.2,1.3,.4,1)', fill: 'backwards' });
+      kit.A(ph, [{ translate: '0 0' }, { translate: '-5px 1px' }, { translate: '5px -1px' }, { translate: '-4px 0' }, { translate: '4px 1px' }, { translate: '0 0' }], { duration: 300, delay: 120, iterations: 3, composite: 'add' });
+    },
+    hide() {
+      if (!up) return;
+      up = false;
+      kit.A(ph, [{ transform: at(rot, 0) }, { transform: at(rot - 6, 170) }], { duration: 520, easing: 'cubic-bezier(.5,0,.8,.4)', fill: 'forwards' });
+    },
+  };
+}
 
 const SCHEMES = {
   classic: (f) => (f > 0.8 ? '#ff4b2f' : f > 0.6 ? '#ffc23a' : '#3fe08a'),
@@ -92,7 +295,24 @@ const REF = { r: 392, deg: 100 };
 
 export default function turntable(root, ctx) {
   root.classList.add('sc-turntable');
-  const col = el('div', 'col', root);
+  // song-clock timers: they stop when the song is paused
+  let timers = [];
+  const later = (fn, ms) => { timers.push({ t: (ms || 0) / 1000, fn }); };
+  const wait = (ms) => new Promise((r) => later(r, ms));
+  function runTimers(dt) {
+    if (!dt || !timers.length) return;
+    const due = [];
+    timers = timers.filter((x) => ((x.t -= dt) > 0 ? true : (due.push(x), false)));
+    due.forEach((x) => { try { x.fn(); } catch (e) { console.error('[hifi]', e); } });
+  }
+  // animations that freeze with the song
+  const anims = new Set();
+  let paused = true;
+  const A = (e, f, o) => { const a = anim(e, f, o); anims.add(a); a.finished.then(() => anims.delete(a), () => anims.delete(a)); if (paused) a.pause(); return a; };
+  const cam = el('div', 'cam', root);
+  const dk = el('div', 'stn dk', cam);
+  const wkEl = el('div', 'stn wkst', cam);
+  const col = el('div', 'col', dk);
   const rig = el('div', 'rig', col);
   const sleeve = el('div', 'sleeve', rig);
   const sleeveShow = artFrame(sleeve, { ms: 900 });
@@ -100,11 +320,11 @@ export default function turntable(root, ctx) {
   useFonts('Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..900');
   // dust turning in the lamp light
   for (let i = 0; i < 18; i++) {
-    const m = el('div', 'mote', root);
+    const m = el('div', 'mote', dk);
     Object.assign(m.style, { left: `${rand(40, 98)}%`, top: `${rand(2, 60)}%`, animationDuration: `${rand(9, 20)}s`, animationDelay: `${-rand(0, 20)}s` });
     m.style.setProperty('--mx', `${rand(-80, 40)}px`); m.style.setProperty('--my', `${rand(40, 160)}px`);
   }
-  const liner = el('div', 'liner', root);
+  const liner = el('div', 'liner', dk);
   const side = el('div', 'side', liner);
   const txt = el('div', 'txt', liner);
   const lseq = sequencer();
@@ -114,7 +334,7 @@ export default function turntable(root, ctx) {
     root.classList.toggle('tall', tall);
     rig.style.width = 'var(--dw)';
     // the record player (1 : 1.12) stacked on the stereo unit (about 0.4 of its width)
-    const K = 1 / 1.12 + 0.035 + 0.4;
+    const K = 1 / 1.12 + 0.035 + 0.5;
     root.style.setProperty('--dw', Math.round(tall ? Math.min(W * 0.86, (H * 0.6) / K) : Math.min((H * 0.78) / K, W * 0.44)) + 'px');
   };
   size();
@@ -219,7 +439,7 @@ export default function turntable(root, ctx) {
     if (!info.first) { sleeve.style.rotate = rand(-11, -3).toFixed(1) + 'deg'; sleeve.style.translate = `${rand(-3, 3).toFixed(1)}% ${rand(-3, 2).toFixed(1)}%`; }
     if (info.first) return swap();
     label.animate([{ opacity: 1 }, { opacity: 0.2 }, { opacity: 1 }], { duration: 600, easing: 'ease-in-out' });
-    setTimeout(swap, 300);
+    later(swap, 300);
   }, { every: 4 });
   if (ctx.track) pics.track();
   svg('circle', { r: 9, fill: '#ddd', stroke: '#777', 'stroke-width': 2 }, world);
@@ -279,6 +499,10 @@ export default function turntable(root, ctx) {
   const cv = canvas(glassHolder);
   const vfd = el('div', 'vfd', hifi);
   const vtxt = el('span', '', vfd);
+  const tdeck = el('div', 'tdeck', hifi);
+  const doors = [0, 1].map(() => el('div', 'door', tdeck));
+  const spools = [];
+  doors.forEach((d) => { const w = el('div', 'win', d); [32, 68].forEach((x) => { const s = el('div', 'sp', w); s.style.left = x + '%'; spools.push(s); }); });
   const mask = document.createElement('canvas');
   const mg = mask.getContext('2d', { willReadFrequently: true });
   let COLS = 31, ROWS = 12, lit = null, levels = new Array(64).fill(0), peaks = new Array(64).fill(0), eqT = 0, kick = 0, vAnim = null, eqChorus = false;
@@ -338,7 +562,7 @@ export default function turntable(root, ctx) {
     if (!spell) { setMask(''); return; }
     const timed = !!line.wordTimes?.length;
     setMask(timed ? '' : clean(words[0]));
-    if (!timed) words.forEach((w, i) => i && setTimeout(() => eqMode && setMask(clean(w)), i * clamp(line.duration / words.length, 120, 600)));
+    if (!timed) words.forEach((w, i) => i && later(() => eqMode && setMask(clean(w)), i * clamp(line.duration / words.length, 120, 600)));
   }
   function drawEq(dt, beat, playing) {
     eqT += dt;
@@ -414,11 +638,13 @@ export default function turntable(root, ctx) {
     return (Math.atan2(Math.sin(phi) * r - PIVOT.y, Math.cos(phi) * r - PIVOT.x) * 180) / Math.PI;
   };
 
-  async function onLine(line) {
-    pics.line(line);
+  async function deckLine(line, phoneLine) {
     // where this line goes: the liner notes, the equalizer, or (chorus) both
-    const spell = !line.isGap && (line.isChorus || chance(0.35));
-    liner.classList.toggle('quiet', spell && !line.isChorus);
+    const spell = !phoneLine && !line.isGap && (line.isChorus || chance(0.35));
+    liner.classList.toggle('quiet', phoneLine || (spell && !line.isChorus));
+    // the camera leans in on the stereo when the words go up on its bars
+    dkZoomT = spell && !line.isChorus ? (root.classList.contains('tall') ? 1.1 : 1.05) : 1;
+    doors[1].classList.toggle('rec', !!line.isChorus);
     eqLine(line, spell);
     showLyric(line);
     if (current) {
@@ -470,11 +696,57 @@ export default function turntable(root, ctx) {
     }
   }
 
+  function deckTick({ dt, pos, p, beat, playing: on }) {
+    if (dt > 0) breathe(dt);
+    drawEq(dt, beat, on ?? playing);
+    songP = ctx.track ? clamp(pos / ctx.track.durationMs, 0, 1) : 0;
+    omega += ((playing ? 200 : 0) - omega) * Math.min(1, dt * (playing ? 2.5 : 1.4));
+    spin = (spin + omega * dt) % 360;
+    label.setAttribute('transform', `rotate(${spin})`);
+    platter.setAttribute('transform', `rotate(${spin})`);
+
+    const r = current ? current.r : clamp(385 - 190 * songP, 190, 385);
+    const target = playing ? armAngleFor(r) : armAngleFor(REF.r) - 24;
+    const prev = armDeg ?? target;
+    armDeg = armDeg == null ? target : armDeg + (target - armDeg) * Math.min(1, dt * 2.2);
+    // the arm lifts while it swings, and drops onto the record when it settles
+    const moving = Math.abs(target - armDeg) > 0.8 || (dt > 0 && Math.abs(armDeg - prev) / dt > 2);
+    if (dt > 0) lift += ((moving || !playing ? 1 : 0) - lift) * Math.min(1, dt * (moving ? 6 : 3.5));
+    const sc = 1 + lift * 0.035;
+    arm.setAttribute('transform', `translate(${PIVOT.x} ${PIVOT.y}) rotate(${armDeg}) scale(${sc})`);
+    armShadow.setAttribute('transform', `translate(${PIVOT.x + 6 + lift * 26} ${PIVOT.y + 10 + lift * 34}) rotate(${armDeg})`);
+    armShadow.setAttribute('opacity', (0.5 - lift * 0.22).toFixed(3));
+
+    if (current) {
+      const phi = needleAngle(current.r);
+      const sNow = Math.min(1, p / 0.85) * current.w;
+      const theta = ((phi + sNow / current.r) * 180) / Math.PI;
+      current.g.style.transform = `rotate(${theta}deg)`;
+      current.spans.forEach((sp, k) => sp.classList.toggle('on', current.offsets[k] <= sNow));
+    }
+    spools.forEach((s, k) => { s.style.rotate = `${(-spin * (k % 2 ? 1.3 : 0.8)).toFixed(1)}deg`; });
+  }
+
+  // ---- the second station: the Walkman on the bed, and the phone by the stereo
+  const wkApi = makeWalkman(wkEl, ctx, { later, wait });
+  const phone = makePhone(root, ctx, { A });
+  let station = 'dk', sinceStn = 0, stay = 5, lastTurn = null, sincePhone = 9, firstWk = true;
+  let camX = 0, camV = 0, dkZoom = 1, dkZoomT = 1;
+  function originAtHifi() {
+    const x = col.offsetLeft + hifi.offsetLeft + hifi.offsetWidth / 2, y = col.offsetTop + hifi.offsetTop + hifi.offsetHeight / 2;
+    dk.style.transformOrigin = `${x}px ${y}px`;
+  }
+  function go(to) {
+    if (to === station) return;
+    station = to; sinceStn = 0; stay = 4 + Math.floor(Math.random() * 3);
+    if (to === 'wk') { wkApi.enter(firstWk); firstWk = false; } else { dkZoom = 1.07; dkZoomT = 1; }
+  }
+
   return {
     meta: 'light',
-    onBeat(b) { kick = b.bar === 0 ? 1 : 0.6; if (current?.line.isChorus) glowRing.animate([{ opacity: 0.15 + b.kick * 0.35 }, { opacity: 0.05 }], { duration: 300 }); },
-    onWord({ index, word }) { said = index; lyr?.light(index); if (eqMode) setMask(clean(word)); },
-    destroy() { lseq.cancel(); ro.disconnect(); cv.destroy(); vAnim?.cancel(); },
+    onBeat(b) { kick = b.bar === 0 ? 1 : 0.6; if (current?.line.isChorus) glowRing.animate([{ opacity: 0.15 + b.kick * 0.35 }, { opacity: 0.05 }], { duration: 300 }); wkApi.onBeat(b); },
+    onWord({ index, word }) { said = index; lyr?.light(index); if (eqMode && station === 'dk') setMask(clean(word)); },
+    destroy() { lseq.cancel(); ro.disconnect(); cv.destroy(); vAnim?.cancel(); wkApi.destroy(); timers = []; for (const a of anims) a.cancel(); },
     onTrack(track) {
       trackNo = (trackNo % 6) + 1;
       armDeg = armAngleFor(REF.r) - 26; // back to the rest, then cue the new record
@@ -483,38 +755,349 @@ export default function turntable(root, ctx) {
       rings.innerHTML = '';
       current = null;
       setMask(''); eqMode = false; liner.classList.remove('quiet');
+      wkApi.onTrack(track);
     },
-    onLine,
-    onReset() { rings.innerHTML = ''; current = null; txt.textContent = ''; lyr = null; },
-    onPause(p) { playing = !p; power.setAttribute('fill', playing ? '#ff3b1f' : '#550'); },
-    onTick({ dt, pos, p, beat, playing: on }) {
-      if (dt > 0) breathe(dt);
-      drawEq(dt, beat, on ?? playing);
-      songP = ctx.track ? clamp(pos / ctx.track.durationMs, 0, 1) : 0;
-      omega += ((playing ? 200 : 0) - omega) * Math.min(1, dt * (playing ? 2.5 : 1.4));
-      spin = (spin + omega * dt) % 360;
-      label.setAttribute('transform', `rotate(${spin})`);
-      platter.setAttribute('transform', `rotate(${spin})`);
+    onLine(line) {
+      pics.line(line);
+      const chorus = !!line.isChorus;
+      // the camera crosses the room at the seams: into or out of the chorus,
+      // an instrumental gap, or a verse that's stayed put long enough
+      const turn = lastTurn !== null && !line.isGap && chorus !== lastTurn;
+      if (!line.isGap) lastTurn = chorus;
+      sinceStn += 1;
+      const nextTurns = line.nextLine && !line.nextLine.isGap && !!line.nextLine.isChorus !== chorus;
+      if (turn || (line.isGap && sinceStn > 2) || (!chorus && sinceStn > stay && !nextTurns)) go(station === 'dk' ? 'wk' : 'dk');
+      // now and then a verse line comes in as a text on the phone instead
+      sincePhone += 1;
+      const usePhone = !line.isGap && !chorus && sincePhone >= 3 && line.text.length < 120 && chance(0.22);
+      if (usePhone) { sincePhone = 0; phone.show(line); } else phone.hide();
+      if (station === 'dk') deckLine(line, usePhone);
+      else wkApi.onLine(line, usePhone);
+    },
+    onReset() { rings.innerHTML = ''; current = null; txt.textContent = ''; lyr = null; wkApi.onReset(); phone.hide(); },
+    onPause(p) {
+      playing = !p; paused = p;
+      power.setAttribute('fill', playing ? '#ff3b1f' : '#550');
+      for (const a of anims) p ? a.pause() : a.play();
+      wkApi.onPause(p);
+    },
+    onTick(t) {
+      const { dt } = t;
+      runTimers(dt);
+      deckTick(t);
+      wkApi.onTick(t);
+      const target = station === 'wk' ? 1 : 0;
+      if (reduce.matches) { camX = target; camV = 0; }
+      else if (dt > 0) { const prev = camX; camX += (target - camX) * Math.min(1, dt * 2.6); camV = (camX - prev) / dt; }
+      const dip = Math.sin(Math.PI * clamp(camX, 0, 1));
+      cam.style.transform = `translateX(${(-camX * 50).toFixed(3)}%)`;
+      const sp = Math.abs(camV);
+      cam.style.filter = sp > 0.08 ? `blur(${Math.min(5, sp * 2.4).toFixed(1)}px)` : '';
+      if (dt > 0) dkZoom += (dkZoomT - dkZoom) * Math.min(1, dt * 2.2);
+      if (dkZoomT > 1 && Math.abs(dkZoom - 1) < 0.01) originAtHifi();
+      dk.style.scale = (dkZoom * (1 - 0.1 * dip)).toFixed(4);
+      wkEl.style.scale = (1 - 0.1 * dip).toFixed(4);
+    },
+  };
+}
 
-      const r = current ? current.r : clamp(385 - 190 * songP, 190, 385);
-      const target = playing ? armAngleFor(r) : armAngleFor(REF.r) - 24;
-      const prev = armDeg ?? target;
-      armDeg = armDeg == null ? target : armDeg + (target - armDeg) * Math.min(1, dt * 2.2);
-      // the arm lifts while it swings, and drops onto the record when it settles
-      const moving = Math.abs(target - armDeg) > 0.8 || (dt > 0 && Math.abs(armDeg - prev) / dt > 2);
-      if (dt > 0) lift += ((moving || !playing ? 1 : 0) - lift) * Math.min(1, dt * (moving ? 6 : 3.5));
-      const sc = 1 + lift * 0.035;
-      arm.setAttribute('transform', `translate(${PIVOT.x} ${PIVOT.y}) rotate(${armDeg}) scale(${sc})`);
-      armShadow.setAttribute('transform', `translate(${PIVOT.x + 6 + lift * 26} ${PIVOT.y + 10 + lift * 34}) rotate(${armDeg})`);
-      armShadow.setAttribute('opacity', (0.5 - lift * 0.22).toFixed(3));
+function makeWalkman(wk, ctx, kit) {
+  wk.classList.add('wk');
+  useFonts('Gochi+Hand', 'Kalam:wght@700', 'Nanum+Pen+Script');
+  el('div', 'bed', wk);
+  const rig = el('div', 'rig', wk);
+  const tilt = el('div', 'tilt', rig);
+  // foam headphones: a thin sprung steel band, two little housings, orange foam
+  const phones = svg('svg', { class: 'phones', viewBox: '0 0 260 200' }, rig);
+  phones.innerHTML = `
+    <defs>
+      <radialGradient id="cs-foam" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#ffb866"/><stop offset=".55" stop-color="#f27d1f"/><stop offset="1" stop-color="#a94306"/></radialGradient>
+      <pattern id="cs-pore" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".9" fill="rgba(90,30,0,.35)"/></pattern>
+      <linearGradient id="cs-steel" x1="0" x2="1"><stop offset="0" stop-color="#6b6e76"/><stop offset=".5" stop-color="#e3e5ea"/><stop offset="1" stop-color="#5d6068"/></linearGradient>
+    </defs>
+    <path d="M52 120 C 40 20, 220 20, 208 120" fill="none" stroke="#2a2b30" stroke-width="9" stroke-linecap="round"/>
+    <path d="M52 120 C 40 20, 220 20, 208 120" fill="none" stroke="url(#cs-steel)" stroke-width="3.5" stroke-linecap="round"/>
+    <rect x="40" y="96" width="24" height="30" rx="6" fill="#222327"/><rect x="196" y="96" width="24" height="30" rx="6" fill="#222327"/>
+    <g><circle cx="52" cy="146" r="44" fill="url(#cs-foam)"/><circle cx="52" cy="146" r="44" fill="url(#cs-pore)"/><circle cx="52" cy="146" r="14" fill="rgba(120,40,0,.25)"/></g>
+    <g><circle cx="208" cy="146" r="44" fill="url(#cs-foam)"/><circle cx="208" cy="146" r="44" fill="url(#cs-pore)"/><circle cx="208" cy="146" r="14" fill="rgba(120,40,0,.25)"/></g>`;
+  const cable = svg('svg', { class: 'cable', viewBox: '0 0 100 100', preserveAspectRatio: 'none' }, rig);
+  const cord = svg('path', { fill: 'none', stroke: '#1b1b20', 'stroke-width': 0.7, 'stroke-linecap': 'round', 'vector-effect': 'non-scaling-stroke' }, cable);
+  cord.style.strokeWidth = '3px';
 
-      if (current) {
-        const phi = needleAngle(current.r);
-        const sNow = Math.min(1, p / 0.85) * current.w;
-        const theta = ((phi + sNow / current.r) * 180) / Math.PI;
-        current.g.style.transform = `rotate(${theta}deg)`;
-        current.spans.forEach((sp, k) => sp.classList.toggle('on', current.offsets[k] <= sNow));
+  const body = el('div', 'body', tilt);
+  const keys = el('div', 'keys', body);
+  const key = {};
+  [['rew', REW], ['play', PLAY], ['ff', FF], ['stop', STOP]].forEach(([k, d]) => {
+    const b = el('div', 'key ' + k, keys);
+    svg('path', { d }, svg('svg', { viewBox: '0 0 24 24' }, b));
+    key[k] = b;
+  });
+  el('div', 'grip', body);
+  const wheel = el('div', 'wheel', body);
+  el('div', 'led', body);
+  const trim = el('div', 'trim', body);
+  trim.innerHTML = '<b>Stereo&nbsp;Walk</b><span>Auto&nbsp;Reverse <i>●</i> Metal</span>';
+
+  const lid = el('div', 'lid', body);
+  const tape = el('div', 'tape', lid);
+  el('div', 'glass', lid);
+  [[1.5, 3], [96, 3], [1.5, 91], [96, 91], [48.8, 86]].forEach(([x, y]) => Object.assign(el('div', 'screw', tape).style, { left: x + '%', top: y + '%' }));
+  const label = el('div', 'label', tape);
+  el('div', 'stripe', label);
+  el('div', 'bands', label);
+  const sideL = el('div', 'sideL', label, 'A');
+  const meta = el('div', 'tmeta', label);
+  el('div', 'nr', label, 'C-90 · TYPE II');
+  const area = el('div', 'area', label);
+  const pen = el('div', 'pen', label);
+  const win = el('div', 'window', tape);
+  const reelL = el('div', 'reel', win), reelR = el('div', 'reel', win);
+  reelL.style.left = '22%'; reelR.style.left = '78%';
+  const hubs = [22, 78].map((x) => {
+    const h = el('div', 'hub', win);
+    h.style.left = x + '%';
+    for (let i = 0; i < 6; i++) el('i', null, h).style.transform = `rotate(${i * 60}deg) translateY(-160%)`;
+    return h;
+  });
+  el('div', 'run', win);
+  const base = el('div', 'base', tape);
+  [12, 30, 65, 83].forEach((x) => (el('i', null, base).style.left = x + '%'));
+  const slack = svg('svg', { class: 'slack', viewBox: '0 0 100 60', preserveAspectRatio: 'none' }, tape);
+  const slackPath = svg('path', { d: 'M10 0 C 30 0, 70 0, 90 0', stroke: '#3a1f0c', 'stroke-width': 2.2, fill: 'none' }, slack);
+
+  const card = el('div', 'jcard', wk);
+  const spine = el('span', null, el('div', 'spine', card));
+  const head = el('div', 'head', card, 'SIDE A');
+  const jarea = el('div', 'jarea', card);
+  const jpen = el('div', 'pen', card);
+  const tl = el('ol', 'tl', card);
+  let carded = false, pendingFlip = false, lastCard = null, trackN = 0;
+  function addTrack(text) {
+    trackN += 1;
+    const li = el('li', null, tl);
+    el('b', null, li, String(trackN).padStart(2, '0'));
+    li.append(text);
+    anim(li, [{ opacity: 0, transform: 'translateX(-8px)' }, { opacity: 1, transform: 'none' }], { duration: 360, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    while (tl.children.length > (tall ? 2 : 4)) tl.firstElementChild.remove();
+  }
+  function clearList() { tl.textContent = ''; trackN = 0; lastCard = null; }
+
+  const seq = sequencer();
+  let angle = 0, speed = 1, playing = false, current = null, songP = 0, kick = 0, side = 'A', flipping = null, lastChorus = false, labelIx = 0, tall = false;
+  const anims = new Set();
+  const track = (a) => { anims.add(a); a.finished.then(() => anims.delete(a), () => anims.delete(a)); if (!playing) a.pause(); return a; };
+  const A = (e, f, o) => track(anim(e, f, o));
+
+  function dress(i) {
+    const L = LABELS[i % LABELS.length];
+    label.style.setProperty('--paper', L.paper);
+    label.style.setProperty('--stripe', L.stripe);
+    label.style.setProperty('--band', L.band);
+    wk.style.setProperty('--stripe', L.stripe);
+    card.style.setProperty('--paper', L.paper);
+  }
+  dress(0);
+
+  function size() {
+    const W = wk.clientWidth, H = wk.clientHeight;
+    tall = W < H * 1.05;
+    wk.classList.toggle('carded', carded && !tall);
+    wk.classList.toggle('tall', tall);
+    // on a phone the player sits up top and the words go on the J-card from the case
+    const pw = tall ? Math.min(W * 1.05, H * 0.4 * 1.42) : carded ? Math.min(W * 0.5, H * 0.6 * 1.42) : Math.min(W * 0.72, H * 0.68 * 1.42);
+    wk.style.setProperty('--pw', Math.round(pw) + 'px');
+    rig.style.top = tall ? '29%' : '52%';
+    rig.style.left = tall ? '50%' : carded ? '71%' : '47%';
+    const jh = card.clientHeight;
+    card.style.setProperty('--jr', Math.round(jh * 0.16) + 'px');
+    card.style.setProperty('--jt', Math.round(jh * 0.2) + 'px');
+    tilt.style.setProperty('--rz', tall ? '-6deg' : '-3deg');
+    // headphones lie off to one side, the cord running from the jack
+    Object.assign(phones.style, tall ? { left: '58%', top: '-38%', rotate: '160deg' } : { left: '96%', top: '-22%', rotate: '28deg' });
+    cord.setAttribute('d', tall ? 'M84 -1 C 88 -20, 96 -30, 86 -40' : 'M84 -1 C 88 -18, 100 -16, 106 -8 S 112 4, 114 6');
+    const rh = label.clientHeight;
+    label.style.setProperty('--ruled', Math.round(rh * 0.115) + 'px');
+    label.style.setProperty('--rtop', Math.round(rh * 0.13) + 'px');
+  }
+  size();
+  const ro = new ResizeObserver(size);
+  ro.observe(wk);
+
+  function clearCurrent() {
+    const c = current;
+    current = null;
+    if (!c) return;
+    if (jarea.contains(c)) { out(c, [{ opacity: 1 }, { opacity: 0, transform: 'translateY(-10%)' }], 220); return; }
+    const style = c.classList.contains('mtape') || c.classList.contains('sticker') ? 'peel' : pick(['cross', 'smudge', 'cross']);
+    if (style === 'cross') {
+      const sv = svg('svg', { viewBox: '0 0 100 30', preserveAspectRatio: 'none', style: 'position:absolute;inset:0;width:100%;height:100%' }, c);
+      const d = Array.from({ length: 7 }, (_, i) => `${i ? 'L' : 'M'} ${5 + i * 15} ${i % 2 ? 22 : 8}`).join(' ');
+      const p = svg('path', { d, stroke: getComputedStyle(c).color, 'stroke-width': 2.5, fill: 'none', 'stroke-linecap': 'round', 'stroke-dasharray': 200, 'stroke-dashoffset': 200 }, sv);
+      A(p, [{ strokeDashoffset: 200 }, { strokeDashoffset: 0 }], 320);
+      kit.later(() => out(c, [{ opacity: 1 }, { opacity: 0 }], 260), 380);
+    } else if (style === 'peel') {
+      c.style.transformOrigin = '100% 0';
+      out(c, [{ transform: c.style.transform }, { transform: c.style.transform + ' rotate(-14deg) translate(6%, -14%)', offset: 0.3 }, { transform: c.style.transform + ' rotate(-40deg) translate(30%, 90%)', opacity: 0 }], { duration: 650, easing: 'ease-in' });
+    } else {
+      out(c, [{ filter: 'blur(0)', opacity: 1 }, { filter: 'blur(6px)', transform: 'translateX(10%) scaleX(1.25)', opacity: 0 }], 420);
+    }
+  }
+
+  // tape flips to the other side: lid pops, cassette lifts, turns over, drops in
+  function flip() {
+    if (flipping || matchMedia('(prefers-reduced-motion: reduce)').matches) { side = side === 'A' ? 'B' : 'A'; sideL.textContent = side; dress(side === 'A' ? 0 : 1 + (labelIx++ % 2)); return; }
+    const opts = { duration: 1100, easing: 'cubic-bezier(.5,0,.3,1)' };
+    A(lid, [{ transform: 'none' }, { transform: 'rotateX(-24deg)', offset: 0.25 }, { transform: 'rotateX(-24deg)', offset: 0.75 }, { transform: 'none' }], opts);
+    flipping = A(tape, [
+      { transform: 'none' },
+      { transform: 'translateY(-6%) scale(1.04)', offset: 0.25 },
+      { transform: 'translateY(-6%) scale(1.04) rotateY(90deg)', offset: 0.45 },
+      { transform: 'translateY(-6%) scale(1.04) rotateY(0deg)', offset: 0.65 },
+      { transform: 'none', offset: 0.85 }, { transform: 'translateY(1%)', offset: 0.92 }, { transform: 'none' },
+    ], opts);
+    kit.later(() => { side = side === 'A' ? 'B' : 'A'; sideL.textContent = side; dress(side === 'A' ? 0 : 1 + (labelIx++ % 2)); area.textContent = ''; current = null; clearList(); }, 500);
+    flipping.finished.then(() => { flipping = null; }, () => { flipping = null; });
+  }
+
+  function press(k, ms = 160) {
+    key[k].classList.add('down');
+    if (k !== 'play') kit.later(() => key[k].classList.remove('down'), ms);
+  }
+
+  // the camera arrives at the bed: a new tape goes in, maybe with its J-card out
+  function enter(first) {
+    carded = chance(0.5);
+    size();
+    head.textContent = 'SIDE ' + side + (ctx.track ? ' · ' + ctx.track.name : '');
+    pendingFlip = !first;
+  }
+  async function onLine(line, skip) {
+    const alive = seq.next();
+    clearCurrent();
+    wk.querySelectorAll('.ffnote').forEach((f) => f.remove());
+    key.ff.classList.remove('down');
+    if (line.isGap) {
+      speed = 5;
+      key.ff.classList.add('down');
+      const ff = el('div', 'ffnote', label, '>> FF');
+      A(ff, [{ opacity: 0 }, { opacity: 1 }], { duration: 400, iterations: 12, direction: 'alternate' });
+      return;
+    }
+    speed = 1;
+    const chorus = !!line.isChorus;
+    if (pendingFlip || (chorus !== lastChorus && line.prevLine)) { pendingFlip = false; lastChorus = chorus; flip(); await kit.wait(650); if (!alive()) return; }
+    if (skip) return; // this one came in on the phone
+    lastChorus = chorus;
+    // the camera drifts to a new angle on the player each line
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      tilt.style.setProperty('--rz', (tall ? rand(-8, -2) : rand(-6, 2)).toFixed(1) + 'deg');
+      rig.style.transition = 'scale 1.6s cubic-bezier(.22,1,.36,1), translate 1.6s cubic-bezier(.22,1,.36,1)';
+      rig.style.scale = (chorus ? rand(1.04, 1.1) : rand(0.95, 1.03)).toFixed(3);
+      rig.style.translate = `calc(-50% + ${rand(-3, 3).toFixed(1)}%) calc(-50% + ${rand(-2, 2).toFixed(1)}%)`;
+    }
+    const hand = chorus ? HANDS[0] : pick(HANDS);
+    await fontReady(hand.fam, hand.w);
+    if (!alive()) return;
+    const ink = chorus ? '#c4262b' : pick(INKS);
+    const rot = rand(-2.5, 1.5).toFixed(1) + 'deg';
+    // where on the tape this line goes
+    const spot = tall || carded ? 'card' : chorus || line.words.length > 9 ? 'label' : pick(['label', 'label', 'strip', 'sticker']);
+    const lw = label.clientWidth, lh = label.clientHeight;
+    const set = (e, fs) => { e.style.setProperty('--hand', hand.fam); e.style.setProperty('--hw', hand.w); e.style.setProperty('--lh', hand.lh); e.style.setProperty('--ink', ink); e.style.setProperty('--fs', fs + 'px'); };
+    if (spot === 'card') {
+      head.textContent = 'SIDE ' + side + (ctx.track ? ' · ' + ctx.track.name : '');
+      if (lastCard) addTrack(lastCard);
+      lastCard = line.text;
+      jarea.style.top = (tl.offsetTop + tl.offsetHeight + 6) + 'px';
+      const { size: fs } = fitRows(line.text, { family: hand.fam, weight: hand.w, maxWidth: jarea.clientWidth * 0.95, maxHeight: jarea.clientHeight * 0.92, maxSize: jarea.clientHeight * 0.36 * (hand.big || 1) * (hand.small || 1), lineHeight: hand.lh });
+      jarea.textContent = '';
+      set(jarea, fs);
+      jarea.style.setProperty('--rot', rot);
+      const w = write(jarea, line.text, { cls: 'ink', duration: clamp(line.duration * 0.42, 450, 2200), maxWidth: jarea.clientWidth * 0.97, pen: jpen, alive });
+      current = w.el;
+      jpen.style.opacity = 1;
+      w.done.then(() => { if (alive()) jpen.style.opacity = 0; });
+    } else if (spot === 'label') {
+      const big = hand.big || 1, small = hand.small || 1;
+      const { size: fs } = fitRows(line.text, { family: hand.fam, weight: hand.w, maxWidth: area.clientWidth * 0.95, maxHeight: area.clientHeight * 0.95, maxSize: area.clientHeight * 0.52 * big * small, lineHeight: hand.lh });
+      set(area, fs);
+      area.style.setProperty('--rot', rot);
+      area.style.setProperty('--jy', pick(['flex-start', 'center', 'center', 'flex-end']));
+      if (chance(0.3)) {
+        // sometimes it's already there, coming up through the paper like a felt tip soaking in
+        const ink = el('div', 'ink', area);
+        line.text.split(/\s+/).forEach((w, i) => { const sp = el('span', null, ink, (i ? ' ' : '') + w); anim(sp, [{ opacity: 0, filter: 'blur(6px)' }, { opacity: 1, filter: 'blur(0)' }], { duration: 500, delay: i * 90, fill: 'backwards' }); });
+        ink.style.display = 'block'; ink.style.paddingTop = '2%';
+        current = ink;
+      } else {
+        const w = write(area, line.text, { cls: 'ink', duration: clamp(line.duration * 0.42, 450, 2200), maxWidth: area.clientWidth * 0.97, pen, alive });
+        current = w.el;
+        pen.style.opacity = 1;
+        w.done.then(() => { if (alive()) pen.style.opacity = 0; });
       }
+    } else if (spot === 'strip') {
+      const maxW = lw * 0.62;
+      const { size: fs } = fitRows(line.text, { family: hand.fam, weight: hand.w, maxWidth: maxW, maxHeight: lh * 0.36, maxSize: lh * 0.2, lineHeight: hand.lh });
+      const s = el('div', 'mtape', label, line.text);
+      set(s, fs);
+      s.style.maxWidth = maxW + 'px';
+      const r = rand(-9, 9);
+      Object.assign(s.style, { left: rand(14, 34) + '%', top: rand(12, 24) + '%', transform: `rotate(${r}deg)` });
+      A(s, [{ opacity: 0, transform: `rotate(${r}deg) translateY(-30%) scale(1.15)` }, { opacity: 1, transform: `rotate(${r}deg)` }], { duration: 380, easing: 'cubic-bezier(.2,1.4,.4,1)' });
+      current = s;
+    } else {
+      const d = lh * 0.62;
+      const { size: fs } = fitRows(line.text, { family: hand.fam, weight: hand.w, maxWidth: d * 0.72, maxHeight: d * 0.6, maxSize: d * 0.3, lineHeight: hand.lh });
+      const s = el('div', 'sticker', label, line.text);
+      set(s, fs);
+      s.style.color = '#fff';
+      s.style.width = s.style.height = d + 'px';
+      const r = rand(-18, 18);
+      Object.assign(s.style, { left: rand(55, 72) + '%', top: rand(6, 16) + '%', transform: `rotate(${r}deg)` });
+      A(s, [{ opacity: 0, transform: `rotate(${r - 30}deg) scale(.3)` }, { opacity: 1, transform: `rotate(${r}deg)` }], { duration: 420, easing: 'cubic-bezier(.2,1.5,.4,1)' });
+      current = s;
+    }
+    if (chorus && chance(0.6)) {
+      for (let i = 0; i < 2; i++) {
+        const sv = svg('svg', { class: 'doodle', viewBox: '0 0 100 100' }, label);
+        const p = svg('path', { d: pick(DOODLES), pathLength: 1, 'stroke-dasharray': 1, 'stroke-dashoffset': 1 }, sv);
+        sv.style.setProperty('--d', lh * rand(0.1, 0.16) + 'px');
+        Object.assign(sv.style, { left: rand(70, 92) + '%', top: rand(48, 62) + '%', rotate: rand(-25, 25) + 'deg' });
+        A(p, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 500, delay: 400 + i * 250, fill: 'both' });
+        kit.later(() => out(sv, [{ opacity: 1 }, { opacity: 0 }], 400), Math.max(1500, line.duration));
+      }
+    }
+  }
+
+  return {
+    meta: 'light',
+    onBeat(b) { kick = b.bar === 0 ? 1 : 0.55; },
+    onTrack(t) { meta.textContent = `${t.name} · ${t.artists}`; spine.textContent = `${t.artists} · ${t.name}`; area.textContent = ''; current = null; clearList(); label.querySelectorAll('.mtape,.sticker').forEach((e) => e.remove()); },
+    onLine,
+    enter,
+    onWord() {},
+    onReset() { area.textContent = ''; jarea.textContent = ''; current = null; clearList(); label.querySelectorAll('.mtape,.sticker,.doodle').forEach((e) => e.remove()); },
+    onPause(p) {
+      playing = !p;
+      wk.classList.toggle('paused', p);
+      wk.classList.toggle('playing', !p);
+      key.play.classList.toggle('down', !p);
+      if (p) press('stop');
+      for (const a of anims) p ? a.pause() : a.play();
+      anim(slackPath, [{ d: slackPath.getAttribute('d') }, { d: p ? 'path("M10 0 C 20 70, 80 70, 90 0")' : 'path("M10 0 C 30 0, 70 0, 90 0")' }], { duration: 600, easing: 'cubic-bezier(.3,1.5,.5,1)' });
+      slackPath.setAttribute('d', p ? 'M10 0 C 20 70, 80 70, 90 0' : 'M10 0 C 30 0, 70 0, 90 0');
     },
+    onTick({ dt, pos, beat }) {
+      songP = ctx.track ? clamp(pos / ctx.track.durationMs, 0, 1) : 0;
+      const rL = 34 + 56 * (1 - songP), rR = 34 + 56 * songP;
+      reelL.style.height = rL + '%'; reelR.style.height = rR + '%';
+      kick *= Math.pow(0.02, dt);
+      if (playing) angle += dt * 200 * speed * (1 + kick * 0.9);
+      hubs[0].style.transform = `rotate(${-angle * (60 / rL)}deg)`;
+      hubs[1].style.transform = `rotate(${-angle * (60 / rR)}deg)`;
+      wheel.style.setProperty('--vol', ((beat?.level || 0) * 10).toFixed(1) + 'px');
+      if (playing && !flipping) body.style.translate = `0 ${(-kick * 0.35).toFixed(2)}%`;
+    },
+    destroy() { seq.cancel(); ro.disconnect(); },
   };
 }

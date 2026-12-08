@@ -1,10 +1,12 @@
-// Group Chat: the lyrics as a real message thread. Bubbles group with a tail
-// on the last of a run, the keyboard comes up while you type (keys lighting,
-// a typo backspaced), sent shows Delivered then Read, the other side types
-// with the dots, tapbacks land on the big lines, the odd photo of the cover
-// gets sent, a voice note plays through the instrumental, and now and then
-// the other person just reacts. Sung words brighten inside the bubbles.
-import { el, css, anim, sleep, rand, pick, chance, sequencer, svg } from './lib.js';
+// Group Chat: the lyrics as a phone you're texting on, and it never sits
+// still. Verses open threads with different people (both sides sing, with
+// typing dots, typos, receipts, tapbacks, voice notes and cover photos), or
+// scroll the inbox and push in on a contact whose name IS the line before
+// opening it. Choruses go to the group chat, everyone firing lines at once,
+// or the phone locks and the lines buzz in as notifications. The camera
+// drifts, tilts and zooms into whatever matters, and on wide screens the
+// loud lines echo big beside the phone.
+import { el, css, anim, rand, pick, chance, clamp, sequencer, svg, fitRows } from './lib.js';
 import { coversFor } from './art.js';
 
 css('chat', `
@@ -19,7 +21,7 @@ css('chat', `
 .sc-chat .screen { position: relative; height: 100%; border-radius: calc(var(--w) * .115); overflow: hidden; background: #000; display: flex; flex-direction: column; --fs: calc(var(--w) * .066); font-size: var(--fs); }
 .sc-chat .shine { position: absolute; inset: 0; pointer-events: none; z-index: 9; background: linear-gradient(125deg, rgba(255,255,255,.07), transparent 30%, transparent 70%, rgba(255,255,255,.03)); }
 .sc-chat .island { position: absolute; top: calc(var(--w) * .03); left: 50%; width: 32%; height: calc(var(--w) * .085); background: #000; border-radius: 99px; translate: -50% 0; z-index: 8; }
-.sc-chat .sbar { display: flex; justify-content: space-between; align-items: center; padding: calc(var(--w) * .035) calc(var(--w) * .09) 0; height: calc(var(--w) * .14); align-items: flex-start; color: #fff; font-weight: 600; font-size: calc(var(--w) * .04); position: relative; z-index: 7; }
+.sc-chat .sbar { z-index: 8 !important; display: flex; justify-content: space-between; align-items: center; padding: calc(var(--w) * .035) calc(var(--w) * .09) 0; height: calc(var(--w) * .14); align-items: flex-start; color: #fff; font-weight: 600; font-size: calc(var(--w) * .04); position: relative; z-index: 7; }
 .sc-chat .sbar svg { height: calc(var(--w) * .033); fill: #fff; }
 .sc-chat .sbar .r { display: flex; gap: calc(var(--w) * .014); align-items: center; }
 .sc-chat .head { position: relative; z-index: 6; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: calc(var(--w) * .01) calc(var(--w) * .035) calc(var(--w) * .025);
@@ -28,11 +30,12 @@ css('chat', `
 .sc-chat .back svg { height: calc(var(--w) * .05); stroke: #0a84ff; fill: none; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .sc-chat .back b { background: #0a84ff; color: #fff; border-radius: 99px; padding: 0 .45em; font-size: .8em; font-weight: 600; line-height: 1.5; }
 .sc-chat .mid { display: flex; flex-direction: column; align-items: center; gap: 3px; }
-.sc-chat .avatar { width: calc(var(--w) * .13); aspect-ratio: 1; border-radius: 50%; background: #555 center / cover; box-shadow: 0 0 0 1px rgba(255,255,255,.08); }
+.sc-chat .avatar { width: calc(var(--w) * .13); aspect-ratio: 1; border-radius: 50%; background: #555 center / cover; box-shadow: 0 0 0 1px rgba(255,255,255,.08); display: grid; place-items: center; color: #fff; font-weight: 600; font-size: calc(var(--w) * .05); letter-spacing: -.02em; }
 .sc-chat .who { color: #fff; font-size: calc(var(--w) * .032); display: flex; align-items: center; gap: 2px; white-space: nowrap; max-width: 40vw; overflow: hidden; text-overflow: ellipsis; }
 .sc-chat .who svg { height: .8em; stroke: #8e8e93; fill: none; stroke-width: 3; }
 .sc-chat .cam { justify-self: end; height: calc(var(--w) * .055); stroke: #0a84ff; fill: none; stroke-width: 1.8; stroke-linejoin: round; }
-.sc-chat .list { position: relative; flex: 1; display: flex; flex-direction: column; justify-content: flex-end; padding: 0 calc(var(--w) * .04) calc(var(--w) * .02); overflow: hidden; }
+.sc-chat .lists { position: relative; flex: 1; min-height: 0; }
+.sc-chat .list { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; padding: 0 calc(var(--w) * .04) calc(var(--w) * .02); overflow: hidden; }
 .sc-chat .row { display: flex; flex-direction: column; margin-top: calc(var(--w) * .012); }
 .sc-chat .row.new { margin-top: calc(var(--w) * .035); }
 .sc-chat .row.me { align-items: flex-end; } .sc-chat .row.in { align-items: flex-start; }
@@ -86,7 +89,7 @@ css('chat', `
 .sc-chat .kb i.f { background: #4a4a4d; width: calc(var(--w) * .12); }
 .sc-chat .kb i.hit { background: #a5a5aa; transform: translateY(-14%) scale(1.15); }
 .sc-chat .home { height: 4px; width: 34%; margin: calc(var(--w) * .02) auto calc(var(--w) * .02); border-radius: 9px; background: #fff; opacity: .85; }
-.sc-chat .phone { transition: translate 1.6s cubic-bezier(.22,1,.36,1), rotate 1.6s cubic-bezier(.22,1,.36,1), scale 1.6s cubic-bezier(.22,1,.36,1); }
+.sc-chat .phone { transition: translate 1.4s cubic-bezier(.22,1,.36,1), rotate 1.4s cubic-bezier(.22,1,.36,1), scale 1.4s cubic-bezier(.22,1,.36,1), transform-origin 1.4s cubic-bezier(.22,1,.36,1); }
 .sc-chat .me .msg.sms { background: linear-gradient(#36c95a, #2bb24c); } .sc-chat .me .msg.sms.tail::before { background: #2bb24c; }
 .sc-chat .msg .lw.hero:not(.wait) { font-weight: 700; }
 .sc-chat .msg.f-round { font-family: 'Fredoka', sans-serif; font-weight: 500; letter-spacing: 0; }
@@ -95,22 +98,93 @@ css('chat', `
 .sc-chat .msg.ink .lw { transition: filter .5s, opacity .2s; }
 .sc-chat .fx { align-self: center; font-size: .5em; color: #8e8e93; margin-top: .3em; }
 @media (prefers-reduced-motion: reduce) { .sc-chat .kb { transition: none; } .sc-chat .dots i { animation: none; opacity: .7; } }
+
+.sc-chat .thread { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; background: #000; }
+.sc-chat .from { color: #8e8e93; font-size: .58em; margin: 0 0 .2em .95em; font-weight: 500; }
+.sc-chat .row.in.grp { padding-left: 1.55em; position: relative; }
+.sc-chat .row.in.grp .mini { position: absolute; left: 0; bottom: 0; width: 1.3em; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; font-size: .62em; font-weight: 700; color: #fff; }
+.sc-chat .ib { position: absolute; left: 0; right: 0; bottom: 0; top: calc(var(--w) * .14); z-index: 6; background: #000; display: flex; flex-direction: column; color: #fff; }
+.sc-chat .ib-top { display: flex; justify-content: space-between; padding: calc(var(--w) * .01) calc(var(--w) * .05); color: #0a84ff; font-size: .72em; }
+.sc-chat .ib h2 { margin: .1em 0 .25em; padding: 0 calc(var(--w) * .05); font-size: 1.45em; font-weight: 700; letter-spacing: -.02em; }
+.sc-chat .ib-search { margin: 0 calc(var(--w) * .05) .5em; padding: .32em .6em; border-radius: .6em; background: #1c1c1e; color: #6b6b70; font-size: .7em; }
+.sc-chat .ib-rows { position: relative; flex: 1; overflow: hidden; }
+.sc-chat .ib-track { position: absolute; left: 0; right: 0; top: 0; }
+.sc-chat .ib-row { position: relative; display: grid; grid-template-columns: auto 1fr; gap: .55em; align-items: center; padding: .5em calc(var(--w) * .05) .5em calc(var(--w) * .065); transition: background .25s; }
+.sc-chat .ib-row::after { content: ''; position: absolute; left: calc(var(--w) * .2); right: 0; bottom: 0; height: 1px; background: rgba(255,255,255,.09); }
+.sc-chat .ib-row .avatar { width: calc(var(--w) * .12); }
+.sc-chat .ib-row.unread::before { content: ''; position: absolute; left: calc(var(--w) * .018); top: 50%; width: .42em; height: .42em; margin-top: -.21em; border-radius: 50%; background: #0a84ff; }
+.sc-chat .ib-txt { min-width: 0; }
+.sc-chat .ib-l1 { display: flex; justify-content: space-between; gap: .4em; align-items: baseline; }
+.sc-chat .ib-name { font-weight: 600; font-size: .8em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sc-chat .ib-time { color: #8e8e93; font-size: .6em; flex: none; }
+.sc-chat .ib-prev { color: #8e8e93; font-size: .68em; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.sc-chat .ib-row.star { background: #1c1c1e; }
+.sc-chat .ib-row.star .ib-name { white-space: normal; font-size: .95em; line-height: 1.15; }
+.sc-chat .ib-row.star .ib-prev { color: #d1d1d6; -webkit-line-clamp: 3; }
+.sc-chat .ib-row.star.tap { background: #2c2c2e; }
+.sc-chat .ib-row .lw.wait { opacity: .45; }
+.sc-chat .lock { position: absolute; inset: 0; z-index: 7; overflow: hidden; color: #fff; display: flex; flex-direction: column; align-items: center; }
+.sc-chat .lk-bg { position: absolute; inset: -10%; background: #222 center / cover; filter: blur(10px) saturate(1.3) brightness(.62); transform: scale(1.1); }
+.sc-chat .lk-dim { position: absolute; inset: 0; background: linear-gradient(rgba(0,0,0,.12), rgba(0,0,0,.05) 40%, rgba(0,0,0,.45)); }
+.sc-chat .lk-date { position: relative; margin-top: calc(var(--w) * .2); font-size: .74em; font-weight: 600; opacity: .9; }
+.sc-chat .lk-time { position: relative; font-size: 3.6em; font-weight: 700; line-height: 1; letter-spacing: -.03em; font-family: 'Inter Tight', -apple-system, sans-serif; text-shadow: 0 2px 20px rgba(0,0,0,.25); }
+.sc-chat .lk-notes { position: relative; width: 92%; margin-top: auto; margin-bottom: calc(var(--w) * .32); display: flex; flex-direction: column; gap: .35em; }
+.sc-chat .note { display: grid; grid-template-columns: auto 1fr; gap: .5em; padding: .55em .65em; border-radius: 1em; background: rgba(48,48,52,.62); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4); box-shadow: 0 4px 18px rgba(0,0,0,.25); font-size: .8em; transform-origin: 50% 0; transition: scale .4s, opacity .4s, margin .4s; }
+.sc-chat .note .ic { width: 1.9em; aspect-ratio: 1; border-radius: .48em; background: linear-gradient(#5ff777, #23c43f); display: grid; place-items: center; }
+.sc-chat .note .ic svg { width: 64%; fill: #fff; }
+.sc-chat .note .nh { display: flex; justify-content: space-between; gap: .4em; font-weight: 600; font-size: .86em; }
+.sc-chat .note .nh span { color: rgba(255,255,255,.55); font-weight: 400; flex: none; }
+.sc-chat .note .nb { line-height: 1.24; margin-top: .08em; }
+.sc-chat .note .nb .lw.wait { opacity: .5; }
+.sc-chat .note.old { opacity: .55; scale: .95; }
+.sc-chat .note.older { opacity: .3; scale: .9; margin-top: -2.2em; }
+.sc-chat .lk-foot { position: absolute; left: 10%; right: 10%; bottom: calc(var(--w) * .09); display: flex; justify-content: space-between; }
+.sc-chat .lk-foot i { width: calc(var(--w) * .12); aspect-ratio: 1; border-radius: 50%; background: rgba(40,40,44,.55); backdrop-filter: blur(10px); }
+.sc-chat .lk-bar { position: absolute; bottom: calc(var(--w) * .025); left: 33%; width: 34%; height: 4px; border-radius: 9px; background: #fff; }
+.sc-chat .lock.dark .lk-bg, .sc-chat .lock.dark .lk-dim, .sc-chat .lock.dark > *:not(.lk-black) { opacity: 0; }
+.sc-chat .lk-black { position: absolute; inset: 0; background: #000; opacity: 0; transition: opacity .5s; pointer-events: none; }
+.sc-chat .lock.dark .lk-black { opacity: 1; }
+.sc-chat .echo { position: absolute; z-index: 0; font: 400 40px / .95 'Archivo Black', sans-serif; text-transform: uppercase; letter-spacing: -.02em; color: transparent; -webkit-text-stroke: 1.5px color-mix(in srgb, var(--accent) 70%, #fff); opacity: .0; pointer-events: none; }
+.sc-chat .echo .lw { transition: color .25s; } .sc-chat .echo .lw:not(.wait) { color: color-mix(in srgb, var(--accent) 45%, transparent); }
+.sc-chat .phone { z-index: 1; }
+@media (prefers-reduced-motion: reduce) { .sc-chat .phone { transition: none; } .sc-chat .note { transition: none; } }
 `);
 
 const TAPS = {
   heart: 'M12 21s-7.5-4.6-9.6-9.2C1 8.6 3 5 6.5 5c2.1 0 3.5 1.2 5.5 3.2C14 6.2 15.4 5 17.5 5 21 5 23 8.6 21.6 11.8 19.5 16.4 12 21 12 21z',
   thumb: 'M2 10h4v11H2zM8 21h9.5c1 0 1.8-.7 2-1.6l1.4-7A2 2 0 0 0 19 10h-5.2l.8-4c.2-1.1-.6-2-1.6-2L8 10z',
 };
+const BUBBLE_ICON = 'M12 3C6.5 3 2 6.7 2 11.2c0 2.6 1.5 4.9 3.8 6.4L5 21l4-2.1c.9.2 1.9.3 3 .3 5.5 0 10-3.7 10-8.2S17.5 3 12 3z';
 const TAP_TEXT = ['!!', 'HA', '?'];
-const ASIDES = ['wait this part', 'omg', 'stoppp', 'literally me', 'no bc why is this so real', 'again', 'replaying this', 'ok this hits', 'lmaooo', 'the way i screamed', 'who hurt u', 'crying', 'this one >>>'];
+const ASIDES = ['wait this part', 'omg', 'stoppp', 'literally me', 'no bc why is this so real', 'again', 'replaying this', 'ok this hits', 'lmaooo', 'the way i screamed', 'who hurt u', 'crying', 'this one >>>', 'are u up', 'call me', 'u home yet?', 'lol', 'ok', 'see u sat', 'did u hear this one'];
+const PEOPLE = ['Mei', 'Jun', 'Priya', 'Marcus', 'Aunty Lin', 'Dad', 'Mum', 'Sofia', 'bestie', 'Theo', 'Ah Boy', 'Nadia', 'Kai', 'Grace', 'Wen', 'Leo'];
+const GROUPS = ['the group 🎤', 'karaoke sat', 'roommates 🏠', 'cousins', 'no boys allowed', 'sat night crew'];
+const COLORS = [['#ff9f0a', '#ff6b00'], ['#30d158', '#0a9f3a'], ['#64d2ff', '#0a84ff'], ['#bf5af2', '#7d2ae8'], ['#ff375f', '#c2124a'], ['#ffd60a', '#e0a800'], ['#8e8e93', '#48484a'], ['#5e5ce6', '#3634a3']];
+const SENDER_COLORS = ['#ff9f0a', '#30d158', '#64d2ff', '#bf5af2', '#ff6482'];
 const TYPOS = { a: 's', e: 'r', i: 'o', o: 'p', s: 'a', t: 'y', n: 'm', r: 't', l: 'k', u: 'i' };
 const KEYS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
 const typo = (w) => { const i = Math.floor(rand(1, w.length)); const c = w[i]?.toLowerCase(); return TYPOS[c] ? w.slice(0, i) + TYPOS[c] + w.slice(i + 1) : w + w.slice(-1); };
 const icon = (parent, cls, d, view = '0 0 24 24') => { const s = svg('svg', { class: cls, viewBox: view }, parent); svg('path', { d }, s); return s; };
+const initials = (n) => n.replace(/[^\p{L}\s]/gu, '').trim().split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase() || '★';
+
+// lyric word spans inside any element, with the hero word marked
+function words(parent, line, wait) {
+  const spans = [];
+  line.words.forEach((w, i) => {
+    if (i) parent.appendChild(document.createTextNode(' '));
+    const kw = line.kw?.[i];
+    spans.push(el('span', 'lw' + (wait ? ' wait' : '') + (kw ? ` kw kw-${kw}` : ''), parent, w));
+  });
+  let h = line.keywords?.[0]?.index ?? -1;
+  if (h < 0 && line.words.length >= 3) line.words.forEach((w, i) => { if (w.length >= 5 && (h < 0 || w.length > line.words[h].length)) h = i; });
+  spans[h]?.classList.add('hero');
+  return spans;
+}
 
 export default function chat(root, ctx) {
   root.classList.add('sc-chat');
   el('div', 'desk', root);
+  const echo = el('div', 'echo', root);
   const phone = el('div', 'phone', root);
   [[18, 7], [27, 11], [40, 11]].forEach(([t, h], i) => Object.assign(el('div', 'sbtn', phone).style, { left: '-3px', top: t + '%', height: h + '%', ...(i === 0 ? { height: '5%' } : {}) }));
   Object.assign(el('div', 'sbtn', phone).style, { right: '-3px', top: '30%', height: '15%' });
@@ -123,7 +197,10 @@ export default function chat(root, ctx) {
   sr.innerHTML = '<svg viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>'
     + '<svg viewBox="0 0 16 12"><path d="M8 11.5 5.6 9a3.4 3.4 0 0 1 4.8 0zM3.4 6.8a6.6 6.6 0 0 1 9.2 0l-1.4 1.4a4.6 4.6 0 0 0-6.4 0zM1 4.4a10 10 0 0 1 14 0l-1.4 1.4a8 8 0 0 0-11.2 0z"/></svg>'
     + '<svg viewBox="0 0 27 12"><rect x=".5" y=".5" width="23" height="11" rx="3" fill="none" stroke="#fff" stroke-opacity=".45"/><rect x="2" y="2" width="16" height="8" rx="1.6"/><rect x="24.5" y="4" width="1.6" height="4" rx=".8" fill-opacity=".45"/></svg>';
-  const head = el('div', 'head', screen);
+
+  // ---- the thread: header, one message list per contact, compose bar, keyboard
+  const thread = el('div', 'thread', screen);
+  const head = el('div', 'head', thread);
   const back = el('div', 'back', head);
   icon(back, '', 'M15 5l-7 7 7 7');
   const unread = el('b', null, back, String(Math.floor(rand(3, 40))));
@@ -133,14 +210,14 @@ export default function chat(root, ctx) {
   const whoName = el('span', null, who);
   icon(who, '', 'M9 5l7 7-7 7');
   icon(head, 'cam', 'M2.5 7.5h12a1.5 1.5 0 0 1 1.5 1.5v6a1.5 1.5 0 0 1-1.5 1.5h-12A1.5 1.5 0 0 1 1 15V9a1.5 1.5 0 0 1 1.5-1.5zM16 11l6-3.5v9L16 13z');
-  const list = el('div', 'list', screen);
-  const compose = el('div', 'compose', screen);
+  const lists = el('div', 'lists', thread);
+  const compose = el('div', 'compose', thread);
   icon(el('div', 'plus', compose), '', 'M12 5v14M5 12h14');
   const field = el('div', 'fld', compose);
   const ftext = el('span', 't', field);
   const send = el('div', 'send', field);
   icon(send, '', 'M12 19V5M6 11l6-6 6 6');
-  const kb = el('div', 'kb', screen);
+  const kb = el('div', 'kb', thread);
   const rows = el('div', 'rows', kb);
   const keyEl = {};
   KEYS.forEach((r, i) => {
@@ -153,21 +230,63 @@ export default function chat(root, ctx) {
   el('i', 'f', r4, '123');
   keyEl[' '] = el('i', 'w', r4, 'space');
   el('i', 'f', r4, 'return');
-  el('div', 'home', screen);
+  el('div', 'home', thread);
+
+  // ---- the inbox
+  const ib = el('div', 'ib', screen);
+  const ibTop = el('div', 'ib-top', ib); el('span', null, ibTop, 'Edit'); el('span', null, ibTop, '✎');
+  el('h2', null, ib, 'Messages');
+  el('div', 'ib-search', ib, '⌕  Search');
+  const ibRows = el('div', 'ib-rows', ib);
+  const ibTrack = el('div', 'ib-track', ibRows);
+
+  // ---- the lock screen
+  const lock = el('div', 'lock', screen);
+  const lkBg = el('div', 'lk-bg', lock);
+  el('div', 'lk-dim', lock);
+  const lkDate = el('div', 'lk-date', lock);
+  const lkTime = el('div', 'lk-time', lock);
+  const notes = el('div', 'lk-notes', lock);
+  const foot = el('div', 'lk-foot', lock); el('i', null, foot); el('i', null, foot);
+  el('div', 'lk-bar', lock);
+  el('div', 'lk-black', lock);
 
   const seq = sequencer();
-  let lastSide = null, lastRow = null, lastBubble = null, rcpt = null, voice = null, covers = [], current = null, lastStampAt = -1e9;
-  const sent = new Map();
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let covers = [], current = null, rcpt = null, voice = null;
+  let contacts = [], C = null, view = 'thread', mode = null, modeLines = 0, lastChorus = null, starContact = null, noteFrom = null;
+  let paused = false, history = [];
+  const sent = new Map();
   const timeNow = () => new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-  const tick = () => { clock.textContent = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).replace(/\s?[AP]M/i, ''); };
+  const tick = () => {
+    const d = new Date();
+    clock.textContent = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).replace(/\s?[AP]M/i, '');
+    lkTime.textContent = clock.textContent;
+    lkDate.textContent = d.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' });
+  };
   tick();
 
+  // timers on the song's clock, so pausing freezes typing mid-word
+  const tq = { t: 0, q: [] };
+  const later = (fn, ms) => { tq.q.push({ at: tq.t + ms / 1000, fn }); };
+  const wait = (ms) => new Promise((r) => later(r, ms));
+  const runDue = (dt) => {
+    tq.t += dt;
+    const due = tq.q.filter((j) => j.at <= tq.t).sort((a, b) => a.at - b.at);
+    if (!due.length) return;
+    tq.q = tq.q.filter((j) => j.at > tq.t);
+    due.forEach((j) => { try { j.fn(); } catch (e) { console.error(e); } });
+  };
+  const held = new Set(); // animations frozen by a pause
+  const A = (e, frames, opts) => { const a = anim(e, frames, opts); if (paused) { a.pause(); held.add(a); } return a; };
+
+  let PW = 0, PH = 0;
   function size() {
     const W = root.clientWidth, H = root.clientHeight;
     const tall = W < H;
     const h = tall ? Math.min(H * 0.97, W * 2.1) : H * 0.97;
     const w = tall ? Math.min(W * 0.96, h * 0.48) : Math.min(h * 0.5, W * 0.6);
+    PW = w; PH = h;
     phone.style.setProperty('--w', w + 'px');
     phone.style.setProperty('--h', h + 'px');
     root.style.setProperty('--kbh', Math.round(w * 0.56) + 'px');
@@ -175,48 +294,130 @@ export default function chat(root, ctx) {
   size();
   const ro = new ResizeObserver(size);
   ro.observe(root);
+  const isTall = () => root.clientWidth < root.clientHeight;
 
-  function push(node) {
-    const before = list.scrollHeight;
-    list.appendChild(node);
-    const h = list.scrollHeight - before;
-    if (!reduce) anim(list, [{ transform: `translateY(${h}px)` }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2,.8,.3,1)' });
-    while (list.children.length > 26) list.firstChild.remove();
+  // ---- camera: drift, or zoom in on a point of the screen (fractions of the phone)
+  function camera(focus) {
+    if (reduce) return;
+    const tall = isTall();
+    if (focus) {
+      const s = tall ? focus.zoomTall ?? 1.12 : focus.zoom ?? 1.4;
+      phone.style.transformOrigin = `${focus.x * 100}% ${focus.y * 100}%`;
+      phone.style.scale = s.toFixed(3);
+      const tx = tall ? 0 : (0.5 - focus.x) * PW + (focus.dx || 0) * root.clientWidth;
+      phone.style.translate = `${tx.toFixed(1)}px ${((0.5 - focus.y) * PH * (tall ? 0.6 : 1)).toFixed(1)}px`;
+      phone.style.rotate = (tall ? rand(-1, 1) : rand(-3, 3)).toFixed(1) + 'deg';
+      return;
+    }
+    phone.style.transformOrigin = '50% 50%';
+    phone.style.rotate = (tall ? rand(-1.5, 1.5) : rand(-5, 4)).toFixed(1) + 'deg';
+    phone.style.translate = tall ? `${rand(-1, 1).toFixed(1)}% ${rand(-1, 1).toFixed(1)}%` : `${rand(-22, 22).toFixed(1)}% ${rand(0, 2).toFixed(1)}%`;
+    phone.style.scale = (tall ? 1 : rand(0.94, 1.04)).toFixed(3);
+  }
+  function buzz() {
+    if (reduce) return;
+    A(phone, [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => ({ transform: i === 0 || i === 8 ? 'none' : `translateX(${i % 2 ? -1.2 : 1.2}%) rotate(${i % 2 ? -0.8 : 0.8}deg)` })), { duration: 420, easing: 'linear', fill: 'none' });
   }
 
-  function row(side) {
-    // a run of messages from one side: tight, tail only on the last one
-    if (lastSide === side && lastRow?.isConnected) { lastBubble?.classList.remove('tail'); return lastRow; }
+  // ---- contacts
+  function avatarOf(node, c) {
+    node.textContent = c.group ? '' : c.ini;
+    node.style.backgroundImage = c.art ? `url("${c.art}")` : `linear-gradient(${c.col[0]}, ${c.col[1]})`;
+    if (c.group) node.textContent = c.members.slice(0, 2).map((m) => m.ini[0]).join('');
+  }
+  function makeContact(name, { group = false, art = null } = {}) {
+    const c = { name, ini: initials(name), col: pick(COLORS), group, art, list: el('div', 'list', lists), lastSide: null, lastRow: null, lastBubble: null, lastFrom: null, members: [] };
+    c.list.style.display = 'none';
+    if (group) c.members = PEOPLE.filter(() => chance(0.4)).slice(0, 4).concat(pick(PEOPLE)).slice(0, 4).map((n, i) => ({ name: n, ini: initials(n), color: SENDER_COLORS[i % SENDER_COLORS.length] }));
+    if (group && c.members.length < 3) c.members = ['Mei', 'Jun', 'Priya'].map((n, i) => ({ name: n, ini: initials(n), color: SENDER_COLORS[i] }));
+    contacts.push(c);
+    return c;
+  }
+  function freshContact() {
+    const used = new Set(contacts.map((c) => c.name));
+    const n = PEOPLE.find((p) => !used.has(p) && chance(0.5)) || PEOPLE.find((p) => !used.has(p)) || pick(PEOPLE);
+    return makeContact(n);
+  }
+  function seedThread(c) {
+    // an opened thread has a bit of history already
+    if (c.list.children.length) return;
+    const s = el('div', 'stamp', c.list); s.innerHTML = `<b>${pick(['Yesterday', 'Sat', 'Thu', 'Today'])}</b> ${timeNow()}`;
+    const k = Math.floor(rand(1, 3));
+    for (let i = 0; i < k; i++) {
+      const side = chance(0.5) ? 'me' : 'in';
+      const r = el('div', `row ${side} new`, c.list);
+      if (c.group && side === 'in') { const m = pick(c.members); el('div', 'from', r, m.name); r.classList.add('grp'); }
+      el('div', 'msg tail', r, history.length && chance(0.5) ? pick(history) : pick(ASIDES));
+    }
+    c.lastSide = null; c.lastRow = null;
+  }
+  function openContact(c, how = 'slide') {
+    const prev = C;
+    C = c;
+    seedThread(c);
+    whoName.textContent = c.name;
+    avatarOf(avatar, c);
+    unread.textContent = String(Math.floor(rand(2, 30)));
+    contacts.forEach((k) => (k.list.style.display = k === c ? '' : 'none'));
+    if (!reduce && prev && prev !== c && how === 'slide') A(thread, [{ transform: 'translateX(100%)' }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  }
+
+  // ---- views
+  function show(v) {
+    if (v === view) return;
+    const was = view;
+    view = v;
+    root.classList.remove('typing');
+    if (v === 'lock') {
+      lock.style.display = '';
+      lock.classList.remove('dark');
+      if (!reduce) A(lock, [{ opacity: 0, transform: 'scale(1.06)' }, { opacity: 1, transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    } else if (was === 'lock') {
+      if (reduce) lock.style.display = 'none';
+      else A(lock, [{ transform: 'none' }, { transform: 'translateY(-105%)' }], { duration: 520, easing: 'cubic-bezier(.6,0,.3,1)' }).finished.then(() => { if (view !== 'lock') lock.style.display = 'none'; }, () => {});
+    }
+    if (v === 'inbox') {
+      ib.style.display = '';
+      if (!reduce && was === 'thread') A(ib, [{ transform: 'translateX(-30%)', opacity: 0.6 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    } else if (was === 'inbox') {
+      if (reduce) ib.style.display = 'none';
+      else A(ib, [{ transform: 'none', opacity: 1 }, { transform: 'translateX(-30%)', opacity: 0.4 }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' }).finished.then(() => { if (view !== 'inbox') ib.style.display = 'none'; }, () => {});
+    }
+  }
+  ib.style.display = 'none';
+  lock.style.display = 'none';
+
+  // ---- thread messages
+  function slideList(h) { if (!reduce && h) A(C.list, [{ transform: `translateY(${h}px)` }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2,.8,.3,1)' }); }
+  function push(node) {
+    const before = C.list.scrollHeight;
+    C.list.appendChild(node);
+    slideList(C.list.scrollHeight - before);
+    while (C.list.children.length > 26) C.list.firstChild.remove();
+  }
+  function row(side, from = null) {
+    if (C.lastSide === side && C.lastFrom === from && C.lastRow?.isConnected) { C.lastBubble?.classList.remove('tail'); return C.lastRow; }
     const r = el('div', `row ${side} new`);
+    if (from) {
+      r.classList.add('grp');
+      const f = el('div', 'from', r, from.name); f.style.color = from.color;
+      const m = el('span', 'mini', r, from.ini); m.style.background = from.color;
+    }
     push(r);
-    lastSide = side; lastRow = r;
+    C.lastSide = side; C.lastRow = r; C.lastFrom = from;
     return r;
   }
-
-  function bubble(side, text, { big = false, line = null, effect = null } = {}) {
-    const r = row(side);
+  function bubble(side, text, { big = false, line = null, effect = null, from = null } = {}) {
+    const r = row(side, from);
     const face = !line || big ? '' : pick(['', '', '', ' f-round', ' f-serif']);
     const sms = side === 'me' && chance(0.12) ? ' sms' : '';
     const b = el('div', `msg tail kk-lyric${big ? ' big' : ''}${face}${sms}${effect === 'ink' ? ' ink' : ''}`);
-    const spans = [];
-    if (line) {
-      line.words.forEach((w, i) => {
-        if (i) b.appendChild(document.createTextNode(' '));
-        const kw = line.kw?.[i];
-        spans.push(el('span', 'lw' + (line.wordTimes?.length || effect === 'ink' ? ' wait' : '') + (kw ? ` kw kw-${kw}` : ''), b, w));
-      });
-      // the line's hero word: its loaded word, else its longest
-      let h = line.keywords?.[0]?.index ?? -1;
-      if (h < 0 && line.words.length >= 3) line.words.forEach((w, i) => { if (w.length >= 5 && (h < 0 || w.length > line.words[h].length)) h = i; });
-      spans[h]?.classList.add('hero');
-    } else b.textContent = text;
-    const before = list.scrollHeight;
-    r.appendChild(b);
-    const h = list.scrollHeight - before;
+    const spans = line ? words(b, line, line.wordTimes?.length || effect === 'ink') : (b.textContent = text, []);
+    const before = C.list.scrollHeight;
+    r.insertBefore(b, r.querySelector('.mini'));
+    slideList(C.list.scrollHeight - before);
     if (!reduce) {
-      anim(list, [{ transform: `translateY(${h}px)` }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2,.8,.3,1)' });
       b.style.transformOrigin = side === 'me' ? '100% 100%' : '0 100%';
-      // the send effects: slam, loud, gentle, or the plain pop
       const E = {
         slam: [[{ transform: 'scale(2.4) translateY(-40%)', opacity: 0 }, { transform: 'scale(.92)', opacity: 1, offset: 0.55 }, { transform: 'scale(1.03)', offset: 0.75 }, { transform: 'none', opacity: 1 }], 520],
         loud: [[{ transform: 'scale(.6)', opacity: 0 }, { transform: 'scale(1.6)', opacity: 1, offset: 0.35 }, { transform: 'scale(1.6) rotate(-3deg)', offset: 0.45 }, { transform: 'scale(1.6) rotate(3deg)', offset: 0.55 }, { transform: 'scale(1.6) rotate(-2deg)', offset: 0.65 }, { transform: 'none', opacity: 1 }], 1100],
@@ -224,60 +425,51 @@ export default function chat(root, ctx) {
         pop: [[{ transform: 'scale(.6) translateY(30%)', opacity: 0 }, { transform: 'scale(1.03)', opacity: 1, offset: 0.65 }, { transform: 'none', opacity: 1 }], 340],
       };
       const [frames, ms] = E[effect] || E.pop;
-      anim(b, frames, { duration: ms, easing: 'cubic-bezier(.3,1.2,.5,1)', fill: 'backwards' });
+      A(b, frames, { duration: ms, easing: 'cubic-bezier(.3,1.2,.5,1)', fill: 'backwards' });
     }
     if (effect && effect !== 'pop') el('div', 'fx', r, `Sent with ${effect === 'ink' ? 'Invisible Ink' : effect[0].toUpperCase() + effect.slice(1)}`);
-    lastBubble = b;
+    C.lastBubble = b;
     return { b, spans };
   }
-
-  function stamp(label) {
-    const s = el('div', 'stamp');
-    s.innerHTML = `<b>${label}</b> ${timeNow()}`;
-    push(s);
-    lastSide = null;
-  }
-
   function tapback(b, side) {
-    if (!b || b.querySelector('.tap')) return;
+    if (!b?.isConnected || b.querySelector('.tap')) return;
     const kind = pick(['heart', 'heart', 'thumb', 'text']);
     const t = el('span', 'tap' + (kind === 'heart' ? ' heart' : ''), b);
     if (kind === 'text') t.textContent = pick(TAP_TEXT);
     else icon(t, '', TAPS[kind]);
     if (side === 'me') t.style.background = '#3a3a3c';
-    if (!reduce) anim(t, [{ transform: 'scale(0)' }, { transform: 'scale(1.35)', offset: 0.6 }, { transform: 'scale(1)' }], { duration: 380, easing: 'cubic-bezier(.3,1.5,.5,1)' });
+    if (!reduce) A(t, [{ transform: 'scale(0)' }, { transform: 'scale(1.35)', offset: 0.6 }, { transform: 'scale(1)' }], { duration: 380, easing: 'cubic-bezier(.3,1.5,.5,1)' });
   }
-
-  function receipt(text) {
-    rcpt?.remove();
-    rcpt = el('div', 'rcpt', null, text);
-    lastRow?.appendChild(rcpt);
-  }
-
+  function receipt(text) { rcpt?.remove(); rcpt = el('div', 'rcpt', null, text); C.lastRow?.appendChild(rcpt); }
   function press(c) {
     const k = keyEl[c.toLowerCase()];
     if (!k) return;
     k.classList.add('hit');
-    setTimeout(() => k.classList.remove('hit'), 90);
+    later(() => k.classList.remove('hit'), 90);
   }
-
+  function clearCompose() {
+    ftext.textContent = '';
+    field.querySelectorAll('.caret').forEach((c) => c.remove());
+    send.classList.remove('ready');
+    root.classList.remove('typing');
+  }
   async function typeIn(text, alive, budget) {
     root.classList.add('typing');
     ftext.textContent = '';
     const caret = el('span', 'caret', field);
     field.insertBefore(caret, send);
     const cps = Math.max(14, Math.min(55, text.length / (budget / 1000)));
-    const words = text.split(' ');
-    const typoAt = text.length > 10 && chance(0.4) ? Math.floor(rand(0, words.length)) : -1;
+    const ws = text.split(' ');
+    const typoAt = text.length > 10 && chance(0.4) ? Math.floor(rand(0, ws.length)) : -1;
     let typed = '';
-    const key = async (s) => { ftext.textContent = s; press(s.slice(-1)); send.classList.add('ready'); await sleep((1000 / cps) * rand(0.5, 1.5)); };
-    for (let w = 0; w < words.length; w++) {
-      const word = (w ? ' ' : '') + words[w];
-      if (w === typoAt && words[w].length > 2) {
-        const bad = typed + (w ? ' ' : '') + typo(words[w]);
+    const key = async (s) => { ftext.textContent = s; press(s.slice(-1)); send.classList.add('ready'); await wait((1000 / cps) * rand(0.5, 1.5)); };
+    for (let w = 0; w < ws.length; w++) {
+      const word = (w ? ' ' : '') + ws[w];
+      if (w === typoAt && ws[w].length > 2) {
+        const bad = typed + (w ? ' ' : '') + typo(ws[w]);
         for (let k = typed.length; k < bad.length; k++) { if (!alive()) return false; await key(bad.slice(0, k + 1)); }
-        await sleep(280);
-        while (ftext.textContent.length > typed.length) { if (!alive()) return false; ftext.textContent = ftext.textContent.slice(0, -1); await sleep(40); }
+        await wait(280);
+        while (ftext.textContent.length > typed.length) { if (!alive()) return false; ftext.textContent = ftext.textContent.slice(0, -1); await wait(40); }
       }
       const target = typed + word;
       for (let k = ftext.textContent.length; k < target.length; k++) { if (!alive()) return false; await key(target.slice(0, k + 1)); }
@@ -286,136 +478,294 @@ export default function chat(root, ctx) {
     caret.remove();
     return alive();
   }
-
-  async function theyType(alive, ms) {
-    const r = row('in');
-    const d = el('div', 'msg tail dots', r);
+  async function theyType(alive, ms, from = null) {
+    const r = row('in', from);
+    const d = el('div', 'msg tail dots');
+    r.insertBefore(d, r.querySelector('.mini'));
     el('i', null, d); el('i', null, d); el('i', null, d);
-    await sleep(ms);
+    await wait(ms);
     d.remove();
-    if (!r.children.length) { r.remove(); lastSide = null; lastRow = null; }
-    else { lastBubble = r.lastElementChild; lastBubble?.classList.add('tail'); }
+    if (!r.querySelector('.msg')) { r.remove(); C.lastSide = null; C.lastRow = null; C.lastFrom = null; }
+    else { C.lastBubble = [...r.querySelectorAll('.msg')].pop(); C.lastBubble?.classList.add('tail'); }
     return alive();
   }
-
-  // which send effect a line gets: loud for shouts and loaded words, slam on the chorus coming in, gentle and ink for quiet ones
   function fx(line) {
     if (line.isChorus && !line.prevLine?.isChorus) return 'slam';
     if (line.keywords?.some((k) => k.kind === 'shake' || k.kind === 'fire' || k.kind === 'break') || /!$/.test(line.text)) return 'loud';
     if (line.keywords?.some((k) => k.kind === 'cry' || k.kind === 'dream' || k.kind === 'dark')) return pick(['gentle', 'ink']);
     return chance(0.12) ? pick(['gentle', 'ink', 'slam']) : 'pop';
   }
-  // the camera eases to a new framing of the phone each line
-  function frame() {
-    const tall = root.clientWidth < root.clientHeight;
-    phone.style.rotate = (tall ? rand(-1.5, 1.5) : rand(-4, 3)).toFixed(1) + 'deg';
-    phone.style.translate = tall ? `${rand(-1, 1).toFixed(1)}% ${rand(-1, 1).toFixed(1)}%` : `${rand(-18, 18).toFixed(1)}% ${rand(0, 1.5).toFixed(1)}%`;
-    phone.style.scale = (tall ? 1 : rand(0.95, 1)).toFixed(3);
+
+  // ---- the big echo of the line beside the phone (wide screens, louder lines)
+  let echoSpans = [];
+  function setEcho(line) {
+    echoSpans = [];
+    const hide = () => {
+      if (!echo.getAnimations().length && echo.style.opacity === '0') return;
+      echo.getAnimations().forEach((a) => a.cancel());
+      echo.style.opacity = '0';
+      if (!reduce && echo.textContent) A(echo, [{ opacity: 0.95 }, { opacity: 0 }], { duration: 400, fill: 'none' });
+    };
+    if (reduce || isTall() || !line || line.isGap) return hide();
+    // the phone has drifted one way; the words fill the space on the other side
+    const W = root.clientWidth, H = root.clientHeight;
+    const tr = phone.style.translate || '0px';
+    const raw = parseFloat(tr) || 0;
+    const tx = tr.trim().split(/\s+/)[0].endsWith('%') ? (raw / 100) * PW : raw;
+    const sc = parseFloat(phone.style.scale) || 1;
+    const room = (W - PW * sc) / 2 + Math.abs(tx) - W * 0.07;
+    if (room < 170) return hide();
+    const fit = fitRows(line.text.toUpperCase(), { family: "'Archivo Black'", weight: 400, maxWidth: room, maxHeight: H * 0.78, maxSize: Math.min(130, H * 0.2), minSize: 20, lineHeight: 0.95 });
+    if (fit.size < 30) return hide();
+    echo.getAnimations().forEach((a) => a.cancel());
+    echo.textContent = '';
+    echoSpans = words(echo, line, !!line.wordTimes?.length);
+    const left = tx > 0;
+    const blockH = fit.rows.length * fit.size * 0.95;
+    Object.assign(echo.style, { width: room + 'px', left: left ? '4%' : 'auto', right: left ? 'auto' : '4%', top: rand(H * 0.06, Math.max(H * 0.06, H * 0.9 - blockH)) + 'px', textAlign: left ? 'left' : 'right', fontSize: fit.size + 'px' });
+    echo.style.opacity = '0.95';
+    A(echo, [{ opacity: 0, transform: `translateY(${rand(10, 30)}px)` }, { opacity: 0.95, transform: 'none' }], { duration: 700, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'none' });
+  }
+
+  // ---- lock-screen notifications
+  function notify(line, from) {
+    const n = el('div', 'note');
+    icon(el('div', 'ic', n), '', BUBBLE_ICON);
+    const body = el('div', null, n);
+    const nh = el('div', 'nh', body);
+    el('b', null, nh, from.name);
+    el('span', null, nh, 'now');
+    const nb = el('div', 'nb', body);
+    if (from.group) el('b', null, nb, pick(from.members).name + ': ');
+    const spans = line ? words(nb, line, !!line.wordTimes?.length) : (nb.textContent = '🎤 Audio Message', []);
+    notes.prepend(n);
+    [...notes.children].forEach((x, i) => { x.classList.toggle('old', i === 1); x.classList.toggle('older', i >= 2); if (i > 3) x.remove(); });
+    if (!reduce) A(n, [{ transform: 'translateY(-60%) scale(.9)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 480, easing: 'cubic-bezier(.2,1.2,.4,1)' });
+    buzz();
+    noteFrom = from;
+    return spans;
+  }
+
+  // ---- inbox: scroll, land on the contact whose name is the line, tap it
+  function inboxRow(c, prev, time, unreadDot) {
+    const r = el('div', 'ib-row' + (unreadDot ? ' unread' : ''), ibTrack);
+    avatarOf(el('div', 'avatar', r), c);
+    const t = el('div', 'ib-txt', r);
+    const l1 = el('div', 'ib-l1', t);
+    const nm = el('div', 'ib-name', l1, c.name);
+    el('div', 'ib-time', l1, time);
+    const pv = el('div', 'ib-prev', t, prev);
+    return { r, nm, pv };
+  }
+  function buildInbox(line, alive) {
+    ibTrack.textContent = '';
+    ibTrack.style.transform = '';
+    const times = ['now', '9:41 PM', '8:02 PM', 'Yesterday', 'Yesterday', 'Sunday', 'Saturday', 'Friday', 'Thursday', '12/1/26', '11/28/26', '11/20/26', '11/2/26', '10/30/26'];
+    const asName = line.text.length <= 34;
+    const star = asName ? makeContact(line.text) : freshContact();
+    star.lyric = asName;
+    const n = isTall() ? 12 : 13;
+    const at = Math.floor(rand(5, 9));
+    let starRow = null, spans = [];
+    for (let i = 0; i < n; i++) {
+      if (i === at) {
+        starRow = inboxRow(star, '', times[Math.min(i, times.length - 1)], true);
+        starRow.r.classList.add('star');
+        if (asName) { starRow.nm.textContent = ''; spans = words(starRow.nm, line, !!line.wordTimes?.length); starRow.pv.textContent = pick(ASIDES); }
+        else { starRow.pv.textContent = ''; spans = words(starRow.pv, line, !!line.wordTimes?.length); }
+        continue;
+      }
+      const c = { name: i % 5 === 3 ? pick(GROUPS) : pick(PEOPLE), col: pick(COLORS), group: false };
+      c.ini = initials(c.name);
+      inboxRow(c, history.length && chance(0.45) ? pick(history) : pick(ASIDES), times[Math.min(i, times.length - 1)], i < 2 && chance(0.5));
+    }
+    starContact = star;
+    // scroll so the star row ends up a little above the middle
+    const target = starRow.r.offsetTop - ibRows.clientHeight * 0.38 + starRow.r.offsetHeight / 2;
+    const dur = reduce ? 0 : 900;
+    if (dur) A(ibTrack, [{ transform: 'translateY(0)' }, { transform: `translateY(${-target * 1.08}px)`, offset: 0.8 }, { transform: `translateY(${-target}px)` }], { duration: dur, easing: 'cubic-bezier(.3,.7,.3,1)' });
+    else ibTrack.style.transform = `translateY(${-target}px)`;
+    // then the camera pushes in on it, and it gets tapped
+    later(() => {
+      if (!alive()) return;
+      // where the row sits on the phone, measured in the phone's own layout
+      const y = (starRow.r.offsetTop - target + ibRows.offsetTop + ib.offsetTop + starRow.r.offsetHeight / 2 + PW * 0.028) / (PH || 1);
+      camera({ x: 0.5, y: clamp(y, 0.2, 0.8), zoom: 1.55, zoomTall: 1.14 });
+    }, dur * 0.7);
+    later(() => { if (alive()) starRow.r.classList.add('tap'); }, Math.max(dur + 600, (line.duration || 2000) * 0.75));
+    return spans;
+  }
+
+  // ---- modes: what the phone is doing for this stretch of the song
+  function chooseMode(line) {
+    const chorus = !!line.isChorus;
+    const seam = mode === null || (!line.isGap && lastChorus !== null && chorus !== lastChorus);
+    if (!line.isGap) lastChorus = chorus;
+    if (seam) {
+      modeLines = 0;
+      if (chorus) return chance(0.3) ? 'lock' : 'group';
+      return mode === null ? pick(['thread', 'inbox', 'lock']) : pick(['inbox', 'inbox', 'thread', 'lock']);
+    }
+    if (line.isGap) return chance(0.45) ? 'lock' : mode === 'inbox' ? 'thread' : mode;
+    if (mode === 'inbox') return 'thread';
+    if (mode === 'lock' && modeLines >= (chorus ? 4 : 2) && chance(0.6)) return 'unlock';
+    if (mode === 'thread' && modeLines >= 3 && chance(0.35)) return pick(['inbox', 'switch', 'lock']);
+    if (mode === 'group' && modeLines >= 5 && chance(0.25)) return 'lock';
+    return mode;
   }
 
   async function onLine(line) {
     const alive = seq.next();
-    if (!reduce) frame();
     if (voice) voice.dead = true;
-    voice = null;
-    current = null;
-    // a line cut short leaves nothing half-typed behind
-    ftext.textContent = '';
-    field.querySelectorAll('.caret').forEach((c) => c.remove());
-    send.classList.remove('ready');
-    root.classList.remove('typing');
-    if (!list.children.length || line.time - lastStampAt > 60000) { stamp(list.children.length ? 'Today' : 'Today'); lastStampAt = line.time; }
+    voice = null; current = null;
+    clearCompose();
+    let next = chooseMode(line);
+    const prevMode = mode;
+
+    // ---- moving between modes
+    if (next === 'unlock') { next = 'thread'; openContact(noteFrom || C || freshContact(), 'none'); }
+    else if (next === 'switch') { next = 'thread'; openContact(freshContact()); }
+    else if (next === 'thread' && prevMode === 'inbox' && starContact) openContact(starContact, 'slide');
+    else if (next === 'thread' && prevMode !== 'thread') { if (prevMode === 'lock' && noteFrom) openContact(noteFrom, 'none'); else openContact(freshContact()); }
+    else if (next === 'group' && (prevMode !== 'group' || !C?.group)) openContact(contacts.find((c) => c.group) || makeContact(pick(GROUPS), { group: true }), prevMode === 'thread' ? 'slide' : 'none');
+    if (next !== mode) { mode = next; modeLines = 0; }
+    modeLines++;
+    show(mode === 'group' ? 'thread' : mode);
+    if (!line.isGap) { history.push(line.text); if (history.length > 30) history.shift(); }
+
+    // ---- lock screen: each line is a notification, the phone buzzes on the table
+    if (mode === 'lock') {
+      if (line.isGap) { lock.classList.add('dark'); later(() => { if (alive()) lock.classList.remove('dark'); }, Math.min(1400, line.duration * 0.5)); }
+      const pool = contacts.filter((c) => !c.lyric && !c.group);
+      const from = line.isChorus && chance(0.5) ? (contacts.find((c) => c.group) || makeContact(pick(GROUPS), { group: true })) : chance(0.5) && pool.length ? pick(pool) : freshContact();
+      const spans = notify(line.isGap ? null : line, from);
+      current = { spans };
+      camera({ x: 0.5, y: 0.72, zoom: 1.32, zoomTall: 1.06, dx: chance(0.5) ? -0.12 : 0.12 });
+      setEcho(line.isChorus ? line : null);
+      if (!line.wordTimes?.length) spans.forEach((s) => s.classList.remove('wait'));
+      return;
+    }
+
+    // ---- inbox: scroll to the contact named after the line
+    if (mode === 'inbox') {
+      camera(null);
+      const spans = buildInbox(line, alive);
+      current = { spans };
+      setEcho(null);
+      if (!line.wordTimes?.length) spans.forEach((s) => s.classList.remove('wait'));
+      return;
+    }
+
+    // ---- a thread (one person) or the group chat
+    camera(mode === 'group' && !isTall() && chance(0.5) ? { x: 0.5, y: 0.7, zoom: 1.22, zoomTall: 1, dx: chance(0.5) ? -0.14 : 0.14 } : null);
+    setEcho(line.isChorus || line.keywords?.length ? line : null);
+    if (C.list.children.length && chance(0.12)) { const s = el('div', 'stamp'); s.innerHTML = `<b>Today</b> ${timeNow()}`; push(s); C.lastSide = null; }
 
     if (line.isGap) {
-      // the instrumental arrives as a voice note and plays along
-      const side = lastSide === 'me' ? 'me' : 'in';
-      const r = row(side);
-      const b = el('div', 'msg tail voice', r);
+      const side = C.lastSide === 'me' ? 'me' : 'in';
+      const r = row(side, side === 'in' && C.group ? pick(C.members) : null);
+      const b = el('div', 'msg tail voice');
+      r.insertBefore(b, r.querySelector('.mini'));
       icon(b, 'pl', 'M7 4.5v15l12.5-7.5z');
       const bars = el('div', 'bars', b);
       const barEls = Array.from({ length: 26 }, (_, i) => { const x = el('i', null, bars); x.style.height = `${Math.round(20 + 80 * Math.abs(Math.sin(i * 1.7) * Math.cos(i * 0.6)))}%`; return x; });
-      const secs = Math.max(1, Math.round(line.duration / 1000));
-      el('span', null, b, `0:${String(Math.min(59, secs)).padStart(2, '0')}`);
-      lastBubble = b;
-      push(document.createComment('v'));
+      el('span', null, b, `0:${String(Math.min(59, Math.max(1, Math.round(line.duration / 1000)))).padStart(2, '0')}`);
+      C.lastBubble = b;
       voice = { bars: barEls, dead: false };
       return;
     }
 
     const big = line.text.length <= 4 || /^[\p{Extended_Pictographic}\s]+$/u.test(line.text);
-    const mine = line.isChorus ? chance(0.75) : (line.index % 3 === 2) !== chance(0.15);
+    const mine = mode === 'group' ? chance(0.25) : line.isChorus ? chance(0.6) : chance(0.42);
+    const from = mode === 'group' && !mine ? pick(C.members.filter((m) => m !== C.lastFrom).length ? C.members.filter((m) => m !== C.lastFrom) : C.members) : null;
     if (line.repeat > 0 && sent.has(line.text) && chance(0.5)) tapback(sent.get(line.text), 'x');
 
     // the chorus arriving sometimes comes with a photo of the cover
-    if (line.isChorus && !line.prevLine?.isChorus && (covers.length || ctx.track?.artUrl) && chance(0.55)) {
-      const side = mine ? 'me' : 'in';
-      const r = row(side);
-      const p = el('div', 'msg pic', r);
+    if (line.isChorus && !line.prevLine?.isChorus && (covers.length || ctx.track?.artUrl) && chance(0.5)) {
+      const r = row(mine ? 'me' : 'in', from);
+      const p = el('div', 'msg pic');
+      r.insertBefore(p, r.querySelector('.mini'));
       p.style.backgroundImage = `url("${pick(covers.length ? covers : [ctx.track.artUrl])}")`;
-      lastBubble = null;
+      C.lastBubble = null;
       push(document.createComment('p'));
-      if (!reduce) anim(p, [{ transform: 'scale(.7)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 380, easing: 'cubic-bezier(.3,1.3,.5,1)' });
-      await sleep(Math.min(700, line.duration * 0.2));
+      if (!reduce) A(p, [{ transform: 'scale(.7)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 380, easing: 'cubic-bezier(.3,1.3,.5,1)' });
+      await wait(Math.min(600, line.duration * 0.18));
       if (!alive()) return;
     }
 
     if (mine) {
       const budget = Math.min(line.duration * 0.45, 1900);
       if (!(await typeIn(line.text, alive, budget))) return;
-      root.classList.remove('typing');
-      ftext.textContent = '';
-      send.classList.remove('ready');
+      clearCompose();
       const m = bubble('me', line.text, { big, line, effect: fx(line) });
       current = m;
       sent.set(line.text, m.b);
-      receipt('Delivered');
-      setTimeout(() => { if (alive() && rcpt?.isConnected) rcpt.textContent = `Read ${timeNow()}`; }, Math.min(1600, line.duration * 0.6));
-      // and sometimes they answer it
-      if (line.duration > 3800 && !line.nextLine?.isChorus && chance(0.22)) {
-        setTimeout(async () => {
+      receipt(C.group ? 'Delivered' : 'Delivered');
+      later(() => { if (alive() && rcpt?.isConnected) rcpt.textContent = C.group ? `Read by ${C.members.length}` : `Read ${timeNow()}`; }, Math.min(1600, line.duration * 0.6));
+      if (line.duration > 3500 && !line.nextLine?.isChorus && chance(0.3)) {
+        later(async () => {
           if (!alive()) return;
-          if (!(await theyType(alive, 700))) return;
-          const a = bubble('in', pick(ASIDES));
-          if (chance(0.4)) setTimeout(() => tapback(a.b, 'in'), 500);
+          const f = C.group ? pick(C.members) : null;
+          if (!(await theyType(alive, 650, f))) return;
+          const a = bubble('in', pick(ASIDES), { from: f });
+          if (chance(0.4)) later(() => tapback(a.b, 'in'), 500);
         }, line.duration * 0.45);
       }
     } else {
-      root.classList.remove('typing');
-      if (!(await theyType(alive, Math.min(line.duration * 0.28, 950)))) return;
+      if (!(await theyType(alive, Math.min(line.duration * (mode === 'group' ? 0.18 : 0.28), 900), from))) return;
       rcpt?.remove(); rcpt = null;
-      const m = bubble('in', line.text, { big, line, effect: fx(line) });
+      const m = bubble('in', line.text, { big, line, effect: fx(line), from });
       current = m;
       sent.set(line.text, m.b);
-      if (line.isChorus && chance(0.35)) setTimeout(() => tapback(m.b, 'in'), rand(500, 1300));
+      if (mode === 'group' && chance(0.45)) later(() => { if (alive()) tapback(m.b, 'in'); }, rand(400, 1100));
+      else if (line.isChorus && chance(0.35)) later(() => tapback(m.b, 'in'), rand(500, 1300));
     }
-    if (line.keywords?.length && chance(0.3)) setTimeout(() => tapback(current?.b, mine ? 'me' : 'in'), 900);
+    if (line.keywords?.length && chance(0.3)) later(() => tapback(current?.b, mine ? 'me' : 'in'), 900);
     if (!line.wordTimes?.length) current?.spans.forEach((s) => s.classList.remove('wait'));
   }
 
+  function reset() {
+    tq.q.length = 0;
+    contacts.forEach((c) => c.list.remove());
+    contacts = []; C = null; mode = null; modeLines = 0; lastChorus = null; starContact = null; noteFrom = null; history = [];
+    sent.clear(); rcpt = null; voice = null; current = null;
+    notes.textContent = ''; ibTrack.textContent = '';
+    view = 'thread'; lock.style.display = 'none'; ib.style.display = 'none';
+    echo.getAnimations().forEach((a) => a.cancel());
+    echo.style.opacity = '0';
+    clearCompose();
+    openContact(makeContact((ctx.track?.artists || 'Unknown').split(',')[0], { art: ctx.track?.artUrl || null }), 'none');
+  }
+  reset();
+
   return {
     meta: 'none',
-    onTick({ beat, p }) {
+    onTick({ beat, p, dt }) {
+      runDue(dt || 0);
       phone.style.setProperty('--pulse', (beat.energy * 0.6).toFixed(3));
       if (voice && !voice.dead) {
         const on = Math.floor(p * voice.bars.length);
         voice.bars.forEach((b, i) => b.classList.toggle('on', i < on));
       }
     },
-    onWord({ index }) { current?.spans.forEach((s, i) => i <= index && s.classList.remove('wait')); },
+    onWord({ index }) {
+      current?.spans.forEach((s, i) => i <= index && s.classList.remove('wait'));
+      echoSpans.forEach((s, i) => i <= index && s.classList.remove('wait'));
+    },
     onTrack(track) {
-      whoName.textContent = (track.artists || 'Unknown').split(',')[0];
-      avatar.style.backgroundImage = track.artUrl ? `url("${track.artUrl}")` : '';
-      list.textContent = '';
-      lastSide = null; lastRow = null; lastBubble = null; rcpt = null;
-      sent.clear();
       covers = [];
-      coversFor(track).then((c) => { covers = c; });
-      unread.textContent = String(Math.floor(rand(3, 40)));
+      coversFor(track).then((c) => { covers = c; lkBg.style.backgroundImage = `url("${c[0] || track.artUrl}")`; });
+      lkBg.style.backgroundImage = track.artUrl ? `url("${track.artUrl}")` : '';
+      reset();
       tick();
     },
     onLine,
-    onReset() { list.textContent = ''; lastSide = null; lastRow = null; root.classList.remove('typing'); },
-    onPause(paused) { if (paused) root.classList.remove('typing'); },
-    destroy() { seq.cancel(); ro.disconnect(); },
+    onReset() { reset(); },
+    onPause(p) {
+      paused = p;
+      if (p) root.getAnimations({ subtree: true }).forEach((a) => { if (a.playState === 'running') { a.pause(); held.add(a); } });
+      else { held.forEach((a) => { try { a.play(); } catch {} }); held.clear(); }
+    },
+    destroy() { seq.cancel(); ro.disconnect(); tq.q.length = 0; },
   };
 }
