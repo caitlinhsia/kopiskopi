@@ -1,4 +1,11 @@
-// Hi-Fi: a record player sitting on top of a stereo unit on the sideboard.
+// Hi-Fi: a music corner with two stations the camera pans between at the
+// song's seams. The sideboard: a record player on a stereo stack (VU meters,
+// LED bars, VFD, tape deck). The bed: a Walkman with foam headphones, each
+// line marked on the tape label, a strip of masking tape, a sticker, or the
+// J-card, where every line so far becomes the tracklist. Now and then a phone
+// lying by the stereo buzzes and the lyric arrives as a text.
+//
+// The sideboard: a record player sitting on top of a stereo unit.
 // Each lyric is pressed into a groove ring on the record; the ring turns under
 // the needle and the letters light up as the needle "plays" them, and the arm
 // tracks inward over the song. Below it, the graphic equalizer's LED bars
@@ -196,7 +203,7 @@ css('turntable', `
 .sc-turntable .dk .door::after { content: ''; position: absolute; left: 6%; top: 10%; width: 6%; aspect-ratio: 1; border-radius: 50%; background: #3a120d; }
 .sc-turntable .dk .door.rec::after { background: #ff3b2f; box-shadow: 0 0 6px #ff3b2f; }
 /* a phone face-up on the furniture, buzzing a lyric in */
-.sc-turntable .buzz { position: absolute; z-index: 5; right: 6%; bottom: -6%; width: clamp(200px, 24vw, 280px); aspect-ratio: .5; border-radius: 13% / 6.5%; padding: 2.6%;
+.sc-turntable .buzz { position: absolute; z-index: 5; right: 6%; bottom: -14%; width: clamp(180px, 21vw, 250px); aspect-ratio: .5; border-radius: 13% / 6.5%; padding: 2.6%;
   background: linear-gradient(140deg, #2c2d33, #0b0b0e 40%); box-shadow: 0 34px 60px rgba(0,0,0,.65), 0 0 0 2px #1d1d22, inset 0 0 0 1px rgba(255,255,255,.14);
   transform: translateY(170%); pointer-events: none; container-type: inline-size; }
 .sc-turntable.tall .buzz { right: auto; left: 15%; width: 70%; bottom: -32%; }
@@ -955,7 +962,7 @@ function makeWalkman(wk, ctx, kit) {
       { transform: 'translateY(-6%) scale(1.04) rotateY(0deg)', offset: 0.65 },
       { transform: 'none', offset: 0.85 }, { transform: 'translateY(1%)', offset: 0.92 }, { transform: 'none' },
     ], opts);
-    kit.later(() => { side = side === 'A' ? 'B' : 'A'; sideL.textContent = side; dress(side === 'A' ? 0 : 1 + (labelIx++ % 2)); area.textContent = ''; current = null; clearList(); }, 500);
+    kit.later(() => { side = side === 'A' ? 'B' : 'A'; sideL.textContent = side; dress(side === 'A' ? 0 : 1 + (labelIx++ % 2)); area.textContent = ''; current = null; clearList(); head.textContent = 'SIDE ' + side + (ctx.track ? ' · ' + ctx.track.name : ''); }, 500);
     flipping.finished.then(() => { flipping = null; }, () => { flipping = null; });
   }
 
@@ -986,7 +993,11 @@ function makeWalkman(wk, ctx, kit) {
     speed = 1;
     const chorus = !!line.isChorus;
     if (pendingFlip || (chorus !== lastChorus && line.prevLine)) { pendingFlip = false; lastChorus = chorus; flip(); await kit.wait(650); if (!alive()) return; }
-    if (skip) return; // this one came in on the phone
+    if (skip) {
+      // this one came in on the phone; it still goes down on the tracklist
+      if (tall || carded) { if (lastCard) addTrack(lastCard); lastCard = line.text; }
+      return;
+    }
     lastChorus = chorus;
     // the camera drifts to a new angle on the player each line
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {

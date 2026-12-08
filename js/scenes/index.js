@@ -6,7 +6,6 @@ export const GROUPS = [
   { code: 'A', name: 'Things you know', scenes: [
     ['chat', 'Group Chat', ''],
     ['turntable', 'Hi-Fi', ''],
-    ['cassette', 'Walkman', ''],
     ['typewriter', 'Writing Desk', ''],
     ['sticky', 'Corkboard', ''],
     ['t9', 'Brick Phone', ''],
