@@ -336,12 +336,12 @@ export default function typewriter(root, ctx) {
       cx = PW + 2 * m <= vw ? clamp(500, right - vw / 2 + m, left + vw / 2 - m) : left + PW / 2;
       top = avail * 0.4 - 520 * s;
     } else {
-      // wide screens: the whole machine (the keyboard's near edge reaches
-      // about rig y 1045) and the last few rows of the page, fitted above the
-      // remote and centred
-      s = Math.min(W / 1120, avail / 830);
-      cx = 500 + (target.x + PW / 2 - 500) * 0.12;
-      top = (avail - 815 * s) / 2 - 230 * s;
+      // wide screens: the page leads. Type at least ~22px, the page about
+      // half the screen's height; the type point and typebars sit just above
+      // the middle, the lower keyboard rows may run off behind the remote
+      s = Math.min(W / 720, Math.max(22 / FS, (H * 0.52) / 420));
+      cx = 500 + (target.x + PW / 2 - 500) * 0.3;
+      top = H * 0.52 - 520 * s;
     }
     s *= 1 + push * 0.04;
     const want = { s, x: W / 2 - cx * s + noise(t * 0.2, 1) * 5 * wob, y: top + noise(t * 0.17, 4) * 4 * wob + jolt * 2 * s };
