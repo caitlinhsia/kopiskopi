@@ -26,7 +26,6 @@ const PENS = [
   { fam: "'Kalam'", w: 400, lh: 1.25 },
   { fam: "'Patrick Hand'", w: 400, lh: 1.2 },
   { fam: "'Special Elite'", w: 400, lh: 1.3 },
-  { fam: "'Homemade Apple'", w: 400, lh: 1.7, max: 0.72 },
   { fam: "'Courier Prime'", w: 700, lh: 1.25 },
 ];
 const INKS = [['#1b2a6b', '#b3261e'], ['#2b2b33', '#1b4fd1'], ['#14233a', '#c2410c'], ['#3a3a3a', '#b3261e'], ['#6b1d1d', '#1b2a6b']];
@@ -645,7 +644,7 @@ export default function chalkboard(root, ctx) {
     const r = sp.getBoundingClientRect(), d = dshot.getBoundingClientRect(), k = scale();
     pen.style.left = (r.right - d.left) / k + 'px';
     pen.style.top = (r.bottom - d.top) / k - r.height * 0.15 / k + 'px';
-    pen.style.opacity = i >= front.lyr.spans.length - 1 ? 0 : 1;
+    pen.style.opacity = i >= front.lyr.spans.length - 1 || fire ? 0 : 1;
   }
 
   async function onLine(line) {

@@ -13,8 +13,7 @@ export const GROUPS = [
   { code: 'B', name: 'Smash & make a mess', scenes: [
     ['graffiti', 'Back Alley', ''],
     ['magnets', 'Fridge Magnets', ''],
-    ['chalkboard', 'Chalkboard', ''],
-    ['burn', 'Burning Paper', ''],
+    ['chalkboard', 'Classroom', ''],
   ] },
   { code: 'C', name: 'Lights, camera', scenes: [
     ['poster', 'Poster', ''],
