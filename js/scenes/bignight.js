@@ -197,6 +197,8 @@ export default function bignight(root, ctx) {
     for (let i = drops.length - 1; i >= 0; i--) if (drops[i].y > h) drops.splice(i, 1);
   }
 
+  // the night starts out in the city, before the first line
+  go('city');
   const all = () => Object.values(stops);
   return {
     meta: 'light',

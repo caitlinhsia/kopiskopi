@@ -321,7 +321,7 @@ export default function neonsign(root, ctx) {
     const was = loc;
     if (!line.isGap) {
       // move along the street at the seams: a new stretch, or into and out of the chorus
-      if (stay <= 0 || (lastChorus !== null && chorus !== lastChorus)) { loc = loc === 'neon' ? 'bb' : 'neon'; stay = Math.floor(rand(2, 5)); }
+      if (stay <= 0 || (lastChorus !== null && chorus !== lastChorus)) { loc = loc === 'neon' ? 'bb' : 'neon'; stay = Math.floor(rand(2, 4)); }
       stay--; lastChorus = chorus;
     }
     bbBulbs.classList.toggle('on', chorus && loc === 'bb');

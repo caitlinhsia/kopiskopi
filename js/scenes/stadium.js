@@ -157,7 +157,7 @@ export default function stadium(root, ctx) {
     let next;
     const loud = Object.values(l.kw || {}).some((k) => /shake|fire|break|dance|light/.test(k));
     if (l.isGap) next = 'wide';
-    else if (l.isChorus) next = !l.prevLine?.isChorus || Math.random() < 0.55 ? 'sky' : pick(['wide', 'close']);
+    else if (l.isChorus) next = !l.prevLine?.isChorus || (lastShot !== 'sky' && Math.random() < 0.4) ? 'sky' : pick(['wide', 'close', 'wide']);
     else if (loud && Math.random() < 0.6) next = 'sky';
     else if (LOVE.test(l.text) && Math.random() < 0.7) next = 'kiss';
     else next = pick(['wide', 'close', 'crowd', 'close']);
@@ -194,7 +194,9 @@ export default function stadium(root, ctx) {
     const [fam, fw, lh, tt, ls] = next === 'kiss' ? ["'Pacifico'", 400, 1.3, 'none', '0'] : look;
     await fontReady(fam, fw);
     if (!alive()) return;
-    const text = tt === 'uppercase' ? l.text.toUpperCase() : l.text;
+    // with the camera up in the sky the fireworks carry the words; the screen below just shouts
+    const shout = next === 'sky' ? (l.isChorus ? pick(['SING IT!', 'LOUDER!', 'ALL TOGETHER!']) : pick(['MAKE NOISE!', 'HANDS UP!'])) : null;
+    const text = shout || (tt === 'uppercase' ? l.text.toUpperCase() : l.text);
     // this line's lit colour, where it sits on the card, slant, and how faint the waiting words are
     c.style.setProperty('--lit', l.isChorus ? '#ffffff' : pick(LITS));
     c.style.setProperty('--wa', rand(0.15, 0.45).toFixed(2));
@@ -228,7 +230,7 @@ export default function stadium(root, ctx) {
       apply(ly);
       setWords(ly, text, rows);
     }
-    if (l.wordTimes?.length) words.forEach((w, i) => i <= said && w.classList.add('on'));
+    if (l.wordTimes?.length && !shout) words.forEach((w, i) => i <= said && w.classList.add('on'));
     else words.forEach((w) => w.classList.add('on'));
     if (sky) spell(l, alive);
     if (l.isChorus && !l.repeat && !sky) for (let i = 0; i < 160; i++) confetti.push({ x: rand(0, 1), y: rand(-0.6, 0), vy: rand(0.12, 0.3), vx: rand(-0.05, 0.05), r: rand(0, 6), col: pick(['#ff4f8b', '#ffd84a', '#4ff0ff', '#7dff6a', '#fff']) });
