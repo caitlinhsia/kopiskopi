@@ -329,7 +329,7 @@ export default function rain(root, ctx) {
       else {
         // in steps: tiny alphas round to nothing on an 8-bit canvas
         refog = Math.max(0, refog - dt);
-        fogAcc += dt * (refog > 0 ? 1.1 : 0.22);
+        fogAcc += dt * (refog > 0 ? 2.6 : 0.22);
         if (fogAcc > 0.05) { fillFog(fogAcc); fogAcc = 0; }
       }
       if (cur) { cur.age += dt; wipe(cur, dt); }

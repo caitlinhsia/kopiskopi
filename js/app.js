@@ -37,7 +37,7 @@ const engine = createEngine($('scene'), ctx);
 const PREVIEW = params.has('preview');
 // Mac app: lyrics as the desktop wallpaper, behind the icons. No controls, a new scene every song.
 if (params.has('wall')) document.body.classList.add('wall');
-const PREVIEW_SCENES = ['voicemail', 'sticky', 'subway', 'karaokebar', 'polaroid', 'neonsign', 'filmcards', 'turntable'];
+const PREVIEW_SCENES = ['sticky', 'neonsign', 'subway', 'polaroid', 'ticker', 'filmcards', 'turntable', 'stars'];
 if (PREVIEW) { document.body.classList.add('preview'); state.shuffle = false; }
 
 // Scene faces are only fetched once a scene is about to play, so the welcome
