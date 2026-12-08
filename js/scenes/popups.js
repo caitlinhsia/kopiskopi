@@ -17,8 +17,8 @@
 import { el, css, anim, rand, pick, chance, sequencer, fontReady, room, lyric, useFonts, fitRows, clamp, svg } from './lib.js';
 import { coversFor } from './art.js';
 
-const FAM = "'Inter Tight', system-ui, sans-serif";
-const UI = "'Pixelify Sans', 'Inter Tight', sans-serif";
+const FAM = "Arimo, system-ui, sans-serif";
+const UI = "'Pixelify Sans', Arimo, sans-serif";
 const MONO = "'VT323', ui-monospace, monospace";
 const WEB = "'Newsreader', Georgia, serif";
 const COMIC = "'Comic Neue', 'Comic Sans MS', cursive";
@@ -120,7 +120,7 @@ css('popups', `
 .sc-popups .web .logo { font: 700 var(--lg, 40px) / 1 'Fredoka', sans-serif; letter-spacing: -.02em; white-space: nowrap; margin-bottom: 4%; text-shadow: .04em .04em 0 rgba(0,0,0,.15); }
 .sc-popups .web .logo b:nth-child(1) { color: #8a4b23; } .sc-popups .web .logo b:nth-child(2) { color: #d9822b; } .sc-popups .web .logo b:nth-child(3) { color: #3d7a4a; }
 .sc-popups .web .logo b:nth-child(4) { color: #c23b3b; } .sc-popups .web .logo b:nth-child(5) { color: #2d5aa8; }
-.sc-popups .web .box { position: relative; width: 86%; padding: .3em .5em; background: #fff; font: 400 var(--fs, 24px) / 1.2 'Inter Tight', sans-serif; box-shadow: inset 1px 1px #808080, inset 2px 2px #000, inset -1px -1px #fff; min-height: 1.5em; }
+.sc-popups .web .box { position: relative; width: 86%; padding: .3em .5em; background: #fff; font: 400 var(--fs, 24px) / 1.2 Arimo, sans-serif; box-shadow: inset 1px 1px #808080, inset 2px 2px #000, inset -1px -1px #fff; min-height: 1.5em; }
 .sc-popups .web .q { white-space: pre-wrap; word-break: break-word; }
 .sc-popups .web .caret { display: inline-block; width: .07em; height: 1.05em; vertical-align: -.15em; background: #000; animation: pp-blink 1s steps(1) infinite; }
 .sc-popups .web .go { margin-top: 3%; display: flex; gap: 3%; font: 400 var(--u) / 1 ${UI}; }
@@ -131,18 +131,18 @@ css('popups', `
 .sc-popups .web .sugg div.sel { background: #000080; color: #fff; }
 .sc-popups .web .res { position: absolute; inset: 0; padding: 3% 4%; display: none; flex-direction: column; gap: 2.4%; background: #fff; }
 .sc-popups .web .res.on { display: flex; }
-.sc-popups .web .rh { display: flex; align-items: center; gap: 3%; border-bottom: 2px solid #2d5aa8; padding-bottom: 1.6%; font: 400 var(--u) / 1.2 'Inter Tight', sans-serif; }
+.sc-popups .web .rh { display: flex; align-items: center; gap: 3%; border-bottom: 2px solid #2d5aa8; padding-bottom: 1.6%; font: 400 var(--u) / 1.2 Arimo, sans-serif; }
 .sc-popups .web .rh .logo { font-size: calc(var(--u) * 2); margin: 0; }
 .sc-popups .web .rh span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: .2em .4em; box-shadow: inset 1px 1px #808080, inset -1px -1px #fff; }
-.sc-popups .web .stat { font: 400 calc(var(--u) * .9) / 1.2 'Inter Tight', sans-serif; color: #555; }
+.sc-popups .web .stat { font: 400 calc(var(--u) * .9) / 1.2 Arimo, sans-serif; color: #555; }
 .sc-popups .web .dym { font: 400 var(--u) / 1.2 ${WEB}; color: #c00; } .sc-popups .web .dym i { color: #00c; font-weight: 700; text-decoration: underline; }
 .sc-popups .web .feat { flex: none; border: 1px solid #b7b7b7; background: #fffbe8; padding: 2% 3%; }
-.sc-popups .web .feat small { display: block; font: 400 calc(var(--u) * .9) / 1.2 'Inter Tight', sans-serif; color: #666; margin-bottom: .4em; }
+.sc-popups .web .feat small { display: block; font: 400 calc(var(--u) * .9) / 1.2 Arimo, sans-serif; color: #666; margin-bottom: .4em; }
 .sc-popups .web .ans { height: var(--ah); --ljust: flex-start; --lalign: left; --ghost: .25; color: #111; }
 .sc-popups .web .ans .lw:not(.wait) { background: linear-gradient(transparent 62%, var(--hl, #ffe66b) 62%); }
 .sc-popups .web .hit { font: 400 var(--u) / 1.3 ${WEB}; }
 .sc-popups .web .hit a { display: block; color: #00c; text-decoration: underline; font-size: 1.15em; }
-.sc-popups .web .hit small { color: #070; font: 400 .85em / 1.2 'Inter Tight', sans-serif; }
+.sc-popups .web .hit small { color: #070; font: 400 .85em / 1.2 Arimo, sans-serif; }
 .sc-popups .web .imgs { display: flex; gap: 1.5%; height: 14%; flex: none; }
 .sc-popups .web .imgs img { height: 100%; aspect-ratio: 1; object-fit: cover; border: 1px solid #000; }
 /* little errors piling up */
@@ -187,7 +187,7 @@ css('popups', `
 .sc-popups .pg.fan .x-nav { position: absolute; left: 0; right: 0; bottom: 3%; display: flex; justify-content: center; gap: 1.2em; font-size: .95em; }
 .sc-popups .pg.fan.t-stars .x-a { color: #8cf; } .sc-popups .pg.fan.t-lime .x-a { color: #ff0; } .sc-popups .pg.fan.t-pink .x-a { color: #0645ad; }
 /* a forum post */
-.sc-popups .pg.forum { background: #e5e5e5; font-family: Verdana, 'Inter Tight', sans-serif; font-size: calc(var(--u) * .9); }
+.sc-popups .pg.forum { background: #e5e5e5; font-family: Verdana, Arimo, sans-serif; font-size: calc(var(--u) * .9); }
 .sc-popups .x-fh { position: absolute; left: 0; right: 0; top: 0; height: 12%; display: flex; align-items: center; padding: 0 3%; background: linear-gradient(#5c7fb8, #2d4f8a); color: #fff; font: 700 1.55em/1 'Fredoka', sans-serif; }
 .sc-popups .x-fh small, .sc-popups .x-mh small { margin-left: auto; font: 400 .5em/1 Verdana, sans-serif; opacity: .9; }
 .sc-popups .x-bc { position: absolute; left: 3%; right: 3%; top: 14%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #2d4f8a; }
@@ -202,7 +202,7 @@ css('popups', `
 .sc-popups .x-q .x-lb { left: 3%; right: 3%; top: 1.6em; bottom: 5%; }
 .sc-popups .x-re { position: absolute; left: 3.5%; right: 3.5%; bottom: 5%; color: #333; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* a lyrics site */
-.sc-popups .pg.lyr { font-family: Arial, 'Inter Tight', sans-serif; }
+.sc-popups .pg.lyr { font-family: Arial, Arimo, sans-serif; }
 .sc-popups .x-ad { position: absolute; left: 4%; right: 4%; top: 2.5%; height: 11%; display: grid; place-items: center; padding: 0 2%; text-align: center; font: 700 1em/1.1 ${UI}; color: #fff; background: #d00; border: 2px solid #000; overflow: hidden; }
 .sc-popups .x-tt { position: absolute; left: 5%; right: 5%; top: 16%; font: 700 1.5em/1.1 Arial, sans-serif; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sc-popups .x-tt small { display: block; font: 400 .55em/1.4 Arial, sans-serif; text-transform: none; color: #666; }
@@ -216,11 +216,11 @@ css('popups', `
 .sc-popups .x-old div { border-bottom: 1px dashed #d8b88f; padding-bottom: .15em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sc-popups .x-form { position: absolute; left: 6%; right: 6%; top: 32%; bottom: 15%; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: .4em; }
 .sc-popups .x-fld { display: flex; gap: .5em; align-items: center; font: 400 .9em/1 ${UI}; }
-.sc-popups .x-fld span { flex: 1; background: #fff; padding: .25em .4em; font-family: 'Inter Tight', sans-serif; box-shadow: inset 1px 1px #808080, inset 2px 2px #000; }
+.sc-popups .x-fld span { flex: 1; background: #fff; padding: .25em .4em; font-family: Arimo, sans-serif; box-shadow: inset 1px 1px #808080, inset 2px 2px #000; }
 .sc-popups .x-ta { position: relative; background: #fff; box-shadow: inset 1px 1px #808080, inset 2px 2px #000, inset -1px -1px #fff; }
 .sc-popups .x-ta .x-lb { left: 3%; right: 3%; top: 7%; bottom: 7%; }
 /* webmail */
-.sc-popups .pg.mail { font-family: Tahoma, 'Inter Tight', sans-serif; font-size: calc(var(--u) * .9); }
+.sc-popups .pg.mail { font-family: Tahoma, Arimo, sans-serif; font-size: calc(var(--u) * .9); }
 .sc-popups .x-mh { position: absolute; left: 0; right: 0; top: 0; height: 10%; display: flex; align-items: center; padding: 0 3%; background: linear-gradient(#ffcf4d, #f0a020); color: #5a2d00; font: 700 1.35em/1 'Fredoka', sans-serif; }
 .sc-popups .x-fold { position: absolute; left: 0; top: 10%; bottom: 0; width: 19%; background: #eef2f8; border-right: 1px solid #b9c4d6; padding: 3% 1.5%; display: grid; align-content: start; gap: .4em; font-size: .9em; }
 .sc-popups .x-fold div { padding: .1em .3em; white-space: nowrap; overflow: hidden; } .sc-popups .x-fold div.on { font-weight: 700; background: #c9d7ee; }
@@ -232,7 +232,7 @@ css('popups', `
 .sc-popups .x-rd .x-hd { font-size: .88em; color: #333; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sc-popups .x-rd .x-lb { left: 0; right: 0; top: 2.2em; bottom: 0; }
 /* a chat room */
-.sc-popups .pg.chat { font-family: 'Inter Tight', sans-serif; font-size: calc(var(--u) * .95); }
+.sc-popups .pg.chat { font-family: Arimo, sans-serif; font-size: calc(var(--u) * .95); }
 .sc-popups .x-ch { position: absolute; left: 0; right: 0; top: 0; height: 10%; display: flex; align-items: center; padding: 0 3%; background: #000080; color: #fff; font: 700 1.05em/1 ${UI}; white-space: nowrap; overflow: hidden; }
 .sc-popups .x-tr { position: absolute; left: 2%; right: 27%; top: 12%; bottom: 15%; padding: 2% 3%; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; gap: .25em; box-shadow: inset 1px 1px #808080, inset 2px 2px #000, inset -1px -1px #fff; }
 .sc-popups .x-tr p { margin: 0; font-size: .92em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: none; }
@@ -249,7 +249,7 @@ css('popups', `
 /* an instant message window on the desktop */
 .sc-popups .win.im { grid-template-rows: auto auto minmax(0, 1fr) auto auto; }
 .sc-popups .im .tx { position: relative; margin: 0 3px; min-height: 0; overflow: hidden; background: #fff; box-shadow: inset 1px 1px #808080, inset 2px 2px #000, inset -1px -1px #fff; }
-.sc-popups .im .tx > b { position: absolute; left: 3%; top: 5%; font: 700 var(--u)/1.2 'Inter Tight', sans-serif; color: #d00; }
+.sc-popups .im .tx > b { position: absolute; left: 3%; top: 5%; font: 700 var(--u)/1.2 Arimo, sans-serif; color: #d00; }
 .sc-popups .im .tx > b span { color: #888; font-weight: 400; }
 .sc-popups .im .tx .txt { position: absolute; left: 3%; right: 3%; top: calc(var(--u) * 2.1); bottom: 5%; --ljust: flex-start; --lalign: left; --ghost: .22; }
 .sc-popups .im .ib { margin: 3px 3px 0; height: calc(var(--u) * 2.2); background: #fff; box-shadow: inset 1px 1px #808080, inset 2px 2px #000; }
@@ -279,7 +279,7 @@ css('popups', `
 .sc-popups .phone::before { content: ''; position: absolute; left: 6%; top: 2%; width: 20%; height: 60%; border-radius: 50%; background: linear-gradient(90deg, rgba(255,255,255,.1), transparent); filter: blur(4px); pointer-events: none; }
 .sc-popups .ant { position: absolute; right: 12%; bottom: 99%; width: 11%; height: calc(var(--pw) * .2); border-radius: 40% 40% 10% 10% / 20% 20% 5% 5%; background: linear-gradient(90deg, #15181b, #3a4147, #15181b); box-shadow: inset 0 3px 0 rgba(255,255,255,.12); }
 .sc-popups .ear { position: absolute; left: 50%; top: 3.2%; width: 26%; height: 1.4%; translate: -50% 0; border-radius: 99px; background: repeating-linear-gradient(90deg, #0b0d0f 0 3px, #22272b 3px 5px); box-shadow: inset 0 1px 2px #000; }
-.sc-popups .brand { position: absolute; left: 0; right: 0; top: 5.2%; text-align: center; font: 700 calc(var(--pw) * .032) / 1 'Inter Tight', sans-serif; letter-spacing: .35em; color: #8c97a0; }
+.sc-popups .brand { position: absolute; left: 0; right: 0; top: 5.2%; text-align: center; font: 700 calc(var(--pw) * .032) / 1 Arimo, sans-serif; letter-spacing: .35em; color: #8c97a0; }
 .sc-popups .bezel { position: absolute; left: 9%; right: 9%; top: 8%; height: 33%; border-radius: 9%; background: linear-gradient(#0f1214, #1c2125); padding: 5.5%; box-shadow: inset 0 2px 6px #000, 0 1px 0 rgba(255,255,255,.12); }
 .sc-popups .lcd { position: relative; width: 100%; height: 100%; border-radius: 3%; overflow: hidden; color: #17220f; font: 400 var(--fs, 20px)/1.02 'VT323', monospace;
   background: #87a067; box-shadow: inset 0 0 calc(var(--pw) * .05) rgba(30,45,15,.7); transition: background .5s, box-shadow .5s; }
@@ -359,7 +359,7 @@ css('popups', `
 
 export default function popups(root, ctx) {
   root.classList.add('sc-popups');
-  useFonts('Pixelify+Sans:wght@400..700', 'Newsreader:opsz,wght@6..72,400;6..72,600', 'Fredoka:wght@600..700', 'Silkscreen', 'Comic+Neue:wght@700');
+  useFonts('Arimo:wght@400;600;700', 'Pixelify+Sans:wght@400..700', 'Newsreader:opsz,wght@6..72,400;6..72,600', 'Fredoka:wght@600..700', 'Silkscreen', 'Comic+Neue:wght@700');
   const { stage } = room(root, { wall: '#141922', light: ['30%', '-25%'], lightColor: 'rgba(150, 190, 230, .2)', floor: false, vignette: 0.6 });
   const world = el('div', 'world', stage);
   const slab = el('div', 'slab', world);
@@ -750,7 +750,7 @@ export default function popups(root, ctx) {
     const ws = l.text.split(' ');
     const slip = ws.length > 2 && chance(0.35) ? Math.floor(rand(0, ws.length)) : -1;
     const typed = slip >= 0 && ws[slip].length > 3 ? ws.map((x, i) => (i === slip ? typo(x) : x)).join(' ') : l.text;
-    const { size: fs } = fitRows(typed, { family: "'Inter Tight'", weight: 400, maxWidth: vw * 0.78, maxHeight: vh * 0.24, maxSize: vh * 0.1, lineHeight: 1.2 });
+    const { size: fs } = fitRows(typed, { family: "Arimo", weight: 400, maxWidth: vw * 0.78, maxHeight: vh * 0.24, maxSize: vh * 0.1, lineHeight: 1.2 });
     web.box.style.setProperty('--fs', fs + 'px');
     const chars = [...typed];
     const span = clamp(l.duration * 0.34, 350, 2000);
@@ -825,7 +825,7 @@ export default function popups(root, ctx) {
       if (l.nextLine && !l.nextLine.isGap) el('div', 'x-nx', pg, l.nextLine.text);
       const ft = el('div', 'x-ft', pg);
       const links = [`« ${artist() || 'artist'} lyrics`, 'Print', 'Next song »'].map((x) => A(ft, x));
-      return { lb, links, face: pick([["'Inter Tight', sans-serif", 700, 1.05], ['Arial, sans-serif', 700, 1.05], [WEB, 600, 1.08], ["'Archivo Black', sans-serif", 400, 1.02]]), color: '#111', hero: '#d00', title: `${song()} Lyrics`, url: `lyricsbox.net/${slug(artist())}/${slug(song())}.html` };
+      return { lb, links, face: pick([["Arimo, sans-serif", 700, 1.05], ['Arial, sans-serif', 700, 1.05], [WEB, 600, 1.08], ["'Archivo Black', sans-serif", 400, 1.02]]), color: '#111', hero: '#d00', title: `${song()} Lyrics`, url: `lyricsbox.net/${slug(artist())}/${slug(song())}.html` };
     },
     gb(pg) {
       el('div', 'x-gt', pg, pick(['~ Sign My Guestbook ~', '~*~ Guestbook ~*~', 'Leave a message!!']));

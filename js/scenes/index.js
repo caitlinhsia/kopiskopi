@@ -8,8 +8,7 @@ export const GROUPS = [
     ['turntable', 'Hi-Fi', ''],
     ['typewriter', 'Writing Desk', ''],
     ['sticky', 'Corkboard', ''],
-    ['t9', 'Brick Phone', ''],
-    ['popups', 'Old Desktop', ''],
+    ['popups', "Back in ’99", ''],
   ] },
   { code: 'B', name: 'Smash & make a mess', scenes: [
     ['graffiti', 'Back Alley', ''],
