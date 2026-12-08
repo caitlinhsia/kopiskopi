@@ -1,7 +1,5 @@
-// Mashup: the whole jukebox in one song. Each section of the song gets a
-// different scene. It changes at the natural seams (into and out of the
-// chorus, at an instrumental gap, or every few lines in a long verse), and
-// the next scene opens through the last one with an iris, a wipe or a push,
+// Mashup: the whole jukebox in one song. Every scene gets one or two
+// lines, then the next one takes over, and the next scene opens through the last one with an iris, a wipe or a push,
 // so the words never stop. Choruses go to the big, loud scenes; verses to
 // the close-up, handwritten ones.
 import { el, css, anim, pick, clamp } from './lib.js';
@@ -13,8 +11,8 @@ css('mashup', `
 `);
 
 // loud, wide scenes that suit a chorus
-const BIG = new Set(['poster', 'neonsign', 'stadium', 'graffiti', 'subway', 'filmcards', 'turntable', 'ticker', 'nightdrive', 'stars']);
-const MAX_LINES = 5; // longest stretch before a verse changes scene anyway
+const BIG = new Set(['poster', 'bignight', 'neonsign', 'stadium', 'nightdrive', 'graffiti', 'subway', 'filmcards', 'turntable', 'ticker', 'stars']);
+const stayFor = () => (Math.random() < 0.5 ? 1 : 2); // lines each scene gets before the next one takes over
 
 const TRANSITIONS = [
   // iris: the next scene opens from the middle of the screen
@@ -37,6 +35,7 @@ export default function mashup(root, ctx) {
   let cur = null;      // { id, inst, layer }
   let leaving = [];    // scenes still playing out their exit
   let since = 0;       // lines shown in the current scene
+  let stay = 1;        // how many lines this scene gets (1 or 2)
   let lastChorus = null;
   let ready = new Map(); // preloaded factories, keyed by 'big' / 'small'
   let dead = false;
@@ -78,6 +77,7 @@ export default function mashup(root, ctx) {
     const old = cur;
     cur = { id, inst, layer };
     since = 0;
+    stay = stayFor();
     if (old) {
       leaving.push(old);
       const anims = pick(TRANSITIONS)(layer, old.layer);
@@ -97,13 +97,8 @@ export default function mashup(root, ctx) {
     onLine(line, info) {
       said = -1;
       const chorus = !!line.isChorus;
-      // the seams: the song moves into or out of the chorus, an
-      // instrumental break, or a verse that's run long
-      const turn = lastChorus !== null && chorus !== lastChorus && !line.isGap;
-      // a stretch that's run long only changes if the section isn't about to turn anyway
-      const nextTurns = line.nextLine && !line.nextLine.isGap && !!line.nextLine.isChorus !== chorus;
-      const long = since >= (chorus ? MAX_LINES + 3 : MAX_LINES) && !nextTurns && !line.isGap;
-      const seam = !cur || turn || (line.isGap && since > 1) || long;
+      // every scene gets one or two lines, then the next one takes over;
+      const seam = !cur || since + 1 >= stay;
       lastChorus = line.isGap ? lastChorus : chorus;
       if (seam && !pending) {
         pending = switchTo(chorus ? 'big' : 'small', line).finally(() => { pending = null; });
