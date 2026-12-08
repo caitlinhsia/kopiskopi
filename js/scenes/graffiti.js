@@ -216,7 +216,7 @@ export default function graffiti(root, ctx) {
       if (p.classList.contains('board')) { p.getAnimations().forEach((x) => x.cancel()); p.style.opacity = '.06'; return; }
       p.style.filter = 'saturate(.55) brightness(.75)';
       const paste = p.classList.contains('paste');
-      p.style.opacity = paste ? (i >= pieces.length - 2 ? '.28' : '.14') : i >= pieces.length - 2 ? '.4' : '.2';
+      p.style.opacity = paste ? (i >= pieces.length - 2 ? '.16' : '.08') : i >= pieces.length - 2 ? '.4' : '.2';
     });
     while (pieces.length > 5) buff(pieces.shift());
   }
@@ -462,17 +462,20 @@ export default function graffiti(root, ctx) {
       g.globalAlpha = 1;
     });
     // cracks from loud words
-    g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 1.1;
+    g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 1;
     p.hits.forEach((hit) => {
       hit.rays.forEach(([a, len]) => { g.beginPath(); g.moveTo(hit.x, hit.y); g.lineTo(hit.x + Math.cos(a) * len, hit.y + Math.sin(a) * len); g.stroke(); });
-      [0.25, 0.5].forEach((f) => { g.beginPath(); hit.rays.forEach(([a, len], i) => { const x = hit.x + Math.cos(a) * len * f, y = hit.y + Math.sin(a) * len * f; i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath(); g.stroke(); });
+      g.fillStyle = 'rgba(255,255,255,.5)'; g.beginPath(); g.arc(hit.x, hit.y, 2.5, 0, Math.PI * 2); g.fill();
+      [0.3].forEach((f) => { g.beginPath(); hit.rays.forEach(([a, len], i) => { const x = hit.x + Math.cos(a) * len * f, y = hit.y + Math.sin(a) * len * f; i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath(); g.stroke(); });
     });
   }
 
   function hitPane() {
     if (!pane || pane.hits.length >= 3 || t < pane.born) return;
-    const R = Math.min(pane.w, pane.h) * rand(0.18, 0.32);
-    pane.hits.push({ x: rand(pane.w * 0.1, pane.w * 0.9), y: rand(pane.h * 0.15, pane.h * 0.85), rays: Array.from({ length: 9 }, (_, i) => [((i + rand(-0.3, 0.3)) / 9) * Math.PI * 2, R * rand(0.6, 1.3)]) });
+    // knocks land near the edges of the glass, clear of the lettering
+    const R = Math.min(pane.w, pane.h) * rand(0.12, 0.2);
+    const edge = pick([[rand(0.06, 0.94), rand(0.06, 0.14)], [rand(0.06, 0.94), rand(0.86, 0.94)], [rand(0.04, 0.1), rand(0.1, 0.9)], [rand(0.9, 0.96), rand(0.1, 0.9)]]);
+    pane.hits.push({ x: pane.w * edge[0], y: pane.h * edge[1], rays: Array.from({ length: 8 }, (_, i) => [((i + rand(-0.3, 0.3)) / 8) * Math.PI * 2, R * rand(0.6, 1.3)]) });
     render(pane);
     kick2();
   }
@@ -637,7 +640,7 @@ export default function graffiti(root, ctx) {
     meta: 'light',
     onTick({ dt, beat }) {
       t += dt;
-      const flick = Math.random() < 0.004 ? 0.55 : 1;
+      const flick = !paused && Math.random() < 0.004 ? 0.55 : 1;
       lamps.forEach(([, cone]) => cone.style.setProperty('--glow', ((0.8 + (beat?.energy || 0) * 0.3) * flick).toFixed(3)));
       if (!paused) open.style.opacity = Math.random() < 0.01 ? 0.3 : 1;
       // camera

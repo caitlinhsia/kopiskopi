@@ -53,7 +53,7 @@ css('popups', `
 .sc-popups .tb .tray svg { height: 1.2em; } .sc-popups .tb .tray .w { opacity: 0; }
 .sc-popups .tb .tray.ding .w { animation: pp-ding .5s steps(2) 2; }
 @keyframes pp-ding { 50% { opacity: 1; } }
-.sc-popups .win { position: absolute; display: grid; grid-template-rows: auto 1fr auto; padding: 3px; background: #c3c3c3; z-index: 10;
+.sc-popups .win { position: absolute; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr auto; padding: 3px; background: #c3c3c3; z-index: 10;
   box-shadow: inset -1px -1px #000, inset 1px 1px #dfdfdf, inset -2px -2px #808080, inset 2px 2px #fff, 4px 6px 10px rgba(0,0,0,.25); }
 .sc-popups .ttl { display: flex; align-items: center; gap: .4em; padding: .25em .4em; background: linear-gradient(90deg, #000080, #1084d0); color: #fff; font: 700 calc(var(--u) * 1.1) / 1.2 ${UI}; }
 .sc-popups .ttl span { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -94,6 +94,7 @@ css('popups', `
 .sc-popups .txt .lw.hero { margin-left: .1em; padding-right: .1em; }
 /* browser */
 .sc-popups .win.web { grid-template-rows: auto auto 1fr; }
+.sc-popups .win > * { min-width: 0; }
 .sc-popups .addr { display: flex; align-items: center; gap: .5em; padding: .25em .4em; font: 400 var(--u) / 1.2 ${UI}; }
 .sc-popups .addr span { flex: 1; min-width: 0; padding: .15em .4em; background: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: inset 1px 1px #808080, inset 2px 2px #000, inset -1px -1px #fff; }
 .sc-popups .addr i { font-style: normal; padding: .1em .5em; box-shadow: inset -1px -1px #000, inset 1px 1px #fff, inset -2px -2px #808080; }
@@ -235,7 +236,7 @@ export default function popups(root, ctx) {
     const wpct = tall ? rand(88, 94) : kind === 'web' ? rand(72, 84) : kind === 'pad' ? rand(70, 80) : rand(62, 78);
     const hpct = tall ? (kind === 'web' ? rand(62, 70) : rand(40, 48)) : kind === 'web' ? rand(76, 84) : kind === 'pad' ? rand(58, 66) : rand(52, 62);
     const w = el('div', 'win ' + kind, desk);
-    Object.assign(w.style, { width: wpct + '%', height: hpct + '%', left: rand(2, 98 - wpct) + '%', top: rand(2, 92 - 7.5 - hpct) + '%', zIndex: 10 + (wins.length + 1) });
+    Object.assign(w.style, { width: wpct + '%', height: hpct + '%', left: rand(2, 96 - wpct) + '%', top: rand(2, 91 - 7.5 - hpct) + '%', zIndex: 10 + (wins.length + 1) });
     const ttl = el('div', 'ttl', w);
     if (kind === 'pad' || kind === 'web') ttl.insertAdjacentHTML('beforeend', ICON_PAGE);
     el('span', null, ttl, title);
