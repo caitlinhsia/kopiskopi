@@ -1,78 +1,180 @@
-// Stadium Screen: the big screen over a packed crowd. Each line goes up as
-// a SING ALONG card with the words lighting as they're sung; the crowd
-// bobs on the beat with phone lights swaying. Chorus = arms up, confetti,
-// EVERYBODY!; gaps = MAKE SOME NOISE and a noise meter.
+// Stadium Screen: the big screen over a packed crowd, cut like a broadcast.
+// Each line the director picks a shot: the wide (screen over the crowd),
+// a close-up on the screen, a crowd cam with the words as a lower third,
+// or the kiss cam for the soppy lines. The card on the screen changes
+// face and backdrop line to line. The crowd bobs on the beat with phone
+// lights swaying. Chorus = arms up, confetti, EVERYBODY!; gaps = MAKE SOME
+// NOISE and a noise meter.
 import { el, css, anim, rand, pick, sequencer, fitRows, fontReady, canvas, clamp } from './lib.js';
 
 css('stadium', `
-.sc-stadium { background: radial-gradient(ellipse at 50% 0%, #2a2350, #0b0a18 65%); overflow: hidden; }
-.sc-stadium .beam { position: absolute; top: -10%; width: 12vmin; height: 120%; background: linear-gradient(rgba(180,200,255,.18), transparent 80%); transform-origin: 50% 0; filter: blur(4px); }
-.sc-stadium .screen { position: absolute; left: 50%; top: 5%; width: min(86vw, 120vh); aspect-ratio: 16 / 7.4; translate: -50% 0; background: #040406; border-radius: .6vmin;
-  box-shadow: 0 0 0 1vmin #1d1d24, 0 0 0 1.4vmin #33333d, 0 0 6vmin rgba(120,140,255,.25); overflow: hidden; }
-.sc-stadium .screen::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle, transparent 50%, rgba(0,0,0,.45) 51%) 0 0 / 4px 4px; pointer-events: none; }
-.sc-stadium .truss { position: absolute; left: 50%; top: 0; width: min(92vw, 128vh); height: 3%; translate: -50% 0; background: repeating-linear-gradient(60deg, #3a3a44 0 3px, transparent 3px 14px), #1a1a20; }
-.sc-stadium .card { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3% 4%; text-align: center;
-  background: radial-gradient(ellipse at 50% 120%, var(--sc, #3a1f8a), #0c0a20 70%); }
-.sc-stadium .tag { font: 400 calc(var(--fs) * .38) 'Bebas Neue', sans-serif; letter-spacing: .25em; color: #ffd84a; margin-bottom: .4em; }
-.sc-stadium .lyr { font: 400 var(--fs, 60px)/1 'Archivo Black', sans-serif; color: rgba(255,255,255,.4); text-transform: uppercase; }
-.sc-stadium .lyr .on { color: #fff; text-shadow: 0 0 .3em rgba(255,255,255,.7); }
+.sc-stadium { background: #07061a; overflow: hidden; }
+.sc-stadium .world { position: absolute; inset: 0; transform-origin: 50% 30%; background: radial-gradient(ellipse at 50% 0%, #2a2350, #0b0a18 65%); }
+.sc-stadium .world.push { transition: transform 9s linear; }
+.sc-stadium .beam { position: absolute; top: -10%; width: 14vmin; height: 130%; background: linear-gradient(rgba(190,205,255,.2), transparent 80%); transform-origin: 50% 0; filter: blur(5px); mix-blend-mode: screen; }
+.sc-stadium .haze { position: absolute; inset: 30% -10% 20%; background: radial-gradient(ellipse at 50% 60%, rgba(140,130,255,.16), transparent 65%); filter: blur(10px); }
+.sc-stadium .screen { position: absolute; left: 50%; top: 6%; width: min(84vw, 116vh); aspect-ratio: 16 / 7.4; translate: -50% 0; background: #040406; border-radius: .6vmin;
+  box-shadow: 0 0 0 1vmin #1d1d24, 0 0 0 1.4vmin #33333d, 0 3vmin 6vmin rgba(0,0,0,.6), 0 0 9vmin rgba(120,140,255,.3); overflow: hidden; }
+.sc-stadium .screen::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle, transparent 50%, rgba(0,0,0,.45) 51%) 0 0 / 4px 4px; pointer-events: none; z-index: 3; }
+.sc-stadium .truss { position: absolute; left: 50%; top: 0; width: min(92vw, 128vh); height: 3.4%; translate: -50% 0; background: repeating-linear-gradient(60deg, #3a3a44 0 3px, transparent 3px 14px), #1a1a20; box-shadow: 0 1vmin 2vmin rgba(0,0,0,.5); }
+.sc-stadium .truss i { position: absolute; top: 100%; width: 2.2vmin; height: 2.2vmin; border-radius: 50%; background: radial-gradient(circle at 50% 35%, #fff, #ffe9a8 30%, #6a5a30 70%); box-shadow: 0 0 2vmin #ffe9a8; }
+.sc-stadium .card { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3% 4%; text-align: center; background: var(--bg); }
+.sc-stadium .tag { font: 400 calc(var(--fs) * .38) 'Bebas Neue', sans-serif; letter-spacing: .25em; color: #ffd84a; margin-bottom: .4em; text-shadow: 0 .05em .2em rgba(0,0,0,.5); }
+.sc-stadium .lyr { font: var(--fw, 400) var(--fs, 60px)/var(--lh, 1) var(--ff, 'Archivo Black'), sans-serif; color: rgba(255,255,255,.38); text-transform: var(--tt, uppercase); letter-spacing: var(--ls, 0); }
+.sc-stadium .lyr span { display: inline-block; transition: color .15s, transform .25s cubic-bezier(.2,1.6,.4,1), text-shadow .2s; }
+.sc-stadium .lyr .on { color: #fff; text-shadow: 0 0 .3em rgba(255,255,255,.6); transform: scale(1.06); }
 .sc-stadium .meter { display: flex; gap: .3em; margin-top: .6em; } .sc-stadium .meter i { width: 1.4em; height: .8em; background: #333; font-size: var(--fs); }
 .sc-stadium .meter i.on { background: var(--mc); }
-.sc-stadium canvas { position: absolute; left: 0; right: 0; bottom: 0; height: 40%; width: 100%; }
-.sc-stadium .crowdbox { position: absolute; left: 0; right: 0; bottom: 0; height: 40%; background: radial-gradient(ellipse at 50% 0%, rgba(120,110,220,.45), transparent 70%); }
-@media (max-aspect-ratio: 1/1) { .sc-stadium .screen { width: 92vw; aspect-ratio: 1 / 1.05; top: 6%; } }
+.sc-stadium .crowdbox { position: absolute; left: -4%; right: -4%; bottom: 0; height: 44%; background: radial-gradient(ellipse at 50% 0%, rgba(120,110,220,.4), transparent 70%); }
+.sc-stadium .crowdbox canvas { position: absolute; inset: 0; }
+.sc-stadium .kiss { position: absolute; inset: 4%; border: .5vmin solid #ff5c8a; border-radius: 2vmin; box-shadow: inset 0 0 3vmin rgba(255,92,138,.5), 0 0 3vmin rgba(255,92,138,.5); pointer-events: none; z-index: 2; }
+.sc-stadium .kiss b { position: absolute; left: 50%; top: -.1em; translate: -50% -50%; padding: 0 .5em; background: #0d0614; color: #ff8fb0; font: 400 calc(var(--fs) * .5) 'Pacifico', cursive; white-space: nowrap; }
+.sc-stadium .live { position: absolute; right: 3%; top: 5%; z-index: 2; display: flex; align-items: center; gap: .4em; font: 700 calc(var(--fs) * .2) 'Inter Tight', sans-serif; letter-spacing: .12em; color: #fff; }
+.sc-stadium .live::before { content: ''; width: .7em; height: .7em; border-radius: 50%; background: #ff3b3b; animation: kk-st-live 1s steps(2) infinite; }
+@keyframes kk-st-live { 50% { opacity: .2; } }
+.sc-stadium .lower { position: absolute; left: 5%; right: 5%; bottom: 9%; z-index: 4; display: grid; grid-template-columns: auto 1fr; align-items: stretch; filter: drop-shadow(0 1vmin 2vmin rgba(0,0,0,.5)); }
+.sc-stadium .lower .bug { display: grid; place-items: center; padding: 0 1em; background: #ffd84a; color: #111; font: 400 var(--bs) 'Bebas Neue', sans-serif; letter-spacing: .12em; }
+.sc-stadium .lower .lyr { padding: .25em .5em; background: rgba(10,8,28,.88); color: rgba(255,255,255,.4); }
+.sc-stadium .fancam { position: absolute; inset: 6%; z-index: 4; pointer-events: none; }
+.sc-stadium .fancam i { position: absolute; width: 6vmin; height: 6vmin; border: .4vmin solid rgba(255,255,255,.8); }
+.sc-stadium .fancam i:nth-child(1) { left: 0; top: 0; border-right: 0; border-bottom: 0; } .sc-stadium .fancam i:nth-child(2) { right: 0; top: 0; border-left: 0; border-bottom: 0; }
+.sc-stadium .fancam i:nth-child(3) { left: 0; bottom: 0; border-right: 0; border-top: 0; } .sc-stadium .fancam i:nth-child(4) { right: 0; bottom: 0; border-left: 0; border-top: 0; }
+.sc-stadium .fancam b { position: absolute; left: 8vmin; top: 0; color: #fff; font: 600 clamp(11px, 2vmin, 18px) 'DM Mono', monospace; letter-spacing: .1em; }
+.sc-stadium .fancam b::before { content: '● '; color: #ff3b3b; }
+@media (max-aspect-ratio: 1/1) { .sc-stadium .screen { width: 92vw; aspect-ratio: 1 / 1.05; top: 6%; } .sc-stadium .crowdbox { height: 36%; } }
 `);
+
+// card looks: [font, weight, line-height, text-transform, letter-spacing, backdrop]
+const LOOKS = [
+  ["'Archivo Black'", 400, 1, 'uppercase', '0', (c) => `radial-gradient(ellipse at 50% 120%, ${c}, #0c0a20 70%)`],
+  ["'Bebas Neue'", 400, 0.95, 'uppercase', '.03em', (c) => `repeating-conic-gradient(from 0deg at 50% 110%, ${c} 0 6deg, #0c0a20 6deg 12deg)`],
+  ["'Bangers'", 400, 1.05, 'uppercase', '.03em', (c) => `radial-gradient(circle, rgba(255,255,255,.12) 18%, transparent 20%) 0 0 / 14px 14px, linear-gradient(160deg, ${c}, #0c0a20)`],
+  ["'Permanent Marker'", 400, 1.15, 'none', '0', (c) => `linear-gradient(135deg, ${c}, #0c0a20 60%, ${c})`],
+  ["'Fredoka'", 700, 1.05, 'none', '0', (c) => `repeating-linear-gradient(-45deg, ${c} 0 30px, #0c0a20 30px 60px)`],
+];
+const COLS = ['#3a1f8a', '#11507a', '#1d6b4a', '#6b3a1d', '#6a1d5a'];
+const LOVE = /\b(love|lovin|kiss|baby|darling|heart|hold me|mine|yours)\b/i;
+const still = matchMedia('(prefers-reduced-motion: reduce)');
 
 export default function stadium(root, ctx) {
   root.classList.add('sc-stadium');
-  const beams = [12, 30, 70, 88].map((x, i) => { const b = el('div', 'beam', root); b.style.left = x + '%'; b._i = i; return b; });
-  el('div', 'truss', root);
-  const screen = el('div', 'screen', root);
-  const box = el('div', 'crowdbox', root);
+  const world = el('div', 'world', root);
+  el('div', 'haze', world);
+  const beams = [8, 28, 72, 92].map((x, i) => { const b = el('div', 'beam', world); b.style.left = x + '%'; b._i = i; return b; });
+  const truss = el('div', 'truss', world);
+  [6, 20, 80, 94].forEach((x) => (el('i', '', truss).style.left = x + '%'));
+  const screen = el('div', 'screen', world);
+  const box = el('div', 'crowdbox', world);
   const crowd = canvas(box);
   const seq = sequencer();
-  const people = [];
-  for (let row = 0; row < 4; row++) for (let i = 0; i < 26 + row * 4; i++) people.push({ row, x: (i + rand(-0.3, 0.3)) / (26 + row * 4), ph: rand(6), phone: Math.random() < 0.25, shade: 34 - row * 7 + rand(0, 6) });
-  people.sort((a, b) => a.row - b.row);
-  let card = null, words = [], said = -1, arms = 0, kick = 0, t = 0, confetti = [], meterTimer = null;
+  let people = [];
+  let card = null, lower = null, cam = null, words = [], said = -1, arms = 0, kick = 0, t = 0, confetti = [], meterTimer = null, shot = 'wide', lastShot = '';
 
-  function sizes() { screen.style.setProperty('--fs', '40px'); }
-  sizes();
+  function seedCrowd() {
+    people = [];
+    const rows = 5;
+    for (let row = 0; row < rows; row++) {
+      const n = 22 + row * 5;
+      for (let i = 0; i < n; i++) people.push({ row, x: (i + rand(-0.35, 0.35)) / n, ph: rand(6), phone: Math.random() < 0.22, shade: 18 + row * 6 + rand(0, 6), hue: rand(-6, 10), sign: false });
+    }
+  }
+  seedCrowd();
+
+  /** Moves the camera. Cuts are instant, then the shot slowly pushes in. */
+  function cut(next) {
+    shot = next;
+    const tall = root.clientWidth < root.clientHeight;
+    const T = {
+      wide: [1, 0, 0],
+      close: tall ? [1.08, 0, 2] : [1.32, 0, 7],
+      crowd: [1.5, rand(-8, 8), -30],
+      kiss: tall ? [1.08, 0, 2] : [1.25, 0, 6],
+    }[next];
+    world.classList.remove('push');
+    world.style.transform = `scale(${T[0]}) translate(${T[1]}%, ${T[2]}%)`;
+    void world.offsetWidth;
+    if (!still.matches) { world.classList.add('push'); world.style.transform = `scale(${T[0] * 1.05}) translate(${T[1] + rand(-1.5, 1.5)}%, ${T[2]}%)`; }
+    cam?.remove(); cam = null;
+    if (next === 'crowd') {
+      cam = el('div', 'fancam', root);
+      for (let i = 0; i < 4; i++) el('i', '', cam);
+      el('b', '', cam, pick(['FAN CAM', 'SECTION 112', 'CROWD CAM', 'ROW F']));
+    }
+  }
+
+  function setWords(holder, text, rowsOf) {
+    words = [];
+    let wi = 0;
+    rowsOf.forEach((r, ri) => { if (ri) el('br', '', holder); r.split(' ').forEach((w, j) => { if (j) holder.append(' '); words[wi++] = el('span', '', holder, w); }); });
+  }
 
   async function onLine(l) {
     const alive = seq.next();
     clearInterval(meterTimer);
     words = []; said = -1;
     arms = l.isChorus ? 1 : 0;
+    lower?.remove(); lower = null;
+    // the director's call
+    let next;
+    if (l.isGap) next = 'wide';
+    else if (l.isChorus) next = pick(['wide', 'close', 'wide']);
+    else if (LOVE.test(l.text) && Math.random() < 0.7) next = 'kiss';
+    else next = pick(['wide', 'close', 'crowd', 'close']);
+    if (next === lastShot && next !== 'wide' && Math.random() < 0.6) next = 'wide';
+    lastShot = next;
+    cut(next);
     const c = el('div', 'card', screen);
-    c.style.setProperty('--sc', l.isChorus ? '#a8213f' : pick(['#3a1f8a', '#11507a', '#1d6b4a', '#6b3a1d']));
+    const look = l.isChorus ? LOOKS[0] : pick(LOOKS);
+    const col = l.isChorus ? '#a8213f' : next === 'kiss' ? '#7a1d4a' : pick(COLS);
+    c.style.setProperty('--bg', look[5](col));
     if (card) { const o = card; anim(o, [{ transform: 'translateX(0)' }, { transform: 'translateX(-100%)' }], { duration: 300, easing: 'ease-in' }).finished.then(() => o.remove()); }
     anim(c, [{ transform: 'translateX(100%)' }, { transform: 'translateX(0)' }], { duration: 300, easing: 'ease-out' });
     card = c;
     const H = screen.clientHeight, W = screen.clientWidth;
+    c.style.setProperty('--fs', H * 0.16 + 'px');
+    el('div', 'live', c, 'LIVE');
     if (l.isGap) {
-      c.style.setProperty('--fs', H * 0.16 + 'px');
       el('div', 'tag', c, 'Come on');
-      el('div', 'lyr', c, 'Make some noise!').firstChild;
-      c.querySelector('.lyr').style.color = '#fff';
+      const ly = el('div', 'lyr', c, 'Make some noise!');
+      ly.style.color = '#fff';
       const m = el('div', 'meter', c);
       const bars = Array.from({ length: 12 }, (_, i) => { const b = el('i', '', m); b.style.setProperty('--mc', i > 9 ? '#ff3b2f' : i > 6 ? '#ffd84a' : '#3fe08a'); return b; });
       let lvl = 0;
       meterTimer = setInterval(() => { if (!alive()) return clearInterval(meterTimer); lvl = Math.min(12, lvl + (Math.random() < 0.7 ? 1 : -1)); bars.forEach((b, i) => b.classList.toggle('on', i < lvl)); }, 160);
       return;
     }
-    await fontReady("'Archivo Black'");
+    const [fam, fw, lh, tt, ls] = next === 'kiss' ? ["'Pacifico'", 400, 1.3, 'none', '0'] : look;
+    await fontReady(fam, fw);
     if (!alive()) return;
-    const text = l.text.toUpperCase();
-    const { size, rows } = fitRows(text, { family: "'Archivo Black'", weight: 400, maxWidth: W * 0.9, maxHeight: H * 0.62, maxSize: H * 0.3, lineHeight: 1 });
-    c.style.setProperty('--fs', size + 'px');
-    el('div', 'tag', c, l.isChorus ? (l.repeat ? 'Louder!' : 'Everybody!') : 'Sing along');
-    const lyr = el('div', 'lyr', c);
-    let wi = 0;
-    rows.forEach((r, ri) => { if (ri) el('br', '', lyr); r.split(' ').forEach((w, j) => { if (j) lyr.append(' '); words[wi++] = el('span', '', lyr, w); }); });
+    const text = tt === 'uppercase' ? l.text.toUpperCase() : l.text;
+    const apply = (elx) => { elx.style.setProperty('--ff', fam); elx.style.setProperty('--fw', fw); elx.style.setProperty('--lh', lh); elx.style.setProperty('--tt', tt); elx.style.setProperty('--ls', ls); };
+    if (next === 'crowd') {
+      // the screen just shows the song; the words ride the bottom of the broadcast
+      el('div', 'tag', c, 'On the big screen');
+      const t2 = el('div', 'lyr', c, ctx.track?.name || '');
+      t2.style.color = '#fff';
+      lower = el('div', 'lower', root);
+      const RW = root.clientWidth * 0.78, RH = root.clientHeight * 0.22;
+      const { size, rows } = fitRows(text, { family: fam, weight: fw, maxWidth: RW, maxHeight: RH, maxSize: RH * 0.5, lineHeight: lh });
+      lower.style.setProperty('--fs', size + 'px');
+      lower.style.setProperty('--bs', Math.max(14, size * 0.6) + 'px');
+      el('div', 'bug', lower, l.isChorus ? 'ALL' : 'SING');
+      const ly = el('div', 'lyr', lower);
+      apply(ly);
+      setWords(ly, text, rows);
+      anim(lower, [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    } else {
+      const { size, rows } = fitRows(text, { family: fam, weight: fw, maxWidth: W * 0.86, maxHeight: H * (next === 'kiss' ? 0.5 : 0.6), maxSize: H * 0.3, lineHeight: lh });
+      c.style.setProperty('--fs', size + 'px');
+      if (next === 'kiss') { const k = el('div', 'kiss', c); el('b', '', k, 'Kiss Cam'); }
+      else el('div', 'tag', c, l.isChorus ? (l.repeat ? 'Louder!' : 'Everybody!') : pick(['Sing along', 'Sing it', 'All together', 'Let’s hear you']));
+      const ly = el('div', 'lyr', c);
+      apply(ly);
+      setWords(ly, text, rows);
+    }
     if (l.wordTimes?.length) words.forEach((w, i) => i <= said && w.classList.add('on'));
     else words.forEach((w) => w.classList.add('on'));
-    if (l.isChorus && !l.repeat) for (let i = 0; i < 140; i++) confetti.push({ x: rand(0, 1), y: rand(-0.6, 0), vy: rand(0.12, 0.3), vx: rand(-0.05, 0.05), r: rand(0, 6), col: pick(['#ff4f8b', '#ffd84a', '#4ff0ff', '#7dff6a', '#fff']) });
+    if (l.isChorus && !l.repeat) for (let i = 0; i < 160; i++) confetti.push({ x: rand(0, 1), y: rand(-0.6, 0), vy: rand(0.12, 0.3), vx: rand(-0.05, 0.05), r: rand(0, 6), col: pick(['#ff4f8b', '#ffd84a', '#4ff0ff', '#7dff6a', '#fff']) });
   }
 
   return {
@@ -80,37 +182,50 @@ export default function stadium(root, ctx) {
     onLine,
     onWord({ index }) { said = index; for (let i = 0; i <= index; i++) words[i]?.classList.add('on'); },
     onBeat(b) { kick = b.bar === 0 ? 1 : 0.6; },
+    onPause(p) { world.classList.toggle('push', !p && !still.matches); if (p) world.style.transform = getComputedStyle(world).transform; },
     onTick({ dt, beat, playing }) {
       t += dt;
       kick *= Math.pow(0.01, dt);
       beams.forEach((b) => (b.style.rotate = (Math.sin(t * 0.6 + b._i * 1.7) * 25).toFixed(1) + 'deg'));
       const { g, w, h } = crowd;
       g.clearRect(0, 0, w, h);
-      // phone lights first, behind the heads of the row in front
       for (const p of people) {
-        const rowY = h * (0.35 + p.row * 0.2);
-        const s = Math.max(w, 600) / 900 * (0.8 + p.row * 0.25) * 30;
-        const bob = playing ? Math.abs(Math.sin(t * Math.PI * 2 * 0.5 + p.ph)) * 0.2 + kick * 0.5 : 0;
+        const rowY = h * (0.3 + p.row * 0.17);
+        const s = Math.max(w, 600) / 900 * (0.6 + p.row * 0.22) * 30;
+        const bob = playing ? Math.abs(Math.sin(t * Math.PI * (beat?.bpm || 120) / 60 * 0.5 + p.ph)) * 0.18 + kick * 0.45 : 0;
         const x = p.x * w, y = rowY - bob * s;
-        const up = arms > 0.5 || (p.phone && Math.sin(t + p.ph) > 0);
-        g.fillStyle = `rgb(${p.shade},${p.shade},${p.shade + 10})`;
+        const up = arms > 0.5 || (p.phone && Math.sin(t * 0.7 + p.ph) > -0.2);
+        const sh = p.shade;
+        const body = `rgb(${sh},${sh},${Math.round(sh + 14 + p.hue)})`;
+        g.fillStyle = body;
         if (up) {
           const sway = Math.sin(t * 1.5 + p.ph) * s * 0.4;
           g.fillRect(x - s * 0.55 + sway * 0.5, y - s * 1.9, s * 0.18, s * 1.6);
-          if (p.phone) { g.fillStyle = 'rgba(255,250,230,.95)'; g.fillRect(x - s * 0.62 + sway * 0.5, y - s * 2.3, s * 0.32, s * 0.45); g.fillStyle = `rgb(${p.shade},${p.shade},${p.shade + 10})`; }
+          if (p.phone) {
+            const px = x - s * 0.62 + sway * 0.5, py = y - s * 2.3;
+            const gl = g.createRadialGradient(px + s * 0.16, py + s * 0.2, 0, px + s * 0.16, py + s * 0.2, s * 0.9);
+            gl.addColorStop(0, 'rgba(255,250,230,.22)'); gl.addColorStop(1, 'rgba(255,250,230,0)');
+            g.fillStyle = gl; g.fillRect(px - s * 1.3, py - s * 1.3, s * 2.9, s * 2.9);
+            g.fillStyle = 'rgba(255,252,236,.97)'; g.fillRect(px, py, s * 0.32, s * 0.45);
+            g.fillStyle = body;
+          }
           if (arms > 0.5) g.fillRect(x + s * 0.4 - sway * 0.5, y - s * 1.9, s * 0.18, s * 1.6);
         }
+        if (p.sign && p.row > 1) { g.fillStyle = '#f4efe2'; g.fillRect(x - s * 1.1, y - s * 2.4, s * 2.2, s * 1.1); g.fillStyle = '#d0213f'; g.font = `700 ${s * 0.5}px 'Permanent Marker'`; g.textAlign = 'center'; g.fillText('♥', x, y - s * 1.6); g.fillStyle = body; }
         g.beginPath(); g.arc(x, y - s * 0.4, s * 0.42, 0, 7); g.fill();
         g.beginPath(); g.ellipse(x, y + s * 0.6, s * 0.75, s * 0.6, 0, Math.PI, 0); g.fill();
         g.fillRect(x - s * 0.75, y + s * 0.6, s * 1.5, h);
+        // the screen's glow catching the tops of heads
+        g.fillStyle = 'rgba(160,150,255,.12)';
+        g.beginPath(); g.arc(x, y - s * 0.5, s * 0.36, Math.PI * 1.1, Math.PI * 1.9); g.fill();
       }
-      // confetti falls over the crowd
       if (confetti.length) {
-        const W = root.clientWidth, H = root.clientHeight;
+        const H = box.offsetParent ? world.clientHeight : h;
+        const W = w;
         g.save(); g.translate(0, -(H - h));
         for (let i = confetti.length - 1; i >= 0; i--) {
           const c = confetti[i];
-          c.y += c.vy * dt; c.x += c.vx * dt + Math.sin(t * 3 + c.r) * 0.02 * dt; c.r += dt * 4;
+          if (playing) { c.y += c.vy * dt; c.x += c.vx * dt + Math.sin(t * 3 + c.r) * 0.02 * dt; c.r += dt * 4; }
           if (c.y > 1.05) { confetti.splice(i, 1); continue; }
           g.fillStyle = c.col;
           g.save(); g.translate(c.x * W, c.y * H); g.rotate(c.r); g.fillRect(-4, -2, 8 * Math.abs(Math.cos(c.r)) + 1, 4); g.restore();
@@ -118,7 +233,7 @@ export default function stadium(root, ctx) {
         g.restore();
       }
     },
-    onTrack() { card?.remove(); card = null; },
-    destroy() { seq.cancel(); crowd.destroy(); clearInterval(meterTimer); },
+    onTrack() { card?.remove(); card = null; lower?.remove(); lower = null; },
+    destroy() { seq.cancel(); crowd.destroy(); clearInterval(meterTimer); cam?.remove(); },
   };
 }
