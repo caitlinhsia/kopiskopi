@@ -64,6 +64,10 @@ css('sticky', `
 .sc-sticky .file b { display: block; font: 700 18px/1 'Courier Prime', monospace; letter-spacing: .2em; color: #b3201c; border: 3px solid #b3201c; padding: 6px 10px; width: max-content; rotate: -4deg; margin-bottom: 14px; opacity: .85; }
 .sc-sticky .strings { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; z-index: 1000; }
 .sc-sticky .item.top { z-index: 1001 !important; }
+.sc-sticky .item { transition: filter .8s, opacity .8s; }
+.sc-sticky .item.far { filter: blur(2px) brightness(.82); }
+.sc-sticky .item.farther { filter: blur(3.5px) brightness(.7); }
+.sc-sticky .note .txt { --hero: #c4161c; }
 .sc-sticky .strings path { fill: none; stroke-linecap: round; }
 .sc-sticky .strings .s { stroke: #c4161c; stroke-width: 4; }
 .sc-sticky .strings .sh { stroke: rgba(0,0,0,.35); stroke-width: 5; filter: blur(3px); }
@@ -223,6 +227,7 @@ export default function sticky(root, ctx) {
     const it = note(line);
     string(line.isChorus && lastChorusItem ? lastChorusItem : last, it);
     if (line.isChorus && lastChorusItem && last !== lastChorusItem) string(last, it);
+    items.forEach((x, i) => { const age = items.length - i; x.el.classList.toggle('far', age > 3 && age <= 6); x.el.classList.toggle('farther', age > 6); });
     if (cur) cur.el.classList.remove('top');
     it.el.classList.add('top');
     last = it; cur = it;

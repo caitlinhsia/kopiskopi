@@ -238,6 +238,7 @@ export default function diary(root, ctx) {
     const hand = l.isChorus ? pick([HANDS[0], HANDS[3], HANDS[1]]) : pick(HANDS);
     const pen = pick(PENS);
     entry.style.setProperty('--pen', pen);
+    entry.style.setProperty('--hero', pick(PENS.filter((p) => p !== pen)));
     entry.style.setProperty('--hl', pick(['rgba(255,236,80,.7)', 'rgba(140,255,170,.6)', 'rgba(255,170,220,.65)', 'rgba(140,220,255,.6)']));
     Object.assign(entry.style, { left: x + '%', top: y + '%', width: w + '%', height: h + '%', rotate: rand(-4, 3) + 'deg' });
     const txt = el('div', 'txt', entry);

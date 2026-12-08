@@ -50,7 +50,9 @@ css('polaroid', `
 .sc-polaroid .pic .milk { position: absolute; inset: 0; background: linear-gradient(160deg, #6f675b, #4e4a42); }
 .sc-polaroid .pic .gloss { position: absolute; inset: 0; background: linear-gradient(125deg, rgba(255,255,255,.22), transparent 35%, transparent 70%, rgba(255,255,255,.06)); pointer-events: none; }
 .sc-polaroid .cap { flex: 1; min-height: 0; padding: calc(var(--w) * .02) calc(var(--w) * .03) calc(var(--w) * .03); display: flex; }
-.sc-polaroid .cap .txt { flex: 1; color: var(--ink); --ghost: .12; --gblur: 1px; }
+.sc-polaroid .cap .txt { flex: 1; color: var(--ink); --ghost: .12; --gblur: 1px; --hero: var(--heroc, #c2185b); }
+.sc-polaroid .pol { transition: box-shadow .5s, filter .8s; }
+.sc-polaroid .pol.far { filter: blur(1.8px) brightness(.8); }
 .sc-polaroid .cap .txt .lw:not(.wait) { animation: kk-pol-ink .3s ease-out; }
 @keyframes kk-pol-ink { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 -10% 0 0); } }
 .sc-polaroid .tape { position: absolute; top: calc(var(--w) * -.05); width: 34%; height: calc(var(--w) * .1); background: rgba(240,232,200,.72); box-shadow: 0 2px 3px rgba(0,0,0,.15); }
@@ -97,6 +99,7 @@ export default function polaroid(root, ctx) {
     p.style.setProperty('--w', w + 'px');
     p.style.setProperty('--ih', ih + 'px');
     p.style.setProperty('--ink', chorus && fr.cls === 'f-white' ? '#b3122e' : fr.ink);
+    p.style.setProperty('--heroc', fr.cls === 'f-black' ? '#ffd166' : pick(['#c2185b', '#d0463a', '#1f6f8b', '#7a3fd1']));
     p.style.width = w + 'px';
     p.style.height = ih + w * 0.055 + w * 0.36 + 'px';
     const pic = el('div', 'pic', p);
@@ -135,6 +138,7 @@ export default function polaroid(root, ctx) {
     c.x = x; c.y = y; c.ang = ang;
     last = { x, y };
     shots.push(c);
+    shots.forEach((x, i) => x.p.classList.toggle('far', shots.length - i > 3));
     while (shots.length > 12) shots.shift().p.remove();
     if (still.matches) return;
     c.p.style.setProperty('--lift', '3');

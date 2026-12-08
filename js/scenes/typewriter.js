@@ -38,6 +38,8 @@ css('typewriter', `
 .sc-typewriter .hdr { white-space: pre; font: var(--fw) calc(var(--fs) * .78)/1 var(--ff); color: #6b6258; letter-spacing: .08em; text-transform: uppercase; margin-bottom: calc(var(--lh) * .9); padding-bottom: 10px; border-bottom: 2px solid rgba(0,0,0,.18); width: calc(var(--cw) * 22); }
 .sc-typewriter .ch { display: inline-block; width: var(--cw); text-align: center; position: relative; }
 .sc-typewriter .ch.red { color: #b3201c; }
+.sc-typewriter .row.dry .ch { opacity: .55 !important; filter: blur(.3px); }
+.sc-typewriter .row.caps { text-transform: uppercase; letter-spacing: 0; }
 .sc-typewriter .ch.kw { text-shadow: .7px .3px 0 currentColor, -.4px 0 0 currentColor; }
 .sc-typewriter .ch.kw::after { content: ''; position: absolute; left: -1px; right: -1px; bottom: .14em; height: 2px; background: currentColor; opacity: .75; }
 .sc-typewriter .ch .x { position: absolute; left: 0; right: 0; top: 0; color: #1c1a1a; }
@@ -154,6 +156,9 @@ export default function typewriter(root, ctx) {
     sheetN++;
     setFace(sheetN === 1 ? FACES[0] : pick(FACES.filter((f) => f !== face)));
     paper = el('div', 'paper ' + (sheetN === 1 ? 'p-plain' : pick(PAPERS)), carriage);
+    // each sheet goes in a little crooked, typed on a different ribbon
+    paper.style.rotate = (sheetN === 1 ? 0 : rand(-1.6, 1.6)).toFixed(2) + 'deg';
+    paper.style.color = sheetN === 1 ? '#1c1a1a' : pick(['#1c1a1a', '#1c1a1a', '#1d2f6b', '#3b2266', '#2a2a2a']);
     paper.style.width = PW + 'px';
     if (paper.classList.contains('p-legal') || chance(0.3)) el('div', 'holes', paper);
     if (chance(0.35)) { const r = el('div', 'ring', paper); r.style.right = rand(-40, 60) + 'px'; r.style.top = rand(-40, 80) + 'px'; }
@@ -253,6 +258,8 @@ export default function typewriter(root, ctx) {
     // verse lines sit at the margin, sometimes tabbed in; chorus lines are centred
     const indent = line.isChorus ? 0 : chance(0.25) ? 4 : chance(0.2) ? 2 : 0;
     const rows = wrapCols(line.text, MAX_COLS - indent);
+    // now and then the ribbon runs dry for a line, or a short line goes in capitals
+    const style = line.isChorus ? '' : chance(0.12) ? 'dry' : line.text.length < 18 && chance(0.2) ? 'caps' : '';
     const chars = rows.join('').length + rows.length;
     const delay = clamp((line.duration * 0.55) / chars, 18, 130);
     const typoRow = !line.isChorus && line.duration > 3000 && line.text.length > 12 && chance(0.18) ? Math.floor(rand(0, rows.length)) : -1;
@@ -283,6 +290,7 @@ export default function typewriter(root, ctx) {
           text = words.slice(wj).join(' ');
         }
       }
+      if (style) rowEl.classList.add(style);
       rest = { rows, r, text, k: 0, red: !!line.isChorus };
       for (const ch of text) {
         if (!alive()) return;

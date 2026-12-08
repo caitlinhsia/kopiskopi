@@ -45,6 +45,8 @@ css('loveletter', `
 .sc-loveletter .ln { position: absolute; left: 70px; right: 70px; display: flex; }
 .sc-loveletter .ln .txt { flex: 1; --ljust: flex-start; --lalign: left; --ghost: .08; --gblur: 1px; }
 .sc-loveletter .ln.chorus .txt { --ljust: center; --lalign: center; color: #9d1027; }
+.sc-loveletter .ln .txt { --hero: #9d1027; }
+.sc-loveletter .ln.chorus .txt { --hero: #1d2547; }
 .sc-loveletter .ln .txt .lw:not(.wait) { animation: kk-ll-ink .4s ease-out; text-shadow: 0 0 .5px currentColor; }
 @keyframes kk-ll-ink { from { clip-path: inset(-30% 100% -30% 0); filter: brightness(.5); } to { clip-path: inset(-30% -6% -30% 0); filter: none; } }
 .sc-loveletter .ln.dry .txt { opacity: .78; transition: opacity 3s; }

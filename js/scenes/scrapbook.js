@@ -36,7 +36,9 @@ css('scrapbook', `
 .sc-scrapbook .it > .sh { position: absolute; inset: 0; z-index: -1; background: rgba(50,25,5,.5); filter: blur(calc(var(--lift, 1) * 8px)); translate: calc(var(--lift, 1) * 5px) calc(var(--lift, 1) * 12px); transition: filter .5s, translate .5s; clip-path: var(--clip, none); }
 .sc-scrapbook .scrap { display: flex; padding: 5% 6%; }
 .sc-scrapbook .scrap > .bg { position: absolute; inset: 0; clip-path: var(--clip, none); }
-.sc-scrapbook .scrap .txt { position: relative; flex: 1; --ghost: .12; --gblur: 1px; }
+.sc-scrapbook .scrap .txt { position: relative; flex: 1; --ghost: .12; --gblur: 1px; --hero: var(--hc, #e6342c); }
+.sc-scrapbook .it { transition: filter .8s; }
+.sc-scrapbook .it.far { filter: blur(2px) brightness(.84); }
 .sc-scrapbook .scrap .txt .lw:not(.wait) { animation: kk-sb .26s cubic-bezier(.2,.8,.2,1); }
 @keyframes kk-sb { from { opacity: 0; transform: translateY(.12em) scale(1.08); } }
 .sc-scrapbook .note { color: #1f3a8c; --clip: polygon(0 4%, 6% 0, 14% 5%, 22% 1%, 31% 5%, 40% 0, 50% 4%, 61% 1%, 70% 5%, 80% 0, 90% 4%, 100% 1%, 100% 96%, 92% 100%, 82% 95%, 71% 99%, 60% 95%, 49% 100%, 38% 95%, 27% 99%, 15% 95%, 6% 100%, 0 96%); }
@@ -178,6 +180,8 @@ export default function scrapbook(root, ctx) {
     const it = put(node, w, h, spot(w, h), kind.cls === 'dymo' ? rand(-7, 7) : rand(-5, 5));
     if (kind.cls !== 'dymo') { tape(node, `${rand(-6, 10)}%`, '-18px', rand(-25, -5)); if (chance(0.6)) tape(node, `${rand(70, 84)}%`, `calc(100% - 26px)`, rand(5, 25), 460); }
     if (l.isChorus) { const st = el('div', 'star', node); st.innerHTML = '<svg viewBox="0 0 40 40"><path d="M20 2l5.3 11.6 12.7 1.4-9.4 8.6 2.6 12.4L20 29.6 8.8 36l2.6-12.4L2 15l12.7-1.4z" fill="#ffd400" stroke="#fff" stroke-width="2.5" paint-order="stroke"/></svg>'; }
+    node.style.setProperty('--hc', pick(['#e6342c', '#1d3f9e', '#c2185b', '#111']));
+    items.forEach((x, i) => x.el.classList.toggle('far', items.length - i > 4));
     cur = { ...it, txt, lyr: null, chorus: !!l.isChorus };
     last = it;
     if (++since >= 4 && !l.isChorus) { since = 0; booth(it); }
