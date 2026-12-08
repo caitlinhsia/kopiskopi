@@ -172,7 +172,8 @@ function placeSVG(p, seed) {
     o += `<path d="${d} V${H * 0.26} H0Z" fill="rgba(255,255,255,.7)"/><path d="${d}" stroke="rgba(90,70,40,.18)" stroke-width="10" fill="none" transform="translate(0 ${H * 0.035})"/>`;
     for (let i = 0; i < 30; i++) o += `<path d="M${r() * W} ${H * (0.05 + r() * 0.2)} q 10 -4 20 0" stroke="rgba(255,255,255,.45)" stroke-width="2" fill="none"/>`;
     for (let i = 0; i < 40; i++) o += `<ellipse cx="${r() * W}" cy="${H * (0.72 + r() * 0.26)}" rx="${3 + r() * 4}" ry="${2 + r() * 2}" fill="${pick(['#f6efe4', '#e8b8a8', '#d9c7a8'])}"/>`;
-    for (let i = 0; i < 3; i++) { const x = 200 + i * 520 + r() * 120, y = H * 0.86; o += `<path d="M${x} ${y} l0 -120" stroke="#6a4a2a" stroke-width="5"/><path d="M${x - 70} ${y - 110} Q ${x} ${y - 170} ${x + 70} ${y - 110}Z" fill="${pick(['#e8423f', '#2f7fd1', '#f2b632'])}"/>`; }
+    for (let i = 0; i < 3; i++) { const x = 260 + i * 520 + r() * 160, y = H * (0.9 + r() * 0.06); o += `<path d="M${x - 50} ${y} q 50 -14 100 -4" stroke="#8a6a48" stroke-width="9" stroke-linecap="round" fill="none"/>`; }
+    for (let i = 0; i < 4; i++) { const x = r() * W, y = H * (0.8 + r() * 0.15); o += `<path d="M${x} ${y - 9} L${x + 3} ${y - 2} L${x + 10} ${y - 2} L${x + 4} ${y + 2} L${x + 6} ${y + 9} L${x} ${y + 5} L${x - 6} ${y + 9} L${x - 4} ${y + 2} L${x - 10} ${y - 2} L${x - 3} ${y - 2}Z" fill="#e8835a"/>`; }
   } else if (p.id === 'ocean') {
     o += `<defs><linearGradient id="ow${seed}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${p.far}"/><stop offset="1" stop-color="${p.near}"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#ow${seed})"/>`;
     for (let i = 1; i < 26; i++) {
@@ -242,7 +243,7 @@ export default function plane(root, ctx) {
 
   const seq = sequencer();
   let W = 800, H = 600, t = 0, speed = 1, lands = [], P = PLACES[0];
-  let placeI = 2, cur = null, said = -1, zipped = -1, hand = Math.floor(rand(0, HANDS.length)), paper = 0, lastSpot = -1, since = 0, lastChorus = null, beachSand = false;
+  let placeI = Math.floor(rand(0, PLACES.length)), cur = null, said = -1, zipped = -1, hand = Math.floor(rand(0, HANDS.length)), paper = 0, lastSpot = -1, since = 0, lastChorus = null, beachSand = chance(0.5);
   let floats = [], gulls = [], lanterns = [], timers = [];
   const later = (s, fn) => timers.push({ at: t + (still ? 0 : s), fn });
 
@@ -267,19 +268,26 @@ export default function plane(root, ctx) {
     if (!P.water) { floats.forEach((f) => f.el.remove()); floats = []; gulls.forEach((g) => g.el.remove()); gulls = []; }
     if (!P.night) { lanterns.forEach((l) => l.el.remove()); lanterns = []; }
   }
+  // how high the far hills and the near land sit, as fractions of the world (inset -4%)
+  const fracs = () => {
+    const wide = H < W;
+    if (P.id === 'coast') return { far: 0.3, near: wide ? 0.5 : 0.56 }; // a deep beach, horizon up high
+    return { far: 0.44, near: wide ? 0.62 : 0.66 };
+  };
   function layoutLand() {
-    const tw = Math.max(W, H * 1.8);
+    const tw = Math.max(W, H * 1.8), f = fracs();
     for (const L of lands) {
-      Object.assign(L.far.style, { top: '44%', height: '48%', width: tw * 2 + 'px' });
-      Object.assign(L.near.style, { top: H < W ? '62%' : '66%', height: H < W ? '42%' : '38%', width: tw * 2 + 'px' });
+      Object.assign(L.far.style, { top: f.far * 100 + '%', height: '48%', width: tw * 2 + 'px' });
+      Object.assign(L.near.style, { top: f.near * 100 + '%', height: (1.04 - f.near) * 100 + '%', width: tw * 2 + 'px' });
       L.far.querySelectorAll('svg').forEach((s) => (s.style.width = tw + 'px'));
       L.near.querySelectorAll('svg').forEach((s) => (s.style.width = tw + 'px'));
       L.tw = tw;
     }
+    glint.style.top = (-0.04 + 1.08 * (f.far + 0.12)) * 100 + '%';
   }
-  // the near land's top edge, in root pixels (world is inset -4%)
-  const nearTop = () => -0.04 * H + 1.08 * H * (H < W ? 0.62 : 0.66);
-  const nearH = () => 1.08 * H * (H < W ? 0.42 : 0.38);
+  // the near land's top edge and height, in root pixels
+  const nearTop = () => -0.04 * H + 1.08 * H * fracs().near;
+  const nearH = () => 1.08 * H * (1.04 - fracs().near);
   function size() { W = root.clientWidth; H = root.clientHeight; layoutLand(); }
   size();
   setPlace(placeI);
@@ -384,12 +392,13 @@ export default function plane(root, ctx) {
   function sandLine(l) {
     const Hd = pick([HANDS[0], HANDS[1], HANDS[2], HANDS[4]]);
     return fontReady(Hd.family, Hd.weight).then(() => {
-      const top = nearTop() + nearH() * 0.31, bot = Math.min(H * 0.97, nearTop() + nearH() * 0.66);
+      const tall = W < H;
+      const top = nearTop() + nearH() * 0.33, bot = Math.min(H * (tall ? 0.87 : 0.93), nearTop() + nearH() * 0.82);
       const box = el('div', 'sand', fx);
-      const bw = W * (W < H ? 0.9 : 0.66);
-      Object.assign(box.style, { left: (W - bw) / 2 + W * 0.06 + 'px', top: top + 'px', width: bw + 'px', height: bot - top + 'px', transform: 'perspective(700px) rotateX(32deg)' });
+      const bw = W * (tall ? 0.9 : 0.7);
+      Object.assign(box.style, { left: W * (tall ? 0.07 : 0.22) + 'px', top: top + 'px', width: bw + 'px', height: bot - top + 'px', transform: 'perspective(700px) rotateX(32deg)' });
       const txt = el('div', 'txt', box);
-      const lyr = lyric(txt, l, { family: Hd.family, weight: Hd.weight, lineHeight: 1.0, maxSize: (bot - top) * 0.6, gap: 0.3, fill: 0.95, entrance: false, hero: false });
+      const lyr = lyric(txt, l, { family: Hd.family, weight: Hd.weight, lineHeight: 1.0, maxSize: (bot - top) * 0.55, gap: 0.3, fill: 0.95, entrance: false, hero: false });
       const o = {
         lyr, el: box, x: 0, sand: true,
         retire() {
@@ -515,7 +524,7 @@ export default function plane(root, ctx) {
     since += 1;
     const turn = lastChorus !== null && chorus !== lastChorus && !l.isGap;
     if (!l.isGap) lastChorus = chorus;
-    const moving = false;
+    const moving = turn || since > 5;
     if (moving) { since = 0; travel(); }
     if (chorus && turn) flock(10); else if (chorus && chance(0.5)) flock(4);
     if (cur) { cur.retire(); cur = null; }
@@ -619,7 +628,7 @@ export default function plane(root, ctx) {
       // the current line rides along: sheets on the wind, sand drifting with the beach
       if (cur && !still) {
         if (cur.sheet) cur.el.style.transform = `translate(${(Math.sin(t * 0.7 + cur.ph) * 6).toFixed(1)}px, ${(Math.sin(t * 1.1 + cur.ph) * 9).toFixed(1)}px) rotate(${(cur.rot + Math.sin(t * 0.9 + cur.ph) * 1.6).toFixed(2)}deg)`;
-        else if (cur.sand && !cur.gone) { cur.x -= ride * dt; cur.el.style.translate = `${cur.x.toFixed(1)}px 0`; }
+        else if (cur.sand && !cur.gone) { cur.x -= ride * dt * 0.35; cur.el.style.translate = `${cur.x.toFixed(1)}px 0`; }
         else if (cur.el.classList.contains('note')) cur.el.style.translate = `${(Math.sin(t * 0.5 + cur.ph) * 4).toFixed(1)}px ${(Math.sin(t * 0.8 + cur.ph) * 5).toFixed(1)}px`;
       }
       if (!still) world.style.transform = `rotate(${(Math.sin(t * 0.25) * 1.4 * speed).toFixed(2)}deg) translateY(${(Math.sin(t * 0.4) * 1).toFixed(2)}%)`;

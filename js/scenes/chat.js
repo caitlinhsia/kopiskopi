@@ -6,7 +6,7 @@
 // or the phone locks and the lines buzz in as notifications. The camera
 // drifts, tilts and zooms into whatever matters, and on wide screens the
 // loud lines echo big beside the phone.
-import { el, css, anim, rand, pick, chance, clamp, sequencer, svg, fitRows } from './lib.js';
+import { el, css, anim, rand, pick, chance, clamp, sequencer, svg, fitRows, fontReady } from './lib.js';
 import { coversFor } from './art.js';
 
 css('chat', `
@@ -183,6 +183,7 @@ function words(parent, line, wait) {
 
 export default function chat(root, ctx) {
   root.classList.add('sc-chat');
+  fontReady('Archivo Black', 400); // the echo is measured in it
   el('div', 'desk', root);
   const echo = el('div', 'echo', root);
   const phone = el('div', 'phone', root);
@@ -305,7 +306,12 @@ export default function chat(root, ctx) {
       phone.style.transformOrigin = `${focus.x * 100}% ${focus.y * 100}%`;
       phone.style.scale = s.toFixed(3);
       const tx = tall ? 0 : (0.5 - focus.x) * PW + (focus.dx || 0) * root.clientWidth;
-      phone.style.translate = `${tx.toFixed(1)}px ${((0.5 - focus.y) * PH * (tall ? 0.6 : 1)).toFixed(1)}px`;
+      // pull the point toward the middle, but never so far that the phone's edge shows
+      const H = root.clientHeight, top0 = (H - PH) / 2;
+      const lo = H * 0.99 - top0 - focus.y * PH - (1 - focus.y) * PH * s;
+      const hi = H * 0.01 - top0 - focus.y * PH * (1 - s);
+      const ty = clamp((0.5 - focus.y) * PH * (tall ? 0.6 : 1), Math.min(lo, hi), Math.max(lo, hi));
+      phone.style.translate = `${tx.toFixed(1)}px ${ty.toFixed(1)}px`;
       phone.style.rotate = (tall ? rand(-1, 1) : rand(-3, 3)).toFixed(1) + 'deg';
       return;
     }
@@ -347,7 +353,9 @@ export default function chat(root, ctx) {
       const side = chance(0.5) ? 'me' : 'in';
       const r = el('div', `row ${side} new`, c.list);
       if (c.group && side === 'in') { const m = pick(c.members); el('div', 'from', r, m.name); r.classList.add('grp'); }
-      el('div', 'msg tail', r, history.length && chance(0.5) ? pick(history) : pick(ASIDES));
+      // old lines from earlier in the song, never the ones on screen right now
+      const past = history.slice(0, -3).filter((h) => h !== c.name);
+      el('div', 'msg tail', r, past.length && chance(0.5) ? pick(past) : pick(ASIDES));
     }
     c.lastSide = null; c.lastRow = null;
   }
@@ -515,14 +523,14 @@ export default function chat(root, ctx) {
     const sc = parseFloat(phone.style.scale) || 1;
     const room = (W - PW * sc) / 2 + Math.abs(tx) - W * 0.07;
     if (room < 170) return hide();
-    const fit = fitRows(line.text.toUpperCase(), { family: "'Archivo Black'", weight: 400, maxWidth: room, maxHeight: H * 0.78, maxSize: Math.min(130, H * 0.2), minSize: 20, lineHeight: 0.95 });
+    const fit = fitRows(line.text.toUpperCase(), { family: "'Archivo Black'", weight: 400, maxWidth: room, maxHeight: H * 0.72, maxSize: Math.min(130, H * 0.2), minSize: 20, lineHeight: 0.95 });
     if (fit.size < 30) return hide();
     echo.getAnimations().forEach((a) => a.cancel());
     echo.textContent = '';
     echoSpans = words(echo, line, !!line.wordTimes?.length);
     const left = tx > 0;
     const blockH = fit.rows.length * fit.size * 0.95;
-    Object.assign(echo.style, { width: room + 'px', left: left ? '4%' : 'auto', right: left ? 'auto' : '4%', top: rand(H * 0.06, Math.max(H * 0.06, H * 0.9 - blockH)) + 'px', textAlign: left ? 'left' : 'right', fontSize: fit.size + 'px' });
+    Object.assign(echo.style, { width: room + 'px', left: left ? '4%' : 'auto', right: left ? 'auto' : '4%', top: rand(H * 0.06, Math.max(H * 0.06, H * 0.86 - blockH)) + 'px', textAlign: left ? 'left' : 'right', fontSize: fit.size + 'px' });
     echo.style.opacity = '0.95';
     A(echo, [{ opacity: 0, transform: `translateY(${rand(10, 30)}px)` }, { opacity: 0.95, transform: 'none' }], { duration: 700, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'none' });
   }
@@ -577,7 +585,8 @@ export default function chat(root, ctx) {
       }
       const c = { name: i % 5 === 3 ? pick(GROUPS) : pick(PEOPLE), col: pick(COLORS), group: false };
       c.ini = initials(c.name);
-      inboxRow(c, history.length && chance(0.45) ? pick(history) : pick(ASIDES), times[Math.min(i, times.length - 1)], i < 2 && chance(0.5));
+      const past = history.slice(0, -2);
+      inboxRow(c, past.length && chance(0.45) ? pick(past) : pick(ASIDES), times[Math.min(i, times.length - 1)], i < 2 && chance(0.5));
     }
     starContact = star;
     // scroll so the star row ends up a little above the middle
