@@ -24,7 +24,11 @@ export function coversFor(track) {
     byArtist.set(artist, fetch(`https://itunes.apple.com/search?${q}`)
       .then((r) => (r.ok ? r.json() : { results: [] }))
       .then(({ results = [] }) => results
-        .filter((r) => r.artworkUrl100 && (r.trackCount || 0) >= 4 && norm(r.artistName).includes(norm(artist)))
+        .filter((r) => r.artworkUrl100 && (r.trackCount || 0) >= 4
+          // the artist's own records only: no soundtracks, cast albums or compilations
+          && norm(r.artistName) === norm(artist)
+          && !/various artists/i.test(r.collectionArtistName || '')
+          && !/soundtrack|original (motion picture|cast|score)|music from|karaoke|tribute|lullaby|piano versions/i.test(r.collectionName || ''))
         .map((r) => r.artworkUrl100.replace(/\/\d+x\d+bb\./, '/600x600bb.')))
       .catch(() => []));
   }

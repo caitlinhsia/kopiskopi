@@ -306,6 +306,18 @@ css('kk-room', `
 .kk-lyric .lw { display: inline-block; white-space: pre; transition: opacity .16s ease-out, filter .24s ease-out, transform .24s cubic-bezier(.2,.8,.2,1), color .2s; }
 .kk-lyric .lw.wait { opacity: var(--ghost, .2); filter: blur(var(--gblur, 0px)); transform: translateY(var(--gy, 0)); }
 .kk-lyric.chorus .lw:not(.wait) { color: var(--chorus, inherit); }
+/* each line comes in its own way: the words wait differently, then settle */
+.kk-lyric[data-in='rise'] .lw.wait { transform: translateY(.35em); }
+.kk-lyric[data-in='blur'] .lw.wait { filter: blur(6px); }
+.kk-lyric[data-in='pop'] .lw.wait { transform: scale(.55); }
+.kk-lyric[data-in='slide'] .lw.wait { transform: translateX(-.45em); }
+.kk-lyric[data-in='drop'] .lw.wait { transform: translateY(-.5em) rotate(-5deg); }
+.kk-lyric[data-in='stretch'] .lw.wait { transform: scaleY(.25); transform-origin: 50% 100%; }
+.kk-lyric[data-in='tilt'] .lw.wait { transform: rotate(8deg) translateY(.15em); transform-origin: 0 100%; }
+/* one word per line carries the line: a touch bigger, brighter and heavier */
+.kk-lyric .lw.hero { transform-origin: 50% 80%; transition: opacity .16s ease-out, filter .24s ease-out, transform .24s cubic-bezier(.2,.8,.2,1), color .2s, scale .5s cubic-bezier(.2,1.4,.4,1); }
+.kk-lyric .lw.hero:not(.wait) { scale: var(--hero-scale, 1.1); color: var(--hero, inherit); font-weight: bolder; }
+@media (prefers-reduced-motion: reduce) { .kk-lyric[data-in] .lw.wait { transform: none; filter: none; } }
 .kk-lyric.kk-fitting .lw { transform: none !important; translate: none !important; rotate: none !important; scale: none !important; animation: none !important; transition: none !important; }
 `);
 
@@ -340,6 +352,10 @@ export function room(root, opts = {}) {
 export function lyric(box, line, opts = {}) {
   const { family = 'sans-serif', weight = 400, lineHeight = 1.08, maxSize = 220, minSize = 12, upper = false, gap = 0.28, fill = 0.94 } = opts;
   box.classList.add('kk-lyric');
+  // a different entrance each line, unless the scene pins one (entrance: 'rise' | false)
+  const ins = ['rise', 'blur', 'pop', 'slide', 'drop', 'stretch', 'tilt'];
+  if (opts.entrance === false) delete box.dataset.in;
+  else box.dataset.in = opts.entrance || ins[Math.floor(Math.random() * ins.length)];
   box.classList.toggle('chorus', !!line?.isChorus);
   box.textContent = '';
   const text = line?.text || '';
@@ -348,9 +364,16 @@ export function lyric(box, line, opts = {}) {
   const W = box.clientWidth * fill, H = box.clientHeight * fill;
   let { size } = fitRows(words.join(' ') || ' ', { family, weight, maxWidth: W, maxHeight: H, maxSize, minSize, lineHeight });
   box.style.font = `${weight} ${size}px / ${lineHeight} ${family}`;
+  // the line's hero: its loaded word if it has one, else its longest word (not on short lines)
+  let hero = -1;
+  if (opts.hero !== false && words.length >= 3) {
+    const kwi = Object.keys(line?.kw || {}).map(Number)[0];
+    if (kwi != null && kwi < words.length) hero = kwi;
+    else words.forEach((w, i) => { if (w.replace(/\W/g, '').length >= 5 && (hero < 0 || w.length > words[hero].length)) hero = i; });
+  }
   const spans = words.map((w, i) => {
     const kw = line?.kw?.[i];
-    const s = el('span', 'lw' + (timed ? ' wait' : '') + (kw ? ` kw kw-${kw}` : ''), box, w);
+    const s = el('span', 'lw' + (timed ? ' wait' : '') + (kw ? ` kw kw-${kw}` : '') + (i === hero ? ' hero' : ''), box, w);
     if (i < words.length - 1) s.style.marginRight = gap + 'em';
     return s;
   });
