@@ -1,8 +1,8 @@
 // Record Player: each lyric is pressed into a groove ring. The ring turns
 // under the needle and the letters light up as the needle "plays" them.
 // The arm tracks inward over the song; the platter spins up/down on play/pause.
-import { el, css, svg, anim, rand, measure, fontReady, clamp, sequencer, lyric } from './lib.js';
-import { artCycler } from './art.js';
+import { el, css, svg, anim, rand, pick, measure, fontReady, useFonts, clamp, sequencer, lyric } from './lib.js';
+import { artCycler, artFrame } from './art.js';
 
 css('turntable', `
 .sc-turntable { background:
@@ -10,6 +10,22 @@ css('turntable', `
   repeating-linear-gradient(92deg, rgba(0,0,0,.08) 0 3px, transparent 3px 11px),
   linear-gradient(160deg, #5a3a22, #3a2414 60%, #24150b);
   display: flex; align-items: center; justify-content: center; gap: 4vw; padding: 4vh 5vw; }
+/* the room: a plaster wall with a lamp on it above the wooden sideboard */
+.sc-turntable::before { content: ''; position: absolute; inset: 0 0 38% 0; pointer-events: none;
+  background: radial-gradient(ellipse 50% 70% at 78% 0%, rgba(255,214,150,.28), transparent 70%), linear-gradient(#2b2019, #1f1712);
+  box-shadow: 0 1px 0 rgba(255,220,170,.16), 0 18px 40px rgba(0,0,0,.45); }
+.sc-turntable.tall::before { inset: 0 0 52% 0; }
+.sc-turntable .mote { position: absolute; width: 2px; height: 2px; border-radius: 50%; background: rgba(255,236,200,.75); pointer-events: none; animation: tt-mote linear infinite; }
+@keyframes tt-mote { 0% { transform: translate(0,0); opacity: 0; } 15% { opacity: .9; } 85% { opacity: .6; } 100% { transform: translate(var(--mx), var(--my)); opacity: 0; } }
+.sc-turntable .rig { position: relative; flex: none; }
+.sc-turntable .sleeve { position: absolute; width: 58%; aspect-ratio: 1; left: -13%; top: -11%; rotate: -7deg; z-index: 0; overflow: hidden; border-radius: 2px;
+  background: #1a1410; box-shadow: 0 30px 50px rgba(0,0,0,.55), inset 0 0 0 1px rgba(255,255,255,.08); transition: rotate .9s cubic-bezier(.2,.8,.2,1), translate .9s cubic-bezier(.2,.8,.2,1); }
+.sc-turntable .sleeve::after { content: ''; position: absolute; inset: 0; z-index: 2; background: linear-gradient(115deg, rgba(255,255,255,.14), transparent 40%), linear-gradient(transparent 70%, rgba(0,0,0,.35)); }
+.sc-turntable.tall .sleeve { width: 46%; left: -6%; top: -14%; }
+.sc-turntable .rig .deck { z-index: 1; }
+.sc-turntable .liner .txt.f-caps .lw { letter-spacing: .02em; }
+.sc-turntable .liner .txt.f-mono { text-shadow: none; }
+.sc-turntable .liner .side b { display: inline; margin-right: .6em; color: #ffd38a; font-weight: 500; }
 .sc-turntable.tall { flex-direction: column; gap: 3vh; padding: 9vh 5vw 12vh; }
 .sc-turntable .deck { position: relative; flex: none; width: var(--dw); aspect-ratio: 1.12; border-radius: 22px;
   background: linear-gradient(145deg, #2a1a10, #1a0f08); padding: 2.2%;
@@ -40,7 +56,17 @@ const REF = { r: 392, deg: 100 };
 
 export default function turntable(root, ctx) {
   root.classList.add('sc-turntable');
-  const deck = el('div', 'deck', root);
+  const rig = el('div', 'rig', root);
+  const sleeve = el('div', 'sleeve', rig);
+  const sleeveShow = artFrame(sleeve, { ms: 900 });
+  const deck = el('div', 'deck', rig);
+  useFonts('Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..900');
+  // dust turning in the lamp light
+  for (let i = 0; i < 18; i++) {
+    const m = el('div', 'mote', root);
+    Object.assign(m.style, { left: `${rand(40, 98)}%`, top: `${rand(2, 60)}%`, animationDuration: `${rand(9, 20)}s`, animationDelay: `${-rand(0, 20)}s` });
+    m.style.setProperty('--mx', `${rand(-80, 40)}px`); m.style.setProperty('--my', `${rand(40, 160)}px`);
+  }
   const liner = el('div', 'liner', root);
   const side = el('div', 'side', liner);
   const txt = el('div', 'txt', liner);
@@ -49,23 +75,52 @@ export default function turntable(root, ctx) {
   const size = () => {
     const W = root.clientWidth, H = root.clientHeight, tall = W < H * 1.05;
     root.classList.toggle('tall', tall);
+    rig.style.width = 'var(--dw)';
     root.style.setProperty('--dw', Math.round(tall ? Math.min(W * 0.9, H * 0.46 * 1.12) : Math.min(H * 0.86 * 1.12, W * 0.5)) + 'px');
   };
   size();
   const ro = new ResizeObserver(size);
   ro.observe(root);
-  const sideText = () => { side.textContent = ctx.track ? `Side A · ${ctx.track.artists} — ${ctx.track.name}` : 'Side A'; };
+  // the liner notes change hands each section: italic serif, condensed caps,
+  // typed notes, a soft heavy serif; the chorus is always the caps
+  const FACES = {
+    ital: { family: "'Playfair Display', Georgia, serif", weight: 700, style: 'italic', lh: 1.1, gap: 0.24, max: 110 },
+    caps: { family: "'Bebas Neue', sans-serif", weight: 400, style: 'normal', lh: 0.98, gap: 0.22, max: 150, upper: true, cls: 'f-caps' },
+    mono: { family: "'Courier Prime', monospace", weight: 700, style: 'normal', lh: 1.3, gap: 0.5, max: 60, cls: 'f-mono' },
+    soft: { family: "'Fraunces', 'Playfair Display', serif", weight: 800, style: 'normal', lh: 1.02, gap: 0.22, max: 120 },
+  };
+  let face = 'ital', since = 0, lastChorus = null, trackNo = 1;
+  const pickFace = (line) => {
+    const chorus = !!line.isChorus;
+    since += 1;
+    const turn = lastChorus !== null && chorus !== lastChorus;
+    if (!line.isGap) lastChorus = chorus;
+    if (chorus) { face = 'caps'; return; }
+    if (turn || since >= 4) { since = 0; face = pick(['ital', 'mono', 'soft'].filter((f) => f !== face)); }
+  };
+  const sideText = () => {
+    side.textContent = '';
+    const b = el('b', null, side, `A${trackNo}`);
+    side.append(ctx.track ? `  ${ctx.track.artists} — ${ctx.track.name}` : '  Side A');
+    void b;
+  };
   sideText();
   async function showLyric(line) {
     const alive = lseq.next();
     said = -1;
     if (line.isGap) { anim(txt, [{ opacity: 1 }, { opacity: 0.25 }], { duration: 500, fill: 'forwards' }); return; }
-    await fontReady("'Playfair Display'", 700);
+    pickFace(line);
+    const f = FACES[face];
+    await fontReady(f.family, f.weight);
     if (!alive()) return;
     txt.getAnimations().forEach((a) => a.cancel());
-    lyr = lyric(txt, line, { family: "'Playfair Display', Georgia, serif", weight: 700, lineHeight: 1.1, maxSize: 110, gap: 0.24 });
-    txt.style.fontStyle = 'italic';
-    anim(txt, [{ opacity: 0, transform: 'translateY(.4em)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    txt.className = 'txt' + (f.cls ? ' ' + f.cls : '');
+    txt.style.fontStyle = f.style;
+    lyr = lyric(txt, line, { family: f.family, weight: f.weight, lineHeight: f.lh, maxSize: f.max, gap: f.gap, upper: f.upper });
+    txt.style.fontStyle = f.style;
+    const from = face === 'caps' ? { opacity: 0, transform: 'scaleY(1.4)', filter: 'blur(6px)' } : face === 'mono' ? { opacity: 0, clipPath: 'inset(0 100% 0 0)' } : { opacity: 0, transform: 'translateY(.4em)' };
+    const to = { opacity: 1, transform: 'none', filter: 'blur(0)', clipPath: 'inset(0 0 0 0)' };
+    anim(txt, [from, to], { duration: face === 'mono' ? 700 : 420, easing: face === 'mono' ? 'steps(18)' : 'cubic-bezier(.2,.8,.2,1)' });
     if (said >= 0) lyr.light(said);
   }
   const plate = el('div', 'plate', deck);
@@ -101,10 +156,12 @@ export default function turntable(root, ctx) {
   // artist's covers on the label, tinted its own way
   const pics = artCycler(ctx, (url, look, info) => {
     const swap = () => { art.setAttribute('href', url); art.style.filter = look.filter; };
+    sleeveShow(url, { ...look, rotate: 0 });
+    if (!info.first) { sleeve.style.rotate = rand(-11, -3).toFixed(1) + 'deg'; sleeve.style.translate = `${rand(-3, 3).toFixed(1)}% ${rand(-3, 2).toFixed(1)}%`; }
     if (info.first) return swap();
     label.animate([{ opacity: 1 }, { opacity: 0.2 }, { opacity: 1 }], { duration: 600, easing: 'ease-in-out' });
     setTimeout(swap, 300);
-  }, { every: 6 });
+  }, { every: 4 });
   if (ctx.track) pics.track();
   svg('circle', { r: 9, fill: '#ddd', stroke: '#777', 'stroke-width': 2 }, world);
   // sheen (does not rotate)
@@ -116,6 +173,12 @@ export default function turntable(root, ctx) {
   const L = Math.hypot(Math.cos((REF.deg * Math.PI) / 180) * REF.r - PIVOT.x, Math.sin((REF.deg * Math.PI) / 180) * REF.r - PIVOT.y);
   svg('circle', { cx: PIVOT.x, cy: PIVOT.y, r: 62, fill: '#2a2a2a' }, world);
   svg('circle', { cx: PIVOT.x, cy: PIVOT.y, r: 44, fill: '#bdbdbd', stroke: '#777', 'stroke-width': 3 }, world);
+  svg('defs', {}, s).innerHTML = '<filter id="tt-ashadow" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="7"/></filter>';
+  const armShadow = svg('g', { opacity: 0.45, filter: 'url(#tt-ashadow)' }, world);
+  svg('rect', { x: -95, y: -22, width: 60, height: 44, rx: 8, fill: '#000' }, armShadow);
+  const Lsh = Math.hypot(Math.cos((REF.deg * Math.PI) / 180) * REF.r - PIVOT.x, Math.sin((REF.deg * Math.PI) / 180) * REF.r - PIVOT.y);
+  svg('rect', { x: -10, y: -7, width: Lsh - 50, height: 14, rx: 7, fill: '#000' }, armShadow);
+  svg('rect', { x: Lsh - 60, y: -16, width: 80, height: 32, rx: 4, fill: '#000', transform: `rotate(-22 ${Lsh - 60} 0)` }, armShadow);
   const arm = svg('g', {}, world);
   svg('rect', { x: -95, y: -22, width: 60, height: 44, rx: 8, fill: '#333' }, arm); // counterweight
   svg('rect', { x: -10, y: -7, width: L - 50, height: 14, rx: 7, fill: 'url(#tt-arm)', stroke: '#777', 'stroke-width': 1 }, arm);
@@ -138,7 +201,7 @@ export default function turntable(root, ctx) {
     Object.assign(sp.style, { left: `${rand(5, 90)}%`, top: `${rand(30, 100)}%`, animationDuration: `${rand(6, 14)}s`, animationDelay: `${-rand(0, 14)}s` });
   }
 
-  let spin = 0, omega = 0, armDeg = null, playing = false, current = null, songP = 0;
+  let spin = 0, omega = 0, armDeg = null, playing = false, current = null, songP = 0, lift = 0;
 
   function needleAngle(r) {
     const A = Math.hypot(PIVOT.x, PIVOT.y), alpha = Math.atan2(PIVOT.y, PIVOT.x);
@@ -211,6 +274,8 @@ export default function turntable(root, ctx) {
     onWord({ index }) { said = index; lyr?.light(index); },
     destroy() { lseq.cancel(); ro.disconnect(); },
     onTrack(track) {
+      trackNo = (trackNo % 6) + 1;
+      armDeg = armAngleFor(REF.r) - 26; // back to the rest, then cue the new record
       sideText();
       pics.track();
       rings.innerHTML = '';
@@ -228,8 +293,15 @@ export default function turntable(root, ctx) {
 
       const r = current ? current.r : clamp(385 - 190 * songP, 190, 385);
       const target = playing ? armAngleFor(r) : armAngleFor(REF.r) - 24;
-      armDeg = armDeg == null ? target : armDeg + (target - armDeg) * Math.min(1, dt * 3);
-      arm.setAttribute('transform', `translate(${PIVOT.x} ${PIVOT.y}) rotate(${armDeg})`);
+      const prev = armDeg ?? target;
+      armDeg = armDeg == null ? target : armDeg + (target - armDeg) * Math.min(1, dt * 2.2);
+      // the arm lifts while it swings, and drops onto the record when it settles
+      const moving = Math.abs(target - armDeg) > 0.8 || (dt > 0 && Math.abs(armDeg - prev) / dt > 2);
+      if (dt > 0) lift += ((moving || !playing ? 1 : 0) - lift) * Math.min(1, dt * (moving ? 6 : 3.5));
+      const sc = 1 + lift * 0.035;
+      arm.setAttribute('transform', `translate(${PIVOT.x} ${PIVOT.y}) rotate(${armDeg}) scale(${sc})`);
+      armShadow.setAttribute('transform', `translate(${PIVOT.x + 6 + lift * 26} ${PIVOT.y + 10 + lift * 34}) rotate(${armDeg})`);
+      armShadow.setAttribute('opacity', (0.5 - lift * 0.22).toFixed(3));
 
       if (current) {
         const phi = needleAngle(current.r);

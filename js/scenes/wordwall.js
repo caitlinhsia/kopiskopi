@@ -3,10 +3,17 @@
 // size. Words wait thin and faint, then swell to heavy in the cover's
 // colour as they're sung (Inter Tight is a variable font, so the weight
 // animates). The last line blurs back and away as the next one arrives.
-import { el, css, anim, sequencer, measure, fontReady, clamp, rand, pick, palette } from './lib.js';
+import { el, css, anim, sequencer, measure, fontReady, useFonts, clamp, rand, pick, palette } from './lib.js';
 import { artCycler, artFrame } from './art.js';
 
 const FAM = "'Inter Tight', 'Schibsted Grotesk', system-ui, sans-serif";
+// each spread layout has its own face: a grotesque, a fat italic serif, a soft serif
+const FACES = {
+  grot: { fam: FAM, lo: 250, hi: 800, style: 'normal', track: -0.035 },
+  ital: { fam: "'Playfair Display', serif", lo: 400, hi: 900, style: 'italic', track: -0.02 },
+  soft: { fam: "'Fraunces', 'Playfair Display', serif", lo: 200, hi: 900, style: 'normal', track: -0.03 },
+};
+const LAYOUT_FACE = { left: 'grot', right: 'soft', top: 'grot', bottom: 'soft', bleed: 'ital', inset: 'grot' };
 
 css('wordwall', `
 .sc-wordwall { background: radial-gradient(ellipse at 50% 40%, var(--bg1), var(--bg2) 75%); overflow: hidden; }
@@ -16,16 +23,27 @@ css('wordwall', `
 .sc-wordwall .card .pic { position: relative; overflow: hidden; }
 .sc-wordwall .card .pic, .sc-wordwall .card .blank { display: block; width: var(--cs); height: var(--cs); object-fit: cover; border-radius: 2px; background: var(--acc); }
 .sc-wordwall .wall { position: absolute; inset: 0; pointer-events: none; }
-.sc-wordwall .w { position: absolute; white-space: nowrap; font: 800 var(--fs) / 1 ${FAM}; letter-spacing: -0.035em; color: rgba(255,255,255,.16);
-  font-weight: 250; transition: color .22s ease-out, font-weight .45s cubic-bezier(.2,.8,.2,1), opacity .3s, filter .3s, transform .3s cubic-bezier(.2,.8,.2,1); transform-origin: 0 80%; }
-.sc-wordwall .w.on { color: var(--lit); font-weight: 800; }
+.sc-wordwall { perspective: 1600px; }
+.sc-wordwall .spread { position: absolute; inset: 0; transform-style: preserve-3d; }
+.sc-wordwall.bleed .card { opacity: 0; }
+.sc-wordwall.bleed .w.on { text-shadow: 0 .04em .3em rgba(0,0,0,.55); }
+.sc-wordwall.bleed .amb { inset: 0; filter: brightness(.42) saturate(1.15) contrast(1.05); opacity: 1; transform: scale(1.04); }
+.sc-wordwall .amb { transition: background-image .6s, filter .6s, opacity .6s, inset .6s; }
+.sc-wordwall .folio { position: absolute; font: 600 clamp(10px, 1.4vmin, 13px) / 1 ${FAM}; letter-spacing: .08em; text-transform: uppercase; color: var(--lit); opacity: .65; font-variant-numeric: tabular-nums; }
+.sc-wordwall .w { position: absolute; white-space: nowrap; font: var(--fst, normal) 800 var(--fs) / 1 var(--fam, ${FAM}); letter-spacing: var(--trk, -0.035em); color: rgba(255,255,255,.16);
+  font-weight: var(--lo, 250); transition: color .22s ease-out, font-weight .45s cubic-bezier(.2,.8,.2,1), opacity .3s, filter .3s, transform .3s cubic-bezier(.2,.8,.2,1); transform-origin: 0 80%; }
+.sc-wordwall .w.on { color: var(--lit); font-weight: var(--hi, 800); }
 .sc-wordwall .w.now { transform: scale(1.04); }
 `);
 
 export default function wordwall(root, ctx) {
   root.classList.add('sc-wordwall');
   const amb = el('div', 'amb', root);
-  const card = el('div', 'card', root);
+  const spread = el('div', 'spread', root);
+  const card = el('div', 'card', spread);
+  const folio = el('div', 'folio', spread);
+  useFonts('Fraunces:ital,opsz,wght@0,9..144,100..900;1,9..144,100..900');
+  let layout = null, turnNext = false, page = 1;
   let img = null, pics = null;
   const seq = sequencer();
   let pal = palette(ctx), wall = null, spans = [], said = -1, line = null;
@@ -49,34 +67,71 @@ export default function wordwall(root, ctx) {
         frame(u, l);
         amb.style.backgroundImage = `url("${u}")`;
         card.style.rotate = info.first ? '0deg' : rand(-4, 4).toFixed(1) + 'deg';
+        if (!info.first) turnNext = true;
       }, { tilt: 3 });
       pics.track();
     } else { pics = null; el('div', 'blank', card); amb.style.backgroundImage = 'none'; }
   }
-  // magazine spread: the cover on one side, the words in the space beside it
+  // magazine spreads: the cover on one side, the words in the space beside
+  // it; or the cover across the whole page with the words over it; or a
+  // small print pinned in a corner and the words taking the page
   let box = { x: 0, y: 0, w: 1, h: 1 };
+  const POOL = { wide: ['left', 'right', 'bleed', 'inset'], tall: ['top', 'bottom', 'bleed', 'inset'] };
   function size() {
     const W = root.clientWidth, H = root.clientHeight, tall = W < H * 1.1;
-    if (tall) {
-      const cs = Math.round(Math.min(W * 0.56, H * 0.3));
-      root.style.setProperty('--cs', cs + 'px');
-      root.style.setProperty('--cx', '50%');
-      root.style.setProperty('--cy', Math.round(H * 0.1 + cs * 0.55) + 'px');
-      const top = H * 0.1 + cs * 1.15 + H * 0.04;
-      box = { x: W * 0.07, y: top, w: W * 0.86, h: H * 0.88 - top };
-    } else {
-      const cs = Math.round(Math.min(W * 0.32, H * 0.56));
-      root.style.setProperty('--cs', cs + 'px');
-      root.style.setProperty('--cx', Math.round(W * 0.07 + cs * 0.55) + 'px');
-      root.style.setProperty('--cy', '46%');
-      const left = W * 0.07 + cs * 1.1 + W * 0.05;
-      box = { x: left, y: H * 0.12, w: W * 0.94 - left, h: H * 0.68 };
+    if (!layout || !POOL[tall ? 'tall' : 'wide'].includes(layout)) layout = tall ? 'top' : 'left';
+    root.classList.toggle('bleed', layout === 'bleed');
+    const set = (cs, cx, cy) => { root.style.setProperty('--cs', Math.round(cs) + 'px'); root.style.setProperty('--cx', Math.round(cx) + 'px'); root.style.setProperty('--cy', Math.round(cy) + 'px'); };
+    const bottom = W < 640 ? 100 : 70;
+    if (layout === 'top' || layout === 'bottom') {
+      const cs = Math.min(W * 0.56, H * 0.3);
+      if (layout === 'top') {
+        set(cs, W / 2, H * 0.1 + cs * 0.55);
+        const top = H * 0.1 + cs * 1.15 + H * 0.04;
+        box = { x: W * 0.07, y: top, w: W * 0.86, h: H - bottom - top };
+      } else {
+        set(cs, W / 2, H - bottom - cs * 0.62);
+        box = { x: W * 0.07, y: H * 0.08, w: W * 0.86, h: H - bottom - cs * 1.25 - H * 0.12 };
+      }
+    } else if (layout === 'left' || layout === 'right') {
+      const cs = Math.min(W * 0.32, H * 0.56);
+      const L = layout === 'left';
+      set(cs, L ? W * 0.07 + cs * 0.55 : W * 0.93 - cs * 0.55, H * 0.46);
+      const inner = W * 0.07 + cs * 1.1 + W * 0.05;
+      box = L ? { x: inner, y: H * 0.12, w: W * 0.94 - inner, h: H * 0.68 } : { x: W * 0.06, y: H * 0.12, w: W - inner - W * 0.06, h: H * 0.68 };
+    } else if (layout === 'inset') {
+      const cs = Math.min(W, H) * (tall ? 0.3 : 0.24);
+      set(cs, W - cs * 0.7 - W * 0.04, cs * 0.7 + H * 0.05);
+      box = tall ? { x: W * 0.07, y: cs * 1.35 + H * 0.06, w: W * 0.86, h: H - bottom - cs * 1.35 - H * 0.08 } : { x: W * 0.06, y: H * 0.1, w: W * 0.94 - cs * 1.45 - W * 0.06, h: H - bottom - H * 0.12 };
+    } else { // bleed
+      set(Math.min(W, H) * 0.3, W / 2, H / 2);
+      box = { x: W * 0.08, y: H * 0.1, w: W * 0.84, h: H - bottom - H * 0.12 };
     }
+    const f = FACES[LAYOUT_FACE[layout]];
+    root.style.setProperty('--fam', f.fam); root.style.setProperty('--fst', f.style);
+    root.style.setProperty('--lo', f.lo); root.style.setProperty('--hi', f.hi); root.style.setProperty('--trk', f.track + 'em');
+    folio.textContent = `${String(page).padStart(2, '0')}  ${ctx.track?.name || ''}`;
+    folio.style.cssText = layout === 'right' || layout === 'inset' ? `left:${W * 0.06}px; top:${H * 0.05}px;` : `right:${W * 0.06}px; top:${H * 0.05}px; text-align:right;`;
+    if (layout === 'inset' && !tall) folio.style.cssText = `left:${W * 0.06}px; bottom:${bottom - 30}px;`;
+  }
+
+  /** Turns the page: the spread swings away on its spine and the next swings in. */
+  async function turn() {
+    const W = root.clientWidth, H = root.clientHeight;
+    const pool = POOL[W < H * 1.1 ? 'tall' : 'wide'].filter((x) => x !== layout);
+    page += 1;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { layout = pick(pool); size(); return; }
+    spread.style.transformOrigin = '0% 50%';
+    await anim(spread, [{ transform: 'rotateY(0deg)', opacity: 1, filter: 'brightness(1)' }, { transform: 'rotateY(-80deg)', opacity: 0, filter: 'brightness(.4)' }], { duration: 380, easing: 'cubic-bezier(.5,0,.75,0)', fill: 'forwards' }).finished.catch(() => {});
+    layout = pick(pool);
+    size();
+    spread.style.transformOrigin = '100% 50%';
+    anim(spread, [{ transform: 'rotateY(70deg)', opacity: 0, filter: 'brightness(.5)' }, { transform: 'rotateY(0deg)', opacity: 1, filter: 'brightness(1)' }], { duration: 620, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'forwards' });
   }
   paint(); cover(); size();
 
   /** Flows the words into ragged rows, each word its own size; returns placements at a given base size. */
-  function flow(words, weights, base, maxW) {
+  function flow(words, weights, base, maxW, face) {
     const out = [];
     let x = 0, y = 0, rowH = 0, row = [], widest = 0;
     const flush = () => {
@@ -86,7 +141,7 @@ export default function wordwall(root, ctx) {
     };
     words.forEach((w, i) => {
       const s = base * weights[i];
-      const wd = measure(w, `800 ${s}px ${FAM}`) * 0.965;
+      const wd = measure(w, `${face.style} ${face.hi} ${s}px ${face.fam}`) * 0.965;
       const gap = base * 0.24;
       if (row.length && x + wd > maxW) flush();
       const p = { w, s, x, y: 0, h: s * 0.92, wd };
@@ -100,15 +155,20 @@ export default function wordwall(root, ctx) {
   async function show(l) {
     const alive = seq.next();
     if (l !== line) pics?.line(l);
+    const turning = turnNext; turnNext = false;
     line = l; said = -1;
     paint();
+    folio.textContent = `${String(page + (turning ? 1 : 0)).padStart(2, '0')}  ${ctx.track?.name || ''}`;
+    if (wall && turning) { wall.remove(); wall = null; }
+    if (turning) { await turn(); if (!alive()) return; }
     if (wall) {
       const old = wall; wall = null;
       anim(old, [{ filter: 'blur(0px)', opacity: 1, transform: 'scale(1)' }, { filter: 'blur(14px)', opacity: 0, transform: 'scale(.96) translateY(-2%)' }], { duration: 520, easing: 'cubic-bezier(.4,0,.2,1)' }).finished.then(() => old.remove());
     }
     anim(card, [{ transform: 'scale(1)' }, { transform: 'scale(.985)' }, { transform: 'scale(1)' }], { duration: 500, easing: 'ease-out' });
     if (l.isGap) return;
-    await fontReady(FAM, 800);
+    const face = FACES[LAYOUT_FACE[layout]];
+    await fontReady(face.fam, face.hi);
     if (!alive()) return;
     const H = root.clientHeight;
     const maxW = box.w, availH = box.h;
@@ -120,13 +180,13 @@ export default function wordwall(root, ctx) {
     });
     let base = Math.min(H * 0.2, box.w * 0.3), f;
     for (let i = 0; i < 40; i++) {
-      f = flow(l.words, weights, base, maxW);
+      f = flow(l.words, weights, base, maxW, face);
       if (f.height <= availH && f.widest <= maxW * 1.02) break;
       base *= 0.93;
     }
     const ox = box.x, oy = box.y + (box.h - f.height) / 2;
     const timed = !!l.wordTimes?.length;
-    const wl = el('div', 'wall', root);
+    const wl = el('div', 'wall', spread);
     spans = f.out.map((p, i) => {
       const s = el('span', 'w' + (timed ? '' : ' on'), wl, p.w);
       s.style.cssText = `--fs:${p.s}px; left:${ox + p.x}px; top:${oy + p.y}px;`;

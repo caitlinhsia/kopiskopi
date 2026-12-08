@@ -5,7 +5,7 @@
 // the next line comes the old gantry flies overhead as the new one rises out
 // of the dark (GSAP timelines, run on the scene's own clock so pause stops
 // everything). Chorus = an EXIT ONLY panel; gaps = the sign shows the song.
-import { el, css, sequencer, fontReady, fitRows, measure, palette, lyric, threeLib, gsapLib } from './lib.js';
+import { el, css, sequencer, fontReady, fitRows, measure, palette, lyric, pick, chance, threeLib, gsapLib } from './lib.js';
 
 const FAM = "'Overpass', 'Inter Tight', sans-serif";
 
@@ -19,13 +19,26 @@ css('nightdrive', `
 .sc-nightdrive .fallback { position: absolute; left: 50%; top: 30%; width: min(86vw, 120vh); aspect-ratio: 2.6; translate: -50% -50%; padding: 3% 5%; display: flex;
   background: #0b6b3a; border-radius: 1.4vmin; box-shadow: inset 0 0 0 .6vmin #0b6b3a, inset 0 0 0 1vmin #f4f4f0; color: #fff; }
 .sc-nightdrive .fallback .txt { flex: 1; --ghost: .3; }
+.sc-nightdrive .rain { position: absolute; inset: -30% -10% 0; pointer-events: none; opacity: 0; transition: opacity 2.5s;
+  background: repeating-linear-gradient(104deg, transparent 0 22px, rgba(190,210,255,.16) 22px 23px, transparent 23px 57px), repeating-linear-gradient(98deg, transparent 0 41px, rgba(190,210,255,.1) 41px 42px, transparent 42px 90px);
+  animation: nd-rain .45s linear infinite; }
+.sc-nightdrive .rain.on { opacity: 1; }
+.sc-nightdrive .wet { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 2.5s;
+  background: radial-gradient(circle at 20% 30%, rgba(200,220,255,.12) 0 .5%, transparent .8%) 0 0 / 23% 31%, radial-gradient(circle at 70% 60%, rgba(200,220,255,.1) 0 .4%, transparent .7%) 0 0 / 17% 23%; }
+.sc-nightdrive .wet.on { opacity: 1; }
+@keyframes nd-rain { from { background-position: 0 0, 0 0; } to { background-position: -90px 300px, -60px 260px; } }
+@media (prefers-reduced-motion: reduce) { .sc-nightdrive .rain { animation: none; } }
 `);
 
 const GREEN = '#0d6b3d';
+const BLUE = '#1c4f9c';
+const LED_FAM = "'VT323', monospace";
 const SIGN_W = 8;
 
 export default function nightdrive(root, ctx) {
   root.classList.add('sc-nightdrive');
+  const rain = el('div', 'rain', root);
+  const wet = el('div', 'wet', root);
   el('div', 'dash', root);
   const seq = sequencer();
   let THREE = null, gsap = null, ok = false, dead = false;
@@ -35,6 +48,11 @@ export default function nightdrive(root, ctx) {
   const signs = []; // { group, mesh, tex, c, g, tab, line, tl }
   const tls = new Set();
   let dashes, lamps = [], pools = [], fallback = null, flyr = null, skyTex = null;
+  // the road changes with the song: open highway, a tunnel, a bridge, downtown
+  let env = 'open', since = 0, lastChorus = null, ground = null;
+  const segs = []; // wrapping scenery: { obj, base, envs }
+  const SEG = 26, NSEG = 14;
+  let signKind = 'green', waterC = null, landC = null;
 
   const paint = () => {
     const p = palette(ctx);
@@ -121,7 +139,7 @@ export default function nightdrive(root, ctx) {
     const road = new THREE.Mesh(new THREE.PlaneGeometry(14, 600), new THREE.MeshBasicMaterial({ color: 0x15161b }));
     road.rotation.x = -Math.PI / 2; road.position.z = -280;
     scene.add(road);
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.MeshBasicMaterial({ color: 0x08090b }));
+    ground = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.MeshBasicMaterial({ color: 0x08090b }));
     ground.rotation.x = -Math.PI / 2; ground.position.set(0, -0.01, -280);
     scene.add(ground);
     [-6.6, 6.6].forEach((x) => {
@@ -150,12 +168,14 @@ export default function nightdrive(root, ctx) {
         grp.add(pole, arm, lamp);
         grp.position.x = side * 8.2;
         grp.userData.base = -i * 26 - (side > 0 ? 13 : 0);
+        grp.userData.envs = ['open', 'bridge', 'city'];
         scene.add(grp);
         lamps.push(grp);
         const pool = new THREE.Mesh(new THREE.PlaneGeometry(9, 9), new THREE.MeshBasicMaterial({ map: poolTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
         pool.rotation.x = -Math.PI / 2;
         pool.position.set(side * 6, 0.02, 0);
         pool.userData.base = grp.userData.base;
+        pool.userData.envs = grp.userData.envs;
         scene.add(pool);
         pools.push(pool);
       }
@@ -168,13 +188,126 @@ export default function nightdrive(root, ctx) {
     haze.scale.set(700, 160, 1); haze.position.set(0, 10, -430);
     scene.add(haze);
 
+    scenery();
     resize();
+  }
+
+  /** Tunnel rings, bridge rails and cables, downtown towers: all hidden until their stretch of road comes round. */
+  function scenery() {
+    const add = (obj, base, envs) => { obj.visible = envs.includes(env); obj.userData.base = base; obj.userData.envs = envs; scene.add(obj); segs.push(obj); };
+    // tunnel: a vault of tiles with a strip of sodium lights down each side
+    const wallA = new THREE.MeshBasicMaterial({ color: 0x2a2621, side: THREE.DoubleSide });
+    const wallB = new THREE.MeshBasicMaterial({ color: 0x221f1b, side: THREE.DoubleSide });
+    const strip = new THREE.MeshBasicMaterial({ color: 0xffb04a, fog: false });
+    const glow = glowTexture('rgba(255,190,90,.9)', 'rgba(255,140,40,.3)');
+    for (let i = 0; i < NSEG; i++) {
+      const g = new THREE.Group();
+      const vault = new THREE.Mesh(new THREE.CylinderGeometry(9.6, 9.6, SEG, 28, 1, true, -Math.PI / 2, Math.PI), i % 2 ? wallA : wallB);
+      vault.rotation.x = -Math.PI / 2;
+      g.add(vault);
+      for (const sd of [-1, 1]) {
+        const st = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.12, SEG * 0.42), strip);
+        st.position.set(sd * 6.9, 6.6, 0);
+        st.rotation.z = sd * 0.75;
+        g.add(st);
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
+        sp.scale.set(3.4, 3.4, 1); sp.position.set(sd * 6.6, 6.4, 0);
+        g.add(sp);
+      }
+      add(g, -i * SEG, ['tunnel']);
+    }
+    // bridge: red towers every fourth span, the main cable sagging between, hangers, rails
+    const red = new THREE.MeshBasicMaterial({ color: 0x8c2f24 });
+    const rail = new THREE.MeshBasicMaterial({ color: 0x3a3d46 });
+    const H = (u) => 3.2 + 15 * Math.pow(2 * u - 1, 2);
+    for (let i = 0; i < NSEG; i++) {
+      const g = new THREE.Group();
+      const k = i % 4, u0 = k / 4, u1 = (k + 1) / 4;
+      for (const sd of [-1, 1]) {
+        const x = sd * 7.6;
+        const r = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.1, SEG), rail);
+        r.position.set(sd * 7.3, 0.55, 0);
+        g.add(r);
+        // the cable: from this span's start to its end (spans run toward -z)
+        const a = new THREE.Vector3(x, H(u0), SEG / 2), b = new THREE.Vector3(x, H(u1), -SEG / 2);
+        const len = a.distanceTo(b);
+        const cab = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, len), red);
+        cab.position.copy(a).add(b).multiplyScalar(0.5);
+        cab.lookAt(b);
+        g.add(cab);
+        for (let h = 0; h < 4; h++) {
+          const u = u0 + ((h + 0.5) / 4) * (u1 - u0);
+          const hy = H(u);
+          const hang = new THREE.Mesh(new THREE.BoxGeometry(0.06, hy, 0.06), rail);
+          hang.position.set(x, hy / 2, SEG / 2 - ((h + 0.5) / 4) * SEG);
+          g.add(hang);
+        }
+        if (k === 0) {
+          const tw = new THREE.Mesh(new THREE.BoxGeometry(1.1, 24, 1.1), red);
+          tw.position.set(sd * 8.4, 12, SEG / 2);
+          g.add(tw);
+        }
+      }
+      if (k === 0) {
+        [21, 14].forEach((y) => { const beam = new THREE.Mesh(new THREE.BoxGeometry(17.9, 1, 1), red); beam.position.set(0, y, SEG / 2); g.add(beam); });
+      }
+      add(g, -i * SEG, ['bridge']);
+    }
+    // downtown: towers close on both sides, windows lit at random
+    const win = windowsTexture();
+    const mats = [0, 1, 2].map((j) => { const t = win.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2 + j, 6 + j * 2); return new THREE.MeshBasicMaterial({ map: t, color: 0xffffff }); });
+    for (let i = 0; i < NSEG; i++) {
+      const g = new THREE.Group();
+      for (const sd of [-1, 1]) {
+        let z = SEG / 2;
+        while (z > -SEG / 2) {
+          const d = 6 + Math.random() * 7, w = 6 + Math.random() * 6, h = 14 + Math.random() * 36;
+          const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d - 0.6), mats[Math.floor(Math.random() * 3)]);
+          b.position.set(sd * (11 + w / 2 + Math.random() * 2), h / 2, z - d / 2);
+          g.add(b);
+          z -= d;
+        }
+      }
+      add(g, -i * SEG, ['city']);
+    }
+  }
+
+  function windowsTexture() {
+    const c = document.createElement('canvas');
+    c.width = 64; c.height = 64;
+    const g = c.getContext('2d');
+    g.fillStyle = '#0c0d12'; g.fillRect(0, 0, 64, 64);
+    for (let y = 4; y < 64; y += 10) for (let x = 4; x < 64; x += 10) {
+      const on = Math.random();
+      g.fillStyle = on < 0.35 ? `rgba(255,${200 + Math.random() * 40 | 0},140,${0.55 + Math.random() * 0.4})` : on < 0.42 ? 'rgba(170,210,255,.6)' : '#15171e';
+      g.fillRect(x, y, 6, 6);
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }
+
+  /** A new section takes the road somewhere else; it arrives from the horizon. */
+  function nextEnv(l) {
+    const chorus = !!l.isChorus;
+    since += 1;
+    const turn = lastChorus !== null && chorus !== lastChorus && !l.isGap;
+    if (!l.isGap) lastChorus = chorus;
+    if (!(turn || since >= 6)) return;
+    since = 0;
+    env = pick(['open', 'tunnel', 'bridge', 'city'].filter((e) => e !== env));
+    const wetNow = ctx.song?.mood === 'sad' ? chance(0.7) : chance(0.3);
+    rain.classList.toggle('on', wetNow && env !== 'tunnel');
+    wet.classList.toggle('on', wetNow);
   }
 
   /* ---------- signs ---------- */
 
   function makeSign(l) {
     const aspect = tall ? 1.3 : 2.6;
+    // the chorus is always the green EXIT ONLY; verses are a mix of green
+    // guide signs, blue services boards and amber LED message boards
+    signKind = l.isChorus || l.isGap ? 'green' : pick(['green', 'green', 'led', 'blue'].filter((k) => k !== signKind || k === 'green'));
     const c = document.createElement('canvas');
     c.width = 2048; c.height = Math.round(2048 / aspect);
     const tex = new THREE.CanvasTexture(c);
@@ -200,24 +333,24 @@ export default function nightdrive(root, ctx) {
     });
     // a panel on top: EXIT n, or EXIT ONLY in the chorus
     let tab = null;
-    if (!l.isGap) {
+    if (!l.isGap && signKind !== 'led') {
       const tc = document.createElement('canvas');
       tc.width = 512; tc.height = 160;
       const tg = tc.getContext('2d');
       const chorus = !!l.isChorus;
-      roundRect(tg, 4, 4, 504, 152, 22, chorus ? '#f2c230' : GREEN);
+      roundRect(tg, 4, 4, 504, 152, 22, chorus ? '#f2c230' : signKind === 'blue' ? BLUE : GREEN);
       roundRect(tg, 14, 14, 484, 132, 14, null, chorus ? '#111' : '#f4f4f0', 7);
       tg.fillStyle = chorus ? '#111' : '#fff';
       tg.font = `800 86px ${FAM}`;
       tg.textAlign = 'center'; tg.textBaseline = 'middle';
-      tg.fillText(chorus ? 'EXIT ONLY' : `EXIT ${exitNo}`, 256, 86);
+      tg.fillText(chorus ? 'EXIT ONLY' : signKind === 'blue' ? 'NEXT EXIT' : `EXIT ${exitNo}`, 256, 86);
       const tt = new THREE.CanvasTexture(tc);
       tt.colorSpace = THREE.SRGBColorSpace;
       tab = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.75), new THREE.MeshBasicMaterial({ map: tt }));
       tab.position.set(SIGN_W / 2 - 1.4, h / 2 + 0.36, 0.01);
       group.add(tab);
     }
-    const s = { group, mesh, tex, c, g: c.getContext('2d'), line: l, h, aspect, words: [], size: 0, rows: [] };
+    const s = { group, mesh, tex, c, g: c.getContext('2d'), line: l, h, aspect, words: [], size: 0, rows: [], kind: signKind, fam: signKind === 'led' ? LED_FAM : FAM, weight: signKind === 'led' ? 400 : 800 };
     layoutSign(s);
     drawSign(s);
     scene.add(group);
@@ -236,10 +369,11 @@ export default function nightdrive(root, ctx) {
     const { c } = s;
     const text = s.line.isGap ? (ctx.track?.name || '♪') : s.line.text;
     const words = text.split(/\s+/).filter(Boolean);
-    const { size, rows } = fitRows(words.join(' '), { family: FAM, weight: 800, maxWidth: c.width * 0.86, maxHeight: c.height * 0.72, maxSize: c.height * 0.4, lineHeight: 1.08 });
+    const txt = s.kind === 'led' ? words.join(' ').toUpperCase() : words.join(' ');
+    const { size, rows } = fitRows(txt, { family: s.fam, weight: s.weight, maxWidth: c.width * 0.86, maxHeight: c.height * 0.72, maxSize: c.height * (s.kind === 'led' ? 0.34 : 0.4), lineHeight: 1.08 });
     s.size = size; s.rows = rows;
     // where each word sits, in order
-    const font = `800 ${size}px ${FAM}`;
+    const font = `${s.weight} ${size}px ${s.fam}`;
     const space = measure(' ', font);
     const lh = size * 1.08;
     let k = 0;
@@ -258,7 +392,8 @@ export default function nightdrive(root, ctx) {
     const { g, c } = s;
     g.clearRect(0, 0, c.width, c.height);
     const r = c.height * 0.06;
-    roundRect(g, 0, 0, c.width, c.height, r, GREEN);
+    if (s.kind === 'led') return drawLed(s, lit);
+    roundRect(g, 0, 0, c.width, c.height, r, s.kind === 'blue' ? BLUE : GREEN);
     // a little sheen, like retroreflective sheeting under headlights
     const sh = g.createLinearGradient(0, 0, 0, c.height);
     sh.addColorStop(0, 'rgba(255,255,255,.07)'); sh.addColorStop(0.5, 'rgba(255,255,255,0)'); sh.addColorStop(1, 'rgba(0,0,0,.12)');
@@ -271,6 +406,29 @@ export default function nightdrive(root, ctx) {
       g.fillStyle = !s.timed || i <= lit ? '#ffffff' : 'rgba(255,255,255,.26)';
       g.fillText(p.w, p.x, p.y + s.size * 0.06);
     });
+    s.tex.needsUpdate = true;
+  }
+
+  /** An overhead message board: amber dots on black, in a grey housing. */
+  function drawLed(s, lit) {
+    const { g, c } = s;
+    roundRect(g, 0, 0, c.width, c.height, c.height * 0.03, '#3a3c42');
+    const b = c.height * 0.05;
+    roundRect(g, b, b, c.width - 2 * b, c.height - 2 * b, c.height * 0.02, '#070707');
+    g.font = `${s.weight} ${s.size}px ${s.fam}`;
+    g.textBaseline = 'middle';
+    g.shadowColor = 'rgba(255,160,40,.85)';
+    g.shadowBlur = s.size * 0.18;
+    s.words.forEach((p, i) => {
+      g.fillStyle = !s.timed || i <= lit ? '#ffb43a' : 'rgba(255,180,58,.14)';
+      g.fillText(p.w.toUpperCase(), p.x, p.y + s.size * 0.04);
+    });
+    g.shadowBlur = 0;
+    // the dot grid
+    const step = Math.max(6, Math.round(s.size / 11));
+    g.fillStyle = 'rgba(7,7,7,.7)';
+    for (let x = b; x < c.width - b; x += step) g.fillRect(x, b, step * 0.28, c.height - 2 * b);
+    for (let y = b; y < c.height - b; y += step) g.fillRect(b, y, c.width - 2 * b, step * 0.28);
     s.tex.needsUpdate = true;
   }
 
@@ -293,8 +451,9 @@ export default function nightdrive(root, ctx) {
 
   async function show(l) {
     const alive = seq.next();
-    await fontReady(FAM, 800);
+    await Promise.all([fontReady(FAM, 800), fontReady(LED_FAM)]);
     if (!alive() || dead) return;
+    if (ok) nextEnv(l);
     if (fallback) {
       flyr = lyric(fallback.firstChild, l.isGap ? { text: ctx.track?.name || '♪', words: [] } : l, { family: FAM, weight: 800, lineHeight: 1.05, maxSize: 160, gap: 0.26, timed: l.isGap ? false : undefined });
       if (said >= 0) flyr.light(said);
@@ -366,9 +525,18 @@ export default function nightdrive(root, ctx) {
     }
     dashes.instanceMatrix.needsUpdate = true;
     const span = 14 * 26;
-    const wrapZ = (base) => ((base + travel) % span + span) % span - span + 8;
-    lamps.forEach((g) => { g.position.z = wrapZ(g.userData.base); });
-    pools.forEach((p) => { p.position.z = wrapZ(p.userData.base); });
+    // scenery wraps round; when a piece goes back to the horizon it takes on the road ahead
+    const roll = (o, base, sp) => {
+      const z = ((base + travel) % sp + sp) % sp - sp + 8;
+      if (z < o.position.z - 1) o.visible = o.userData.envs.includes(env);
+      o.position.z = z;
+    };
+    lamps.forEach((g) => roll(g, g.userData.base, span));
+    pools.forEach((p) => roll(p, p.userData.base, span));
+    segs.forEach((o) => roll(o, o.userData.base, NSEG * SEG));
+    // the ground under a bridge is water
+    waterC ??= new THREE.Color(0x030914); landC ??= new THREE.Color(0x08090b);
+    ground.material.color.lerp(env === 'bridge' ? waterC : landC, Math.min(1, dt * 0.5));
     // a gentle bob, a nudge on the beat
     bob *= Math.pow(0.02, dt);
     camera.position.y = 1.25 + Math.sin(t * 7) * 0.008 + bob * 0.05;

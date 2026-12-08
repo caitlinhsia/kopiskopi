@@ -1,135 +1,307 @@
-// Neon Sign: lines buzz on tube by tube over a rainy brick alley, some
-// letters stuttering before they catch. The old sign doesn't vanish: its
-// power cuts and the dead glass tubes stay. Chorus = hot pink with a
-// neon heart; the glow breathes with the beat and reflects in the puddle.
-import { el, css, anim, rand, pick, chance, sequencer, fitRows, fontReady, canvas, clamp } from './lib.js';
+// Neon Sign: a wet back street at night. A brick shopfront with a lit
+// window, a blade sign sticking out over the pavement, little signs in the
+// windows (OPEN, a kopi cup, 24 HRS) buzzing in their own colours, the city
+// stacked up behind. Each line is a new sign: its own shop, colour, lettering
+// and spot on the wall, mounted on a dark backing board, the tubes buzzing on
+// word by word as they're sung (a few stutter). The old sign's power cuts
+// and the glass goes dark. The chorus is the big one: a marquee ringed with
+// chasing bulbs. Everything mirrors in the wet road, rippling with the rain,
+// and the camera drifts along the street toward whichever sign is on.
+import { el, css, anim, rand, pick, chance, sequencer, fitRows, fontReady, canvas, clamp, useFonts } from './lib.js';
+
+const COLORS = ['#ff4fa3', '#45d6ff', '#ffb43d', '#7dff6a', '#b18cff', '#ff5a3c', '#fff2c4'];
+const STYLES = [
+  { font: "'Yellowtail'", w: 400, case: 'none', lh: 1.15, box: false },
+  { font: "'Tilt Neon'", w: 400, case: 'upper', lh: 1.1, box: true },
+  { font: "'Neonderthaw'", w: 400, case: 'none', lh: 1.05, box: false, big: 1.25 },
+  { font: "'Monoton'", w: 400, case: 'upper', lh: 1.25, box: false, small: 0.8 },
+  { font: "'Bebas Neue'", w: 400, case: 'upper', lh: 1.05, box: true },
+  { font: "'Pacifico'", w: 400, case: 'none', lh: 1.25, box: false },
+];
+const MARQUEE = { font: "'Tilt Neon'", w: 400, case: 'upper', lh: 1.1, box: false, marquee: true };
+// spots on the wall, as % of the wall: [x, y, width, tilt]
+const SPOTS = [[50, 34, 74, 0], [38, 28, 58, -3], [62, 40, 56, 2.5], [44, 46, 62, 0], [58, 26, 60, -1.5], [50, 50, 70, 1]];
+const SPOTS_TALL = [[50, 30, 90, 0], [50, 42, 88, -2], [50, 22, 86, 2], [50, 50, 90, 0]];
 
 css('neonsign', `
-.sc-neonsign { background-color: #15100f;
-  background-image: linear-gradient(rgba(0,0,0,.35) 2px, transparent 2px), linear-gradient(90deg, rgba(0,0,0,.35) 2px, transparent 2px);
-  background-size: 100% 38px, 92px 38px; }
-.sc-neonsign .dim { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 38%, rgba(20,10,30,.2), rgba(5,3,6,.92) 75%); }
-.sc-neonsign .sign { position: absolute; left: 50%; top: 36%; translate: -50% -50%; width: 88%; text-align: center; }
-.sc-neonsign .sign .w { display: inline-block; }
-.sc-neonsign .sign .c { display: inline-block; font: 400 var(--fs, 80px)/1.2 var(--font); color: #3a2a2e;
-  -webkit-text-stroke: 1px rgba(255,255,255,.08); transition: color .08s, text-shadow .08s; }
-.sc-neonsign .sign .c.lit { color: #fff5fb; text-shadow: 0 0 calc(var(--fs) * .04) #fff, 0 0 calc(var(--fs) * .12 * var(--glow, 1)) var(--neon), 0 0 calc(var(--fs) * .32 * var(--glow, 1)) var(--neon), 0 0 calc(var(--fs) * .6 * var(--glow, 1)) var(--neon); }
-.sc-neonsign .sign.dead .c { color: #2c2226; text-shadow: none; transition: color .5s, text-shadow .5s; }
-.sc-neonsign .refl { position: absolute; left: 0; right: 0; top: 70%; bottom: 0; overflow: hidden; pointer-events: none;
-  -webkit-mask: linear-gradient(rgba(0,0,0,.6), transparent 85%); mask: linear-gradient(rgba(0,0,0,.6), transparent 85%); }
-.sc-neonsign .refl .sign { top: auto; bottom: 100%; translate: -50% 0; transform: scaleY(-1); transform-origin: 50% 100%; filter: blur(3px); }
-.sc-neonsign .ground { position: absolute; left: 0; right: 0; top: 70%; bottom: 0; background: linear-gradient(#0d0a0b, #070506); opacity: .55; }
+.sc-neonsign { background: #07060a; overflow: hidden; }
+.sc-neonsign .world { position: absolute; inset: -2% -4%; transform-origin: 50% 60%; will-change: transform; }
+.sc-neonsign .sky { position: absolute; inset: 0 0 30% 0; background: radial-gradient(circle at 78% 14%, #f4ecd8 0 1.6vmin, rgba(244,236,216,.15) 2vmin, transparent 9vmin), linear-gradient(#0b0a18, #1c1430 55%, #3a1f34); }
+.sc-neonsign .far { position: absolute; left: -5%; right: -5%; bottom: 30%; height: 70%; will-change: transform; }
+.sc-neonsign .bld { position: absolute; bottom: 0; background-color: #0d0c14;
+  background-image: repeating-linear-gradient(90deg, transparent 0 9px, rgba(0,0,0,.9) 9px 16px), repeating-linear-gradient(transparent 0 10px, rgba(0,0,0,.9) 10px 22px), linear-gradient(var(--win, rgba(255,200,120,.16)), var(--win, rgba(255,200,120,.16))); }
+.sc-neonsign .bld::before { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent, rgba(7,6,10,.7)); }
+.sc-neonsign .upper { position: absolute; left: 0; right: 0; top: 0; height: 70%; }
+.sc-neonsign .wall { position: absolute; left: 12%; right: 12%; top: 16%; bottom: 0; background-color: #2a1714;
+  background-image: linear-gradient(rgba(0,0,0,.4) 2px, transparent 2px), linear-gradient(90deg, rgba(0,0,0,.4) 2px, transparent 2px), linear-gradient(90deg, rgba(0,0,0,.4) 2px, transparent 2px), radial-gradient(ellipse at 50% 30%, rgba(255,255,255,.04), rgba(0,0,0,.55) 80%);
+  background-size: 100% 26px, 64px 52px, 64px 52px, 100% 100%; background-position: 0 0, 0 0, 32px 26px, 0 0;
+  box-shadow: inset 0 0 8vmin rgba(0,0,0,.8); }
+.sc-neonsign .wall::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 3%; background: linear-gradient(#141010, #231816); box-shadow: 0 .8vmin 1.4vmin rgba(0,0,0,.6); }
+.sc-neonsign .spill { position: absolute; inset: 0; mix-blend-mode: screen; pointer-events: none; transition: background .3s; }
+.sc-neonsign .shop { position: absolute; left: 9%; bottom: 0; width: 30%; height: 34%; background: linear-gradient(#ffc87a, #e48a3a); box-shadow: inset 0 0 0 .9vmin #120c0b, 0 0 6vmin rgba(255,170,90,.35); overflow: hidden; }
+.sc-neonsign .shop::before { content: ''; position: absolute; inset: .9vmin; background: repeating-linear-gradient(rgba(60,30,10,.55) 0 4px, transparent 4px 13px); }
+.sc-neonsign .shop::after { content: ''; position: absolute; left: 10%; bottom: 0; width: 22%; height: 46%; border-radius: 40% 40% 0 0; background: rgba(40,20,10,.65); box-shadow: 9vmin 1vmin 0 -1vmin rgba(40,20,10,.5); }
+.sc-neonsign .door { position: absolute; right: 12%; bottom: 0; width: 13%; height: 44%; background: linear-gradient(#16100e, #0c0807); box-shadow: inset 0 0 0 .6vmin #241a17; }
+.sc-neonsign .door::after { content: ''; position: absolute; left: 18%; right: 18%; top: 10%; height: 34%; background: rgba(255,190,110,.25); }
+.sc-neonsign .lamp { position: absolute; left: 6%; bottom: 0; width: .9vmin; height: 64%; background: linear-gradient(90deg, #111, #333, #111); }
+.sc-neonsign .lamp::before { content: ''; position: absolute; left: 0; top: 0; width: 7vmin; height: .9vmin; background: #222; }
+.sc-neonsign .lamp::after { content: ''; position: absolute; left: 5vmin; top: .9vmin; width: 4vmin; height: 2vmin; border-radius: 0 0 50% 50%; background: #ffe6b0; box-shadow: 0 0 4vmin 2vmin rgba(255,220,160,.35), 0 3vmin 14vmin 6vmin rgba(255,210,150,.12); }
+.sc-neonsign .deco { position: absolute; font: 400 var(--ds, 22px) / 1 'Tilt Neon', sans-serif; color: #fff; white-space: nowrap; }
+.sc-neonsign .deco.on { text-shadow: 0 0 .05em #fff, 0 0 .2em var(--c), 0 0 .5em var(--c), 0 0 1em var(--c); }
+.sc-neonsign .deco:not(.on) { color: #3a2b30; }
+.sc-neonsign .deco svg { display: block; width: var(--ds); height: var(--ds); overflow: visible; }
+.sc-neonsign .deco svg path, .sc-neonsign .deco svg rect { fill: none; stroke: #4a3a3e; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.sc-neonsign .deco.on svg path, .sc-neonsign .deco.on svg rect { stroke: #fff; filter: drop-shadow(0 0 2px var(--c)) drop-shadow(0 0 6px var(--c)) drop-shadow(0 0 14px var(--c)); }
+.sc-neonsign .deco.boxed { padding: .25em .45em; border: .1em solid currentColor; border-radius: .3em; }
+.sc-neonsign .deco.boxed.on { box-shadow: 0 0 .2em var(--c), 0 0 .6em var(--c), inset 0 0 .3em var(--c); }
+.sc-neonsign .deco.vert { writing-mode: vertical-rl; text-orientation: upright; letter-spacing: -.1em; }
+.sc-neonsign .blade { position: absolute; right: 7.5%; top: 24%; width: 9%; height: 46%; transform: perspective(60vmin) rotateY(-38deg); transform-origin: 100% 50%;
+  background: linear-gradient(90deg, #14100f, #201817); box-shadow: inset 0 0 0 .5vmin #2e2321, -1vmin 1.4vmin 2.4vmin rgba(0,0,0,.6); display: grid; place-items: center; }
+.sc-neonsign .blade .deco { position: static; }
+.sc-neonsign .board { position: absolute; translate: -50% -50%; padding: calc(var(--fs) * .3) calc(var(--fs) * .45); border-radius: calc(var(--fs) * .12);
+  background: linear-gradient(rgba(16,12,18,.82), rgba(10,8,12,.9)); box-shadow: inset 0 0 0 1px rgba(255,255,255,.06), 0 calc(var(--fs) * .2) calc(var(--fs) * .5) rgba(0,0,0,.55); }
+.sc-neonsign .board.clear { background: none; box-shadow: none; }
+.sc-neonsign .board .bolt { position: absolute; width: calc(var(--fs) * .12); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #d8d8d8, #555 60%, #222); }
+.sc-neonsign .board .wire { position: absolute; left: 70%; bottom: 100%; width: 2px; height: 60vh; background: #0a0809; }
+.sc-neonsign .sign { position: relative; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; text-align: center; --ghost: 1;
+  font: var(--fw, 400) var(--fs) / var(--lh, 1.15) var(--font); }
+.sc-neonsign .sign .lw { display: inline-block; white-space: pre; margin: 0 .14em; }
+.sc-neonsign .sign .c { display: inline-block; color: #3d2c31; -webkit-text-stroke: 1px rgba(255,255,255,.07); transition: color .06s, text-shadow .06s; }
+.sc-neonsign .sign .c.lit { color: #fff7fb; -webkit-text-stroke: 0; text-shadow: 0 0 calc(var(--fs) * .03) #fff, 0 0 calc(var(--fs) * .1 * var(--glow, 1)) var(--neon), 0 0 calc(var(--fs) * .28 * var(--glow, 1)) var(--neon), 0 0 calc(var(--fs) * .55 * var(--glow, 1)) var(--neon); }
+.sc-neonsign .sign.two .c.lit { color: var(--neon2); }
+.sc-neonsign .board.boxed::after { content: ''; position: absolute; inset: calc(var(--fs) * .12); border-radius: calc(var(--fs) * .1); border: calc(var(--fs) * .055) solid #3d2c31; pointer-events: none; transition: border-color .1s, box-shadow .1s; }
+.sc-neonsign .board.boxed.lit::after { border-color: #fff; box-shadow: 0 0 calc(var(--fs) * .08) var(--neon2), 0 0 calc(var(--fs) * .3) var(--neon2), inset 0 0 calc(var(--fs) * .2) var(--neon2); }
+.sc-neonsign .board.dead .c, .sc-neonsign .board.dead .c.lit { color: #2c2226; text-shadow: none; transition: color .5s, text-shadow .5s; }
+.sc-neonsign .board.dead::after { border-color: #2c2226 !important; box-shadow: none !important; }
+.sc-neonsign .bulbs { position: absolute; inset: calc(var(--fs) * -.05); border-radius: calc(var(--fs) * .16); pointer-events: none;
+  background: radial-gradient(circle, #fff3c2 0 30%, #ffb43d 42%, transparent 52%) 0 0 / calc(var(--fs) * .32) calc(var(--fs) * .32);
+  -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  padding: calc(var(--fs) * .2); filter: drop-shadow(0 0 6px #ffb43d); animation: kk-neon-chase .5s steps(2) infinite; }
+@keyframes kk-neon-chase { 50% { background-position: calc(var(--fs) * .16) calc(var(--fs) * .16); } }
 .sc-neonsign .heart { position: absolute; width: calc(var(--fs) * 1.1); aspect-ratio: 1; }
 .sc-neonsign .heart path { fill: none; stroke: #ff3d8b; stroke-width: 3; stroke-linecap: round; filter: drop-shadow(0 0 6px #ff3d8b) drop-shadow(0 0 16px #ff3d8b); }
+.sc-neonsign .refl { position: absolute; left: 0; right: 0; top: 0; height: 70%; transform-origin: 50% 100%; transform: scaleY(-1); pointer-events: none; opacity: .8; filter: blur(2px) url(#kk-neon-ripple);
+  -webkit-mask: linear-gradient(0deg, rgba(0,0,0,.9) 55%, transparent 100%); mask: linear-gradient(0deg, rgba(0,0,0,.9) 55%, transparent 100%); }
+.sc-neonsign .refl .bld, .sc-neonsign .refl .sky { display: none; }
+.sc-neonsign .street { position: absolute; left: 0; right: 0; top: 70%; bottom: 0; background: linear-gradient(rgba(10,8,12,.55), rgba(5,4,6,.85)); }
+.sc-neonsign .street::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 4%; background: linear-gradient(#3a3036, #19141a); }
+.sc-neonsign .street::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 14%, rgba(255,255,255,.025) 14% 14.4%); }
+.sc-neonsign.tall .wall { left: 3%; right: 3%; top: 20%; }
+.sc-neonsign.tall .shop { width: 46%; height: 26%; }
+.sc-neonsign.tall .blade { right: 0; top: 12%; width: 13%; height: 30%; }
+.sc-neonsign.tall .lamp { display: none; }
 .sc-neonsign canvas.rain { position: absolute; inset: 0; pointer-events: none; }
-.sc-neonsign .open { position: absolute; right: 6%; top: 8%; font: 400 clamp(18px, 3vw, 34px) 'Monoton', cursive; color: #49d8ff;
-  text-shadow: 0 0 6px #49d8ff, 0 0 18px #49d8ff; opacity: .85; }
+.sc-neonsign svg.defs { position: absolute; width: 0; height: 0; }
 `);
 
-const COLORS = ['#ff5ec4', '#49d8ff', '#ffb43d', '#8cff6e', '#b18cff', '#ff6b4a'];
-const FONTS = ["'Pacifico'", "'Monoton'", "'Bebas Neue'"];
+const CUP = '<svg viewBox="0 0 40 40"><path d="M8 14 h20 v8 a10 10 0 0 1 -20 0 z"/><path d="M28 16 h3 a4 4 0 0 1 0 8 h-3"/><path d="M14 4 q-3 4 0 7 M20 3 q-3 4 0 7"/><path d="M6 35 h26"/></svg>';
+const ARROW = '<svg viewBox="0 0 40 40"><path d="M20 4 v28 M10 22 l10 10 l10 -10"/></svg>';
 
 export default function neonsign(root, ctx) {
   root.classList.add('sc-neonsign');
-  el('div', 'dim', root);
-  const ground = el('div', 'ground', root);
-  const refl = el('div', 'refl', root);
-  const open = el('div', 'open', root, 'OPEN');
+  const defs = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  defs.setAttribute('class', 'defs');
+  defs.innerHTML = '<filter id="kk-neon-ripple"><feTurbulence type="fractalNoise" baseFrequency="0.004 0.06" numOctaves="2" seed="1"/><feDisplacementMap in="SourceGraphic" scale="14"/></filter>';
+  root.appendChild(defs);
+  const turb = defs.querySelector('feTurbulence');
+  const world = el('div', 'world', root);
+  el('div', 'sky', world);
+  const far = el('div', 'far', world);
+  for (let x = 0; x < 110;) {
+    const w = rand(6, 14), b = el('div', 'bld', far);
+    Object.assign(b.style, { left: x + '%', width: w + '%', height: rand(35, 95) + '%' });
+    b.style.setProperty('--win', `rgba(${pick(['255,200,120', '160,200,255', '255,150,200'])},${rand(0.06, 0.22).toFixed(2)})`);
+    x += w + rand(0, 2);
+  }
+  const street = el('div', 'street', world);
+  const refl = el('div', 'refl', world);
+  const upper = el('div', 'upper', world);
+  world.insertBefore(refl, street);
+  // the upper street is built twice: once for real, once upside down in the wet road
+  const build = (host) => {
+    const wall = el('div', 'wall', host);
+    const spill = el('div', 'spill', wall);
+    el('div', 'shop', wall);
+    el('div', 'door', wall);
+    el('div', 'lamp', host);
+    const blade = el('div', 'blade', host);
+    return { wall, spill, blade };
+  };
+  const real = build(upper), ghost = build(refl);
   const rain = canvas(root, 'rain');
+  const sizeUp = () => root.classList.toggle('tall', root.clientWidth < root.clientHeight);
+  sizeUp();
+  const ro = new ResizeObserver(sizeUp);
+  ro.observe(root);
   const seq = sequencer();
-  const drops = Array.from({ length: 120 }, () => ({ x: Math.random(), y: Math.random(), v: rand(0.6, 1.2) }));
-  let sign = null, mirror = null, glow = 1, kick = 0;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const drops = Array.from({ length: 160 }, () => ({ x: Math.random(), y: Math.random(), v: rand(0.6, 1.3), z: rand(0.3, 1) }));
+  const splashes = [];
+  let sign = null, glow = 1, kick = 0, camX = 0, camTo = 0, camT = 0, push = 0, pushTo = 0, ti = 0, rippleT = 0;
+  let decos = [];
+  const fontsIn = useFonts('Yellowtail', 'Tilt+Neon', 'Neonderthaw');
 
-  function makeSign(parent, text, cls) {
-    const s = el('div', 'sign ' + cls, parent);
+  // little signs in the windows, each its own colour and temper
+  function dressStreet() {
+    for (const d of decos) d.forEach((x) => x.remove());
+    decos = [];
+    const cols = COLORS.slice().sort(() => Math.random() - 0.5);
+    const items = [
+      { html: 'OPEN', cls: 'boxed', x: 14, y: 70, s: 0.035, c: cols[0] },
+      { svg: CUP, x: 30, y: 72, s: 0.06, c: cols[1] },
+      { html: pick(['24 HRS', 'KOPI', 'LATE', 'BAR']), cls: 'vert', x: 0, y: 0, s: 0.042, c: cols[2], blade: true },
+      { svg: ARROW, x: 79, y: 60, s: 0.05, c: cols[3] },
+      { html: pick(['cold drinks', 'live music', 'open late', 'no vacancy']), x: 70, y: 18, s: 0.03, c: cols[4] },
+    ];
+    for (const it of items) {
+      const pair = [real, ghost].map((side) => {
+        const d = el('div', 'deco on ' + (it.cls || ''), it.blade ? side.blade : side.wall);
+        if (it.svg) d.innerHTML = it.svg; else d.textContent = it.html;
+        if (!it.blade) Object.assign(d.style, { left: it.x + '%', top: it.y + '%' });
+        d.style.setProperty('--c', it.c);
+        d.style.setProperty('--ds', Math.round(Math.min(root.clientWidth, root.clientHeight * 1.5) * it.s) + 'px');
+        return d;
+      });
+      decos.push(pair);
+    }
+  }
+  dressStreet();
+
+  function makeSign(host, words, st, kws) {
+    const board = el('div', 'board' + (st.box ? ' boxed' : '') + (st.marquee || st.box || chance(0.5) ? '' : ' clear'), host);
+    const s = el('div', 'sign kk-lyric', board);
     const chars = [];
-    text.split(/(\s+)/).forEach((part) => {
-      if (!part) return;
-      if (/^\s+$/.test(part)) return s.appendChild(document.createTextNode(' '));
-      const w = el('span', 'w', s);
-      for (const ch of part) chars.push(el('span', 'c', w, ch));
+    words.forEach((w, i) => {
+      const span = el('span', 'lw wait' + (kws[i] ? ` kw kw-${kws[i]}` : ''), s);
+      const cs = [];
+      for (const ch of w) cs.push(el('span', 'c', span, ch));
+      chars.push(cs);
     });
-    return { s, chars };
+    if (!board.classList.contains('clear')) {
+      [[4, 8], [96, 8], [4, 92], [96, 92]].forEach(([x, y]) => { const b = el('span', 'bolt', board); Object.assign(b.style, { left: `calc(${x}% - var(--fs) * .06)`, top: `calc(${y}% - var(--fs) * .06)` }); });
+      el('span', 'wire', board);
+    }
+    if (st.marquee) el('span', 'bulbs', board);
+    return { board, s, chars };
+  }
+
+  function lightWord(i, quick) {
+    if (!sign) return;
+    const pairs = [sign.a, sign.b];
+    const n = pairs[0].chars[i]?.length || 0;
+    pairs.forEach((p) => p.chars[i]?.[0]?.parentNode.classList.remove('wait'));
+    for (let k = 0; k < n; k++) {
+      const on = (v) => pairs.forEach((p) => p.chars[i][k]?.classList.toggle('lit', v));
+      const t0 = quick ? 0 : k * 28;
+      if (!still && chance(sign.chorus ? 0.08 : 0.16)) {
+        const id = sign.id;
+        const at = (ms, v) => setTimeout(() => sign && sign.id === id && on(v), t0 + ms);
+        at(0, true); at(50, false); at(110, true); at(150, false); at(rand(240, 480), true);
+      } else if (t0) { const id = sign.id; setTimeout(() => sign && sign.id === id && on(true), t0); } else on(true);
+    }
+    if (sign.box && i === 0) [sign.a, sign.b].forEach((p) => p.board.classList.add('lit'));
   }
 
   async function onLine(line) {
     const alive = seq.next();
-    // power cut on the old sign: the tubes stay, dark
     if (sign) {
-      const old = sign, oldM = mirror;
-      old.s.classList.add('dead'); oldM?.s.classList.add('dead');
-      anim(old.s, [{ opacity: 1 }, { opacity: 0.55 }], { duration: 300, delay: 200 });
-      setTimeout(() => { old.s.remove(); oldM?.s.remove(); }, 700);
+      const old = sign;
+      [old.a, old.b].forEach((p) => p.board.classList.add('dead'));
+      anim(old.a.board, [{ opacity: 1 }, { opacity: 0.5 }], { duration: 300, delay: 200 });
+      setTimeout(() => { old.a.board.remove(); old.b.board.remove(); }, 650);
+      sign = null;
     }
-    const chorus = line.isChorus;
-    const font = chorus ? "'Pacifico'" : line.isGap ? "'Monoton'" : pick(FONTS);
-    const text = line.isGap ? pick(['live music', 'open late', 'kopi', 'cold drinks']) : line.text;
-    await fontReady(font);
+    const chorus = !!line.isChorus;
+    if (line.isGap) { pushTo = 0; camTo = 0; return; }
+    const st = chorus ? MARQUEE : STYLES[ti++ % STYLES.length];
+    await fontsIn;
+    await fontReady(st.font, st.w);
     if (!alive()) return;
-    const W = root.clientWidth * 0.84, H = root.clientHeight * 0.42;
-    const { size } = fitRows(font === "'Bebas Neue'" ? text.toUpperCase() : text, { family: font, maxWidth: W, maxHeight: H, maxSize: H * 0.6, lineHeight: 1.2 });
+    const tall = root.clientWidth < root.clientHeight;
+    const [x, y, wPct, tilt] = chorus ? [50, 36, tall ? 92 : 80, 0] : pick(tall ? SPOTS_TALL : SPOTS);
+    const wall = real.wall;
+    const words = line.words.map((w) => (st.case === 'upper' ? w.toUpperCase() : w));
+    const W = wall.clientWidth * wPct / 100 * 0.82, H = wall.clientHeight * (chorus ? 0.5 : 0.38);
+    const { size } = fitRows(words.join(' '), { family: st.font, weight: st.w, maxWidth: W, maxHeight: H, maxSize: H * 0.62 * (st.big || 1), lineHeight: st.lh });
+    const fs = size * (st.small || 1);
     const col = chorus ? '#ff3d8b' : pick(COLORS);
-    root.style.setProperty('--neon', col);
-    const shown = font === "'Bebas Neue'" ? text.toUpperCase() : text;
-    sign = makeSign(root, shown, 'live');
-    mirror = makeSign(refl, shown, 'live');
-    for (const sg of [sign, mirror]) { sg.s.style.setProperty('--fs', size + 'px'); sg.s.style.setProperty('--font', font); }
-    root.insertBefore(sign.s, refl);
-
-    // tubes buzz on, roughly in order, a few stutter
-    const n = sign.chars.length;
-    const span = clamp(line.duration * 0.45, 350, 1800);
-    sign.chars.forEach((c, i) => {
-      const m = mirror.chars[i];
-      const t0 = (i / Math.max(1, n)) * span + rand(-60, 60);
-      const stutter = chance(chorus ? 0.12 : 0.22);
-      const on = (v) => { if (alive() && c.isConnected) { c.classList.toggle('lit', v); m.classList.toggle('lit', v); } };
-      if (stutter) {
-        setTimeout(() => on(true), t0);
-        setTimeout(() => on(false), t0 + 60);
-        setTimeout(() => on(true), t0 + 130);
-        setTimeout(() => on(false), t0 + 170);
-        setTimeout(() => on(true), t0 + rand(260, 520));
-      } else setTimeout(() => on(true), Math.max(0, t0));
-    });
-    if (chorus) {
+    const col2 = chorus ? '#ffb43d' : pick(COLORS.filter((c) => c !== col));
+    const make = (host) => {
+      const p = makeSign(host, words, st, line.kw || {});
+      Object.assign(p.board.style, { left: x + '%', top: y + '%', maxWidth: wPct + '%', rotate: tilt + 'deg' });
+      p.board.style.setProperty('--fs', fs + 'px');
+      p.board.style.setProperty('--font', st.font);
+      p.board.style.setProperty('--lh', st.lh);
+      p.board.style.setProperty('--neon', col);
+      p.board.style.setProperty('--neon2', col2);
+      if (chance(0.25) && !chorus) p.s.classList.add('two');
+      return p;
+    };
+    const a = make(real.wall), b = make(ghost.wall);
+    if (a.s.classList.contains('two')) b.s.classList.add('two'); else b.s.classList.remove('two');
+    sign = { a, b, id: Math.random(), chorus, box: st.box || st.marquee, col };
+    real.spill.style.background = ghost.spill.style.background = `radial-gradient(ellipse ${wPct * 0.9}% 40% at ${x}% ${y}%, color-mix(in srgb, ${col} 30%, transparent), transparent 70%)`;
+    // the camera drifts toward the sign that's on
+    camTo = (50 - x) * 0.6;
+    pushTo = chorus ? 1 : 0;
+    if (!line.wordTimes?.length) words.forEach((_, i) => setTimeout(() => alive() && lightWord(i), i * Math.min(260, line.duration * 0.5 / words.length)));
+    else lightWord(0);
+    if (chorus && !line.prevLine?.isChorus) {
       setTimeout(() => {
         if (!alive() || !sign) return;
-        const r = sign.s.getBoundingClientRect(), rr = root.getBoundingClientRect();
-        const h = el('div', 'heart', sign.s);
+        const h = el('div', 'heart', a.board);
         h.innerHTML = '<svg viewBox="0 0 40 40"><path d="M20 34 C 6 24 2 16 6 10 C 10 4 18 6 20 12 C 22 6 30 4 34 10 C 38 16 34 24 20 34 Z"/></svg>';
-        Object.assign(h.style, { left: r.width - size * 0.4 + 'px', top: -size * 0.7 + 'px', position: 'absolute' });
+        Object.assign(h.style, { right: `calc(var(--fs) * -.5)`, top: `calc(var(--fs) * -.8)` });
         anim(h, [{ opacity: 0 }, { opacity: 1, offset: 0.1 }, { opacity: 0.2, offset: 0.2 }, { opacity: 1 }], 600);
-        void rr;
-      }, span);
+      }, 500);
     }
   }
 
   return {
     meta: 'light',
     onLine,
+    onWord({ index }) { lightWord(index); },
     onBeat(b) { kick = b.bar === 0 ? 1 : 0.6; },
-    onTick({ dt: dtS, beat, playing }) {
-      const dt = dtS * 1000; // engine gives seconds
-      kick *= Math.pow(0.03, dt / 1000);
-      glow += ((0.85 + beat.energy * 0.3 + kick * 0.25 * beat.level) - glow) * Math.min(1, dt / 60);
+    onTick({ dt, beat, playing }) {
+      if (!dt) return;
+      const ms = dt * 1000;
+      camT += dt;
+      kick *= Math.pow(0.03, dt);
+      glow += ((0.85 + beat.energy * 0.3 + kick * 0.25 * beat.level) - glow) * Math.min(1, ms / 60);
       root.style.setProperty('--glow', glow.toFixed(3));
-      open.style.opacity = chance(0.004) ? 0.2 : 0.85;
+      camX += (camTo - camX) * Math.min(1, dt * 0.6);
+      push += (pushTo - push) * Math.min(1, dt * 0.8);
+      if (!still) {
+        world.style.transform = `translateX(${(camX * 0.12 + Math.sin(camT * 0.1) * 0.6).toFixed(2)}%) scale(${(1.02 + push * 0.05).toFixed(4)})`;
+        far.style.transform = `translateX(${(-camX * 0.08).toFixed(2)}%)`;
+      }
+      // the window signs have tempers
+      if (chance(dt * 0.8) && decos.length) {
+        const pair = pick(decos);
+        pair.forEach((d) => d.classList.remove('on'));
+        setTimeout(() => pair.forEach((d) => d.classList.add('on')), rand(60, 400));
+      }
+      rippleT += dt;
+      if (rippleT > 0.12 && !still) { rippleT = 0; turb.setAttribute('seed', String(Math.floor(rand(1, 99)))); }
       const { g, w, h } = rain;
       g.clearRect(0, 0, w, h);
-      g.strokeStyle = 'rgba(190,200,230,0.28)';
       g.lineWidth = 1;
-      g.beginPath();
       for (const d of drops) {
-        if (playing) { d.y += d.v * dt / 700; d.x -= dt / 9000; }
-        if (d.y > 1) { d.y = -0.05; d.x = Math.random() * 1.1; }
+        if (playing) { d.y += d.v * ms / 650 * (0.6 + d.z * 0.6); d.x -= ms / 9000; }
+        if (d.y > 0.7 + d.z * 0.3) { if (chance(0.3)) splashes.push({ x: d.x * w, y: d.y * h, t: 0 }); d.y = -0.05; d.x = Math.random() * 1.1; }
         if (d.x < -0.05) d.x = 1.05;
-        g.moveTo(d.x * w, d.y * h); g.lineTo(d.x * w - 3, d.y * h + 16);
+        g.strokeStyle = `rgba(200,210,235,${(0.12 + d.z * 0.22).toFixed(2)})`;
+        g.beginPath(); g.moveTo(d.x * w, d.y * h); g.lineTo(d.x * w - 2 * d.z, d.y * h + 10 + 14 * d.z); g.stroke();
       }
-      g.stroke();
-      void ground;
+      g.strokeStyle = 'rgba(210,220,240,.35)';
+      for (let i = splashes.length - 1; i >= 0; i--) {
+        const s = splashes[i];
+        s.t += dt;
+        if (s.t > 0.4) { splashes.splice(i, 1); continue; }
+        g.beginPath(); g.ellipse(s.x, s.y, 2 + s.t * 30, 1 + s.t * 6, 0, 0, 7); g.stroke();
+      }
     },
-    onTrack() { sign?.s.remove(); mirror?.s.remove(); sign = mirror = null; },
-    destroy() { seq.cancel(); rain.destroy(); },
+    onTrack() { if (sign) { sign.a.board.remove(); sign.b.board.remove(); } sign = null; dressStreet(); },
+    destroy() { seq.cancel(); rain.destroy(); ro.disconnect(); },
   };
 }

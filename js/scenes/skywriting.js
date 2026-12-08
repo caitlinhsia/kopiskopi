@@ -1,86 +1,254 @@
-// Skywriting: a bright afternoon sky. A little stunt plane writes each line
-// in smoke, reaching each word as it's sung; the smoke is soft and wobbly
-// at the edges. When the next line starts, the old one swells and drifts
-// apart on the wind. Chorus = coloured air-show smoke; gaps = the plane
-// loops a heart.
-import { el, css, anim, rand, sequencer, fontReady, room, lyric } from './lib.js';
+// Skywriting, done the way it's really done for long messages: skytyping.
+// A formation of little planes flies across the sky in line abreast and
+// each one puffs smoke on cue, so the words come out as a dot-matrix of
+// cloud. The puffs swell, soften and drift on the wind while the planes
+// bank round for the next line somewhere else in the sky. The sky itself
+// is picked per song (clear noon, golden hour, pink dusk), with the sun,
+// layers of cloud drifting at different speeds and hills far below.
+// Chorus = the formation trails coloured smoke; gaps = a loop-the-loop.
+import { el, css, rand, pick, sequencer, canvas, clamp, chance, fontReady } from './lib.js';
 
-const FAM = "'Pacifico', cursive";
-const PLANE = `<svg viewBox="0 0 64 28"><path d="M6 14c10-3 30-4 44-2l8-7h4l-4 9 4 1-4 2 4 9h-4l-8-7c-14 2-34 1-44-2z" fill="#d8262a"/><path d="M24 4h10l-3 9h-8zM24 24h10l-3-9h-8z" fill="#f3f3f3"/><circle cx="50" cy="13" r="2" fill="#1d3a5c"/></svg>`;
+const FAM = "'Overpass', 'Inter Tight', sans-serif";
+
+const SKIES = {
+  noon: { sky: ['#2f74c7', '#5d9de0', '#a9cff0'], sun: [0.8, 0.14], sunC: '255,252,235', hill: ['#6f9c5c', '#4f7d45', '#365f33'], cloud: '255,255,255', smoke: '255,255,255', shade: '170,190,215' },
+  golden: { sky: ['#3b6aa8', '#e7a15f', '#f7d08a'], sun: [0.2, 0.62], sunC: '255,226,160', hill: ['#8a7a52', '#5f5a3c', '#3c3a28'], cloud: '255,236,210', smoke: '255,246,232', shade: '200,150,120' },
+  dusk: { sky: ['#2c2f6a', '#9a5f9c', '#f19a8e'], sun: [0.7, 0.7], sunC: '255,190,170', hill: ['#4d3d5e', '#36294a', '#221a33'], cloud: '255,200,210', smoke: '255,240,245', shade: '160,120,170' },
+};
+const COLOURS = ['255,120,140', '255,200,90', '120,200,255', '170,140,255'];
 
 css('skywriting', `
-.sc-skywriting .sky { position: absolute; inset: 0; background: linear-gradient(#2b78d6, #5aa3ec 45%, #a9d3f7 80%, #d6ecfb); }
-.sc-skywriting .cloud { position: absolute; border-radius: 50%; background: #fff; filter: blur(6px); opacity: .85; }
-.sc-skywriting .cloud::before, .sc-skywriting .cloud::after { content: ''; position: absolute; border-radius: 50%; background: inherit; }
-.sc-skywriting .cloud::before { width: 60%; height: 120%; left: 15%; top: -55%; }
-.sc-skywriting .cloud::after { width: 45%; height: 95%; left: 48%; top: -35%; }
-.sc-skywriting .smoke { position: absolute; left: 7%; right: 7%; top: 12%; bottom: 22%; filter: url(#kk-smoke); }
-.sc-skywriting .txt { position: absolute; inset: 0; color: #fff; text-shadow: 0 0 .06em #fff, 0 0 .22em rgba(255,255,255,.7); --ghost: 0; }
-.sc-skywriting .txt .lw:not(.wait) { animation: kk-sky .5s ease-out; }
-@keyframes kk-sky { from { clip-path: inset(-20% 100% -20% -10%); filter: blur(4px); } to { clip-path: inset(-20% -10% -20% -10%); filter: blur(0); } }
-.sc-skywriting .txt.chorus .lw:nth-child(3n+1) { color: #ffd0d3; text-shadow: 0 0 .1em #ff5a64, 0 0 .3em rgba(255,90,100,.7); }
-.sc-skywriting .txt.chorus .lw:nth-child(3n+2) { color: #d9ecff; text-shadow: 0 0 .1em #3d8bff, 0 0 .3em rgba(61,139,255,.7); }
-.sc-skywriting .pl { position: absolute; left: 0; top: 0; width: clamp(40px, 7vmin, 90px); transition: translate .5s cubic-bezier(.4,0,.3,1); filter: drop-shadow(0 6px 6px rgba(0,40,90,.25)); z-index: 2; }
-.sc-skywriting .pl svg { display: block; width: 100%; }
-.sc-skywriting .ground { position: absolute; left: 0; right: 0; bottom: 0; height: 13%; background: linear-gradient(#5d9c4d, #3c7034); }
-.sc-skywriting .ground::before { content: ''; position: absolute; left: 0; right: 0; top: -30%; height: 40%; background: radial-gradient(ellipse 30% 100% at 20% 100%, #4f8a43 60%, transparent 62%), radial-gradient(ellipse 40% 100% at 75% 100%, #57934a 60%, transparent 62%); }
+.sc-skywriting { overflow: hidden; background: #5d9de0; }
+.sc-skywriting canvas { position: absolute; inset: 0; }
+.sc-skywriting .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 `);
 
 export default function skywriting(root, ctx) {
   root.classList.add('sc-skywriting');
-  const { stage } = room(root, { floor: false, light: ['80%', '0%'], lightColor: 'rgba(255, 250, 220, .5)', grain: 0.06, vignette: 0.25 });
-  el('div', 'sky', stage);
-  const clouds = [[8, 18, 16], [70, 10, 22], [40, 62, 14], [85, 52, 12]].map(([x, y, w]) => {
-    const c = el('div', 'cloud', stage);
-    c.style.cssText = `left:${x}%; top:${y}%; width:${w}vmin; height:${w * 0.42}vmin;`;
-    return { c, x, v: rand(0.3, 0.8) };
-  });
-  el('div', 'ground', stage);
-  // a soft wobble on the smoke's edges
-  const defs = el('div', null, stage);
-  defs.innerHTML = `<svg width="0" height="0" style="position:absolute"><filter id="kk-smoke" x="-10%" y="-20%" width="120%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="3"><animate attributeName="seed" values="3;9;3" dur="8s" repeatCount="indefinite"/></feTurbulence><feDisplacementMap in="SourceGraphic" scale="9"/><feGaussianBlur stdDeviation=".8"/></filter></svg>`;
-  const sky = el('div', 'smoke', stage);
-  const pl = el('div', 'pl', stage);
-  pl.innerHTML = PLANE;
+  const back = canvas(root);
+  const smoke = canvas(root);
+  const front = canvas(root);
+  const sr = el('div', 'sr', root);
+  sr.setAttribute('aria-live', 'polite');
   const seq = sequencer();
-  let txt = null, lyr = null, said = -1, t = 0;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let S = SKIES[pick(Object.keys(SKIES))];
+  let t = 0, wind = rand(6, 14), puffs = [], cur = null, said = -1, lastY = -1;
+  // the formation: x is the lead plane's position, rows are spread down
+  const form = { x: -200, y: 0, tx: -200, bank: 0, n: 7, gap: 10, vis: 0, loop: -1 };
+  const clouds = [0.25, 0.5, 1].flatMap((d) => Array.from({ length: d === 1 ? 4 : 6 }, () => ({ x: rand(-0.2, 1.2), y: rand(0.05, 0.75), s: rand(0.6, 1.4) * (0.5 + d * 0.6), d, seed: rand(100) })));
 
-  function goTo(i) {
-    const s = lyr?.spans[i];
-    if (!s) return;
-    const r = s.getBoundingClientRect(), b = root.getBoundingClientRect();
-    pl.style.translate = `${r.right - b.left}px ${r.top - b.top + r.height * 0.25}px`;
+  // ---- the text, rasterised to a coarse grid: one row per plane
+  async function plan(l) {
+    await fontReady(FAM, 900);
+    const W = back.w, H = back.h, tall = W < H;
+    const rowsN = tall ? 7 : 8; // dots per letter height
+    const words = l.words.length ? l.words : [l.text];
+    // wrap into lines of grid text that fit the screen
+    const cell = clamp(Math.min(W / (tall ? 46 : 92), H / 26), 5, 16);
+    const c = document.createElement('canvas');
+    const g = c.getContext('2d', { willReadFrequently: true });
+    const px = rowsN; // render each dot as a pixel
+    g.font = `900 ${px * 1.32}px ${FAM}`;
+    const maxCols = Math.floor((W * 0.9) / cell);
+    const lines = [[]];
+    let width = 0;
+    words.forEach((wd, i) => {
+      const ww = Math.ceil(g.measureText((lines[lines.length - 1].length ? ' ' : '') + wd).width);
+      if (width + ww > maxCols && lines[lines.length - 1].length) { lines.push([]); width = 0; }
+      lines[lines.length - 1].push({ wd, i });
+      width += Math.ceil(g.measureText((lines[lines.length - 1].length > 1 ? ' ' : '') + wd).width);
+    });
+    // each text line: its dots and where each word starts/ends (in columns)
+    const out = lines.slice(0, 3).map((ln) => {
+      const text = ln.map((x) => x.wd).join(' ');
+      const cols = Math.ceil(g.measureText(text).width) + 2;
+      c.width = cols; c.height = px + 2;
+      g.font = `900 ${px * 1.32}px ${FAM}`;
+      g.textBaseline = 'alphabetic'; g.fillStyle = '#000';
+      g.fillText(text, 1, px);
+      const d = g.getImageData(0, 0, cols, px + 2).data;
+      const dots = [];
+      for (let x = 0; x < cols; x++) for (let y = 0; y < px + 2; y++) if (d[(y * cols + x) * 4 + 3] > 110) dots.push({ x, y, done: false });
+      let acc = 1;
+      const spans = ln.map((x, k) => { const s = acc; acc += g.measureText((k ? ' ' : '') + x.wd).width; return { i: x.i, from: s, to: acc }; });
+      return { dots, cols, rows: px + 2, spans };
+    });
+    const blockW = Math.max(...out.map((o) => o.cols)) * cell, blockH = out.length * (rowsN + 4) * cell;
+    // somewhere new in the sky each time, never where the last line was
+    let y0;
+    do y0 = rand(H * 0.06, Math.max(H * 0.07, H * 0.62 - blockH)); while (lastY >= 0 && Math.abs(y0 - lastY) < blockH * 0.6 && chance(0.85));
+    lastY = y0;
+    const x0 = rand(W * 0.04, Math.max(W * 0.05, W * 0.96 - blockW));
+    return { lines: out, cell, x0, y0, rowsN, timed: !!l.wordTimes?.length, age: 0, dur: clamp(l.duration / 1000, 1.2, 8), chorus: !!l.isChorus };
   }
 
   async function onLine(l) {
     const alive = seq.next();
-    if (txt) {
-      const old = txt;
-      txt = null;
-      anim(old, [{ opacity: 1, transform: 'scale(1)', filter: 'blur(0)' }, { opacity: 0, transform: `scale(1.15) translate(${rand(3, 8)}%, -6%)`, filter: 'blur(14px)' }], { duration: 1600, easing: 'ease-out' }).finished.then(() => old.remove());
-    }
-    if (l.isGap) {
-      const W = root.clientWidth, H = root.clientHeight;
-      anim(pl, [0, 1, 2, 3, 4].map((k) => ({ translate: `${W * (0.5 + 0.2 * Math.sin(k * Math.PI / 2))}px ${H * (0.4 - 0.15 * Math.cos(k * Math.PI / 2))}px` })), { duration: 2400, easing: 'ease-in-out', fill: 'none' });
-      return;
-    }
-    txt = el('div', 'txt', sky);
-    await fontReady(FAM);
+    said = -1;
+    cur = null;
+    if (l.isGap) { form.loop = 0; return; }
+    const p = await plan(l);
     if (!alive()) return;
-    lyr = lyric(txt, l, { family: FAM, lineHeight: 1.25, maxSize: 170, gap: 0.24, fill: 0.92 });
-    if (said >= 0) { lyr.light(said); goTo(said); }
-    else if (lyr.spans[0]) { const r = lyr.spans[0].getBoundingClientRect(), b = root.getBoundingClientRect(); pl.style.translate = `${r.left - b.left - 60}px ${r.top - b.top}px`; }
+    sr.textContent = l.text;
+    cur = p;
+    cur.li = 0; // which text line the formation is on
+    if (!p.timed) said = 1e9;
+  }
+
+  // where the formation should be along the current text line (in columns)
+  function targetCol(p) {
+    const ln = p.lines[p.li];
+    if (!ln) return null;
+    let col = 0;
+    if (p.timed) { for (const s of ln.spans) if (s.i <= said) col = Math.max(col, s.to + 0.5); }
+    else col = (p.age / p.dur) * p.lines.length * ln.cols - p.li * ln.cols;
+    return clamp(col, 0, ln.cols);
+  }
+
+  function puff(x, y, size, colour) {
+    puffs.push({ x, y, r: size * 0.35, R: size * rand(0.85, 1.15), a: 1, age: 0, c: colour, sx: rand(-0.4, 0.4), life: rand(14, 20) });
+  }
+
+  function step(dt) {
+    const W = back.w, H = back.h;
+    if (cur) {
+      cur.age += dt;
+      const ln = cur.lines[cur.li];
+      if (ln) {
+        const col = targetCol(cur);
+        const lx = cur.x0 + col * cur.cell;
+        // the formation flies at a steady clip toward where the singing is
+        form.tx = lx;
+        const sp = Math.max(160, Math.abs(form.tx - form.x) * 3) * dt;
+        if (form.vis === 0 || Math.abs(form.y - (cur.y0 + cur.li * (cur.rowsN + 4) * cur.cell)) > 4) {
+          // swing into position for this line, from off the left edge
+          form.y = cur.y0 + cur.li * (cur.rowsN + 4) * cur.cell; form.gap = cur.cell;
+          form.x = Math.min(form.x, cur.x0 - cur.cell * 4);
+          if (form.x < -100 || form.vis === 0) form.x = cur.x0 - cur.cell * 6;
+          form.vis = 1;
+        }
+        form.x += clamp(form.tx - form.x, -sp, sp);
+        // puff every dot the formation has passed
+        const passed = (form.x - cur.x0) / cur.cell;
+        const colour = cur.chorus ? null : S.smoke;
+        for (const d of ln.dots) {
+          if (d.done || d.x > passed) continue;
+          d.done = true;
+          puff(cur.x0 + d.x * cur.cell + rand(-1, 1), form.y + d.y * cur.cell + rand(-1, 1), cur.cell, colour || COLOURS[d.y % COLOURS.length]);
+        }
+        if (passed >= ln.cols && cur.li < cur.lines.length - 1) cur.li++;
+      }
+    } else if (form.vis) {
+      form.x += 260 * dt; // fly off
+      if (form.x > W + 200) form.vis = 0;
+    }
+    if (form.loop >= 0) { form.loop += dt / 2.4; if (form.loop > 1) form.loop = -1; }
+    // the smoke: swells fast, then spreads, drifts and thins
+    for (const p of puffs) {
+      p.age += dt;
+      p.r += (p.R - p.r) * Math.min(1, dt * 3) + dt * p.R * 0.05;
+      p.x += (wind * 0.6 + p.sx * 4) * dt;
+      p.y -= dt * 1.2;
+      p.a = Math.max(0, 1 - Math.pow(p.age / p.life, 1.6));
+    }
+    puffs = puffs.filter((p) => p.a > 0.01 && p.x < W + 100);
+    for (const c of clouds) { c.x += (wind * 0.0009 * c.d) * dt; if (c.x > 1.3) { c.x = -0.3; c.y = rand(0.05, 0.75); } }
+  }
+
+  function cloudShape(g, x, y, s, col, shade) {
+    // a cumulus: a flat-ish base, rounded tops, shaded underneath
+    const parts = [[0, 0, 1], [-0.9, 0.15, 0.7], [0.9, 0.12, 0.75], [-0.4, -0.35, 0.75], [0.45, -0.3, 0.8], [1.6, 0.25, 0.5], [-1.5, 0.28, 0.45]];
+    for (const [dx, dy, r] of parts) {
+      const gr = g.createRadialGradient(x + dx * s, y + dy * s - r * s * 0.3, 0, x + dx * s, y + dy * s, r * s);
+      gr.addColorStop(0, `rgba(${col},.95)`); gr.addColorStop(0.7, `rgba(${col},.85)`); gr.addColorStop(1, `rgba(${shade},0)`);
+      g.fillStyle = gr; g.beginPath(); g.arc(x + dx * s, y + dy * s, r * s, 0, 6.283); g.fill();
+    }
+    g.fillStyle = `rgba(${shade},.35)`; g.beginPath(); g.ellipse(x, y + s * 0.45, s * 2, s * 0.25, 0, 0, 6.283); g.fill();
+  }
+
+  function draw() {
+    const W = back.w, H = back.h;
+    if (!W) return;
+    const g = back.g;
+    const sk = g.createLinearGradient(0, 0, 0, H);
+    S.sky.forEach((c, i) => sk.addColorStop(i / (S.sky.length - 1), c));
+    g.fillStyle = sk; g.fillRect(0, 0, W, H);
+    // the sun, with a wide soft glow
+    const [sx, sy] = [S.sun[0] * W, S.sun[1] * H], sr = Math.min(W, H) * 0.06;
+    const sg = g.createRadialGradient(sx, sy, 0, sx, sy, sr * 9);
+    sg.addColorStop(0, `rgba(${S.sunC},.9)`); sg.addColorStop(0.12, `rgba(${S.sunC},.5)`); sg.addColorStop(1, `rgba(${S.sunC},0)`);
+    g.fillStyle = sg; g.fillRect(0, 0, W, H);
+    g.fillStyle = `rgb(${S.sunC})`; g.beginPath(); g.arc(sx, sy, sr, 0, 6.283); g.fill();
+    // far clouds (behind the smoke)
+    for (const c of clouds) if (c.d < 1) cloudShape(g, c.x * W, c.y * H, c.s * Math.min(W, H) * 0.06, S.cloud, S.shade);
+    // hills, three ridges with haze between them
+    S.hill.forEach((col, k) => {
+      const base = H * (0.82 + k * 0.06);
+      g.fillStyle = col;
+      g.beginPath(); g.moveTo(0, H);
+      for (let x = 0; x <= W; x += 10) g.lineTo(x, base - H * 0.05 * (Math.sin(x * 0.004 + k * 2) * 0.6 + Math.sin(x * 0.011 + k) * 0.4));
+      g.lineTo(W, H); g.fill();
+      g.fillStyle = `rgba(${S.sky[2].match(/\w\w/g).map((h) => parseInt(h, 16)).join(',')},.18)`;
+      g.fillRect(0, base - H * 0.08, W, H);
+    });
+
+    // the smoke
+    const s = smoke.g;
+    s.clearRect(0, 0, W, H);
+    for (const p of puffs) {
+      const gr = s.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
+      gr.addColorStop(0, `rgba(${p.c},${(0.95 * p.a).toFixed(3)})`); gr.addColorStop(0.55, `rgba(${p.c},${(0.6 * p.a).toFixed(3)})`); gr.addColorStop(1, `rgba(${p.c},0)`);
+      s.fillStyle = gr; s.beginPath(); s.arc(p.x, p.y, p.r, 0, 6.283); s.fill();
+    }
+
+    // near clouds and the planes, in front
+    const f = front.g;
+    f.clearRect(0, 0, W, H);
+    for (const c of clouds) if (c.d === 1) { f.globalAlpha = 0.9; cloudShape(f, c.x * W, c.y * H + H * 0.05, c.s * Math.min(W, H) * 0.07, S.cloud, S.shade); }
+    f.globalAlpha = 1;
+    if (form.vis) {
+      const n = cur ? cur.rowsN + 2 : form.n;
+      const lead = Math.sin(t * 4) * 0.06;
+      for (let k = 0; k < n; k++) {
+        const y = form.y + k * form.gap + Math.sin(t * 2 + k) * 0.8;
+        const x = form.x + cur?.cell * 0.4 + Math.sin(t * 1.5 + k * 0.7) * 1.2;
+        plane(f, x, y, Math.max(7, form.gap * 0.95), lead);
+      }
+    }
+    if (form.loop >= 0) {
+      const a = form.loop * Math.PI * 2, cx = W * 0.5, cy = H * 0.35, R = Math.min(W, H) * 0.14;
+      const x = cx + Math.sin(a) * R, y = cy + R - Math.cos(a) * R;
+      plane(f, x, y, 14, a);
+      if (chance(0.8)) puff(x - Math.cos(a) * 8, y - Math.sin(a) * 8, 12, S.smoke);
+    }
+  }
+
+  // a little prop plane seen from the side, nose to the right
+  function plane(g, x, y, s, ang) {
+    g.save(); g.translate(x, y); g.rotate(ang); g.scale(s / 14, s / 14);
+    g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(1, 2, 13, 2.5, 0, 0, 6.283); g.fill();
+    g.fillStyle = '#c8302c';
+    g.beginPath(); g.moveTo(-12, -1); g.quadraticCurveTo(-2, -4, 10, -2); g.quadraticCurveTo(13, 0, 10, 2); g.lineTo(-12, 1.5); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(-12, -1); g.lineTo(-15, -6); g.lineTo(-10, -1); g.fill(); // tail
+    g.fillStyle = '#f2ece0'; g.fillRect(-4, -0.6, 10, 2.2); // wing
+    g.fillStyle = '#9ed0f0'; g.fillRect(2, -3.4, 3, 1.6); // canopy
+    g.fillStyle = 'rgba(40,40,40,.6)'; g.fillRect(12, -3 + Math.sin(t * 60) * 2, 0.8, 6); // prop blur
+    g.restore();
   }
 
   return {
-    meta: 'light',
-    onLine(l) { said = -1; return onLine(l); },
-    onWord({ index }) { said = index; lyr?.light(index); goTo(index); },
+    meta: 'dark',
+    onLine,
+    onWord({ index }) { said = Math.max(said, index); },
     onTick({ dt }) {
+      if (!dt) return;
       t += dt;
-      clouds.forEach((c) => { c.c.style.transform = `translateX(${Math.sin(t * 0.05 * c.v) * 4}vw)`; });
+      step(still ? Math.min(dt, 0.05) : dt);
+      draw();
     },
-    onReset() { sky.textContent = ''; txt = null; lyr = null; },
-    destroy() { seq.cancel(); },
+    onTrack() { S = SKIES[pick(Object.keys(SKIES))]; },
+    onReset() { puffs = []; cur = null; form.vis = 0; },
+    destroy() { seq.cancel(); back.destroy(); smoke.destroy(); front.destroy(); },
   };
 }
