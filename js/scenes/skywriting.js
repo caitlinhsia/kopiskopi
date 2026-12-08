@@ -15,7 +15,7 @@ const SKIES = {
   golden: { sky: ['#3b6aa8', '#e7a15f', '#f7d08a'], sun: [0.2, 0.62], sunC: '255,226,160', hill: ['#8a7a52', '#5f5a3c', '#3c3a28'], cloud: '255,236,210', smoke: '255,246,232', shade: '200,150,120' },
   dusk: { sky: ['#2c2f6a', '#9a5f9c', '#f19a8e'], sun: [0.7, 0.7], sunC: '255,190,170', hill: ['#4d3d5e', '#36294a', '#221a33'], cloud: '255,200,210', smoke: '255,240,245', shade: '160,120,170' },
 };
-const COLOURS = ['255,120,140', '255,200,90', '120,200,255', '170,140,255'];
+const COLOURS = ['255,120,140', '255,196,80', '255,150,90', '120,190,255'];
 
 css('skywriting', `
 .sc-skywriting { overflow: hidden; background: #5d9de0; }
@@ -33,7 +33,7 @@ export default function skywriting(root, ctx) {
   const seq = sequencer();
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let S = SKIES[pick(Object.keys(SKIES))];
-  let t = 0, wind = rand(6, 14), puffs = [], cur = null, said = -1, lastY = -1;
+  let t = 0, wind = rand(6, 14), puffs = [], cur = null, said = -1, lastY = -1, lastH = 0;
   // the formation: x is the lead plane's position, rows are spread down
   const form = { x: -200, y: 0, tx: -200, bank: 0, n: 7, gap: 10, vis: 0, loop: -1 };
   const clouds = [0.25, 0.5, 1].flatMap((d) => Array.from({ length: d === 1 ? 4 : 6 }, () => ({ x: rand(-0.2, 1.2), y: rand(0.05, 0.75), s: rand(0.6, 1.4) * (0.5 + d * 0.6), d, seed: rand(100) })));
@@ -42,51 +42,62 @@ export default function skywriting(root, ctx) {
   async function plan(l) {
     await fontReady(FAM, 900);
     const W = back.w, H = back.h, tall = W < H;
-    const rowsN = tall ? 7 : 8; // dots per letter height
+    const rowsN = 9; // dots from ascender to descender
     const words = l.words.length ? l.words : [l.text];
-    // wrap into lines of grid text that fit the screen
-    const cell = clamp(Math.min(W / (tall ? 46 : 92), H / 26), 5, 16);
+    let cell = clamp(Math.min(W / (tall ? 34 : 84), H / 26), 6, 16);
+    const STEP = 6, fpx = rowsN * STEP * 0.82; // render big, sample every STEP px
     const c = document.createElement('canvas');
     const g = c.getContext('2d', { willReadFrequently: true });
-    const px = rowsN; // render each dot as a pixel
-    g.font = `900 ${px * 1.32}px ${FAM}`;
-    const maxCols = Math.floor((W * 0.9) / cell);
-    const lines = [[]];
-    let width = 0;
-    words.forEach((wd, i) => {
-      const ww = Math.ceil(g.measureText((lines[lines.length - 1].length ? ' ' : '') + wd).width);
-      if (width + ww > maxCols && lines[lines.length - 1].length) { lines.push([]); width = 0; }
-      lines[lines.length - 1].push({ wd, i });
-      width += Math.ceil(g.measureText((lines[lines.length - 1].length > 1 ? ' ' : '') + wd).width);
-    });
-    // each text line: its dots and where each word starts/ends (in columns)
-    const out = lines.slice(0, 3).map((ln) => {
+    const font = `900 ${fpx}px ${FAM}`;
+    g.font = font;
+    const colsOf = (txt) => g.measureText(txt).width / STEP;
+    let lines;
+    // smaller dots rather than more than two passes (three on a phone)
+    for (;;) {
+      const maxCols = Math.floor((W * 0.92) / cell);
+      lines = [[]];
+      words.forEach((wd, i) => {
+        const curL = lines[lines.length - 1];
+        const test = curL.map((x) => x.wd).concat(wd).join(' ');
+        if (curL.length && colsOf(test) > maxCols) lines.push([]);
+        lines[lines.length - 1].push({ wd, i });
+      });
+      if (lines.length <= (tall ? 3 : 2) || cell <= 5) break;
+      cell *= 0.88;
+    }
+    const out = lines.map((ln) => {
       const text = ln.map((x) => x.wd).join(' ');
-      const cols = Math.ceil(g.measureText(text).width) + 2;
-      c.width = cols; c.height = px + 2;
-      g.font = `900 ${px * 1.32}px ${FAM}`;
-      g.textBaseline = 'alphabetic'; g.fillStyle = '#000';
-      g.fillText(text, 1, px);
-      const d = g.getImageData(0, 0, cols, px + 2).data;
+      const cols = Math.ceil(colsOf(text)) + 2;
+      c.width = cols * STEP; c.height = rowsN * STEP;
+      g.font = font; g.textBaseline = 'alphabetic'; g.fillStyle = '#000';
+      g.fillText(text, STEP, rowsN * STEP * 0.74);
+      const d = g.getImageData(0, 0, c.width, c.height).data;
       const dots = [];
-      for (let x = 0; x < cols; x++) for (let y = 0; y < px + 2; y++) if (d[(y * cols + x) * 4 + 3] > 110) dots.push({ x, y, done: false });
+      for (let x = 0; x < cols; x++) for (let y = 0; y < rowsN; y++) {
+        const sx = Math.round(x * STEP + STEP / 2), sy = Math.round(y * STEP + STEP / 2);
+        if (d[(sy * c.width + sx) * 4 + 3] > 100) dots.push({ x, y, done: false });
+      }
       let acc = 1;
-      const spans = ln.map((x, k) => { const s = acc; acc += g.measureText((k ? ' ' : '') + x.wd).width; return { i: x.i, from: s, to: acc }; });
-      return { dots, cols, rows: px + 2, spans };
+      const spans = ln.map((x, k) => { const s0 = acc; acc += colsOf((k ? ' ' : '') + x.wd); return { i: x.i, from: s0, to: acc }; });
+      return { dots, cols, rows: rowsN, spans };
     });
-    const blockW = Math.max(...out.map((o) => o.cols)) * cell, blockH = out.length * (rowsN + 4) * cell;
+    const blockW = Math.max(...out.map((o) => o.cols)) * cell, blockH = out.length * (rowsN + 2) * cell;
     // somewhere new in the sky each time, never where the last line was
     let y0;
-    do y0 = rand(H * 0.06, Math.max(H * 0.07, H * 0.62 - blockH)); while (lastY >= 0 && Math.abs(y0 - lastY) < blockH * 0.6 && chance(0.85));
+    let tries = 0;
+    do y0 = rand(H * 0.05, Math.max(H * 0.06, H * 0.74 - blockH)); while (lastY >= 0 && Math.abs(y0 - lastY) < Math.max(blockH, lastH) * 0.9 && ++tries < 20);
+    lastH = blockH;
     lastY = y0;
     const x0 = rand(W * 0.04, Math.max(W * 0.05, W * 0.96 - blockW));
-    return { lines: out, cell, x0, y0, rowsN, timed: !!l.wordTimes?.length, age: 0, dur: clamp(l.duration / 1000, 1.2, 8), chorus: !!l.isChorus };
+    return { lines: out, cell, x0, y0, rowsN, timed: !!l.wordTimes?.length, age: 0, dur: clamp(l.duration / 1000, 1.2, 8), chorus: !!l.isChorus, tint: pick(COLOURS) };
   }
 
   async function onLine(l) {
     const alive = seq.next();
     said = -1;
     cur = null;
+    // the last line's smoke starts breaking up
+    for (const p of puffs) p.life = Math.min(p.life, p.age + rand(3, 5));
     if (l.isGap) { form.loop = 0; return; }
     const p = await plan(l);
     if (!alive()) return;
@@ -107,7 +118,7 @@ export default function skywriting(root, ctx) {
   }
 
   function puff(x, y, size, colour) {
-    puffs.push({ x, y, r: size * 0.35, R: size * rand(0.85, 1.15), a: 1, age: 0, c: colour, sx: rand(-0.4, 0.4), life: rand(14, 20) });
+    puffs.push({ x, y, r: size * 0.3, R: size * rand(0.62, 0.75), a: 1, age: 0, c: colour, sx: rand(-0.4, 0.4), life: rand(9, 12) });
   }
 
   function step(dt) {
@@ -121,9 +132,9 @@ export default function skywriting(root, ctx) {
         // the formation flies at a steady clip toward where the singing is
         form.tx = lx;
         const sp = Math.max(160, Math.abs(form.tx - form.x) * 3) * dt;
-        if (form.vis === 0 || Math.abs(form.y - (cur.y0 + cur.li * (cur.rowsN + 4) * cur.cell)) > 4) {
+        if (form.vis === 0 || Math.abs(form.y - (cur.y0 + cur.li * (cur.rowsN + 2) * cur.cell)) > 4) {
           // swing into position for this line, from off the left edge
-          form.y = cur.y0 + cur.li * (cur.rowsN + 4) * cur.cell; form.gap = cur.cell;
+          form.y = cur.y0 + cur.li * (cur.rowsN + 2) * cur.cell; form.gap = cur.cell;
           form.x = Math.min(form.x, cur.x0 - cur.cell * 4);
           if (form.x < -100 || form.vis === 0) form.x = cur.x0 - cur.cell * 6;
           form.vis = 1;
@@ -131,11 +142,11 @@ export default function skywriting(root, ctx) {
         form.x += clamp(form.tx - form.x, -sp, sp);
         // puff every dot the formation has passed
         const passed = (form.x - cur.x0) / cur.cell;
-        const colour = cur.chorus ? null : S.smoke;
+        const colour = cur.chorus ? cur.tint : S.smoke;
         for (const d of ln.dots) {
           if (d.done || d.x > passed) continue;
           d.done = true;
-          puff(cur.x0 + d.x * cur.cell + rand(-1, 1), form.y + d.y * cur.cell + rand(-1, 1), cur.cell, colour || COLOURS[d.y % COLOURS.length]);
+          puff(cur.x0 + d.x * cur.cell + rand(-1, 1), form.y + d.y * cur.cell + rand(-1, 1), cur.cell, colour);
         }
         if (passed >= ln.cols && cur.li < cur.lines.length - 1) cur.li++;
       }
@@ -147,7 +158,7 @@ export default function skywriting(root, ctx) {
     // the smoke: swells fast, then spreads, drifts and thins
     for (const p of puffs) {
       p.age += dt;
-      p.r += (p.R - p.r) * Math.min(1, dt * 3) + dt * p.R * 0.05;
+      p.r += (p.R - p.r) * Math.min(1, dt * 4); p.R += dt * p.R * 0.06; // swell, then slowly spread
       p.x += (wind * 0.6 + p.sx * 4) * dt;
       p.y -= dt * 1.2;
       p.a = Math.max(0, 1 - Math.pow(p.age / p.life, 1.6));
@@ -156,15 +167,38 @@ export default function skywriting(root, ctx) {
     for (const c of clouds) { c.x += (wind * 0.0009 * c.d) * dt; if (c.x > 1.3) { c.x = -0.3; c.y = rand(0.05, 0.75); } }
   }
 
-  function cloudShape(g, x, y, s, col, shade) {
-    // a cumulus: a flat-ish base, rounded tops, shaded underneath
-    const parts = [[0, 0, 1], [-0.9, 0.15, 0.7], [0.9, 0.12, 0.75], [-0.4, -0.35, 0.75], [0.45, -0.3, 0.8], [1.6, 0.25, 0.5], [-1.5, 0.28, 0.45]];
-    for (const [dx, dy, r] of parts) {
-      const gr = g.createRadialGradient(x + dx * s, y + dy * s - r * s * 0.3, 0, x + dx * s, y + dy * s, r * s);
-      gr.addColorStop(0, `rgba(${col},.95)`); gr.addColorStop(0.7, `rgba(${col},.85)`); gr.addColorStop(1, `rgba(${shade},0)`);
-      g.fillStyle = gr; g.beginPath(); g.arc(x + dx * s, y + dy * s, r * s, 0, 6.283); g.fill();
-    }
-    g.fillStyle = `rgba(${shade},.35)`; g.beginPath(); g.ellipse(x, y + s * 0.45, s * 2, s * 0.25, 0, 0, 6.283); g.fill();
+  // clouds: soft sprites built from many faint blobs, flat underneath
+  let sprites = [];
+  function makeSprites() {
+    sprites = [0, 1, 2, 3].map(() => {
+      const c = document.createElement('canvas');
+      c.width = 400; c.height = 200;
+      const g = c.getContext('2d');
+      const blobs = [];
+      for (let i = 0; i < 46; i++) {
+        const x = 200 + rand(-1, 1) * rand(30, 150), top = 120 - Math.cos(((x - 200) / 160) * 1.4) * rand(30, 70);
+        blobs.push([x, rand(top, 128), rand(18, 46)]);
+      }
+      for (const [x, y, r] of blobs) {
+        const gr = g.createRadialGradient(x, y - r * 0.3, 0, x, y, r);
+        gr.addColorStop(0, `rgba(${S.cloud},.32)`); gr.addColorStop(0.6, `rgba(${S.cloud},.18)`); gr.addColorStop(1, `rgba(${S.cloud},0)`);
+        g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 6.283); g.fill();
+      }
+      // shade the underside
+      g.globalCompositeOperation = 'source-atop';
+      const sh = g.createLinearGradient(0, 80, 0, 160);
+      sh.addColorStop(0, `rgba(${S.shade},0)`); sh.addColorStop(1, `rgba(${S.shade},.55)`);
+      g.fillStyle = sh; g.fillRect(0, 0, 400, 200);
+      g.globalCompositeOperation = 'destination-out';
+      const cut = g.createLinearGradient(0, 128, 0, 150);
+      cut.addColorStop(0, 'rgba(0,0,0,0)'); cut.addColorStop(1, 'rgba(0,0,0,1)');
+      g.fillStyle = cut; g.fillRect(0, 128, 400, 72);
+      return c;
+    });
+  }
+  makeSprites();
+  function cloudShape(g, x, y, s, k) {
+    g.drawImage(sprites[k % sprites.length], x - s * 2.2, y - s * 1.3, s * 4.4, s * 2.2);
   }
 
   function draw() {
@@ -181,7 +215,7 @@ export default function skywriting(root, ctx) {
     g.fillStyle = sg; g.fillRect(0, 0, W, H);
     g.fillStyle = `rgb(${S.sunC})`; g.beginPath(); g.arc(sx, sy, sr, 0, 6.283); g.fill();
     // far clouds (behind the smoke)
-    for (const c of clouds) if (c.d < 1) cloudShape(g, c.x * W, c.y * H, c.s * Math.min(W, H) * 0.06, S.cloud, S.shade);
+    clouds.forEach((c, k) => { if (c.d < 1) { g.globalAlpha = 0.6 + c.d * 0.4; cloudShape(g, c.x * W, c.y * H, c.s * Math.min(W, H) * 0.07, k); g.globalAlpha = 1; } });
     // hills, three ridges with haze between them
     S.hill.forEach((col, k) => {
       const base = H * (0.82 + k * 0.06);
@@ -205,10 +239,10 @@ export default function skywriting(root, ctx) {
     // near clouds and the planes, in front
     const f = front.g;
     f.clearRect(0, 0, W, H);
-    for (const c of clouds) if (c.d === 1) { f.globalAlpha = 0.9; cloudShape(f, c.x * W, c.y * H + H * 0.05, c.s * Math.min(W, H) * 0.07, S.cloud, S.shade); }
+    clouds.forEach((c, k) => { if (c.d === 1) { f.globalAlpha = 0.85; cloudShape(f, c.x * W, c.y * H + H * 0.05, c.s * Math.min(W, H) * 0.09, k); } });
     f.globalAlpha = 1;
     if (form.vis) {
-      const n = cur ? cur.rowsN + 2 : form.n;
+      const n = cur ? cur.rowsN : form.n;
       const lead = Math.sin(t * 4) * 0.06;
       for (let k = 0; k < n; k++) {
         const y = form.y + k * form.gap + Math.sin(t * 2 + k) * 0.8;
@@ -247,7 +281,7 @@ export default function skywriting(root, ctx) {
       step(still ? Math.min(dt, 0.05) : dt);
       draw();
     },
-    onTrack() { S = SKIES[pick(Object.keys(SKIES))]; },
+    onTrack() { S = SKIES[pick(Object.keys(SKIES))]; makeSprites(); },
     onReset() { puffs = []; cur = null; form.vis = 0; },
     destroy() { seq.cancel(); back.destroy(); smoke.destroy(); front.destroy(); },
   };

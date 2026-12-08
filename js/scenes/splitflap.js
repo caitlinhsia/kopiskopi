@@ -107,6 +107,8 @@ export default function splitflap(root, ctx) {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let cols = 16, rows = 3, nTimes = 3, cells = [], wordCells = [], camT = 0, push = 0, pushTo = 0, plat = Math.floor(rand(1, 9));
   const history = [];
+  let flipClock = 0;
+  const active = new Set();
   const people = Array.from({ length: 6 }, () => mkPerson(rand(-0.2, 1.2)));
   function mkPerson(x) { const dir = chance(0.5) ? 1 : -1; return { x, dir, v: rand(0.03, 0.07), s: rand(0.75, 1.3), ph: rand(6), bag: chance(0.4), shade: Math.floor(rand(4, 14)) }; }
   useFonts('Oswald:wght@500;600').then(() => build());
@@ -127,7 +129,8 @@ export default function splitflap(root, ctx) {
     Object.assign(sclock.style, tall ? { left: '8%', top: '7%' } : { left: '5%', top: '9%' });
     grid.textContent = '';
     cells = [];
-    for (let i = 0; i < rows * cols; i++) cells.push({ e: el('div', 'cell', grid, ' '), ch: ' ', timer: null });
+    active.clear();
+    for (let i = 0; i < rows * cols; i++) cells.push({ e: el('div', 'cell', grid, ' '), ch: ' ' });
     renderTimes();
   }
   build();
@@ -154,28 +157,37 @@ export default function splitflap(root, ctx) {
 
   function setChar(cell, ch) { cell.ch = ch; cell.e.firstChild ? (cell.e.firstChild.nodeValue = ch) : cell.e.prepend(document.createTextNode(ch)); }
 
-  function flipTo(cell, target, delay, alive) {
-    clearTimeout(cell.timer);
-    if (cell.ch === target) return;
+  // Each cell has a little schedule (start, steps) and the engine clock
+  // drives it, so a slow frame skips letters instead of landing late.
+  function flipTo(cell, target, delay) {
     const goal = Math.max(0, CHARS.indexOf(target));
+    if (cell.ch === target) { active.delete(cell); return; }
     // a real drum goes all the way round; ours starts a few letters short so it lands in time
-    let i = (goal - Math.floor(rand(5, 11)) + CHARS.length) % CHARS.length;
-    const step = () => {
-      if (!alive()) return;
-      const from = cell.ch;
-      i = (i + 1) % CHARS.length;
-      const to = CHARS[i] || ' ';
+    cell.goal = goal;
+    cell.steps = Math.floor(rand(3, 8));
+    cell.start = flipClock + delay / 1000;
+    cell.k = -1;
+    active.add(cell);
+  }
+  function stepFlaps(dt) {
+    flipClock += dt;
+    const anims = dt < 0.05 && !still;
+    for (const cell of active) {
+      const k = Math.floor((flipClock - cell.start) / 0.045);
+      if (k < 0 || k === cell.k) continue;
+      cell.k = k;
+      const i = (cell.goal - cell.steps + Math.min(k, cell.steps) + CHARS.length) % CHARS.length;
+      const from = cell.ch, to = CHARS[i] || ' ';
       setChar(cell, to);
-      if (!still) {
+      if (anims && from !== to) {
         // the old top half falls away; the new bottom half drops into place
         const t = el('div', 'half t', cell.e); el('span', '', t, from);
         const b = el('div', 'half b', cell.e); el('span', '', b, to);
-        t.animate([{ transform: 'rotateX(0deg)', filter: 'brightness(1)' }, { transform: 'rotateX(-90deg)', filter: 'brightness(.5)' }], { duration: 45, easing: 'ease-in', fill: 'forwards' }).finished.then(() => t.remove(), () => t.remove());
-        b.animate([{ transform: 'rotateX(90deg)', filter: 'brightness(1.6)' }, { transform: 'rotateX(90deg)', offset: 0.45 }, { transform: 'rotateX(0deg)', filter: 'brightness(1)' }], { duration: 80, easing: 'ease-out' }).finished.then(() => b.remove(), () => b.remove());
+        t.animate([{ transform: 'rotateX(0deg)', filter: 'brightness(1)' }, { transform: 'rotateX(-90deg)', filter: 'brightness(.5)' }], { duration: 40, easing: 'ease-in', fill: 'forwards' }).finished.then(() => t.remove(), () => t.remove());
+        b.animate([{ transform: 'rotateX(90deg)', filter: 'brightness(1.6)' }, { transform: 'rotateX(90deg)', offset: 0.45 }, { transform: 'rotateX(0deg)', filter: 'brightness(1)' }], { duration: 75, easing: 'ease-out' }).finished.then(() => b.remove(), () => b.remove());
       }
-      if (i !== goal) cell.timer = setTimeout(step, 48 + rand(0, 18));
-    };
-    cell.timer = setTimeout(step, delay);
+      if (k >= cell.steps) active.delete(cell);
+    }
   }
 
   function show(words, amber, alive, spread = 600, sungAll = false) {
@@ -185,7 +197,7 @@ export default function splitflap(root, ctx) {
       const col = k % cols;
       c.e.classList.toggle('sung', sungAll || owner[k] < 0);
       if (owner[k] >= 0) (wordCells[owner[k]] ||= []).push(c);
-      flipTo(c, out[k], (col / cols) * spread + rand(0, 120), alive);
+      flipTo(c, out[k], (col / cols) * spread + rand(0, 80));
     });
     grid.classList.toggle('amber', amber);
   }
@@ -222,7 +234,7 @@ export default function splitflap(root, ctx) {
         pushTo = 0;
         return;
       }
-      show(line.words, line.isChorus, alive, clamp(line.duration * 0.25, 300, 900), !line.wordTimes?.length);
+      show(line.words, line.isChorus, alive, clamp(line.duration * 0.15, 200, 500), !line.wordTimes?.length);
       statusTxt.textContent = line.isChorus ? (line.repeat ? `Now boarding again (${line.repeat + 1})` : `Now boarding, platform ${plat}`) : line.isLast ? 'Final call' : 'On time';
       pushTo = line.isChorus ? 1 : 0;
     },
@@ -232,6 +244,7 @@ export default function splitflap(root, ctx) {
       if (b.bar === 0) anim(lamp, [{ scale: 1.4 }, { scale: 1 }], 220);
     },
     onTick({ pos, dt }) {
+      if (dt) stepFlaps(dt);
       const s = Math.max(0, Math.floor(pos / 1000));
       clock.textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
       const now = new Date();
@@ -265,6 +278,6 @@ export default function splitflap(root, ctx) {
       g.globalAlpha = 1;
     },
     onTrack() { const alive = seq.next(); history.length = 0; renderTimes(); show((ctx.track?.name || '').split(/\s+/), false, alive, 400, true); },
-    destroy() { seq.cancel(); ro.disconnect(); crowd.destroy(); cells.forEach((c) => clearTimeout(c.timer)); },
+    destroy() { seq.cancel(); ro.disconnect(); crowd.destroy(); active.clear(); },
   };
 }

@@ -25,7 +25,7 @@ const FOOD = {
   box:    { fam: "'Fredoka', sans-serif", w: 1.2, h: 1.25, min: 2 },
   apple:  { fam: "'Fredoka', sans-serif", w: 1.0, h: 1.0, max: 4 },
   egg:    { fam: "'Caveat', cursive", w: 0.8, h: 1.05, max: 3 },
-  cheese: { fam: "'Playfair Display', serif", w: 1.25, h: 1.25, min: 2 },
+  cheese: { fam: "'Playfair Display', serif", w: 1.25, h: 1.5, min: 2, max: 6 },
 };
 
 css('magnets', `
@@ -120,7 +120,7 @@ css('magnets', `
 .sc-magnets .egg .lw { color: #6b4a2a; }
 .sc-magnets .cheese .bd::before { content: ''; position: absolute; inset: 0; clip-path: polygon(0 100%, 100% 100%, 100% 30%, 0 0);
   background: radial-gradient(circle at 18% 78%, #d99a1e 5%, transparent 6%), radial-gradient(circle at 88% 50%, #d99a1e 4%, transparent 5%), radial-gradient(circle at 92% 88%, #d99a1e 3%, transparent 4%), linear-gradient(160deg, #ffe07a, #f2b632); }
-.sc-magnets .cheese .lw { margin-top: 22%; color: #6a3b00; font-style: italic; }
+.sc-magnets .cheese .lw { margin-top: 30%; color: #6a3b00; font-style: italic; }
 `);
 
 export default function magnets(root, ctx) {
