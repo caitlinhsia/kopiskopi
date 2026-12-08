@@ -5,50 +5,38 @@
 export const GROUPS = [
   { code: 'A', name: 'Things you know', scenes: [
     ['chat', 'Group Chat', ''],
-    ['turntable', 'Record Player', ''],
+    ['turntable', 'Hi-Fi', ''],
     ['cassette', 'Walkman', ''],
     ['typewriter', 'Typewriter', ''],
-    ['sticky', 'Sticky Notes', ''],
-    ['polaroid', 'Polaroids', ''],
+    ['sticky', 'Corkboard', ''],
     ['diary', 'Diary', ''],
+    ['t9', 'Brick Phone', ''],
+    ['popups', 'Old Desktop', ''],
   ] },
   { code: 'B', name: 'Smash & make a mess', scenes: [
-    ['shatter', 'Glass Shatter', ''],
-    ['graffiti', 'Graffiti Wall', ''],
+    ['graffiti', 'Back Alley', ''],
     ['magnets', 'Fridge Magnets', ''],
     ['chalkboard', 'Chalkboard', ''],
     ['burn', 'Burning Paper', ''],
   ] },
   { code: 'C', name: 'Lights, camera', scenes: [
     ['poster', 'Poster', ''],
-    ['wordwall', 'Word Wall', ''],
     ['filmcards', 'Silent Film', ''],
-    ['splitflap', 'Departure Board', ''],
-    ['neonsign', 'Neon Sign', ''],
     ['subway', 'Night Train', ''],
     ['ticker', 'Breaking News', ''],
   ] },
   { code: 'D', name: 'Out there', scenes: [
-    ['stars', 'Constellations', ''],
+    ['stars', 'Winter Sky', ''],
     ['rain', 'Rainy Window', ''],
     ['bottle', 'Message in a Bottle', ''],
-    ['ice', 'Frozen', ''],
     ['plane', 'Paper Planes', ''],
   ] },
-  { code: 'E', name: 'Old tech', scenes: [
-    ['t9', 'Brick Phone', ''],
-    ['pager', 'Pager', ''],
-    ['popups', 'System Error', ''],
-    ['search', 'Search Bar', ''],
-    ['equalizer', 'Equalizer', ''],
-  ] },
-  { code: 'F', name: 'Big nights', scenes: [
-    ['billboard', 'City Billboards', ''],
-    ['fireworks', 'Fireworks', ''],
-    ['stadium', 'Stadium Screen', ''],
+  { code: 'E', name: 'Big nights', scenes: [
+    ['neonsign', 'Neon City', ''],
+    ['stadium', 'Stadium Night', ''],
     ['nightdrive', 'Night Drive', ''],
   ] },
-  { code: 'G', name: 'All of it', scenes: [
+  { code: 'F', name: 'All of it', scenes: [
     ['mashup', 'Mashup', ''],
   ] },
 ];
