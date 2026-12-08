@@ -114,10 +114,12 @@ export default function bottle(root, ctx) {
     if (!alive()) return;
     const W = sea.w, H = sea.h;
     const [sx, sy, sw, sh] = slot();
-    const nw = W * sw, nh = H * sh;
+    const k = rand(0.8, 1);
+    const nw = W * sw * k, nh = H * sh * k;
     const note = el('div', 'note ' + paper.cls + (paper.gold ? ' gold' : ''), layer);
     Object.assign(note.style, { left: W * sx + 'px', top: H * sy + 'px', width: nw + 'px', height: nh + 'px', '--nh': nh + 'px' });
-    note.style.rotate = rand(-3, 3).toFixed(1) + 'deg';
+    note.style.rotate = rand(-6, 6).toFixed(1) + 'deg';
+    note.dataset.ph = rand(6);
     el('div', 'roll', note);
     const sheet = el('div', 'sheet', note);
     el('div', 'roll', note);
@@ -243,6 +245,8 @@ export default function bottle(root, ctx) {
       f.el.style.transform = `translate(${f.x}px, ${f.y + bob}px) scale(${0.5 + depth * 0.7}) rotate(${roll}deg)`;
       f.el.style.opacity = Math.max(0, f.alpha);
     }
+    // the open note lifts and settles a little in the sea breeze
+    if (cur?.note.isConnected) { const ph = +cur.note.dataset.ph; cur.note.style.translate = `${(Math.sin(t * 0.5 + ph) * 4).toFixed(1)}px ${(Math.sin(t * 0.8 + ph) * 5).toFixed(1)}px`; }
     floats = floats.filter((f) => { const keep = f.alpha > 0 && f.x > -200 && f.x < sea.w + 200; if (!keep) f.el.remove(); return keep; });
   }
 

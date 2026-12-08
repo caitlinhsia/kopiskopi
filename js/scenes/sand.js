@@ -128,12 +128,15 @@ export default function sand(root, ctx) {
     const face = prev?.face || pick(FACES);
     const [sx, sy, sw, sh] = prev?.slot || slot(prev?.minTop || 0);
     const W = w * sw, H = h * sh;
-    const { size, rows, font } = fitRows(l.text, { family: face.fam, weight: face.w, maxWidth: W, maxHeight: H, maxSize: Math.min(H * 0.55, h * 0.15), lineHeight: 1.1 });
+    const k = prev?.k || rand(0.72, 1.1);
+    const { size, rows, font } = fitRows(l.text, { family: face.fam, weight: face.w, maxWidth: W, maxHeight: H * k, maxSize: Math.min(H * 0.55, h * 0.15) * k, lineHeight: 1.1 });
+    // dry, damp or sun-baked sand: the grooves come out a different tone and depth
+    const tone = prev?.tone || pick([['96,68,38', '176,144,104', 0.78], ['78,54,30', '150,118,82', 0.9], ['120,84,52', '196,160,118', 0.62]]);
     const c = document.createElement('canvas');
     c.width = w; c.height = h;
     const g = c.getContext('2d');
     g.font = font; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineCap = 'round';
-    const tilt = prev?.tilt ?? rand(-0.07, 0.05);
+    const tilt = prev?.tilt ?? rand(-0.1, 0.08);
     const words = [];
     const rowInfo = rows.map((r, i) => {
       const rw = g.measureText(r).width;
@@ -153,17 +156,17 @@ export default function sand(root, ctx) {
     g.globalCompositeOperation = 'destination-out';
     g.lineWidth = lw * 1.1; pass((r) => { g.fillText(r, 0, 0); g.strokeText(r, 0, 0); });
     g.globalCompositeOperation = 'source-over';
-    g.fillStyle = g.strokeStyle = 'rgba(96,68,38,.78)'; g.lineWidth = lw;
+    g.fillStyle = g.strokeStyle = `rgba(${tone[0]},${tone[2]})`; g.lineWidth = lw;
     pass((r) => { g.fillText(r, 0, 0); g.strokeText(r, 0, 0); });
     // the far wall of the groove catches the light, so the near edge reads as shadow
     g.globalCompositeOperation = 'source-atop';
-    g.fillStyle = g.strokeStyle = 'rgba(176,144,104,.85)'; g.lineWidth = lw * 0.7;
+    g.fillStyle = g.strokeStyle = `rgba(${tone[1]},.85)`; g.lineWidth = lw * 0.7;
     pass((r) => { g.fillText(r, d, d); g.strokeText(r, d, d); });
     // grains spilled in the groove
     g.fillStyle = 'rgba(255,240,215,.35)';
     for (let i = 0; i < 260; i++) g.fillRect(rand(w * sx, w * (sx + sw)), rand(h * sy, h * (sy + sh)), 1, 1);
     g.globalCompositeOperation = 'source-over';
-    return { line: l, c, face, slot: [sx, sy, sw, sh], tilt, rowInfo, words, size, shown: rowInfo.map(() => 0), alpha: 1, heart: l.isChorus, timed: !!l.wordTimes?.length, age: 0, span: clamp(l.duration * 0.7, 800, 3600) / 1000, stick: null };
+    return { k, tone, line: l, c, face, slot: [sx, sy, sw, sh], tilt, rowInfo, words, size, shown: rowInfo.map(() => 0), alpha: 1, heart: l.isChorus, timed: !!l.wordTimes?.length, age: 0, span: clamp(l.duration * 0.7, 800, 3600) / 1000, stick: null };
   }
 
   async function onLine(l) {

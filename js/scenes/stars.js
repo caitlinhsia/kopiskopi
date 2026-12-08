@@ -13,6 +13,8 @@ const FACES = [
   { fam: "'Cinzel', Georgia, serif", w: 500, italic: false, upper: true },
 ];
 const GOLD = "'Cormorant Garamond', Georgia, serif";
+// starlight isn't one colour: ice blue, warm white, a little rose, pale gold
+const TINTS = [['#eef0ff', '150,170,255'], ['#fff6ea', '255,210,160'], ['#ffe9f1', '255,150,190'], ['#e6fbff', '130,220,255']];
 
 css('stars', `
 .sc-stars { background: #04050c; overflow: hidden; }
@@ -113,10 +115,13 @@ export default function stars(root, ctx) {
     const box = el('div', 'cons' + (face.italic ? ' it' : ''), skyl);
     // world position = where it is on screen now + where the camera is
     const wx = cam.x + sx * W, wy = sy * H;
-    Object.assign(box.style, { left: wx + 'px', top: wy + 'px', width: sw * W + 'px', height: sh * H + 'px', '--ljust': pick(['flex-start', 'center', 'flex-end']), '--lalign': 'left' });
+    const k = rand(0.75, 1.1), tint = pick(TINTS), glow = rand(0.3, 0.7);
+    Object.assign(box.style, { left: wx + 'px', top: wy + 'px', width: sw * W + 'px', height: sh * H + 'px', '--ljust': pick(['flex-start', 'center', 'flex-end']), '--lalign': 'left', rotate: rand(-6, 6).toFixed(1) + 'deg', opacity: rand(0.82, 1).toFixed(2) });
+    if (!l.isChorus) { box.style.color = tint[0]; box.style.textShadow = `0 0 .06em #fff, 0 0 .4em rgba(${tint[1]},${glow})`; }
+    box.style.setProperty('--hero', l.isChorus ? '#ffd27a' : '#ffffff');
     await Promise.all([fontReady(face.fam, face.w)]);
     if (!alive()) { box.remove(); return; }
-    const lyr = lyric(box, l, { family: face.fam, weight: face.w, lineHeight: 1.12, maxSize: tall ? 64 : 96, gap: 0.26, upper: face.upper, fill: 0.92 });
+    const lyr = lyric(box, l, { family: face.fam, weight: face.w, lineHeight: 1.12, maxSize: (tall ? 64 : 96) * k, gap: 0.26, upper: face.upper, fill: 0.92 });
     if (face.upper) box.style.letterSpacing = '.08em';
     // each word gets 2-4 stars around it; lines join word to word
     const b0 = box.getBoundingClientRect();

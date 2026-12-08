@@ -39,11 +39,14 @@ export default function shatter(root, ctx) {
   let t = 0, said = -1, lastFont = -1;
 
   // lays the words out once; render() repaints the pane as they're sung
-  function makePane(line) {
+  function pickFont(chorus) {
+    let fi; do { fi = Math.floor(rand(0, FONTS.length)); } while (fi === lastFont); lastFont = fi;
+    return chorus ? FONTS[0] : FONTS[fi];
+  }
+  function makePane(line, font) {
     const W = c.w, H = c.h, tall = W < H;
     const chorus = !!line?.isChorus;
-    let fi; do { fi = Math.floor(rand(0, FONTS.length)); } while (fi === lastFont); lastFont = fi;
-    const [fam, wt, sty] = chorus ? FONTS[0] : FONTS[fi];
+    const [fam, wt, sty] = font;
     const style = chorus ? 'neon' : pick(STYLES);
     const tint = chorus ? [255, 255, 255] : pick(TINTS);
     const w = Math.min(W * (tall ? rand(0.8, 0.92) : chorus ? 0.84 : rand(0.5, 0.78)), 1200);
@@ -203,8 +206,14 @@ export default function shatter(root, ctx) {
     g.restore();
   }
 
-  function onLine(line) {
+  let token = 0;
+  async function onLine(line) {
     said = -1;
+    const mine = ++token;
+    const font = pickFont(!!line.isChorus);
+    // measure only once the face is in, or the word spacing comes out wrong
+    await Promise.race([document.fonts.load(`${font[2]}${font[1]} 40px ${font[0]}`).catch(() => {}), new Promise((r) => setTimeout(r, 1500))]);
+    if (mine !== token) return;
     const old = pane;
     const mode = line.isChorus ? 'burst' : pick(['burst', 'burst', 'drop', 'web']);
     if (old) {
@@ -213,7 +222,8 @@ export default function shatter(root, ctx) {
       if (mode === 'drop') { old.vy = 0; fallingPanes.push(old); } // falls, then shatters on the floor
       else crack(old, mode, line.isChorus);
     }
-    pane = makePane(line);
+    pane = makePane(line, font);
+    if (said >= 0 && pane.words.length) { pane.lit = said; render(pane); }
     pane.delay = old ? (mode === 'drop' ? 700 : 260) : 0;
   }
 

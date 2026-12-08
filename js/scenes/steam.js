@@ -188,7 +188,7 @@ export default function steam(root, ctx) {
     const k = rand(0.8, 1.1); // some lines bigger, some smaller
     Object.assign(box.style, { left: W * sx + 'px', top: H * sy + 'px', width: W * sw + 'px', height: H * sh * k + 'px', color: pick(TINTS), rotate: rand(-5, 5).toFixed(1) + 'deg', '--ljust': pick(['flex-start', 'center', 'center', 'flex-end']) });
     box.style.setProperty('--hero', '#ffd9a8');
-    const lyr = lyric(box, l, { family: face.fam, weight: face.w, lineHeight: 1.12, maxSize: Math.min(130, H * 0.13) * k, gap: 0.26, fill: 0.94, entrance: 'blur' });
+    const lyr = lyric(box, l, { family: face.fam, weight: face.w, lineHeight: 1.12, maxSize: Math.min(150, H * 0.16) * k, gap: 0.26, fill: 0.94, entrance: 'blur' });
     const fl = makeFilter();
     box.style.filter = `url(#${fl.id})`;
     cur = { box, lyr, fl, in: 0, out: -1, drift: rand(-14, 14), peak: rand(0.82, 1) };

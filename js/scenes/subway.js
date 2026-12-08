@@ -45,7 +45,7 @@ css('subway', `
 .sc-subway .top { position: relative; display: flex; justify-content: space-between; padding: .6% 2% 0; font: 400 calc(var(--u) * 3.4) / 1 ${FAM}; color: #ff9b2e; text-shadow: 0 0 .2em #ff7a00;
   -webkit-mask: ${DOTS}; mask: ${DOTS}; white-space: nowrap; overflow: hidden; }
 .sc-subway .top b { font-weight: 400; color: #ffd28a; }
-.sc-subway .txt { position: relative; padding: 0 2%; color: #ffa53a; text-shadow: 0 0 .08em #ff8a00, 0 0 .3em rgba(255,120,0,.6); --ghost: .1; text-transform: uppercase;
+.sc-subway .txt { position: relative; padding: 0 2%; color: var(--led, #ffa53a); text-shadow: 0 0 .08em var(--led2, #ff8a00), 0 0 .3em var(--led3, rgba(255,120,0,.6)); --ghost: .1; text-transform: uppercase;
   -webkit-mask: ${DOTS}; mask: ${DOTS}; }
 .sc-subway .txt.chorus { color: #fff1d6; text-shadow: 0 0 .08em #fff, 0 0 .3em rgba(255,200,120,.8); }
 .sc-subway .txt.scroll .lw { animation: kk-sub-in .35s steps(4) both; }
@@ -53,6 +53,7 @@ css('subway', `
 .sc-subway .lower { position: relative; background: linear-gradient(#babfb7, #8d938b); }
 .sc-subway .win { position: absolute; left: 5%; right: 5%; top: 9%; height: 70%; border-radius: calc(var(--u) * 3); overflow: hidden; background: #04050a;
   box-shadow: inset 0 0 0 calc(var(--u) * 1) #50555c, inset 0 0 0 calc(var(--u) * 1.4) #2c2f33, inset 0 0 calc(var(--u) * 8) rgba(0,0,0,.9); }
+.sc-subway .ghost { position: absolute; pointer-events: none; }
 .sc-subway .win canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .sc-subway .win::after { content: ''; position: absolute; inset: 0; background: linear-gradient(115deg, rgba(255,255,255,.1), transparent 30%, transparent 70%, rgba(255,255,255,.05)); pointer-events: none; }
 .sc-subway .mullion { position: absolute; top: 0; bottom: 0; left: 50%; width: calc(var(--u) * 1.4); translate: -50% 0; background: linear-gradient(90deg, #2c2f33, #5b6067, #2c2f33); z-index: 3; }
@@ -149,8 +150,30 @@ export default function subway(root, ctx) {
   }
   function depart() { if (!inStation) return; inStation = 0; target = 1; si++; markMap(); }
 
+  // the outgoing line leaves its own way: the sign rolls it up, the glass lets it fog away
+  function exit(box, kind) {
+    if (!box.childElementCount || still) return;
+    const g = box.cloneNode(true);
+    g.classList.add('ghost');
+    g.removeAttribute('data-in');
+    Object.assign(g.style, { left: box.offsetLeft + 'px', top: box.offsetTop + 'px', width: box.offsetWidth + 'px', height: box.offsetHeight + 'px', margin: 0 });
+    box.parentNode.insertBefore(g, box);
+    const frames = kind === 'sign'
+      ? pick([[{ transform: 'none' }, { transform: 'translateY(-100%)' }], [{ clipPath: 'inset(0 0 0 0)' }, { clipPath: 'inset(0 0 0 100%)' }], [{ opacity: 1 }, { opacity: 0 }]])
+      : [{ opacity: 1, filter: 'blur(0)' }, { opacity: 0, filter: 'blur(8px)', transform: 'translateX(-3%)' }];
+    anim(g, frames, { duration: kind === 'sign' ? 320 : 700, easing: kind === 'sign' ? 'steps(5)' : 'ease-out', fill: 'forwards' }).finished.then(() => g.remove(), () => g.remove());
+  }
+  const LEDS = [['#ffa53a', '#ff8a00', 'rgba(255,120,0,.6)'], ['#7dff8a', '#2bff5a', 'rgba(40,255,90,.5)'], ['#ff5a3a', '#ff2a00', 'rgba(255,60,0,.55)'], ['#ffd56a', '#ffb000', 'rgba(255,180,0,.55)']];
+  let ledI = 0;
+
   async function onLine(l) {
     const alive = seq.next();
+    exit(txt, 'sign'); exit(refl, 'glass');
+    const prevL = l.prevLine;
+    if (!prevL || prevL.isGap || !!prevL.isChorus !== !!l.isChorus) {
+      const [a, b, c] = LEDS[ledI++ % LEDS.length];
+      root.style.setProperty('--led', a); root.style.setProperty('--led2', b); root.style.setProperty('--led3', c);
+    }
     line = l;
     pics.line(l);
     clock.textContent = time();
@@ -166,17 +189,29 @@ export default function subway(root, ctx) {
     if (!inStation) { target = l.isChorus ? 1.7 : 1; stop.textContent = `NEXT: ${STOPS[si % STOPS.length].toUpperCase()}`; }
     // most lines go up on the sign; some appear in the dark glass instead
     mode = !l.isChorus && !inStation && chance(0.28) ? 'glass' : 'sign';
-    await Promise.all([fontReady(FAM), fontsIn.then(() => fontReady(GLASS, 300))]);
+    await Promise.all([fontReady(FAM), fontReady("'Press Start 2P'"), fontsIn.then(() => fontReady(GLASS, 300))]);
     if (!alive()) return;
     if (mode === 'glass') {
       txt.textContent = '';
-      lyr = lyric(refl, l, { family: GLASS, weight: 300, lineHeight: 1.05, maxSize: 120, gap: 0.24, fill: 0.9 });
-      refl.style.fontStyle = 'italic';
+      // somewhere in the glass, at its own size and slant
+      const wpct = rand(55, 88), lpct = rand(4, 96 - wpct), tpct = rand(4, 30);
+      Object.assign(refl.style, { left: lpct + '%', width: wpct + '%', right: 'auto', top: tpct + '%', bottom: rand(8, 30) + '%', transform: `skewX(${rand(-8, 4).toFixed(1)}deg)` });
+      refl.style.color = pick(['rgba(235,240,255,.85)', 'rgba(255,236,210,.85)', 'rgba(210,255,240,.8)']);
+      const gf = pick([[GLASS, 300, 'italic'], [GLASS, 200, 'normal'], ["'Playfair Display', serif", 400, 'italic']]);
+      await fontReady(gf[0], gf[1]);
+      refl.style.fontStyle = gf[2];
+      lyr = lyric(refl, l, { family: gf[0], weight: gf[1], lineHeight: 1.05, maxSize: 130 * rand(0.75, 1.05), gap: 0.24, fill: 0.9 });
       refl.style.setProperty('--ljust', pick(['flex-start', 'center', 'flex-end']));
+      refl.style.setProperty('--hero', '#fff');
       stop.textContent = inStation ? stop.textContent : `NEXT: ${STOPS[si % STOPS.length].toUpperCase()}`;
     } else {
       refl.textContent = '';
-      lyr = lyric(txt, l, { family: FAM, lineHeight: 0.95, maxSize: 260, gap: 0.32, fill: 0.95 });
+      const pix = chance(0.3) && !l.isChorus;
+      txt.style.setProperty('--ljust', pick(['center', 'center', 'flex-start']));
+      txt.style.setProperty('--hero', l.isChorus ? '#fff' : '#ffe9b0');
+      lyr = pix
+        ? lyric(txt, l, { family: "'Press Start 2P', monospace", lineHeight: 1.25, maxSize: 90, gap: 0.5, fill: 0.92, upper: true })
+        : lyric(txt, l, { family: FAM, lineHeight: 0.95, maxSize: 260 * rand(0.8, 1), gap: 0.32, fill: 0.95 });
       txt.classList.toggle('scroll', !l.wordTimes?.length);
     }
     if (said >= 0) lyr.light(said);

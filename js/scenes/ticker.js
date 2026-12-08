@@ -277,6 +277,7 @@ export default function ticker(root, ctx) {
     third = t;
     const face = pick([[HEAD, 800, false], [HEAD, 800, false], [STRAP, 700, true], ["'Inter Tight', sans-serif", 800, false]]);
     if (face[0] !== HEAD) await fontReady(face[0], face[1]);
+    if (!alive()) { t.remove(); return; }
     if (face[0].includes('Inter')) hd.style.fontStyle = 'italic';
     lyr = lyric(hd, line, { family: face[0], weight: face[1], upper: face[2], lineHeight: 1.04, maxSize: clamp(root.clientHeight * 0.09, 24, 86) * rand(0.85, 1.05), gap: 0.24, fill: 0.92 });
     if (said >= 0) lyr.light(said);

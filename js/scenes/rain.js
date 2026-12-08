@@ -164,7 +164,8 @@ export default function rain(root, ctx) {
     sr.textContent = l.text;
     const [sx, sy, sw, sh] = slot();
     const W = fog.w * sw, H = fog.h * sh;
-    const { size, rows, font } = fitRows(l.text, { family: face.fam, weight: face.w, maxWidth: W, maxHeight: H, maxSize: Math.min(H * 0.5, fog.h * 0.16), lineHeight: 1.08 });
+    const k = rand(0.7, 1.1);
+    const { size, rows, font } = fitRows(l.text, { family: face.fam, weight: face.w, maxWidth: W, maxHeight: H * k, maxSize: Math.min(H * 0.5, fog.h * 0.16) * k, lineHeight: 1.08 });
     const g = fog.g;
     g.font = font;
     // word boundaries along each row, so the writing keeps pace with the singing
@@ -182,7 +183,7 @@ export default function rain(root, ctx) {
     cur = {
       rows, rw, words, size, font, face, align,
       x: fog.w * sx, y: fog.h * sy + (H - rows.length * size * 1.08) / 2, W,
-      tilt: rand(-0.06, 0.05), shown: rows.map(() => 0), dripped: new Set(), timed: !!l.wordTimes?.length, age: 0, span: clamp(l.duration * 0.7, 700, 3600) / 1000,
+      tilt: rand(-0.09, 0.07), clarity: rand(0.75, 1), tint: pick(['255,190,130', '140,200,255', '255,120,170', '255,255,255', '170,255,210']), shown: rows.map(() => 0), dripped: new Set(), timed: !!l.wordTimes?.length, age: 0, span: clamp(l.duration * 0.7, 700, 3600) / 1000,
     };
     if (!cur.timed) said = words.length - 1;
   }
@@ -216,6 +217,7 @@ export default function rain(root, ctx) {
     const tg = targets(c);
     g.font = c.font; g.textBaseline = 'middle'; g.textAlign = 'left';
     g.lineWidth = c.size * c.face.stroke;
+    g.globalAlpha = c.clarity; // some lines wiped clean, some a quick smear
     c.rows.forEach((r, i) => {
       // the finger moves at writing speed toward where the singing is
       c.shown[i] = Math.min(tg[i], c.shown[i] + dt * c.size * 9);
@@ -228,7 +230,10 @@ export default function rain(root, ctx) {
       g.translate(x0, y); g.rotate(c.tilt);
       g.beginPath(); g.rect(-c.size * 0.3, -c.size, shown + c.size * 0.3, c.size * 2); g.clip();
       g.fillText(r, 0, 0); g.strokeText(r, 0, 0);
+      // the wet glass in the letters picks up a colour from the street
+      g.globalCompositeOperation = 'source-over'; g.globalAlpha = 0.07; g.fillStyle = `rgb(${c.tint})`; g.fillText(r, 0, 0);
       g.restore();
+      g.globalCompositeOperation = 'destination-out'; g.globalAlpha = c.clarity; g.fillStyle = '#000';
       if (shown >= rw - 1 && !c.dripped.has(i)) {
         c.dripped.add(i);
         const n = 1 + (chance(0.6) ? 1 : 0) + (chance(0.35) ? 1 : 0);
