@@ -1,16 +1,56 @@
-// Brick Phone: a chunky old keypad phone, close up. Each line gets thumbed
-// out as a text: keys glow as they're pressed (letters cycle through the
-// multi-tap before they land), the backlight wakes while you type and
-// fades when you stop, and old messages scroll up the green screen. When
-// the chorus comes in a text arrives first: the phone buzzes across the
-// desk and the envelope blinks. Every sent line goes with a little progress
-// bar. In the instrumental gaps you play snake.
+// Brick Phone: the bedside table at night. A chunky keypad phone, close up,
+// and a pager lying beside it on the wood. Most lines get thumbed out on the
+// phone (keys glow, letters cycle through the multi-tap before they land,
+// old messages scroll up the green screen, every sent line gets a progress
+// bar). Short lines and the start of each chorus beep in on the pager
+// instead: it buzzes and creeps across the table, throws green light on the
+// wood, flashes a numeric code first when it's urgent. Whichever one is
+// talking leans forward; the other dims. In the instrumental gaps you play
+// snake.
 import { el, css, anim, rand, pick, chance, sequencer, clamp, svg, useFonts } from './lib.js';
 
 css('t9', `
-.sc-t9 { overflow: hidden; background: radial-gradient(ellipse at 40% 20%, #4d6e7c, #18262e 70%, #0c1418); }
-.sc-t9 .grain { position: absolute; inset: 0; opacity: .35; background: repeating-linear-gradient(115deg, rgba(255,255,255,.03) 0 2px, transparent 2px 6px); }
-.sc-t9 .rig { position: absolute; left: 50%; top: var(--top, 3%); width: var(--pw); translate: -50% 0; rotate: var(--rz, -4deg); }
+.sc-t9 { overflow: hidden; background: repeating-linear-gradient(92deg, #4a2c1a 0 9px, #53321e 9px 16px, #432717 16px 30px); }
+.sc-t9 .grain { position: absolute; inset: 0; background: radial-gradient(ellipse at 30% 25%, rgba(255,200,140,.2), rgba(0,0,0,.6) 78%); }
+.sc-t9 .lamp { position: absolute; left: -12vmin; top: -12vmin; width: 62vmin; height: 62vmin; border-radius: 50%; background: radial-gradient(circle, rgba(255,210,140,.22), transparent 65%); pointer-events: none; }
+.sc-t9 .rig { position: absolute; left: var(--px, 50%); top: var(--top, 3%); width: var(--pw); translate: -50% 0; rotate: var(--rz, -4deg); z-index: 2; }
+.sc-t9 .rig, .sc-t9 .pgr { transition: rotate 1.4s cubic-bezier(.22,1,.36,1), translate 1.4s cubic-bezier(.22,1,.36,1), scale 1.4s cubic-bezier(.22,1,.36,1), filter .8s; }
+.sc-t9 .dim { filter: brightness(.55) saturate(.8); }
+.sc-t9 .clock { position: absolute; z-index: 1; font: 400 var(--cs) / 1 'VT323', monospace; color: #ff3b2a; text-shadow: 0 0 .25em rgba(255,60,40,.7); padding: .12em .25em; background: #110807; border-radius: .12em; box-shadow: 0 1.5vmin 3vmin rgba(0,0,0,.6), inset 0 0 0 .05em #2a1210; letter-spacing: .04em; }
+/* the pager */
+.sc-t9 .pgr { position: absolute; left: var(--gx); top: var(--gy); width: var(--dw); z-index: 3; rotate: var(--gr, 6deg); }
+.sc-t9 .pool { position: absolute; left: 50%; top: 50%; width: 160%; aspect-ratio: 1.6; translate: -50% -50%; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(ellipse, rgba(170,255,110,.4), transparent 62%); opacity: 0; transition: opacity .35s; mix-blend-mode: screen; }
+.sc-t9 .pgr.lit .pool { opacity: 1; }
+.sc-t9 .pgr.amber .pool { background: radial-gradient(ellipse, rgba(255,200,90,.4), transparent 62%); } .sc-t9 .pgr.ice .pool { background: radial-gradient(ellipse, rgba(140,220,255,.4), transparent 62%); }
+.sc-t9 .dev { position: relative; width: 100%; aspect-ratio: var(--da, 2.3); border-radius: calc(var(--dw) * .07);
+  background: linear-gradient(170deg, #3a3e44, #1c1e22 45%, #121316); box-shadow: 0 calc(var(--dw) * .06) calc(var(--dw) * .1) rgba(0,0,0,.65), 0 2px 4px rgba(0,0,0,.5), inset 0 2px 0 rgba(255,255,255,.14), inset 0 -3px 0 rgba(0,0,0,.4);
+  transition: translate 1.4s cubic-bezier(.2,.8,.2,1), rotate 1.4s cubic-bezier(.2,.8,.2,1); }
+.sc-t9 .dev::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: radial-gradient(circle, rgba(255,255,255,.05) 1px, transparent 1.4px) 0 0 / 5px 5px; pointer-events: none; }
+.sc-t9 .clip { position: absolute; left: 26%; right: 26%; top: -5%; height: 11%; border-radius: 6px 6px 2px 2px; background: linear-gradient(#26282c, #0b0c0e); }
+.sc-t9 .win { position: absolute; left: 6%; right: 6%; top: 12%; height: 58%; border-radius: calc(var(--dw) * .03); background: #0d0f0d; padding: 2.2% 3%; box-shadow: inset 0 0 0 3px #050505; }
+.sc-t9 .plcd { position: relative; width: 100%; height: 100%; border-radius: 4px; overflow: hidden; background: #7fae5a; color: #142410;
+  box-shadow: inset 0 0 calc(var(--dw) * .05) rgba(20,40,10,.55); transition: background .25s, box-shadow .25s; font: 400 var(--pfs, 40px)/1 'VT323', monospace; }
+.sc-t9 .plcd.urgent { animation: t9-flash .5s steps(1) 4; }
+@keyframes t9-flash { 50% { background: #e2ffb8; } }
+.sc-t9 .plcd.lit { background: #b6f27a; box-shadow: inset 0 0 calc(var(--dw) * .05) rgba(20,40,10,.3), 0 0 calc(var(--dw) * .08) rgba(160,255,100,.6); }
+.sc-t9 .plcd.amber { --lit: #ffc95a; color: #3a2004; } .sc-t9 .plcd.ice { --lit: #9fe6ff; color: #062a3a; }
+.sc-t9 .plcd.amber.lit, .sc-t9 .plcd.ice.lit { background: var(--lit); box-shadow: inset 0 0 calc(var(--dw) * .05) rgba(0,0,0,.25), 0 0 calc(var(--dw) * .08) var(--lit); }
+.sc-t9 .plcd::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle, transparent 55%, rgba(20,40,10,.14) 56%) 0 0 / 4px 4px; pointer-events: none; }
+.sc-t9 .prows { position: absolute; inset: 14% 3% 12%; display: flex; flex-direction: column; justify-content: center; gap: .08em; white-space: pre; letter-spacing: .04em; }
+.sc-t9 .prows.f-px { font-family: 'Silkscreen', monospace; font-size: .62em; letter-spacing: .02em; }
+.sc-t9 .prows.f-big { font-size: 1.2em; }
+.sc-t9 .prows.a-c { align-items: center; } .sc-t9 .prows.a-r { align-items: flex-end; }
+.sc-t9 .prows .code { font-size: 1.4em; letter-spacing: .18em; }
+.sc-t9 .ptop, .sc-t9 .pbot { position: absolute; left: 3%; right: 3%; display: flex; justify-content: space-between; align-items: center; font-size: .4em; opacity: .85; gap: .6em; }
+.sc-t9 .ptop { top: 4%; } .sc-t9 .pbot { bottom: 3%; font-size: .34em; opacity: .7; }
+.sc-t9 .ptop span { display: flex; align-items: center; gap: .35em; }
+.sc-t9 .ptop svg { height: .8em; fill: none; stroke: currentColor; stroke-width: 2.4; }
+.sc-t9 .pbtn { position: absolute; bottom: 9%; width: 11%; height: 12%; border-radius: calc(var(--dw) * .02); background: linear-gradient(#5b6168, #2c3035); box-shadow: 0 2px 0 #0c0d0f, inset 0 1px 0 rgba(255,255,255,.2); transition: translate .08s, box-shadow .08s; }
+.sc-t9 .pbtn.down { translate: 0 2px; box-shadow: 0 0 0 #0c0d0f; }
+.sc-t9 .led { position: absolute; right: 7%; bottom: 13%; width: 2.2%; aspect-ratio: 1; border-radius: 50%; background: #3a0b08; }
+.sc-t9 .led.on { background: #ff3a24; box-shadow: 0 0 10px #ff3a24; }
+.sc-t9 .pbrand { position: absolute; left: 7%; bottom: 12%; color: #6b7178; font: 700 calc(var(--dw) * .028) 'Schibsted Grotesk', sans-serif; letter-spacing: .3em; }
 .sc-t9 .phone { position: relative; width: 100%; aspect-ratio: 1 / 2.15; border-radius: 22% 22% 17% 17% / 10% 10% 8% 8%;
   background: linear-gradient(90deg, #1d2226, #4a535b 14%, #3b434a 55%, #262c31 85%, #15191c);
   box-shadow: calc(var(--pw) * -.04) calc(var(--pw) * .1) calc(var(--pw) * .14) rgba(0,0,0,.6), inset 0 2px 0 rgba(255,255,255,.18), inset 0 -3px 0 rgba(0,0,0,.4); }
@@ -40,7 +80,6 @@ css('t9', `
 .sc-t9 .msg.f-big { font-size: 1.35em; line-height: .95; }
 .sc-t9 .msg.c-r { text-align: right; } .sc-t9 .msg.c-c { text-align: center; }
 .sc-t9 .msg.old[class] { font-size: .7em; line-height: 1.05; }
-.sc-t9 .rig { transition: rotate 1.4s cubic-bezier(.22,1,.36,1), translate 1.4s cubic-bezier(.22,1,.36,1), scale 1.4s cubic-bezier(.22,1,.36,1); }
 .sc-t9 .cur { display: inline-block; width: .45em; height: .95em; vertical-align: -.1em; background: #17220f; animation: t9-blink 1s steps(1) infinite; }
 @keyframes t9-blink { 50% { opacity: 0; } }
 .sc-t9 .soft { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; padding: 0 .32em; height: 1.05em; align-items: center; border-top: 2px solid #17220f; font-size: .7em; background: inherit; z-index: 2; }
@@ -73,6 +112,8 @@ export default function t9(root, ctx) {
   root.classList.add('sc-t9');
   useFonts('Silkscreen');
   el('div', 'grain', root);
+  el('div', 'lamp', root);
+  const clock = el('div', 'clock', root);
   const rig = el('div', 'rig', root);
   const phone = el('div', 'phone', rig);
   el('div', 'ant', phone);
@@ -98,6 +139,26 @@ export default function t9(root, ctx) {
   const ring = svg('svg', { class: 'ring', viewBox: '0 0 100 100' }, rig);
   const arcs = [20, 34, 48].map((r) => svg('path', { d: `M${50 - r * 0.2} ${50 - r} A ${r} ${r} 0 0 1 ${50 + r} ${50 + r * 0.2}` }, ring));
 
+  // the pager on the table
+  const pgr = el('div', 'pgr', root);
+  el('div', 'pool', pgr);
+  const dev = el('div', 'dev', pgr);
+  el('div', 'clip', dev);
+  const plcd = el('div', 'plcd', el('div', 'win', dev));
+  const ptop = el('div', 'ptop', plcd);
+  const pl = el('span', '', ptop), pm = el('span', '', ptop), pr = el('span', '', ptop);
+  const prows = el('div', 'prows', plcd);
+  const pbot = el('div', 'pbot', plcd);
+  const pbl = el('span', '', pbot), pbr = el('span', '', pbot);
+  const pbtns = [38, 52].map((x) => { const b = el('div', 'pbtn', dev); b.style.left = x + '%'; return b; });
+  el('div', 'pbrand', dev, 'BEEP·2');
+  const led = el('div', 'led', dev);
+  const BELL = '<svg viewBox="0 0 24 24"><path d="M6 17h12l-1.5-2V10a4.5 4.5 0 0 0-9 0v5zM10 20h4"/></svg>';
+  const PENV = '<svg viewBox="0 0 24 24"><path d="M3 6h18v12H3zM3 6l9 7 9-7"/></svg>';
+  const CODES = ['143', '07734', '911', '1-4-3', '831', '520'];
+  let cols = 16, perPage = 2, drift = 0, pages = 0, phoneT = 0;
+  pshow(['', 'NO NEW MSG']);
+
   const seq = sequencer();
   let card = null, timers = [], last = null, litT = 0, snake = null, playing = true, tall = false;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -105,14 +166,28 @@ export default function t9(root, ctx) {
   function size() {
     const W = root.clientWidth, H = root.clientHeight;
     tall = W < H;
-    // a close-up: the keypad runs off the bottom so the screen is big
-    const pw = tall ? Math.min(W * 1.08, H * 0.52) : Math.min(W * 0.5, H * 0.8);
+    // a close-up: the keypad runs off the bottom so the screen is big; the pager lies beside it
+    const pw = tall ? Math.min(W * 0.8, H * 0.44) : Math.min(W * 0.34, H * 0.62);
+    const dw = tall ? W * 0.9 : Math.min(W * 0.5, H * 1.05);
     root.style.setProperty('--pw', pw + 'px');
-    root.style.setProperty('--top', tall ? '7%' : '6%');
+    root.style.setProperty('--px', tall ? '50%' : '29%');
+    root.style.setProperty('--top', tall ? '4%' : '6%');
     root.style.setProperty('--rz', tall ? '-2deg' : '-5deg');
+    root.style.setProperty('--dw', dw + 'px');
+    root.style.setProperty('--da', tall ? '2' : '2.3');
+    root.style.setProperty('--gx', tall ? (W - dw) / 2 + 'px' : W * 0.47 + 'px');
+    root.style.setProperty('--gy', tall ? H - dw / 2 - H * 0.05 + 'px' : H * 0.44 + 'px');
+    root.style.setProperty('--gr', tall ? '-3deg' : '5deg');
+    root.style.setProperty('--cs', (tall ? W * 0.09 : Math.min(W, H) * 0.075) + 'px');
+    Object.assign(clock.style, { right: '5%', top: '7%', display: tall ? 'none' : '' });
     requestAnimationFrame(() => {
       lcd.style.setProperty('--fs', clamp(lcd.clientWidth / 9.5, 16, 64) + 'px');
       keys.style.setProperty('--kw', keys.clientWidth / 3 + 'px');
+      const w = plcd.clientWidth, h = plcd.clientHeight;
+      perPage = 2;
+      const fs = Math.min(h * 0.3, (w * 0.94) / ((tall ? 13 : 16) * 0.55));
+      plcd.style.setProperty('--pfs', fs + 'px');
+      cols = Math.max(9, Math.floor((w * 0.94) / (fs * 0.52)));
     });
   }
   size();
@@ -187,6 +262,87 @@ export default function t9(root, ctx) {
   }
   function stopSnake() { snake?.cv.remove(); snake = null; softL.textContent = 'Options'; softR.textContent = 'Back'; }
 
+  // ---- the pager
+  const hhmm = () => { const d = new Date(); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+  function wrapCols(text, c) {
+    const out = [''];
+    for (const w of text.toUpperCase().split(/\s+/).filter(Boolean)) {
+      const cur = out[out.length - 1];
+      if (!cur) out[out.length - 1] = w.slice(0, c);
+      else if (cur.length + 1 + w.length <= c) out[out.length - 1] = cur + ' ' + w;
+      else out.push(w.slice(0, c));
+    }
+    return out;
+  }
+  function pshow(rows) { prows.textContent = ''; rows.forEach((r) => el('div', '', prows, r || ' ')); }
+  function pbuzz(strong) {
+    led.classList.add('on');
+    later(() => led.classList.remove('on'), strong ? 900 : 400);
+    if (reduce) return;
+    const dx = rand(-1, 1) * (strong ? 2.5 : 1.2);
+    anim(dev, [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => ({ transform: `translate(${i === 8 ? dx : (i % 2 ? 1 : -1) * (strong ? 6 : 3)}px, ${(i % 3) - 1}px) rotate(${(i % 2 ? 0.6 : -0.6) * (strong ? 1.5 : 1)}deg)` })), { duration: strong ? 520 : 320 });
+    // each buzz walks it a little further across the table, until a hand nudges it back
+    drift = drift > 3 ? 0 : drift + 1;
+    dev.style.translate = `${drift * 1.4}% ${drift * (tall ? -1 : 0.6)}%`;
+    dev.style.rotate = `${drift * (strong ? -1.4 : -0.9)}deg`;
+  }
+  function focus(which) {
+    rig.classList.toggle('dim', which === 'pager');
+    pgr.classList.toggle('dim', which === 'phone');
+    if (reduce) return;
+    pgr.style.scale = which === 'pager' ? (tall ? '1.04' : '1.1') : '1';
+    pgr.style.translate = which === 'pager' ? (tall ? '0 -2%' : '-6% -4%') : '0 0';
+  }
+  function toPager(l, alive) {
+    focus('pager');
+    pages++;
+    pl.textContent = hhmm();
+    pr.innerHTML = `${PENV}${String(pages).padStart(2, '0')}`;
+    pm.innerHTML = l.isChorus ? BELL : '';
+    pbl.textContent = l.isChorus ? 'URGENT' : `555-${Math.floor(rand(1000, 9999))}`;
+    pbr.textContent = `${pages}/${Math.max(pages, 20)}`;
+    const b = pbtns[pages % 2]; b.classList.add('down'); later(() => b.classList.remove('down'), 140);
+    const face = l.text.length < 16 ? pick(['', 'f-big', 'f-px']) : l.text.length < 30 ? pick(['', '', 'f-px']) : '';
+    prows.className = 'prows ' + face + ' ' + pick(['', '', 'a-c', 'a-r']);
+    const tint = l.isChorus ? '' : pick(['', '', 'amber', 'ice']);
+    ['amber', 'ice'].forEach((t) => { plcd.classList.toggle(t, t === tint); pgr.classList.toggle(t, t === tint); });
+    const c = Math.max(7, Math.floor(cols * (face === 'f-big' ? 0.8 : face === 'f-px' ? 0.82 : 1)));
+    const rows = wrapCols(l.isChorus ? '* ' + l.text + ' *' : l.text, c);
+    const pg = [];
+    for (let i = 0; i < rows.length; i += perPage) pg.push(rows.slice(i, i + perPage));
+    pbuzz(l.isChorus);
+    plcd.classList.add('lit'); pgr.classList.add('lit');
+    later(() => { if (alive()) { plcd.classList.toggle('lit', !!l.isChorus); pgr.classList.toggle('lit', !!l.isChorus); } }, l.isChorus ? 2400 : 1500);
+    let lead = 0;
+    if (l.isChorus && !l.prevLine?.isChorus) {
+      // urgent: the numeric code comes first, flashing
+      plcd.classList.remove('urgent'); void plcd.offsetWidth; plcd.classList.add('urgent');
+      prows.textContent = '';
+      el('div', 'code', prows, pick(CODES) + ' ' + pick(CODES));
+      lead = Math.min(1100, l.duration * 0.3);
+    } else if (!reduce) anim(prows, [{ opacity: 0, filter: 'blur(4px)', transform: `translateX(${pick([-6, 6])}%)` }, { opacity: 1, filter: 'blur(0)', transform: 'none' }], { duration: 260, easing: 'steps(5)' });
+    const per = Math.max(700, (l.duration * 0.92 - lead) / pg.length);
+    pg.forEach((p, i) => later(() => {
+      if (!alive()) return;
+      const full = p.join('\n');
+      let k = 0;
+      const step = () => { if (!alive()) return; k = Math.min(full.length, k + 3); pshow(full.slice(0, k).split('\n')); if (k < full.length) later(step, 16); };
+      step();
+    }, lead + i * per));
+  }
+
+  // which device says this line: the pager takes chorus openers and some short lines,
+  // never more than two in a row so the phone keeps the story
+  let pagerRun = 0;
+  function route(l) {
+    let p = (l.isChorus && !l.prevLine?.isChorus) || (l.text.length <= 26 && chance(0.55)) || (!l.isChorus && chance(0.15));
+    if (pagerRun >= 2) p = false;
+    if (!p && phoneT >= 4) p = l.text.length <= 48;
+    pagerRun = p ? pagerRun + 1 : 0;
+    phoneT = p ? 0 : phoneT + 1;
+    return p;
+  }
+
   function onLine(l) {
     const alive = seq.next();
     clearTimers();
@@ -197,15 +353,20 @@ export default function t9(root, ctx) {
     msgs.querySelectorAll('.msg').forEach((m) => m.classList.add('old'));
     while (msgs.children.length > 3) msgs.firstChild.remove();
     title.textContent = 'KOPI TEL';
+    clock.textContent = hhmm();
     if (l.isGap) {
+      focus('phone');
+      pshow([hhmm(), 'NO NEW MSG']); plcd.classList.remove('lit'); pgr.classList.remove('lit');
       if (l.duration > 3500) startSnake();
       else showCard((c) => { const d = new Date(); el('div', 'big', c, `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`); }, 0);
       return;
     }
-    const incoming = l.isChorus && !l.prevLine?.isChorus;
+    if (route(l)) { toPager(l, alive); return; }
+    focus('phone');
+    const incoming = l.isChorus && l.prevLine?.isChorus && !l.prevLine?.prevLine?.isChorus && chance(0.5);
     let delay = 0;
     if (incoming) { buzz(); delay = 950; }
-    const fromThem = incoming || (l.isChorus && l.index % 2);
+    const fromThem = incoming || (l.isChorus && l.index % 3 === 0);
     later(() => {
       if (!alive()) return;
       // each message its own look: font, size, alignment; the phone at a new angle
@@ -240,8 +401,9 @@ export default function t9(root, ctx) {
         const pos = k ? k[1].indexOf(ch.toLowerCase()) : 0;
         if (pos > 0 && per > 60) {
           const prev = k[1][pos - 1];
+          const at = txt.textContent.length;
           txt.textContent += ch === ch.toUpperCase() ? prev.toUpperCase() : prev;
-          later(() => { if (alive()) { txt.textContent = txt.textContent.slice(0, -1) + ch; press(ch); } }, per * 0.45);
+          later(() => { if (alive()) { const t = txt.textContent; txt.textContent = t.slice(0, at) + ch + t.slice(at + 1); press(ch); } }, per * 0.45);
         } else txt.textContent += ch;
         title.textContent = String(160 - txt.textContent.length);
       }, i * per));
@@ -265,14 +427,15 @@ export default function t9(root, ctx) {
   return {
     meta: 'none',
     onLine,
-    onBeat(b) { if (b.bar === 0 && !snake) sigBars.forEach((s, i) => (s.style.opacity = i < 2 + Math.floor(rand(0, 3)) ? 1 : 0.2)); },
+    onBeat(b) { if (b.bar === 0 && b.level > 0.8) { led.classList.add('on'); later(() => led.classList.remove('on'), 80); }
+      if (b.bar === 0 && !snake) sigBars.forEach((s, i) => (s.style.opacity = i < 2 + Math.floor(rand(0, 3)) ? 1 : 0.2)); },
     onTick({ dt }) {
       runDue(dt);
       if (litT > 0) { litT -= dt; if (litT <= 0) { lcd.classList.remove('lit'); phone.classList.remove('lit'); } }
       snake?.step(dt);
     },
     onPause(paused) { playing = !paused; },
-    onTrack() { clearTimers(); stopSnake(); msgs.textContent = ''; card?.remove(); card = null; batBars.forEach((b, i) => (b.style.opacity = i < pick([3, 4, 4]) ? 1 : 0.15)); },
+    onTrack() { clearTimers(); stopSnake(); msgs.textContent = ''; card?.remove(); card = null; pages = 0; pshow(['', 'NO NEW MSG']); clock.textContent = hhmm(); focus('phone'); batBars.forEach((b, i) => (b.style.opacity = i < pick([3, 4, 4]) ? 1 : 0.15)); },
     onReset() { clearTimers(); stopSnake(); msgs.textContent = ''; },
     destroy() { seq.cancel(); clearTimers(); ro.disconnect(); },
   };

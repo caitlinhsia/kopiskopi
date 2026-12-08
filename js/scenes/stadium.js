@@ -1,15 +1,21 @@
-// Stadium Screen: the big screen over a packed crowd, cut like a broadcast.
-// Each line the director picks a shot: the wide (screen over the crowd),
-// a close-up on the screen, a crowd cam with the words as a lower third,
-// or the kiss cam for the soppy lines. The card on the screen changes
-// face and backdrop line to line. The crowd bobs on the beat with phone
-// lights swaying. Chorus = arms up, confetti, EVERYBODY!; gaps = MAKE SOME
-// NOISE and a noise meter.
-import { el, css, anim, rand, pick, sequencer, fitRows, fontReady, canvas, clamp } from './lib.js';
+// Stadium Night: an open-air stadium, the big screen over a packed crowd,
+// cut like a broadcast. Each line the director picks a shot: the wide, a
+// close-up on the screen, a crowd cam with the words as a lower third, or
+// the kiss cam for the soppy lines. On the choruses and the loud lines the
+// camera tilts up past the floodlights to the sky, where fireworks burst and
+// the sparks settle into the words. The crowd bobs on the beat, phone
+// lights up and swaying. Gaps = MAKE SOME NOISE, a noise meter and a finale.
+import { el, css, anim, rand, pick, sequencer, fitRows, fontReady, canvas, clamp, textPoints, measure } from './lib.js';
 
 css('stadium', `
-.sc-stadium { background: #07061a; overflow: hidden; }
+.sc-stadium { background: radial-gradient(1px 1px at 12% 18%, #fff8, transparent), radial-gradient(1px 1px at 33% 9%, #fff6, transparent), radial-gradient(1.4px 1.4px at 58% 22%, #fff9, transparent), radial-gradient(1px 1px at 76% 12%, #fff7, transparent), radial-gradient(1px 1px at 88% 30%, #fff5, transparent), radial-gradient(1px 1px at 45% 34%, #fff5, transparent), radial-gradient(ellipse at 50% 120%, #3a2a62, #110d2c 45%, #04030c 80%); overflow: hidden; }
 .sc-stadium .world { position: absolute; inset: 0; transform-origin: 50% 30%; background: radial-gradient(ellipse at 50% 0%, #2a2350, #0b0a18 65%); }
+.sc-stadium .rim { position: absolute; left: -10%; right: -10%; bottom: 100%; height: 9%; background: linear-gradient(#16132a, #0b0a18); border-radius: 50% 50% 0 0 / 100% 100% 0 0; box-shadow: 0 -.4vmin 0 #2a2546, 0 -2vmin 5vmin rgba(150,140,255,.18); }
+.sc-stadium .tower { position: absolute; bottom: 100%; width: 1.4vmin; height: 34vmin; background: linear-gradient(90deg, #0c0b16, #2a2840, #0c0b16); }
+.sc-stadium .tower b { position: absolute; left: 50%; top: -5vmin; width: 13vmin; height: 6vmin; translate: -50% 0; border-radius: .6vmin; background: radial-gradient(circle, #fffbe8 0 35%, #ffe7a0 45%, transparent 60%) 0 0 / 2.6vmin 2vmin, #22202e; box-shadow: 0 0 6vmin 2vmin rgba(255,240,200,.35); }
+.sc-stadium .tower b::after { content: ''; position: absolute; left: -60%; right: -60%; top: 80%; height: 70vmin; background: linear-gradient(rgba(255,245,215,.16), transparent 70%); clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%); filter: blur(4px); }
+.sc-stadium canvas.fx { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.sc-stadium .flash { position: absolute; inset: 0; z-index: 2; pointer-events: none; mix-blend-mode: screen; opacity: 0; }
 .sc-stadium .world.push { transition: transform 9s linear; }
 .sc-stadium .beam { position: absolute; top: -10%; width: 14vmin; height: 130%; background: linear-gradient(rgba(190,205,255,.2), transparent 80%); transform-origin: 50% 0; filter: blur(5px); mix-blend-mode: screen; }
 .sc-stadium .haze { position: absolute; inset: 30% -10% 20%; background: radial-gradient(ellipse at 50% 60%, rgba(140,130,255,.16), transparent 65%); filter: blur(10px); }
@@ -71,12 +77,20 @@ export default function stadium(root, ctx) {
   const world = el('div', 'world', root);
   el('div', 'haze', world);
   const beams = [8, 28, 72, 92].map((x, i) => { const b = el('div', 'beam', world); b.style.left = x + '%'; b._i = i; return b; });
+  const towers = [4, 96].map((x) => { const tw = el('div', 'tower', world); tw.style.left = `calc(${x}% - .7vmin)`; el('b', '', tw); return tw; });
+  el('div', 'rim', world);
   const truss = el('div', 'truss', world);
   [6, 20, 80, 94].forEach((x) => (el('i', '', truss).style.left = x + '%'));
   const screen = el('div', 'screen', world);
   const box = el('div', 'crowdbox', world);
   const crowd = canvas(box);
+  const flashEl = el('div', 'flash', root);
+  const fx = canvas(root, 'fx');
   const seq = sequencer();
+  // the fireworks: rockets, sparks that settle into letters, loose glitter
+  const HUES = ['255,90,120', '120,200,255', '255,220,120', '170,255,140', '220,140,255', '255,150,80', '255,255,255'];
+  const FW_FONTS = [["'Archivo Black'", 400, 1.1], ["'Pacifico'", 400, 1.3], ["'Bebas Neue'", 400, 1.0], ["'Fredoka'", 700, 1.05]];
+  let groups = [], rockets = [], sparks = [], glitter = [], launched = new Set(), flash = 0, flashCol = '255,220,180', gold = false, sky = false, curLine = null;
   let people = [];
   let push = null, card = null, lower = null, cam = null, words = [], said = -1, arms = 0, kick = 0, t = 0, confetti = [], meterTimer = null, shot = 'wide', lastShot = '';
 
@@ -99,8 +113,18 @@ export default function stadium(root, ctx) {
       close: tall ? [1.08, 0, 2] : [1.32, 0, 7],
       crowd: [1.5, rand(-8, 8), -30],
       kiss: tall ? [1.08, 0, 2] : [1.25, 0, 6],
+      sky: tall ? [1, 0, 58] : [0.94, 0, 56],
     }[next];
     world.classList.remove('push');
+    if (next === 'sky' && !still.matches) {
+      // a crane move up past the floodlights, not a cut
+      const to = `scale(${T[0]}) translate(${T[1]}%, ${T[2]}%)`;
+      world.style.transition = 'transform 1.1s cubic-bezier(.55,0,.2,1)';
+      world.style.transform = to;
+      push = { to, left: 1100, at: performance.now() };
+      cam?.remove(); cam = null;
+      return;
+    }
     world.style.transition = '';
     world.style.transform = `scale(${T[0]}) translate(${T[1]}%, ${T[2]}%)`;
     void world.offsetWidth;
@@ -131,12 +155,18 @@ export default function stadium(root, ctx) {
     lower?.remove(); lower = null;
     // the director's call
     let next;
+    const loud = Object.values(l.kw || {}).some((k) => /shake|fire|break|dance|light/.test(k));
     if (l.isGap) next = 'wide';
-    else if (l.isChorus) next = pick(['wide', 'close', 'wide']);
+    else if (l.isChorus) next = !l.prevLine?.isChorus || Math.random() < 0.55 ? 'sky' : pick(['wide', 'close']);
+    else if (loud && Math.random() < 0.6) next = 'sky';
     else if (LOVE.test(l.text) && Math.random() < 0.7) next = 'kiss';
     else next = pick(['wide', 'close', 'crowd', 'close']);
-    if (next === lastShot && next !== 'wide' && Math.random() < 0.6) next = 'wide';
+    if (next === lastShot && next !== 'wide' && next !== 'sky' && Math.random() < 0.6) next = 'wide';
     lastShot = next;
+    clearSky(sky && next !== 'sky' ? 'drip' : pick(['drip', 'wind', 'pop']));
+    sky = next === 'sky';
+    gold = !!l.isChorus;
+    curLine = l;
     cut(next);
     const c = el('div', 'card', screen);
     const look = l.isChorus ? LOOKS[0] : pick(LOOKS);
@@ -156,6 +186,8 @@ export default function stadium(root, ctx) {
       const m = el('div', 'meter', c);
       const bars = Array.from({ length: 12 }, (_, i) => { const b = el('i', '', m); b.style.setProperty('--mc', i > 9 ? '#ff3b2f' : i > 6 ? '#ffd84a' : '#3fe08a'); return b; });
       let lvl = 0;
+      // the finale goes up behind the stadium
+      for (let i = 0; i < 7; i++) setTimeout(() => alive() && shell(rand(0.1, 0.9) * fx.w, rand(0.03, 0.14) * fx.h, undefined, rand(0.6, 0.9)), 400 + i * 320);
       meterTimer = setInterval(() => { if (!alive()) return clearInterval(meterTimer); lvl = Math.min(12, lvl + (Math.random() < 0.7 ? 1 : -1)); bars.forEach((b, i) => b.classList.toggle('on', i < lvl)); }, 160);
       return;
     }
@@ -198,14 +230,131 @@ export default function stadium(root, ctx) {
     }
     if (l.wordTimes?.length) words.forEach((w, i) => i <= said && w.classList.add('on'));
     else words.forEach((w) => w.classList.add('on'));
-    if (l.isChorus && !l.repeat) for (let i = 0; i < 160; i++) confetti.push({ x: rand(0, 1), y: rand(-0.6, 0), vy: rand(0.12, 0.3), vx: rand(-0.05, 0.05), r: rand(0, 6), col: pick(['#ff4f8b', '#ffd84a', '#4ff0ff', '#7dff6a', '#fff']) });
+    if (sky) spell(l, alive);
+    if (l.isChorus && !l.repeat && !sky) for (let i = 0; i < 160; i++) confetti.push({ x: rand(0, 1), y: rand(-0.6, 0), vy: rand(0.12, 0.3), vx: rand(-0.05, 0.05), r: rand(0, 6), col: pick(['#ff4f8b', '#ffd84a', '#4ff0ff', '#7dff6a', '#fff']) });
+  }
+
+  function clearSky(exit) {
+    const wx = Math.random() < 0.5 ? 1 : -1;
+    for (const sp of sparks) {
+      if (exit === 'drip') glitter.push({ x: sp.tx, y: sp.ty, vx: rand(-10, 10), vy: rand(-10, 20), age: 0, life: rand(1, 2), col: sp.col });
+      else if (exit === 'wind') glitter.push({ x: sp.tx, y: sp.ty, vx: wx * rand(60, 160), vy: rand(-30, 10), age: 0, life: rand(0.8, 1.6), col: sp.col, drag: true });
+      else { const a = rand(Math.PI * 2); glitter.push({ x: sp.tx, y: sp.ty, vx: Math.cos(a) * rand(60, 180), vy: Math.sin(a) * rand(60, 180), age: 0, life: rand(0.6, 1.2), col: sp.col }); }
+    }
+    sparks = []; rockets = []; groups = []; launched = new Set();
+  }
+  function launch(gr, idx) {
+    if (!gr || launched.has(idx)) return;
+    launched.add(idx);
+    rockets.push({ x: gr.cx + rand(-40, 40), y: fx.h * 0.62, tx: gr.cx, ty: gr.cy, age: 0, dur: 0.55, gr });
+  }
+  function burst(r) {
+    const col = gold ? '255,214,120' : r.gr.col;
+    for (const p of r.gr.pts) {
+      const a = Math.atan2(p.ty - r.ty, p.tx - r.tx) + rand(-0.4, 0.4);
+      sparks.push({ x: r.tx, y: r.ty, tx: p.tx, ty: p.ty, ox: r.tx + Math.cos(a) * rand(40, 140), oy: r.ty + Math.sin(a) * rand(40, 140), age: 0, col, tw: rand(6) });
+    }
+    if (gold) for (let i = 0; i < 36; i++) { const a = rand(Math.PI * 2), v = rand(140, 260); glitter.push({ x: r.tx, y: r.ty, vx: Math.cos(a) * v, vy: Math.sin(a) * v, age: 0, life: rand(0.6, 1), col: '255,240,200', crackle: true }); }
+    flash = Math.max(flash, 0.55); flashCol = col;
+  }
+  /** A background shell: peony, willow, ring, crackle or palm. */
+  function shell(x, y, kind = pick(['peony', 'peony', 'willow', 'ring', 'crackle', 'palm']), scale = 1) {
+    const col = pick(HUES);
+    const add = (n, vmin, vmax, life, extra = {}) => { for (let i = 0; i < n; i++) { const a = extra.ring ? (i / n) * Math.PI * 2 : rand(Math.PI * 2), v = rand(vmin, vmax) * scale; glitter.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * (extra.ring ? 0.45 : 1), age: 0, life: rand(life * 0.8, life * 1.2), col: extra.col || col, ...extra }); } };
+    if (kind === 'peony') add(80, 70, 200, 1.4);
+    else if (kind === 'willow') add(70, 40, 130, 2.8, { col: '255,200,110', drag: true });
+    else if (kind === 'ring') add(64, 150, 155, 1.3, { ring: true });
+    else if (kind === 'crackle') add(90, 60, 180, 1.0, { crackle: true, col: '255,250,230' });
+    else add(9, 120, 160, 1.6, { heavy: true });
+    flash = Math.max(flash, 0.3 * scale); flashCol = col;
+  }
+  /** The line goes up in the sky over the stadium, a rocket per word. */
+  async function spell(l, alive) {
+    const { w, h } = fx;
+    const tall = w < h;
+    const [family, weight, lh] = l.isChorus ? FW_FONTS[0] : pick(FW_FONTS);
+    const top = h * 0.05, bottom = h * (tall ? 0.5 : 0.5);
+    const W = w * (tall ? 0.9 : pick([0.84, 0.7])), H = (bottom - top) * pick([0.9, 0.75]);
+    const step = clamp(Math.round(Math.min(W, H * 2) / 125), 3, 8);
+    const res = await textPoints(l.text, { family, weight, maxWidth: W, maxHeight: H, step, maxSize: Math.min(H * 0.55, 170), lineHeight: lh });
+    if (!alive()) return;
+    const hw = res.width / 2, hh = res.height / 2;
+    const cx = clamp(w * rand(0.35, 0.65), hw + w * 0.04, w - hw - w * 0.04);
+    const cy = clamp((top + bottom) / 2 + rand(-1, 1) * h * 0.04, top + hh, bottom - hh);
+    const font = `${weight} ${res.size}px ${family}`;
+    const wordCol = pick(HUES);
+    const gs = [];
+    res.rows.forEach((r, ri) => {
+      const rowY = res.size * lh * (ri + 0.5) + res.size * 0.15 - res.height / 2;
+      const rw = measure(r, font), sp = measure(' ', font);
+      let x = -rw / 2;
+      r.split(' ').forEach((wd) => { const ww = measure(wd, font); gs.push({ x0: x - sp / 2, x1: x + ww + sp / 2, y: rowY, cx: cx + x + ww / 2, cy: cy + rowY, pts: [], col: Math.random() < 0.6 ? wordCol : pick(HUES) }); x += ww + sp; });
+    });
+    for (const p of res.points) {
+      const gr = gs.find((g) => Math.abs(p.y - g.y) < res.size * lh * 0.55 && p.x >= g.x0 && p.x <= g.x1) || gs.reduce((b, g) => (Math.abs(g.cx - cx - p.x) < Math.abs(b.cx - cx - p.x) ? g : b), gs[0]);
+      gr?.pts.push({ tx: cx + p.x, ty: cy + p.y });
+    }
+    groups = gs;
+    // wait for the camera to get up there
+    await new Promise((r) => setTimeout(r, still.matches ? 0 : 500));
+    if (!alive()) return;
+    if (l.wordTimes?.length) for (let i = 0; i <= Math.max(0, said); i++) launch(groups[i], i);
+    else groups.forEach((g, i) => setTimeout(() => alive() && launch(g, i), i * clamp(l.duration / groups.length * 0.55, 80, 300)));
+  }
+  function drawSky(dt, playing) {
+    const { g, w, h } = fx;
+    g.globalCompositeOperation = 'destination-out';
+    g.fillStyle = `rgba(0,0,0,${playing ? clamp(dt * 9, 0.1, 0.6).toFixed(3) : 0})`;
+    g.fillRect(0, 0, w, h);
+    g.globalCompositeOperation = 'lighter';
+    flash *= Math.pow(0.04, dt);
+    for (let i = rockets.length - 1; i >= 0; i--) {
+      const r = rockets[i];
+      if (playing) r.age += dt;
+      const k = Math.min(1, r.age / r.dur), e = 1 - (1 - k) ** 2;
+      const x = r.x + (r.tx - r.x) * e + Math.sin(r.age * 30) * 1.2, y = r.y + (r.ty - r.y) * e;
+      g.fillStyle = 'rgba(255,230,190,.95)'; g.beginPath(); g.arc(x, y, 2.2, 0, 7); g.fill();
+      g.fillStyle = 'rgba(255,170,80,.5)'; g.fillRect(x - 0.8, y + 2, 1.6, 6);
+      if (k >= 1) { burst(r); rockets.splice(i, 1); }
+    }
+    const glowR = clamp(w / 300, 2.4, 4.2);
+    for (const sp of sparks) {
+      if (playing) sp.age += dt;
+      const k = clamp(sp.age / 0.75, 0, 1), e = 1 - (1 - k) ** 3;
+      const bx = sp.x + (sp.ox - sp.x) * Math.min(1, k * 2.5), by = sp.y + (sp.oy - sp.y) * Math.min(1, k * 2.5);
+      const x = bx + (sp.tx - bx) * e, y = by + (sp.ty - by) * e + Math.max(0, sp.age - 2.5) * 3;
+      const tw = 0.7 + 0.3 * Math.sin(sp.age * 10 + sp.tw);
+      g.fillStyle = `rgba(${sp.col},${(0.3 * tw).toFixed(3)})`; g.beginPath(); g.arc(x, y, glowR, 0, 7); g.fill();
+      g.fillStyle = `rgba(255,255,255,${(0.95 * tw).toFixed(3)})`; g.fillRect(x - 1, y - 1, 2, 2);
+    }
+    for (let i = glitter.length - 1; i >= 0; i--) {
+      const p = glitter[i];
+      if (playing) p.age += dt;
+      if (p.age > p.life) { glitter.splice(i, 1); continue; }
+      if (playing) {
+        p.vy += (p.drag ? 40 : 90) * dt; p.vx *= Math.pow(p.drag ? 0.25 : 0.4, dt); p.vy *= Math.pow(p.drag ? 0.5 : 0.6, dt);
+        p.x += p.vx * dt; p.y += p.vy * dt;
+      }
+      const a = 1 - p.age / p.life;
+      if (p.crackle) { if (p.age > p.life * 0.5 && Math.random() < 0.5) { g.fillStyle = `rgba(${p.col},${a.toFixed(3)})`; g.fillRect(p.x - 1, p.y - 1, 3, 3); } continue; }
+      g.fillStyle = `rgba(${p.col},${(a * (Math.random() < 0.3 ? 1 : 0.6)).toFixed(3)})`;
+      const sz = p.heavy ? 3.4 : 2;
+      g.fillRect(p.x, p.y, sz, sz);
+    }
+    g.globalCompositeOperation = 'source-over';
+    flashEl.style.opacity = (flash * 0.35).toFixed(3);
+    flashEl.style.background = `radial-gradient(ellipse at 50% 10%, rgb(${flashCol}), transparent 70%)`;
   }
 
   return {
     meta: 'light',
     onLine,
-    onWord({ index }) { said = index; for (let i = 0; i <= index; i++) words[i]?.classList.add('on'); },
-    onBeat(b) { kick = b.bar === 0 ? 1 : 0.6; },
+    onWord({ index }) { said = index; for (let i = 0; i <= index; i++) words[i]?.classList.add('on'); if (sky) for (let i = 0; i <= index; i++) launch(groups[i], i); },
+    onBeat(b) {
+      kick = b.bar === 0 ? 1 : 0.6;
+      // the show keeps going behind the words while the camera's up there
+      if (sky && b.bar === 0 && Math.random() < 0.85) shell(rand(0.08, 0.92) * fx.w, rand(0.06, 0.4) * fx.h, undefined, rand(0.5, 0.8));
+    },
     onPause(p) {
       if (!push) return;
       if (p) {
@@ -224,6 +373,8 @@ export default function stadium(root, ctx) {
     },
     onTick({ dt, beat, playing }) {
       t += dt;
+      if (!dt) return;
+      drawSky(dt, playing);
       kick *= Math.pow(0.01, dt);
       if (card && !still.matches) { const ly = card.querySelector('.lyr'); if (ly) ly.style.translate = `${(Math.sin(t * 0.5 + +card.dataset.ph) * 6).toFixed(1)}px ${(Math.cos(t * 0.4 + +card.dataset.ph) * 4).toFixed(1)}px`; }
       beams.forEach((b) => (b.style.rotate = (Math.sin(t * 0.6 + b._i * 1.7) * 25).toFixed(1) + 'deg'));
@@ -234,14 +385,15 @@ export default function stadium(root, ctx) {
         const s = Math.max(w, 600) / 900 * (0.6 + p.row * 0.22) * 30;
         const bob = playing ? Math.abs(Math.sin(t * Math.PI * (beat?.bpm || 120) / 60 * 0.5 + p.ph)) * 0.18 + kick * 0.45 : 0;
         const x = p.x * w, y = rowY - bob * s;
-        const up = arms > 0.5 || (p.phone && Math.sin(t * 0.7 + p.ph) > -0.2);
+        const phone = p.phone || (gold && p.ph < 1.6);
+        const up = arms > 0.5 || (phone && Math.sin(t * 0.7 + p.ph) > -0.2);
         const sh = p.shade;
         const body = `rgb(${sh},${sh},${Math.round(sh + 14 + p.hue)})`;
         g.fillStyle = body;
         if (up) {
           const sway = Math.sin(t * 1.5 + p.ph) * s * 0.4;
           g.fillRect(x - s * 0.55 + sway * 0.5, y - s * 1.9, s * 0.18, s * 1.6);
-          if (p.phone) {
+          if (phone) {
             const px = x - s * 0.62 + sway * 0.5, py = y - s * 2.3;
             const gl = g.createRadialGradient(px + s * 0.16, py + s * 0.2, 0, px + s * 0.16, py + s * 0.2, s * 0.9);
             gl.addColorStop(0, 'rgba(255,250,230,.22)'); gl.addColorStop(1, 'rgba(255,250,230,0)');
@@ -273,7 +425,7 @@ export default function stadium(root, ctx) {
         g.restore();
       }
     },
-    onTrack() { card?.remove(); card = null; lower?.remove(); lower = null; },
-    destroy() { seq.cancel(); crowd.destroy(); clearInterval(meterTimer); cam?.remove(); },
+    onTrack() { card?.remove(); card = null; lower?.remove(); lower = null; sparks = []; glitter = []; rockets = []; groups = []; },
+    destroy() { seq.cancel(); crowd.destroy(); fx.destroy(); clearInterval(meterTimer); cam?.remove(); },
   };
 }

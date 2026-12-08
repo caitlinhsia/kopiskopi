@@ -5,6 +5,9 @@
 //   gig    condensed caps stacked over a halftone of the cover
 //   riso   two fluorescent inks printed slightly out of register
 //   press  wood type in mixed faces, black and red, on cream stock
+//   spread a magazine spread: the cover printed on one side (or across the
+//          whole page), the line flowed beside it, each word its own size,
+//          thin and faint until sung, then heavy. A new spread turns the page.
 // Words not sung yet wait in a faint ghost and print solid as they're sung.
 // Gaps set the song title instead.
 import { el, css, anim, sequencer, measure, fontReady, useFonts, chance, pick, palette, rand } from './lib.js';
@@ -19,6 +22,13 @@ const PLAY = "'Playfair Display', serif";
 const ARCH = "'Archivo Black', 'Inter Tight', sans-serif";
 const BH = 1.14; // bar height in em: room for descenders
 const GRAIN = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .6 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")`;
+// each spread layout has its own face: a grotesque, a fat italic serif, a soft serif
+const SFACES = {
+  grot: { fam: FAM, lo: 250, hi: 800, style: 'normal', track: -0.035 },
+  ital: { fam: "'Playfair Display', serif", lo: 400, hi: 900, style: 'italic', track: -0.02 },
+  soft: { fam: "'Fraunces', 'Playfair Display', serif", lo: 200, hi: 900, style: 'normal', track: -0.03 },
+};
+const LAYOUT_FACE = { left: 'grot', right: 'soft', top: 'grot', bottom: 'soft', bleed: 'ital', inset: 'grot' };
 const RISO = [['#ff48b0', '#0078bf'], ['#ff6c2f', '#00838a'], ['#ffb511', '#3255a4'], ['#ff48b0', '#00a95c']];
 
 css('poster', `
@@ -37,17 +47,30 @@ css('poster', `
 .sc-poster .rule { position: absolute; height: 0; }
 .sc-poster .dots { position: absolute; inset: 0; pointer-events: none; }
 .sc-poster .clip { position: absolute; overflow: hidden; }
+.sc-poster { perspective: 1600px; }
+.sc-poster .sbg { position: absolute; inset: 0; overflow: hidden; background: radial-gradient(ellipse at 50% 40%, var(--bg1), var(--bg2) 75%); backface-visibility: hidden; }
+.sc-poster .sbg .amb { position: absolute; inset: -20%; background: center / cover no-repeat; filter: blur(70px) saturate(1.3); opacity: .38; transform: scale(1.1); }
+.sc-poster .sbg.bleed .amb { inset: 0; filter: brightness(.42) saturate(1.15) contrast(1.05); opacity: 1; transform: scale(1.04); }
+.sc-poster .sbg .card { position: absolute; translate: -50% -50%; padding: calc(var(--cs) * .045); border-radius: calc(var(--cs) * .03); background: #eceae6;
+  box-shadow: 0 2px 0 rgba(255,255,255,.4) inset, 0 calc(var(--cs) * .08) calc(var(--cs) * .2) rgba(0,0,0,.45); }
+.sc-poster .sbg .card i { display: block; width: var(--cs); height: var(--cs); border-radius: 2px; background: var(--acc) center / cover no-repeat; }
+.sc-poster .sbg.bleed .card { display: none; }
+.sc-poster .sbg .folio { position: absolute; font: 600 clamp(10px, 1.4vmin, 13px) / 1 ${FAM}; letter-spacing: .08em; text-transform: uppercase; color: var(--lit); opacity: .65; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sc-poster .wall .lw { position: absolute; white-space: nowrap; line-height: 1; font-family: var(--fam); font-style: var(--fst, normal); letter-spacing: var(--trk); font-weight: var(--lo, 250);
+  color: rgba(255,255,255,.17); transition: color .22s ease-out, font-weight .45s cubic-bezier(.2,.8,.2,1), transform .3s cubic-bezier(.2,.8,.2,1); transform-origin: 0 80%; }
+.sc-poster .wall .lw:not(.wait) { color: var(--lit); font-weight: var(--hi, 800); }
+.sc-poster .wall.over .lw:not(.wait) { text-shadow: 0 .04em .3em rgba(0,0,0,.55); }
 `);
 
-const STYLES = ['bars', 'swiss', 'gig', 'riso', 'press'];
+const STYLES = ['bars', 'swiss', 'gig', 'riso', 'press', 'spread'];
 
 export default function poster(root, ctx) {
   root.classList.add('sc-poster');
   const seq = sequencer();
-  useFonts('Anton', 'Alfa+Slab+One', 'Abril+Fatface', 'Archivo+Black');
+  useFonts('Anton', 'Alfa+Slab+One', 'Abril+Fatface', 'Archivo+Black', 'Fraunces:ital,opsz,wght@0,9..144,100..900;1,9..144,100..900');
   let pal = palette(ctx);
   let sheet = null, spans = [], said = -1, line = null, n = 0;
-  let style = pick(['bars', 'swiss', 'gig']), since = 0, lastChorus = null, riso = 0;
+  let style = pick(['bars', 'swiss', 'gig', 'spread']), since = 0, lastChorus = null, riso = 0;
   let pic = null;
   // every line sits, sizes, tilts, drifts and colours itself differently
   let v = { k: 1, ay: 0.5, flip: false, alt: false, ang: 0, dx: 0, dy: 0, sc: 1, blur: 0, t0: 0 }, clock = 0;
@@ -333,7 +356,140 @@ export default function poster(root, ctx) {
     return { s, list, parts, out: (p, i) => anim(p, [{ opacity: 1 }, { opacity: 0 }], { duration: 200, delay: i * 15 }) };
   }
 
-  const PRESS = { bars, swiss, gig, riso: risoPrint, press };
+  /* ---------- the magazine spread ---------- */
+
+  let sbg = null, sbgKey = '', layout = null, page = 0, quiet = false, box = null;
+  const POOL = { wide: ['left', 'right', 'bleed', 'inset'], tall: ['top', 'bottom', 'bleed', 'inset'] };
+
+  /** Where the cover sits and the box the words flow into, for a layout. */
+  function measureSpread(lay, W, H, bottom, tall) {
+    let cs, cx, cy, b;
+    if (lay === 'top' || lay === 'bottom') {
+      cs = Math.min(W * 0.56, H * 0.3); cx = W / 2;
+      if (lay === 'top') { cy = H * 0.08 + cs * 0.55; const top = H * 0.08 + cs * 1.15 + H * 0.04; b = { x: W * 0.07, y: top, w: W * 0.86, h: H - bottom - top }; }
+      else { cy = H - bottom - cs * 0.62; b = { x: W * 0.07, y: H * 0.08, w: W * 0.86, h: H - bottom - cs * 1.25 - H * 0.12 }; }
+    } else if (lay === 'left' || lay === 'right') {
+      cs = Math.min(W * 0.32, H * 0.56); const L = lay === 'left';
+      cx = L ? W * 0.07 + cs * 0.55 : W * 0.93 - cs * 0.55; cy = H * 0.46;
+      const inner = W * 0.07 + cs * 1.1 + W * 0.05;
+      b = L ? { x: inner, y: H * 0.12, w: W * 0.94 - inner, h: H * 0.68 } : { x: W * 0.06, y: H * 0.12, w: W - inner - W * 0.06, h: H * 0.68 };
+    } else if (lay === 'inset') {
+      cs = Math.min(W, H) * (tall ? 0.3 : 0.24); cx = W - cs * 0.7 - W * 0.04; cy = cs * 0.7 + H * 0.05;
+      b = tall ? { x: W * 0.07, y: cs * 1.35 + H * 0.06, w: W * 0.86, h: H - bottom - cs * 1.35 - H * 0.08 } : { x: W * 0.06, y: H * 0.1, w: W * 0.94 - cs * 1.45 - W * 0.06, h: H - bottom - H * 0.12 };
+    } else { cs = Math.min(W, H) * 0.3; cx = W / 2; cy = H / 2; b = { x: W * 0.08, y: H * 0.12, w: W * 0.84, h: H - bottom - H * 0.14 }; }
+    return { cs, cx, cy, b };
+  }
+
+  /** The page under the words: built once per spread, turned when it changes. */
+  function spreadPage(fresh) {
+    const { W, H, bottom } = safe();
+    const tall = W < H * 1.1;
+    const pool = POOL[tall ? 'tall' : 'wide'];
+    if (fresh || !layout || !pool.includes(layout)) layout = pick(pool.filter((x) => x !== layout));
+    const key = `${layout}|${W}x${H}|${pic?.url || ''}`;
+    if (sbg && key === sbgKey) return;
+    const turn = !!sbg && !quiet && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (sbg && sbgKey.split('|')[0] === layout && sbgKey.split('|')[2] !== (pic?.url || '') && !quiet) layout = pick(pool.filter((x) => x !== layout));
+    sbgKey = `${layout}|${W}x${H}|${pic?.url || ''}`;
+    page += 1;
+    const old = sbg;
+    const g = el('div', 'sbg' + (layout === 'bleed' ? ' bleed' : ''));
+    root.prepend(g);
+    g.style.setProperty('--bg1', `hsl(${pal.h.toFixed(0)} 6% 30%)`);
+    g.style.setProperty('--bg2', `hsl(${pal.h.toFixed(0)} 8% 9%)`);
+    g.style.setProperty('--acc', pal.accent);
+    g.style.setProperty('--lit', pal.soft);
+    const amb = el('div', 'amb', g);
+    if (pic) amb.style.backgroundImage = `url("${pic.url}")`;
+    const m = measureSpread(layout, W, H, bottom, tall);
+    box = m.b;
+    const card = el('div', 'card', g);
+    card.style.cssText = `--cs:${Math.round(m.cs)}px; left:${m.cx}px; top:${m.cy}px; rotate:${rand(-4, 4).toFixed(1)}deg;`;
+    const img = el('i', '', card);
+    if (pic) img.style.cssText = `background-image:url("${pic.url}"); background-position:${pic.look.x}% ${pic.look.y}%; background-size:${pic.look.scale * 100}%; filter:${pic.look.filter || 'none'};`;
+    const folio = el('div', 'folio', g, `${String(page).padStart(2, '0')}  ${ctx.track?.name || ''}`);
+    folio.style.cssText = layout === 'right' || layout === 'inset' ? `left:${W * 0.06}px; top:${H * 0.05}px;` : `right:${W * 0.06}px; top:${H * 0.05}px; text-align:right;`;
+    if (layout === 'inset' && !tall) folio.style.cssText = `left:${W * 0.06}px; bottom:${bottom - 30}px;`;
+    sbg = g;
+    if (old) {
+      if (turn) {
+        // the old page swings away on its spine, the new one swings in
+        if (old.parentNode) root.insertBefore(old, g.nextSibling);
+        old.style.transformOrigin = '0% 50%';
+        anim(old, [{ transform: 'rotateY(0deg)', filter: 'brightness(1)' }, { transform: 'rotateY(-85deg)', filter: 'brightness(.35)' }], { duration: 480, easing: 'cubic-bezier(.5,0,.75,0)', fill: 'forwards' }).finished.then(() => old.remove(), () => old.remove());
+        g.style.transformOrigin = '100% 50%';
+        anim(g, [{ transform: 'rotateY(60deg)', filter: 'brightness(.5)' }, { transform: 'rotateY(0deg)', filter: 'brightness(1)' }], { duration: 640, delay: 300, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' });
+      } else old.remove();
+    } else if (!quiet) {
+      anim(g, [{ opacity: 0, transform: 'scale(1.04)' }, { opacity: 1, transform: 'none' }], { duration: 500, easing: 'cubic-bezier(.16,1,.3,1)' });
+    }
+  }
+
+  function dropSpread() {
+    if (!sbg) return;
+    const old = sbg; sbg = null; sbgKey = '';
+    anim(old, [{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: 'forwards' }).finished.then(() => old.remove(), () => old.remove());
+  }
+
+  /** Flows the words into ragged rows, each word its own size. */
+  function flow(words, weights, base, maxW, face) {
+    const out = [];
+    let x = 0, y = 0, rowH = 0, row = [], widest = 0;
+    const flush = () => { row.forEach((p) => { p.y = y + rowH - p.h; }); widest = Math.max(widest, x - base * 0.24); y += rowH * 0.98; x = 0; rowH = 0; row = []; };
+    words.forEach((w, i) => {
+      const sz = base * weights[i];
+      const wd = measure(w, `${face.style} ${face.hi} ${sz}px ${face.fam}`) * 1.0;
+      if (row.length && x + wd > maxW) flush();
+      const p = { w, s: sz, x, y: 0, h: sz * 0.92, wd };
+      out.push(p); row.push(p);
+      x += wd + base * 0.24; rowH = Math.max(rowH, sz * 0.92);
+    });
+    flush();
+    return { out, height: y, widest };
+  }
+
+  function spread(words, ghost) {
+    const { H } = safe();
+    paint(pal.ink);
+    spreadPage(spreadFresh);
+    const face = SFACES[LAYOUT_FACE[layout]];
+    const s = el('div', 'sheet', root);
+    const wl = el('div', 'wall' + (layout === 'bleed' ? ' over' : ''), s);
+    wl.style.cssText = `--fam:${face.fam}; --fst:${face.style === 'italic' && chance(0.35) ? 'normal' : face.style}; --lo:${face.lo}; --hi:${Math.round(face.hi - rand(0, 200))}; --trk:${face.track}em;`;
+    const lits = line?.isChorus ? [pal.accent, '#fff4e6'] : [pal.soft, pal.accent, '#f3ece2', `hsl(${(pal.h + 30) % 360} 70% 72%)`];
+    wl.style.setProperty('--lit', pick(lits));
+    const weights = words.map((w) => {
+      const long = w.replace(/\W/g, '').length;
+      const r = long >= 6 ? pick([1, 1.2, 1.35]) : long >= 4 ? pick([0.8, 1, 1.2]) : pick([0.62, 0.75, 0.9]);
+      return r * (line?.isChorus ? 1.1 : 1);
+    });
+    const bw = box.w * v.k, bh = box.h * (0.75 + v.k * 0.25);
+    let base = Math.min(H * 0.2, box.w * 0.3) * rand(0.85, 1.05), f;
+    for (let i = 0; i < 50; i++) { f = flow(words, weights, base, bw, face); if (f.height <= bh && f.widest <= bw) break; base *= 0.93; }
+    const ax = pick([0, 0.5, 1]);
+    const ox = box.x + (box.w - f.widest) * ax, oy = box.y + Math.max(0, box.h - f.height) * v.ay;
+    const ent = pick(['blur', 'drop', 'side', 'scale']);
+    const list = [];
+    const parts = f.out.map((p, i) => {
+      const k = line?.kw?.[i];
+      const sp = el('span', 'lw' + (ghost ? ' wait' : '') + (k ? ` kw kw-${k}` : ''), wl, p.w);
+      sp.style.cssText = `font-size:${p.s}px; left:${ox + p.x}px; top:${oy + p.y}px;`;
+      const from = ent === 'blur' ? { opacity: 0, filter: 'blur(10px)', translate: '0 .12em' } : ent === 'drop' ? { opacity: 0, translate: '0 -.6em', rotate: `${rand(-12, 12)}deg` } : ent === 'side' ? { opacity: 0, translate: `${ax > 0.5 ? '' : '-'}.8em 0` } : { opacity: 0, scale: '.4' };
+      anim(sp, [from, { opacity: 1, filter: 'blur(0px)', translate: '0 0', rotate: '0deg', scale: '1' }], { duration: ent === 'drop' ? 560 : 420, delay: (sbgTurned ? 520 : 0) + i * (ent === 'scale' ? 45 : 28), easing: ent === 'drop' ? 'cubic-bezier(.2,1.4,.4,1)' : 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
+      list[i] = [sp];
+      return sp;
+    });
+    const exits = [
+      [{ filter: 'blur(0px)', opacity: 1 }, { filter: 'blur(14px)', opacity: 0, transform: 'scale(.94)' }],
+      [{ opacity: 1 }, { opacity: 0, transform: `translateX(${pick([-1, 1]) * 12}%)` }],
+      [{ opacity: 1 }, { opacity: 0, filter: 'blur(4px)', transform: 'translateY(10%) rotate(3deg)' }],
+    ];
+    const ex = pick(exits);
+    return { s, list, parts: [wl], out: (p) => anim(p, ex, { duration: 420, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' }) };
+  }
+  let spreadFresh = false, sbgTurned = false;
+
+  const PRESS = { bars, swiss, gig, riso: risoPrint, press, spread };
 
   function clear() {
     if (!sheet) return;
@@ -358,10 +514,11 @@ export default function poster(root, ctx) {
 
   async function show(l, again = false) {
     const alive = seq.next();
+    const was = style;
     if (!again) {
       pics.line(l); nextStyle(l); n++;
       if (style === 'riso') riso += 1;
-      const tilt = { bars: 1.6, swiss: 3, gig: 4, riso: 7, press: 2.5 }[style];
+      const tilt = { bars: 1.6, swiss: 3, gig: 4, riso: 7, press: 2.5, spread: 3 }[style];
       v = { k: rand(0.74, 1), ay: pick([0, 0.2, 0.5, 0.8, 1]), flip: chance(0.5), alt: chance(0.4), ang: rand(-tilt, tilt), dx: rand(-6, 6), dy: rand(-4, 4), sc: 1 + Math.abs(rand(-tilt, tilt)) * 0.012, blur: pick([0, 0, 4, 10]), t0: clock };
     }
     line = l; said = -1;
@@ -371,7 +528,13 @@ export default function poster(root, ctx) {
     let words = l.words, ghost = !!l.wordTimes?.length;
     if (l.isGap) { words = (ctx.track?.name || '♪').split(/\s+/); ghost = false; }
     if (!words.length) return;
+    if (style !== 'spread') dropSpread();
+    spreadFresh = !again && was !== 'spread';
+    quiet = again;
+    const before = sbgKey;
+    if (style === 'spread') { sbgTurned = false; }
     sheet = PRESS[style](words, ghost);
+    if (style === 'spread' && !again && before && before !== sbgKey) sbgTurned = true;
     spans = l.isGap ? [] : sheet.list;
     hold(0);
     if (v.blur) anim(sheet.s, [{ filter: `blur(${v.blur}px)`, opacity: 0.3 }, { filter: 'blur(0px)', opacity: 1 }], { duration: 520, easing: 'cubic-bezier(.16,1,.3,1)' });
@@ -400,7 +563,7 @@ export default function poster(root, ctx) {
       }
     },
     onTick({ dt }) { if (dt > 0) hold(dt); },
-    onTrack() { pics.track(); if (line?.isGap) show(line, true); },
-    destroy() { seq.cancel(); ro.disconnect(); },
+    onTrack() { pics.track(); sbgKey = ''; if (line?.isGap) show(line, true); },
+    destroy() { seq.cancel(); ro.disconnect(); sbg?.remove(); },
   };
 }
