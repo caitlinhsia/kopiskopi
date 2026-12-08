@@ -42,9 +42,9 @@ if (PREVIEW) { document.body.classList.add('preview'); state.shuffle = false; }
 
 // Scene faces are only fetched once a scene is about to play, so the welcome
 // screen paints with its own three fonts.
-const SCENE_FONTS = 'https://fonts.googleapis.com/css2?family=Bangers&family=Bebas+Neue&family=Caveat:wght@400..700&family=Courier+Prime:wght@400;700&family=Fredoka:wght@300..700&family=Homemade+Apple&family=Inter+Tight:ital,wght@0,100..900;1,100..900&family=Libre+Barcode+39&family=Monoton&family=Overpass:wght@400..900&family=Pacifico&family=Permanent+Marker&family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Press+Start+2P&family=Rock+Salt&family=Special+Elite&family=VT323&display=swap';
+const SCENE_FONTS = 'https://fonts.googleapis.com/css2?family=Archivo+Black&family=DM+Mono:wght@400;500&family=Schibsted+Grotesk:wght@400;500;700&family=Bangers&family=Bebas+Neue&family=Caveat:wght@400..700&family=Courier+Prime:wght@400;700&family=Fredoka:wght@300..700&family=Homemade+Apple&family=Inter+Tight:ital,wght@0,100..900;1,100..900&family=Libre+Barcode+39&family=Monoton&family=Overpass:wght@400..900&family=Pacifico&family=Permanent+Marker&family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Press+Start+2P&family=Rock+Salt&family=Special+Elite&family=VT323&display=swap';
 // The telly preview only plays a few scenes, so it fetches only their faces.
-const PREVIEW_FONTS = 'https://fonts.googleapis.com/css2?family=Bangers&family=Caveat:wght@400..700&family=Courier+Prime:wght@400;700&family=Inter+Tight:ital,wght@0,100..900;1,100..900&family=Permanent+Marker&family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Rock+Salt&display=swap';
+const PREVIEW_FONTS = 'https://fonts.googleapis.com/css2?family=Archivo+Black&family=DM+Mono:wght@400;500&family=Schibsted+Grotesk:wght@400;500;700&family=Bangers&family=Caveat:wght@400..700&family=Courier+Prime:wght@400;700&family=Inter+Tight:ital,wght@0,100..900;1,100..900&family=Permanent+Marker&family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Rock+Salt&display=swap';
 let sceneFonts;
 function loadSceneFonts() {
   sceneFonts ||= new Promise((resolve) => {
@@ -253,7 +253,6 @@ function openPicker() {
   const cur = d.querySelector('.strip.current') || d.querySelector('.strip:not([aria-disabled])');
   cur?.focus();
   cur?.scrollIntoView({ block: 'center' });
-  showBlurb(sceneById(state.sceneId));
 }
 function closePicker(fromHistory) {
   const d = $('picker');
@@ -263,15 +262,6 @@ function closePicker(fromHistory) {
   const back = pickerOpener?.isConnected && pickerOpener !== document.body ? pickerOpener : document.querySelector('[data-action=picker]');
   back?.focus({ preventScroll: true });
 }
-function showBlurb(s) {
-  const el = $('picker-blurb');
-  el.textContent = '';
-  if (!s) return;
-  const b = document.createElement('b');
-  b.textContent = `${s.code} ${s.name}`;
-  el.append(b, s.ready ? ` — ${s.blurb}` : ` — coming soon: ${s.blurb.charAt(0).toLowerCase()}${s.blurb.slice(1)}`);
-}
-
 function openMenu(open = $('menu').classList.contains('hidden')) {
   $('menu').classList.toggle('hidden', !open);
   $('controls').classList.toggle('open', open);
@@ -341,13 +331,12 @@ function buildPicker() {
     b.type = 'button';
     b.className = 'strip';
     b.dataset.id = s.id;
-    b.innerHTML = `<i>${s.code}</i><span><b></b><small></small><em></em></span>`;
+    b.innerHTML = `<i>${s.code}</i><span><b></b><em></em></span>`;
     b.querySelector('b').textContent = s.name;
-    b.querySelector('small').textContent = s.blurb || '';
     b.querySelector('b').style.fontWeight = '400';
     if (!s.ready) { b.setAttribute('aria-disabled', 'true'); b.setAttribute('aria-label', `${s.code} ${s.name}, coming soon`); }
     b.addEventListener('click', () => {
-      if (!s.ready) return showBlurb(s);
+      if (!s.ready) return;
       if (state.shuffle) {
         // Picking a scene means "this one": shuffle would replace it at the next song.
         state.shuffle = false;
@@ -357,20 +346,17 @@ function buildPicker() {
       setScene(s.id);
       closePicker();
     });
-    b.addEventListener('focus', () => showBlurb(s));
-    b.addEventListener('mouseenter', () => showBlurb(s));
     return b;
   };
   // "Surprise me" first
   const first = document.createElement('div');
   first.className = 'picker-col';
-  first.innerHTML = '<h3>All of them</h3>';
+  first.innerHTML = '<h3><span>All of them</span></h3>';
   const sur = document.createElement('button');
   sur.type = 'button';
   sur.className = 'strip surprise';
-  sur.innerHTML = '<i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1.2"/><circle cx="15" cy="15" r="1.2"/><circle cx="15" cy="9" r="1.2"/><circle cx="9" cy="15" r="1.2"/></svg></i><span><b style="font-weight:400">Surprise me</b><small>A random scene, any of them</small><em></em></span>';
+  sur.innerHTML = '<i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1.2"/><circle cx="15" cy="15" r="1.2"/><circle cx="15" cy="9" r="1.2"/><circle cx="9" cy="15" r="1.2"/></svg></i><span><b style="font-weight:400">Surprise me</b><em></em></span>';
   sur.addEventListener('click', () => { setScene(randomScene()); closePicker(); });
-  sur.addEventListener('focus', () => { $('picker-blurb').textContent = `A random scene from the ${READY_SCENES.length} in the jukebox so far.`; });
   first.appendChild(sur);
   // the Mashup lives with the lucky dip: both mean "all of them"
   SCENES.filter((s) => s.id === 'mashup').forEach((s) => first.appendChild(strip(s)));
@@ -660,16 +646,10 @@ function wireWelcome() {
     const li = document.createElement('li');
     const b = document.createElement('button');
     b.type = 'button';
-    b.title = title;
     b.innerHTML = '<i></i><span></span>';
     b.querySelector('i').textContent = code;
     b.querySelector('span').textContent = name;
     b.addEventListener('click', go);
-    const say = () => { $('teaser-count').textContent = `${name}: ${title}`; };
-    b.addEventListener('mouseenter', say);
-    b.addEventListener('focus', say);
-    b.addEventListener('mouseleave', () => { $('teaser-count').textContent = welcome.count; });
-    b.addEventListener('blur', () => { $('teaser-count').textContent = welcome.count; });
     li.appendChild(b);
     $('teaser-list').appendChild(li);
   };
