@@ -24,6 +24,7 @@ export const GROUPS = [
     ['filmcards', 'Silent Film', ''],
     ['subway', 'Night Train', ''],
     ['ticker', 'Breaking News', ''],
+    ['bignight', 'Big Night', ''],
   ] },
   { code: 'D', name: 'Out there', scenes: [
     ['stars', 'Winter Sky', ''],
@@ -31,12 +32,7 @@ export const GROUPS = [
     ['bottle', 'Message in a Bottle', ''],
     ['plane', 'Paper Planes', ''],
   ] },
-  { code: 'E', name: 'Big nights', scenes: [
-    ['neonsign', 'Neon City', ''],
-    ['stadium', 'Stadium Night', ''],
-    ['nightdrive', 'Night Drive', ''],
-  ] },
-  { code: 'F', name: 'All of it', scenes: [
+  { code: 'E', name: 'All of it', scenes: [
     ['mashup', 'Mashup', ''],
   ] },
 ];

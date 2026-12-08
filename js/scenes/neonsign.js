@@ -22,7 +22,7 @@ const STYLES = [
 const MARQUEE = { font: "'Tilt Neon'", w: 400, case: 'upper', lh: 1.1, box: false, marquee: true };
 // spots on the wall, as % of the wall: [x, y, width, tilt]
 const SPOTS = [[50, 34, 74, 0], [38, 28, 58, -3], [62, 40, 56, 2.5], [44, 46, 62, 0], [58, 26, 60, -1.5], [50, 50, 70, 1]];
-const SPOTS_TALL = [[50, 36, 90, 0], [50, 46, 88, -2], [50, 32, 86, 2], [50, 50, 90, 0]];
+const SPOTS_TALL = [[50, 40, 90, 0], [50, 46, 88, -2], [50, 38, 86, 2], [50, 50, 90, 0]];
 
 css('neonsign', `
 .sc-neonsign { background: #07060a; overflow: hidden; }
@@ -36,12 +36,12 @@ css('neonsign', `
 .sc-neonsign .bld::before { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent, rgba(7,6,10,.7)); }
 .sc-neonsign .upper { position: absolute; left: 0; right: 0; top: 0; height: 70%; }
 /* the billboard block: a dark building with a billboard on its roof */
-.sc-neonsign .facade { position: absolute; left: 14%; right: 14%; top: 62%; bottom: 30%; background-color: #120f18;
+.sc-neonsign .facade { position: absolute; left: 14%; right: 14%; top: 70%; bottom: 30%; background-color: #120f18;
   background-image: radial-gradient(rgba(255,200,130,.0) 0, transparent 0), repeating-linear-gradient(90deg, transparent 0 7%, rgba(255,205,140,.14) 7% 11%, transparent 11% 18%), repeating-linear-gradient(transparent 0 18%, rgba(0,0,0,.95) 18% 34%);
   box-shadow: inset 0 0 6vmin rgba(0,0,0,.8); }
-.sc-neonsign.tall .facade { top: 72%; left: 4%; right: 4%; }
-.sc-neonsign .bb-rig { position: absolute; left: 50%; bottom: 38%; width: var(--bw); translate: -50% 0; }
-.sc-neonsign.tall .bb-rig { bottom: 28%; }
+.sc-neonsign.tall .facade { top: 78%; left: 4%; right: 4%; }
+.sc-neonsign .bb-rig { position: absolute; left: 50%; bottom: 30%; width: var(--bw); translate: -50% 0; }
+.sc-neonsign.tall .bb-rig { bottom: 22%; }
 .sc-neonsign .bb-board { position: relative; width: 100%; aspect-ratio: 2.6; display: grid; grid-template-columns: 34% 1fr; background: var(--acc);
   box-shadow: 0 0 0 calc(var(--bw) * .012) #23252c, 0 0 0 calc(var(--bw) * .016) #3a3d46, 0 calc(var(--bw) * .03) calc(var(--bw) * .06) rgba(0,0,0,.6), 0 0 calc(var(--bw) * .12) color-mix(in srgb, var(--acc) 35%, transparent); overflow: hidden; }
 .sc-neonsign .bb-board::after { content: ''; position: absolute; inset: 0; pointer-events: none;
@@ -205,7 +205,7 @@ export default function neonsign(root, ctx) {
   const sizeUp = () => {
     const W = root.clientWidth, H = root.clientHeight, tall = W < H;
     root.classList.toggle('tall', tall);
-    root.style.setProperty('--bw', Math.round(tall ? Math.min(W * 0.86, H * 0.49 / 1.32) : Math.min(W * 0.74, H * 0.42 / 0.485)) + 'px');
+    root.style.setProperty('--bw', Math.round(tall ? Math.min(W * 0.86, H * 0.44 / 1.32) : Math.min(W * 0.7, H * 0.37 / 0.485)) + 'px');
   };
   sizeUp();
   const ro = new ResizeObserver(sizeUp);
@@ -343,7 +343,7 @@ export default function neonsign(root, ctx) {
       return;
     }
     if (loc === 'bb') {
-      panTo = 1; pushTo = 0.4; camTo = 0;
+      panTo = 1; pushTo = 0.15; camTo = 0;
       const next = chorus ? (skin === 'neon' ? 'led' : 'neon') : pick(SKINS.filter((x) => x !== skin));
       flip(next);
       const fam = SKIN_FONT[next];
