@@ -282,6 +282,11 @@ export default function chat(root, ctx) {
     if (voice) voice.dead = true;
     voice = null;
     current = null;
+    // a line cut short leaves nothing half-typed behind
+    ftext.textContent = '';
+    field.querySelectorAll('.caret').forEach((c) => c.remove());
+    send.classList.remove('ready');
+    root.classList.remove('typing');
     if (!list.children.length || line.time - lastStampAt > 60000) { stamp(list.children.length ? 'Today' : 'Today'); lastStampAt = line.time; }
 
     if (line.isGap) {

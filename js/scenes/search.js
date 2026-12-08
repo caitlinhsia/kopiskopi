@@ -41,7 +41,7 @@ css('search', `
 .sc-search .mobile .chrome { top: auto; bottom: 0; height: 9cqh; padding: 0 4cqw 2cqh; border-top: 1px solid #d8d3ca; border-bottom: 0; font-size: 2cqh; }
 .sc-search .mobile .chrome i { display: none; }
 .sc-search .mobile .chrome span { margin: 0; text-align: center; }
-.sc-search .home { position: absolute; inset: 6cqh 0 0; transition: opacity .3s, translate .45s cubic-bezier(.2,.8,.2,1); }
+.sc-search .home { position: absolute; inset: 6cqh 0 0; z-index: 1; transition: opacity .3s, translate .45s cubic-bezier(.2,.8,.2,1); }
 .sc-search .mobile .home { inset: 5cqh 0 9cqh; }
 .sc-search .logo { position: absolute; left: 50%; top: 10%; translate: -50% 0; font: 700 clamp(30px, 9cqmin, 96px)/1 'Fredoka', sans-serif; letter-spacing: -.02em; white-space: nowrap; }
 .sc-search .logo span:nth-child(1) { color: #8a4b23; } .sc-search .logo span:nth-child(2) { color: #d9822b; } .sc-search .logo span:nth-child(3) { color: #3d7a4a; }
@@ -64,7 +64,7 @@ css('search', `
 .sc-search .sugg img { width: 1.9em; height: 1.9em; border-radius: .25em; object-fit: cover; margin-left: auto; flex: none; }
 .sc-search .tag { padding: .05em .5em; border-radius: 1em; background: #fde7e3; color: #c23b3b; font-size: .8em; font-weight: 700; flex: none; }
 /* results */
-.sc-search .res { position: absolute; inset: 6cqh 0 0; background: #fbfaf7; translate: 0 100%; transition: translate .5s cubic-bezier(.2,.8,.2,1); overflow: hidden; }
+.sc-search .res { position: absolute; inset: 6cqh 0 0; z-index: 4; background: #fbfaf7; translate: 0 100%; transition: translate .5s cubic-bezier(.2,.8,.2,1); overflow: hidden; }
 .sc-search .mobile .res { inset: 5cqh 0 9cqh; }
 .sc-search .res.on { translate: 0 0; }
 .sc-search .rhead { display: flex; align-items: center; gap: 3cqw; padding: 2.2cqh 4cqw 0; }
@@ -228,8 +228,8 @@ export default function search(root, ctx) {
     url.textContent = 'kopisearch.com';
     q.textContent = '';
     sugg?.remove(); sugg = null; box.classList.remove('open');
-    const W = (scr.clientWidth * 0.9 - 0) * 0.78;
-    const { size: fs } = fitRows(l.text, { family: FAM, weight: 400, maxWidth: W, maxHeight: scr.clientHeight * (toResults ? 0.2 : 0.26), maxSize: clamp(scr.clientHeight * (mobile ? 0.065 : 0.1), 14, 64), lineHeight: 1.25 });
+    const W = scr.clientWidth * 0.9 * (mobile ? 0.64 : 0.78);
+    const { size: fs } = fitRows(l.text, { family: FAM, weight: 400, maxWidth: W, maxHeight: scr.clientHeight * (toResults ? 0.2 : 0.26), maxSize: clamp(scr.clientHeight * (mobile ? 0.05 : 0.1), 14, 64), lineHeight: 1.25 });
     box.style.setProperty('--fs', fs + 'px');
     // sometimes a finger slips on a word
     const words = l.text.split(' ');
@@ -239,9 +239,9 @@ export default function search(root, ctx) {
     const span = clamp(l.duration * (toResults ? 0.32 : 0.55), 350, 2400);
     chars.forEach((ch, i) => later(() => {
       if (!alive()) return;
-      q.textContent += ch;
+      q.textContent = chars.slice(0, i + 1).join('');
       if (i === Math.floor(chars.length * 0.4) || i === chars.length - 1) suggestions(q.textContent, l);
-    }, (i / chars.length) * span + Math.random() * 30));
+    }, ((i + Math.random() * 0.6) / chars.length) * span));
     if (toResults) later(() => { if (alive()) { sugg?.remove(); sugg = null; box.classList.remove('open'); results(l, typed); } }, span + 260);
   }
 
