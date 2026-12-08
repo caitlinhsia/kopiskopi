@@ -278,7 +278,7 @@ export default function sticky(root, ctx) {
     develop(box, Math.max(1800, (line.duration || 3000) * 0.8));
     el('div', 'gloss', box);
     const txt = el('div', 'txt', node);
-    const w = N * (big ? 1.45 : 1.2), h = w * 1.22;
+    const w = N * (big ? 1.32 : 1.15), h = w * 1.22;
     const it = mount(node, w, h, { ...spot(w, h), rot: rand(-7, 7) });
     if (chance(0.55)) pinEl(node, big ? '#fff' : undefined);
     else { const wt = el('div', 'washi', node); wt.style.setProperty('--wr', rand(-6, 6) + 'deg'); it.pin.y = it.y - h / 2; }

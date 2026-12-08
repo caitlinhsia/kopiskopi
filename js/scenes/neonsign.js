@@ -1,13 +1,14 @@
-// Neon Sign: a wet back street at night. A brick shopfront with a lit
-// window, a blade sign sticking out over the pavement, little signs in the
-// windows (OPEN, a kopi cup, 24 HRS) buzzing in their own colours, the city
-// stacked up behind. Each line is a new sign: its own shop, colour, lettering
-// and spot on the wall, mounted on a dark backing board, the tubes buzzing on
-// word by word as they're sung (a few stutter). The old sign's power cuts
-// and the glass goes dark. The chorus is the big one: a marquee ringed with
-// chasing bulbs. Everything mirrors in the wet road, rippling with the rain,
-// and the camera drifts along the street toward whichever sign is on.
-import { el, css, anim, rand, pick, chance, sequencer, fitRows, fontReady, canvas, clamp, useFonts } from './lib.js';
+// Neon City: a wet street at night, two blocks of it. On one, a brick
+// shopfront with a lit window, a blade sign over the pavement and little
+// signs buzzing in the windows; each line there is a new neon sign (its own
+// colour, lettering and spot on the wall) whose tubes buzz on word by word,
+// a few stuttering, and the chorus is a marquee of chasing bulbs. Down the
+// street a rooftop billboard on its scaffold shows the album: when the song
+// moves on to a new stretch the camera tracks along the street to it, the
+// slats turn over and the line goes up in poster type, LED, hand paint or
+// neon. Everything mirrors in the wet road, rippling with the rain.
+import { el, css, anim, rand, pick, chance, sequencer, fitRows, fontReady, canvas, clamp, useFonts, lyric, palette } from './lib.js';
+import { artCycler, artFrame } from './art.js';
 
 const COLORS = ['#ff4fa3', '#45d6ff', '#ffb43d', '#7dff6a', '#b18cff', '#ff5a3c', '#fff2c4'];
 const STYLES = [
@@ -25,13 +26,64 @@ const SPOTS_TALL = [[50, 30, 90, 0], [50, 42, 88, -2], [50, 22, 86, 2], [50, 50,
 
 css('neonsign', `
 .sc-neonsign { background: #07060a; overflow: hidden; }
-.sc-neonsign .world { position: absolute; inset: -2% -4%; transform-origin: 50% 60%; will-change: transform; }
+.sc-neonsign .world { position: absolute; top: -2%; bottom: -2%; left: -4%; width: 216%; transform-origin: 25% 60%; will-change: transform; }
+.sc-neonsign .blk { position: absolute; top: 0; bottom: 0; width: 50%; }
+.sc-neonsign .blk.b { left: 50%; }
 .sc-neonsign .sky { position: absolute; inset: 0 0 30% 0; background: radial-gradient(circle at 78% 14%, #f4ecd8 0 1.6vmin, rgba(244,236,216,.15) 2vmin, transparent 9vmin), linear-gradient(#0b0a18, #1c1430 55%, #3a1f34); }
 .sc-neonsign .far { position: absolute; left: -5%; right: -5%; bottom: 30%; height: 70%; will-change: transform; }
 .sc-neonsign .bld { position: absolute; bottom: 0; background-color: #0d0c14;
   background-image: repeating-linear-gradient(90deg, transparent 0 9px, rgba(0,0,0,.9) 9px 16px), repeating-linear-gradient(transparent 0 10px, rgba(0,0,0,.9) 10px 22px), linear-gradient(var(--win, rgba(255,200,120,.16)), var(--win, rgba(255,200,120,.16))); }
 .sc-neonsign .bld::before { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent, rgba(7,6,10,.7)); }
 .sc-neonsign .upper { position: absolute; left: 0; right: 0; top: 0; height: 70%; }
+/* the billboard block: a dark building with a billboard on its roof */
+.sc-neonsign .facade { position: absolute; left: 14%; right: 14%; top: 62%; bottom: 30%; background-color: #120f18;
+  background-image: radial-gradient(rgba(255,200,130,.0) 0, transparent 0), repeating-linear-gradient(90deg, transparent 0 7%, rgba(255,205,140,.14) 7% 11%, transparent 11% 18%), repeating-linear-gradient(transparent 0 18%, rgba(0,0,0,.95) 18% 34%);
+  box-shadow: inset 0 0 6vmin rgba(0,0,0,.8); }
+.sc-neonsign.tall .facade { top: 72%; left: 4%; right: 4%; }
+.sc-neonsign .bb-rig { position: absolute; left: 50%; bottom: 38%; width: var(--bw); translate: -50% 0; }
+.sc-neonsign.tall .bb-rig { bottom: 28%; }
+.sc-neonsign .bb-board { position: relative; width: 100%; aspect-ratio: 2.6; display: grid; grid-template-columns: 34% 1fr; background: var(--acc);
+  box-shadow: 0 0 0 calc(var(--bw) * .012) #23252c, 0 0 0 calc(var(--bw) * .016) #3a3d46, 0 calc(var(--bw) * .03) calc(var(--bw) * .06) rgba(0,0,0,.6), 0 0 calc(var(--bw) * .12) color-mix(in srgb, var(--acc) 35%, transparent); overflow: hidden; }
+.sc-neonsign .bb-board::after { content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(90deg, transparent calc(25% - 1px), rgba(0,0,0,.12) 25%, transparent calc(25% + 1px), transparent calc(50% - 1px), rgba(0,0,0,.12) 50%, transparent calc(50% + 1px), transparent calc(75% - 1px), rgba(0,0,0,.12) 75%, transparent calc(75% + 1px)),
+    linear-gradient(rgba(255,240,200,.32), transparent 35%, transparent 60%, rgba(0,0,0,.35)); }
+.sc-neonsign .bb-art { position: relative; background: #222; overflow: hidden; }
+.sc-neonsign .bb-art::after { content: ''; position: absolute; inset: 0; z-index: 2; background: linear-gradient(90deg, transparent 70%, var(--skin-bg, var(--acc))); }
+.sc-neonsign .bb-copy { position: relative; padding: 5% 5% 5% 3%; display: flex; flex-direction: column; min-height: 0; }
+.sc-neonsign .bb-txt { flex: 1; min-height: 0; color: var(--ink); --ljust: flex-start; --lalign: left; --ghost: 0; letter-spacing: .01em; }
+.sc-neonsign .bb-txt .lw:not(.wait) { animation: kk-nbb .3s cubic-bezier(.2,.8,.2,1); }
+@keyframes kk-nbb { from { clip-path: inset(0 0 100% 0); transform: translateY(-.1em); } to { clip-path: inset(0 0 0 0); } }
+.sc-neonsign .bb-tag { font: 600 calc(var(--bw) * .016) / 1 'Inter Tight', sans-serif; letter-spacing: .14em; color: var(--ink); opacity: .7; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sc-neonsign .bb-legs { position: relative; height: calc(var(--bw) * .1); display: flex; justify-content: space-around; }
+.sc-neonsign .bb-legs i { width: calc(var(--bw) * .018); background: linear-gradient(90deg, #1a1c22, #3d404a, #1a1c22); }
+.sc-neonsign .bb-legs::before { content: ''; position: absolute; left: 4%; right: 4%; top: 0; height: calc(var(--bw) * .014); background: #2b2e36; }
+.sc-neonsign .bb-lamp { position: absolute; top: 0; width: calc(var(--bw) * .05); height: calc(var(--bw) * .02); background: #2b2e36; border-radius: 3px; }
+.sc-neonsign .bb-lamp::after { content: ''; position: absolute; left: 50%; bottom: 100%; width: calc(var(--bw) * .22); height: calc(var(--bw) * .38); translate: -50% 0;
+  background: linear-gradient(0deg, rgba(255,236,190,.22), transparent 80%); clip-path: polygon(45% 100%, 55% 100%, 100% 0, 0 0); mix-blend-mode: screen; pointer-events: none; }
+.sc-neonsign.tall .bb-board { aspect-ratio: .82; grid-template-columns: 1fr; grid-template-rows: 46% 1fr; }
+.sc-neonsign.tall .bb-art::after { background: linear-gradient(transparent 70%, var(--skin-bg, var(--acc))); }
+.sc-neonsign.tall .bb-tag { font-size: calc(var(--bw) * .03); }
+.sc-neonsign .bb-bulbs { position: absolute; inset: calc(var(--bw) * -.02); bottom: auto; aspect-ratio: 2.45; pointer-events: none; border: calc(var(--bw) * .011) dotted #ffe9a8; opacity: 0; transition: opacity .3s; }
+.sc-neonsign.tall .bb-bulbs { aspect-ratio: .78; }
+.sc-neonsign .bb-bulbs.on { opacity: 1; animation: kk-nchase .35s steps(1) infinite; filter: drop-shadow(0 0 5px #ffcf60); }
+@keyframes kk-nchase { 50% { border-color: #ff9f3a; } }
+.sc-neonsign .bb-board.s-led { background: #050505; }
+.sc-neonsign .bb-board.s-led .bb-art { filter: contrast(1.3) saturate(1.4); }
+.sc-neonsign .bb-board.s-led .bb-copy::before { content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: radial-gradient(circle, transparent 50%, rgba(5,5,5,.85) 62%) 0 0 / 4px 4px; }
+.sc-neonsign .bb-board.s-led .bb-txt { color: #ffb43a; text-shadow: 0 0 .12em rgba(255,160,40,.8); }
+.sc-neonsign .bb-board.s-led .bb-tag { color: #ffb43a; }
+.sc-neonsign .bb-board.s-paint { background: #efe6d2; }
+.sc-neonsign .bb-board.s-paint .bb-art { filter: saturate(.8) contrast(.95) sepia(.2); }
+.sc-neonsign .bb-board.s-paint .bb-txt { color: #b3271e; }
+.sc-neonsign .bb-board.s-paint .bb-tag { color: #1d1a17; }
+.sc-neonsign .bb-board.s-neon { background: #0c0716; }
+.sc-neonsign .bb-board.s-neon .bb-art { filter: saturate(1.3) brightness(.85); }
+.sc-neonsign .bb-board.s-neon .bb-txt { color: #fff6fd; text-shadow: 0 0 .05em #fff, 0 0 .18em #ff3fc8, 0 0 .45em #ff3fc8; }
+.sc-neonsign .bb-board.s-neon .bb-txt .lw.wait { text-shadow: none; color: #4a2a52; opacity: 1; }
+.sc-neonsign .bb-board.s-neon .bb-tag { color: #6ff4ff; text-shadow: 0 0 6px #3ef2ff; }
+.sc-neonsign .bb-slats { position: absolute; inset: 0; display: flex; z-index: 4; pointer-events: none; }
+.sc-neonsign .bb-slats i { flex: 1; background: linear-gradient(90deg, #2a2d36, #6b6f7a 45%, #2a2d36); transform: scaleX(0); }
+.sc-neonsign .bb-glow { position: absolute; left: 50%; top: 4%; width: var(--bw); height: 30%; translate: -50% 0; background: var(--acc); opacity: .28; filter: blur(18px) url(#kk-neon-ripple); }
 .sc-neonsign .wall { position: absolute; left: 12%; right: 12%; top: 16%; bottom: 0; background-color: #2a1714;
   background-image: linear-gradient(rgba(0,0,0,.4) 2px, transparent 2px), linear-gradient(90deg, rgba(0,0,0,.4) 2px, transparent 2px), linear-gradient(90deg, rgba(0,0,0,.4) 2px, transparent 2px), radial-gradient(ellipse at 50% 30%, rgba(255,255,255,.04), rgba(0,0,0,.55) 80%);
   background-size: 100% 26px, 64px 52px, 64px 52px, 100% 100%; background-position: 0 0, 0 0, 32px 26px, 0 0;
@@ -110,15 +162,34 @@ export default function neonsign(root, ctx) {
   el('div', 'sky', world);
   const far = el('div', 'far', world);
   for (let x = 0; x < 110;) {
-    const w = rand(6, 14), b = el('div', 'bld', far);
+    const w = rand(3, 7), b = el('div', 'bld', far);
     Object.assign(b.style, { left: x + '%', width: w + '%', height: rand(35, 95) + '%' });
     b.style.setProperty('--win', `rgba(${pick(['255,200,120', '160,200,255', '255,150,200'])},${rand(0.06, 0.22).toFixed(2)})`);
     x += w + rand(0, 2);
   }
+  // block A (the shopfront) and its reflection; block B (the billboard) and its glow in the road
+  const reflA = el('div', 'blk a', world), reflB = el('div', 'blk b', world);
   const street = el('div', 'street', world);
-  const refl = el('div', 'refl', world);
-  const upper = el('div', 'upper', world);
-  world.insertBefore(refl, street);
+  const upA = el('div', 'blk a', world), upB = el('div', 'blk b', world);
+  const refl = el('div', 'refl', reflA);
+  const upper = el('div', 'upper', upA);
+  const bbUpper = el('div', 'upper', upB);
+  el('div', 'facade', bbUpper);
+  const rig = el('div', 'bb-rig', bbUpper);
+  const bbBoard = el('div', 'bb-board', rig);
+  const bbBulbs = el('div', 'bb-bulbs', rig);
+  const bbArt = el('div', 'bb-art', bbBoard);
+  const bbCopy = el('div', 'bb-copy', bbBoard);
+  const bbTag = el('div', 'bb-tag', bbCopy);
+  const bbTxt = el('div', 'bb-txt', bbCopy);
+  const slats = el('div', 'bb-slats', bbBoard);
+  for (let i = 0; i < 14; i++) el('i', null, slats);
+  const legs = el('div', 'bb-legs', rig);
+  [0, 1, 2, 3].forEach(() => el('i', null, legs));
+  const lamps = [12, 38, 62, 88].map((x) => { const l = el('div', 'bb-lamp', legs); l.style.left = `calc(${x}% - var(--bw) * .025)`; return l; });
+  const glowWrap = el('div', 'street', reflB);
+  glowWrap.style.background = 'none';
+  el('div', 'bb-glow', glowWrap);
   // the upper street is built twice: once for real, once upside down in the wet road
   const build = (host) => {
     const wall = el('div', 'wall', host);
@@ -131,7 +202,11 @@ export default function neonsign(root, ctx) {
   };
   const real = build(upper), ghost = build(refl);
   const rain = canvas(root, 'rain');
-  const sizeUp = () => root.classList.toggle('tall', root.clientWidth < root.clientHeight);
+  const sizeUp = () => {
+    const W = root.clientWidth, H = root.clientHeight, tall = W < H;
+    root.classList.toggle('tall', tall);
+    root.style.setProperty('--bw', Math.round(tall ? Math.min(W * 0.86, H * 0.49 / 1.32) : Math.min(W * 0.74, H * 0.42 / 0.485)) + 'px');
+  };
   sizeUp();
   const ro = new ResizeObserver(sizeUp);
   ro.observe(root);
@@ -141,6 +216,31 @@ export default function neonsign(root, ctx) {
   const splashes = [];
   let sign = null, glow = 1, kick = 0, camX = 0, camTo = 0, camT = 0, push = 0, pushTo = 0, ti = 0, rippleT = 0;
   let decos = [];
+  // where the words are: 'neon' (the shopfront) or 'bb' (the billboard down the street)
+  let loc = 'bb', stay = 0, lastChorus = null, pan = 0, panTo = 0, skin = 'vinyl', lyr = null, said = -1;
+  const SKINS = ['vinyl', 'led', 'paint', 'neon'];
+  const SKIN_FONT = { vinyl: "'Bebas Neue', 'Inter Tight', sans-serif", led: "'VT323', monospace", paint: "'Permanent Marker', cursive", neon: "'Pacifico', cursive" };
+  const paint = () => { const p = palette(ctx); root.style.setProperty('--acc', p.accent); root.style.setProperty('--ink', p.ink); };
+  const pics = artCycler(ctx, artFrame(bbArt), { tilt: 5 });
+  const cover = () => { pics.track(); bbTag.textContent = ctx.track ? `${ctx.track.artists} · ${ctx.track.name}` : 'now playing'; };
+  paint(); cover();
+  /** The slats turn over and the board comes back as a different ad. */
+  function flip(next) {
+    const swap = () => {
+      bbBoard.classList.remove('s-' + skin);
+      skin = next;
+      if (skin !== 'vinyl') bbBoard.classList.add('s-' + skin);
+      bbBoard.style.setProperty('--skin-bg', getComputedStyle(bbBoard).backgroundColor);
+    };
+    if (still) return swap();
+    [...slats.children].forEach((sl, i) => anim(sl, [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)', offset: 0.45 }, { transform: 'scaleX(1)', offset: 0.55 }, { transform: 'scaleX(0)' }], { duration: 560, delay: i * 18, easing: 'ease-in-out' }));
+    setTimeout(swap, 280 + 7 * 18);
+  }
+  async function billboardTitle() {
+    const fam = SKIN_FONT.vinyl;
+    await fontReady("'Bebas Neue'");
+    lyr = lyric(bbTxt, { text: ctx.track?.name || '♪', words: [] }, { family: fam, lineHeight: 0.92, maxSize: 400, gap: 0.22, timed: false, entrance: 'rise', hero: false });
+  }
   const fontsIn = useFonts('Yellowtail', 'Tilt+Neon', 'Neonderthaw');
 
   // little signs in the windows, each its own colour and temper
@@ -215,6 +315,16 @@ export default function neonsign(root, ctx) {
 
   async function onLine(line) {
     const alive = seq.next();
+    said = -1;
+    pics.line(line);
+    const chorus = !!line.isChorus;
+    const was = loc;
+    if (!line.isGap) {
+      // move along the street at the seams: a new stretch, or into and out of the chorus
+      if (stay <= 0 || (lastChorus !== null && chorus !== lastChorus)) { loc = loc === 'neon' ? 'bb' : 'neon'; stay = Math.floor(rand(2, 5)); }
+      stay--; lastChorus = chorus;
+    }
+    bbBulbs.classList.toggle('on', chorus && loc === 'bb');
     if (sign) {
       const old = sign;
       if (chance(0.5)) {
@@ -227,8 +337,24 @@ export default function neonsign(root, ctx) {
       setTimeout(() => { old.a.board.remove(); old.b.board.remove(); }, 650);
       sign = null;
     }
-    const chorus = !!line.isChorus;
-    if (line.isGap) { pushTo = 0; camTo = 0; return; }
+    if (line.isGap) {
+      pushTo = 0; camTo = 0;
+      lamps.forEach((lp, i) => anim(lp, [{ opacity: 1 }, { opacity: 0.2 }, { opacity: 1 }, { opacity: 0.4 }, { opacity: 1 }], { duration: 500, delay: i * 90 }));
+      return;
+    }
+    if (loc === 'bb') {
+      panTo = 1; pushTo = 0.4; camTo = 0;
+      const next = chorus ? (skin === 'neon' ? 'led' : 'neon') : pick(SKINS.filter((x) => x !== skin));
+      flip(next);
+      const fam = SKIN_FONT[next];
+      await Promise.all([fontReady(fam), new Promise((r) => setTimeout(r, still ? 0 : 300))]);
+      if (!alive()) return;
+      lyr = lyric(bbTxt, line, { family: fam, lineHeight: next === 'neon' || next === 'paint' ? 1.15 : 0.92, maxSize: 400, gap: 0.22, upper: next === 'vinyl' || next === 'led' });
+      if (said >= 0) lyr.light(said);
+      return;
+    }
+    panTo = 0;
+    if (was === 'bb') billboardTitle();
     const st = chorus ? MARQUEE : STYLES[ti++ % STYLES.length];
     await fontsIn;
     await fontReady(st.font, st.w);
@@ -278,7 +404,8 @@ export default function neonsign(root, ctx) {
   return {
     meta: 'light',
     onLine,
-    onWord({ index }) { lightWord(index); },
+    onWord({ index }) { said = index; if (loc === 'bb') lyr?.light(index); else lightWord(index); },
+    onColors: paint,
     onBeat(b) { kick = b.bar === 0 ? 1 : 0.6; },
     onTick({ dt, beat, playing }) {
       if (!dt) return;
@@ -288,6 +415,9 @@ export default function neonsign(root, ctx) {
       glow += ((0.85 + beat.energy * 0.3 + kick * 0.25 * beat.level) - glow) * Math.min(1, ms / 60);
       root.style.setProperty('--glow', glow.toFixed(3));
       camX += (camTo - camX) * Math.min(1, dt * 0.6);
+      // tracking shot along the street, eased so it starts and lands gently
+      const dp = panTo - pan;
+      pan += Math.sign(dp) * Math.min(Math.abs(dp), dt * (0.25 + 1.6 * Math.sin(Math.PI * clamp(Math.min(pan, 1 - pan) * 2 + 0.15, 0, 1)) ));
       push += (pushTo - push) * Math.min(1, dt * 0.8);
       if (!still && sign) {
         // hanging signs sway a little on their wires
@@ -295,8 +425,13 @@ export default function neonsign(root, ctx) {
         sign.a.board.style.rotate = sign.b.board.style.rotate = (sign.tilt + sw).toFixed(2) + 'deg';
       }
       if (!still) {
-        world.style.transform = `translateX(${(camX * 0.12 + Math.sin(camT * 0.1) * 0.6).toFixed(2)}%) scale(${(1.02 + push * 0.05).toFixed(4)})`;
-        far.style.transform = `translateX(${(-camX * 0.08).toFixed(2)}%)`;
+        world.style.transformOrigin = `${(25 + pan * 50).toFixed(2)}% 60%`;
+        world.style.transform = `translateX(${(-pan * 50 + camX * 0.06 + Math.sin(camT * 0.1) * 0.3).toFixed(3)}%) scale(${(1.02 + push * 0.05).toFixed(4)})`;
+        far.style.transform = `translateX(${(pan * 14 - camX * 0.04).toFixed(2)}%)`;
+      } else {
+        pan = panTo;
+        world.style.transformOrigin = `${25 + pan * 50}% 60%`;
+        world.style.transform = `translateX(${-pan * 50}%)`;
       }
       // the window signs have tempers
       if (chance(dt * 0.8) && decos.length) {
@@ -324,7 +459,8 @@ export default function neonsign(root, ctx) {
         g.beginPath(); g.ellipse(s.x, s.y, 2 + s.t * 30, 1 + s.t * 6, 0, 0, 7); g.stroke();
       }
     },
-    onTrack() { if (sign) { sign.a.board.remove(); sign.b.board.remove(); } sign = null; dressStreet(); },
+    onTrack() { if (sign) { sign.a.board.remove(); sign.b.board.remove(); } sign = null; dressStreet(); cover(); paint(); billboardTitle(); },
+    onReset() { bbTxt.textContent = ''; lyr = null; },
     destroy() { seq.cancel(); rain.destroy(); ro.disconnect(); },
   };
 }

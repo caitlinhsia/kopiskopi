@@ -221,7 +221,7 @@ export default function stars(root, ctx) {
     box.style.setProperty('--hero', l.isChorus ? '#ffd27a' : '#ffffff');
     await Promise.all([fontReady(face.fam, face.w)]);
     if (!alive()) { box.remove(); return; }
-    const lyr = lyric(box, l, { family: face.fam, weight: face.w, lineHeight: 1.12, maxSize: (tall ? 56 : 92) * k, gap: 0.26, upper: face.upper, fill: 0.92 });
+    const lyr = lyric(box, l, { family: face.fam, weight: face.w, lineHeight: 1.12, maxSize: (tall ? 56 : 92) * k, gap: 0.26, upper: face.upper, fill: face.upper ? 0.8 : 0.92 });
     if (face.upper) box.style.letterSpacing = '.08em';
     // each word gets 2-4 stars around it; lines join word to word
     const b0 = box.getBoundingClientRect();

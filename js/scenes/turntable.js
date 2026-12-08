@@ -1,7 +1,13 @@
-// Record Player: each lyric is pressed into a groove ring. The ring turns
-// under the needle and the letters light up as the needle "plays" them.
-// The arm tracks inward over the song; the platter spins up/down on play/pause.
-import { el, css, svg, anim, rand, pick, chance, measure, fontReady, useFonts, clamp, sequencer, lyric } from './lib.js';
+// Hi-Fi: a record player sitting on top of a stereo unit on the sideboard.
+// Each lyric is pressed into a groove ring on the record; the ring turns under
+// the needle and the letters light up as the needle "plays" them, and the arm
+// tracks inward over the song. Below it, the graphic equalizer's LED bars
+// dance between two swinging VU needles, and the deck's VFD scrolls the line.
+// The words move between the two: some lines are set big in the liner notes
+// beside the stack, others are spelt out word by word in bright segments
+// across the equalizer bars while the notes go quiet. The chorus does both,
+// with the bars running peak-red.
+import { el, css, svg, anim, rand, pick, chance, measure, fontReady, useFonts, clamp, sequencer, lyric, canvas, noise } from './lib.js';
 import { artCycler, artFrame } from './art.js';
 
 css('turntable', `
@@ -9,7 +15,7 @@ css('turntable', `
   radial-gradient(ellipse at 30% 20%, rgba(255,220,170,.22), transparent 55%),
   repeating-linear-gradient(92deg, rgba(0,0,0,.08) 0 3px, transparent 3px 11px),
   linear-gradient(160deg, #5a3a22, #3a2414 60%, #24150b);
-  display: flex; align-items: center; justify-content: center; gap: 4vw; padding: 4vh 5vw; }
+  display: flex; align-items: center; justify-content: center; gap: 4vw; padding: 4vh 5vw 12vh; }
 /* the room: a plaster wall with a lamp on it above the wooden sideboard */
 .sc-turntable::before { content: ''; position: absolute; inset: 0 0 38% 0; pointer-events: none;
   background: radial-gradient(ellipse 50% 70% at 78% 0%, rgba(255,214,150,.28), transparent 70%), linear-gradient(#2b2019, #1f1712);
@@ -49,14 +55,45 @@ css('turntable', `
 .sc-turntable.tall .liner .txt { --ljust: center; --lalign: center; max-height: none; }
 .sc-turntable .liner .txt.chorus .lw:not(.wait) { color: #ffd38a; }
 .sc-turntable .notefly { font: 700 30px serif; fill: #fff3dc; }
+.sc-turntable .liner .txt { transition: opacity .5s; }
+.sc-turntable .liner.quiet .txt { opacity: .28; filter: blur(1px); }
+.sc-turntable .liner .txt { padding: 0 4%; --hero-scale: 1.06; }
+.sc-turntable .col { position: relative; flex: none; width: var(--dw); display: flex; flex-direction: column; gap: calc(var(--dw) * .035); }
+.sc-turntable .hifi { position: relative; z-index: 1; width: 100%; border-radius: calc(var(--dw) * .02); padding: calc(var(--dw) * .025) calc(var(--dw) * .03);
+  background: linear-gradient(#3d4046, #26282c 60%, #1d1f22); display: grid; grid-template-columns: 1fr 3.4fr 1fr; gap: calc(var(--dw) * .018) calc(var(--dw) * .025); align-items: center;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.18), inset 0 -2px 0 rgba(0,0,0,.4), 0 calc(var(--dw) * .03) calc(var(--dw) * .06) rgba(0,0,0,.55); }
+.sc-turntable .hifi::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: repeating-linear-gradient(90deg, rgba(255,255,255,.03) 0 1px, transparent 1px 3px); pointer-events: none; }
+.sc-turntable .vu { position: relative; aspect-ratio: 1.3; border-radius: calc(var(--dw) * .008); background: radial-gradient(ellipse at 50% 120%, #fff4c9, #e8c97a 70%, #b8923e); box-shadow: inset 0 0 calc(var(--dw) * .015) rgba(80,40,0,.6), 0 0 0 calc(var(--dw) * .005) #111; overflow: hidden; }
+.sc-turntable .vu svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sc-turntable .vu .pk { position: absolute; right: 7%; top: 10%; width: calc(var(--dw) * .014); aspect-ratio: 1; border-radius: 50%; background: #5a1a12; }
+.sc-turntable .vu .pk.on { background: #ff3b2f; box-shadow: 0 0 8px #ff3b2f; }
+.sc-turntable .glass { position: relative; aspect-ratio: 3.1; border-radius: calc(var(--dw) * .008); background: #050607; overflow: hidden; box-shadow: inset 0 0 0 calc(var(--dw) * .005) #0c0d0f, inset 0 calc(var(--dw) * .012) calc(var(--dw) * .025) rgba(0,0,0,.8); }
+.sc-turntable .glass canvas { position: absolute; inset: 0; }
+.sc-turntable .glass::after { content: ''; position: absolute; inset: 0; background: linear-gradient(160deg, rgba(255,255,255,.07), transparent 35%); pointer-events: none; }
+.sc-turntable .vfd { grid-column: 1 / -1; position: relative; height: calc(var(--dw) * .065); border-radius: calc(var(--dw) * .006); background: #04100e; overflow: hidden; box-shadow: inset 0 0 0 calc(var(--dw) * .004) #0c0d0f; }
+.sc-turntable .vfd span { position: absolute; top: 50%; left: 0; translate: 0 -50%; white-space: nowrap; color: #6ff7e0; font: 400 calc(var(--dw) * .052)/1 'VT323', monospace; letter-spacing: .08em; text-shadow: 0 0 .3em currentColor; }
 `);
+
+const SCHEMES = {
+  classic: (f) => (f > 0.8 ? '#ff4b2f' : f > 0.6 ? '#ffc23a' : '#3fe08a'),
+  ice: (f) => (f > 0.8 ? '#ffffff' : f > 0.5 ? '#9fe8ff' : '#2fa8ff'),
+  sunset: (f) => (f > 0.75 ? '#ffd24a' : f > 0.45 ? '#ff7a3c' : '#e8336f'),
+  amber: (f) => (f > 0.85 ? '#fff0b0' : '#ffb02e'),
+  violet: (f) => (f > 0.8 ? '#ffffff' : f > 0.5 ? '#ff7ae0' : '#8a5cff'),
+};
+const EQFONTS = [["'Archivo Black'", 400, 0.9], ["'Bebas Neue'", 400, 1.05], ["'Press Start 2P'", 400, 0.62], ["'Fredoka'", 700, 0.92]];
+const LIT = ['#fffbe6', '#bff6ff', '#ffd6f0', '#e6ffd0', '#ffe2a8', '#ffffff'];
+const VFD = ['#6ff7e0', '#7fd0ff', '#ffb35a', '#b6ff7a', '#ff8ad0'];
+const INS = ['sweep', 'rise', 'drop', 'flash', 'scatter'];
+const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 
 const PIVOT = { x: 440, y: 390 };
 const REF = { r: 392, deg: 100 };
 
 export default function turntable(root, ctx) {
   root.classList.add('sc-turntable');
-  const rig = el('div', 'rig', root);
+  const col = el('div', 'col', root);
+  const rig = el('div', 'rig', col);
   const sleeve = el('div', 'sleeve', rig);
   const sleeveShow = artFrame(sleeve, { ms: 900 });
   const deck = el('div', 'deck', rig);
@@ -76,7 +113,9 @@ export default function turntable(root, ctx) {
     const W = root.clientWidth, H = root.clientHeight, tall = W < H * 1.05;
     root.classList.toggle('tall', tall);
     rig.style.width = 'var(--dw)';
-    root.style.setProperty('--dw', Math.round(tall ? Math.min(W * 0.9, H * 0.46 * 1.12) : Math.min(H * 0.86 * 1.12, W * 0.5)) + 'px');
+    // the record player (1 : 1.12) stacked on the stereo unit (about 0.4 of its width)
+    const K = 1 / 1.12 + 0.035 + 0.4;
+    root.style.setProperty('--dw', Math.round(tall ? Math.min(W * 0.86, (H * 0.6) / K) : Math.min((H * 0.78) / K, W * 0.44)) + 'px');
   };
   size();
   const ro = new ResizeObserver(size);
@@ -173,6 +212,7 @@ export default function turntable(root, ctx) {
   svg('circle', { r: 138, fill: 'none', stroke: 'rgba(0,0,0,.35)', 'stroke-width': 3 }, label);
   // a new stretch of the song puts a different pressing on: another of the
   // artist's covers on the label, tinted its own way
+  let glassHolder = null;
   const pics = artCycler(ctx, (url, look, info) => {
     const swap = () => { art.setAttribute('href', url); art.style.filter = look.filter; };
     sleeveShow(url, { ...look, rotate: 0 });
@@ -220,6 +260,145 @@ export default function turntable(root, ctx) {
     Object.assign(sp.style, { left: `${rand(5, 90)}%`, top: `${rand(30, 100)}%`, animationDuration: `${rand(6, 14)}s`, animationDelay: `${-rand(0, 14)}s` });
   }
 
+  // ---- the stereo unit under the record player
+  const hifi = el('div', 'hifi', col);
+  const vus = [0, 1].map((i) => {
+    const v = el('div', 'vu', hifi);
+    const vs = svg('svg', { viewBox: '0 0 100 76', preserveAspectRatio: 'none' }, v);
+    for (let k = 0; k <= 10; k++) {
+      const a = ((-50 + k * 10) * Math.PI) / 180;
+      svg('line', { x1: 50 + Math.sin(a) * 44, y1: 80 - Math.cos(a) * 44, x2: 50 + Math.sin(a) * (k % 5 ? 49 : 53), y2: 80 - Math.cos(a) * (k % 5 ? 49 : 53), stroke: k > 7 ? '#b3261e' : '#2a1d0c', 'stroke-width': k % 5 ? 0.8 : 1.4 }, vs);
+    }
+    const tx = svg('text', { x: 50, y: 64, 'text-anchor': 'middle', 'font-size': 9, 'font-family': 'DM Mono, monospace', fill: '#2a1d0c' }, vs);
+    tx.textContent = i ? 'R  VU' : 'L  VU';
+    const needle = svg('line', { x1: 50, y1: 80, x2: 50, y2: 30, stroke: '#1a1208', 'stroke-width': 1.2, 'stroke-linecap': 'round' }, vs);
+    const pk = el('div', 'pk', v);
+    if (i === 0) glassHolder = el('div', 'glass', hifi);
+    return { needle, pk, a: -50, va: 0 };
+  });
+  const cv = canvas(glassHolder);
+  const vfd = el('div', 'vfd', hifi);
+  const vtxt = el('span', '', vfd);
+  const mask = document.createElement('canvas');
+  const mg = mask.getContext('2d', { willReadFrequently: true });
+  let COLS = 31, ROWS = 12, lit = null, levels = new Array(64).fill(0), peaks = new Array(64).fill(0), eqT = 0, kick = 0, vAnim = null, eqChorus = false;
+  let eqFont = EQFONTS[0], scheme = SCHEMES.classic, eqLook = { lit: LIT[0], glow: 0.8, dim: 0.3, ang: 0, xc: 0.5, inn: 'sweep' }, reveal = 1, ghost = null, ghostAge = 0, scat = null, eqMode = false, sinceScheme = 0;
+
+  function grid() {
+    const { w, h } = cv;
+    COLS = w < 260 ? 21 : 31;
+    ROWS = clamp(Math.round(COLS * (h / (w || 1)) * 1.6), 10, 20);
+  }
+  /** Writes a word into the bar grid's mask. */
+  function setMask(word) {
+    grid();
+    mask.width = COLS; mask.height = ROWS;
+    mg.clearRect(0, 0, COLS, ROWS);
+    if (lit) { ghost = lit; ghostAge = 0; }
+    if (!word) { lit = null; return; }
+    const [fam, wt, k] = eqFont;
+    let fs = ROWS * 0.92 * k;
+    mg.font = `${wt} ${fs}px ${fam}`;
+    const w0 = mg.measureText(word).width;
+    if (w0 > COLS * 0.96) fs *= (COLS * 0.96) / w0;
+    mg.font = `${wt} ${fs}px ${fam}`;
+    mg.textAlign = 'center'; mg.textBaseline = 'middle'; mg.fillStyle = '#fff';
+    const ww = Math.min(COLS * 0.96, mg.measureText(word).width);
+    const cx = clamp(COLS * eqLook.xc, ww / 2 + 0.5, COLS - ww / 2 - 0.5);
+    mg.save();
+    mg.translate(cx, ROWS / 2 + fs * 0.06);
+    mg.rotate((eqLook.ang * Math.PI) / 180);
+    mg.fillText(word, 0, 0);
+    mg.restore();
+    const d = mg.getImageData(0, 0, COLS, ROWS).data;
+    lit = new Uint8Array(COLS * ROWS);
+    for (let i = 0; i < COLS * ROWS; i++) lit[i] = d[i * 4 + 3] > 90 ? 1 : 0;
+    reveal = reduce.matches ? 1 : 0;
+    scat = eqLook.inn === 'scatter' ? Array.from({ length: COLS }, () => Math.random()) : null;
+  }
+  const clean = (w) => (w || '').toUpperCase().replace(/[^A-Z0-9'!?&]/g, '');
+  function vfdShow(text) {
+    vtxt.textContent = text.toUpperCase();
+    vAnim?.cancel();
+    const W = vfd.clientWidth, tw = vtxt.scrollWidth;
+    if (tw > W * 0.96) vAnim = vtxt.animate([{ transform: `translateX(${W * 0.25}px)` }, { transform: `translateX(${W * 0.95 - tw}px)` }], { duration: Math.max(2000, tw * 12), fill: 'forwards', easing: 'linear' });
+    else vtxt.style.transform = `translateX(${((W - tw) / 2).toFixed(0)}px)`;
+  }
+  /** This line on the stereo: bars only, or the words spelt across them. */
+  function eqLine(line, spell) {
+    eqChorus = !!line.isChorus;
+    eqMode = spell;
+    eqLook = { lit: eqChorus ? '#ffe9d6' : pick(LIT), glow: rand(0.5, 1.3), dim: rand(0.08, 0.22), ang: eqChorus || chance(0.6) ? 0 : rand(-8, 8), xc: pick([0.5, 0.5, 0.4, 0.6]), inn: pick(INS) };
+    vtxt.style.color = pick(VFD);
+    if (line.isGap) { setMask(''); vfdShow('— instrumental —'); scheme = pick(Object.values(SCHEMES)); return; }
+    vfdShow(line.text);
+    if (++sinceScheme >= 3 || eqChorus) { sinceScheme = 0; scheme = eqChorus ? SCHEMES.classic : pick(Object.values(SCHEMES)); }
+    eqFont = eqChorus ? EQFONTS[0] : pick(EQFONTS);
+    const words = line.words || [];
+    if (!spell) { setMask(''); return; }
+    const timed = !!line.wordTimes?.length;
+    setMask(timed ? '' : clean(words[0]));
+    if (!timed) words.forEach((w, i) => i && setTimeout(() => eqMode && setMask(clean(w)), i * clamp(line.duration / words.length, 120, 600)));
+  }
+  function drawEq(dt, beat, playing) {
+    eqT += dt;
+    kick *= Math.pow(0.02, dt);
+    if (playing) { reveal = Math.min(1, reveal + dt / 0.32); ghostAge += dt; }
+    if (ghostAge > 0.45) ghost = null;
+    const re = 1 - (1 - reveal) ** 3;
+    const { g, w, h } = cv;
+    if (!w) return;
+    if (!mask.width) grid();
+    const energy = beat?.energy ?? 0.5;
+    g.fillStyle = '#050607'; g.fillRect(0, 0, w, h);
+    const cw = w / COLS, rh = h / ROWS;
+    let sumL = 0, sumR = 0;
+    for (let c = 0; c < COLS; c++) {
+      const f = c / COLS;
+      const target = playing ? clamp((0.85 - f * 0.45) * (0.45 + energy * 0.5) + noise(eqT * 2.2 + c * 0.7, c) * 0.22 + kick * (1 - f) * 0.35, 0.04, 1) : 0.03;
+      if (dt) levels[c] += (target - levels[c]) * Math.min(1, dt * 14);
+      peaks[c] = Math.max(peaks[c] - dt * 0.5, levels[c]);
+      if (c < COLS / 2) sumL += levels[c]; else sumR += levels[c];
+      const n = Math.round(levels[c] * ROWS), pk = Math.min(ROWS - 1, Math.round(peaks[c] * ROWS));
+      for (let r = 0; r < ROWS; r++) {
+        const fromBottom = ROWS - 1 - r;
+        const on = fromBottom < n;
+        let isLit = 0;
+        if (lit) {
+          if (eqLook.inn === 'drop') { const sr = r + Math.round((1 - re) * ROWS * 0.6); isLit = sr < ROWS ? lit[sr * COLS + c] : 0; }
+          else {
+            isLit = lit[r * COLS + c];
+            if (isLit && eqLook.inn === 'sweep' && c / COLS > re) isLit = 0;
+            if (isLit && eqLook.inn === 'rise' && fromBottom / ROWS > re) isLit = 0;
+            if (isLit && eqLook.inn === 'scatter' && scat && scat[c] > re) isLit = 0;
+          }
+        }
+        const gsrc = ghost && r - Math.round(ghostAge * ROWS * 1.6);
+        const isGhost = !isLit && ghost && gsrc >= 0 && ghost[gsrc * COLS + c];
+        let colr;
+        if (isLit || isGhost) colr = eqLook.lit;
+        else if (on) colr = eqChorus ? (fromBottom > ROWS * 0.6 ? '#ff3b2f' : '#ff7a3c') : scheme(fromBottom / ROWS);
+        else if (fromBottom === pk) colr = '#ffc23a';
+        else colr = 'rgba(80,90,100,.16)';
+        g.fillStyle = colr;
+        g.globalAlpha = isGhost ? 0.5 * (1 - ghostAge / 0.45) : lit && !isLit ? eqLook.dim : 1;
+        const flashK = eqLook.inn === 'flash' ? 1 + (1 - re) * 3 : 1;
+        if (isLit) { g.shadowColor = eqLook.lit; g.shadowBlur = cw * eqLook.glow * flashK; } else g.shadowBlur = 0;
+        g.fillRect(c * cw + cw * 0.1, r * rh + rh * 0.14, cw * 0.8, rh * 0.72);
+      }
+    }
+    g.shadowBlur = 0; g.globalAlpha = 1;
+    if (!dt) return;
+    [sumL / (COLS / 2), sumR / (COLS / 2)].forEach((lv, i) => {
+      const m = vus[i];
+      const target = -50 + clamp(lv * 1.4 + kick * 0.15, 0, 1) * 100;
+      m.va += (target - m.a) * 60 * dt; m.va *= Math.pow(0.002, dt); m.a += m.va * dt;
+      m.a = clamp(m.a, -52, 52);
+      m.needle.setAttribute('transform', `rotate(${m.a.toFixed(1)} 50 80)`);
+      m.pk.classList.toggle('on', m.a > 34);
+    });
+  }
+
   let spin = 0, omega = 0, armDeg = null, playing = false, current = null, songP = 0, lift = 0;
 
   function needleAngle(r) {
@@ -237,6 +416,10 @@ export default function turntable(root, ctx) {
 
   async function onLine(line) {
     pics.line(line);
+    // where this line goes: the liner notes, the equalizer, or (chorus) both
+    const spell = !line.isGap && (line.isChorus || chance(0.35));
+    liner.classList.toggle('quiet', spell && !line.isChorus);
+    eqLine(line, spell);
     showLyric(line);
     if (current) {
       const old = current.g;
@@ -289,9 +472,9 @@ export default function turntable(root, ctx) {
 
   return {
     meta: 'light',
-    onBeat(b) { if (current?.line.isChorus) glowRing.animate([{ opacity: 0.15 + b.kick * 0.35 }, { opacity: 0.05 }], { duration: 300 }); },
-    onWord({ index }) { said = index; lyr?.light(index); },
-    destroy() { lseq.cancel(); ro.disconnect(); },
+    onBeat(b) { kick = b.bar === 0 ? 1 : 0.6; if (current?.line.isChorus) glowRing.animate([{ opacity: 0.15 + b.kick * 0.35 }, { opacity: 0.05 }], { duration: 300 }); },
+    onWord({ index, word }) { said = index; lyr?.light(index); if (eqMode) setMask(clean(word)); },
+    destroy() { lseq.cancel(); ro.disconnect(); cv.destroy(); vAnim?.cancel(); },
     onTrack(track) {
       trackNo = (trackNo % 6) + 1;
       armDeg = armAngleFor(REF.r) - 26; // back to the rest, then cue the new record
@@ -299,12 +482,14 @@ export default function turntable(root, ctx) {
       pics.track();
       rings.innerHTML = '';
       current = null;
+      setMask(''); eqMode = false; liner.classList.remove('quiet');
     },
     onLine,
     onReset() { rings.innerHTML = ''; current = null; txt.textContent = ''; lyr = null; },
     onPause(p) { playing = !p; power.setAttribute('fill', playing ? '#ff3b1f' : '#550'); },
-    onTick({ dt, pos, p }) {
+    onTick({ dt, pos, p, beat, playing: on }) {
       if (dt > 0) breathe(dt);
+      drawEq(dt, beat, on ?? playing);
       songP = ctx.track ? clamp(pos / ctx.track.durationMs, 0, 1) : 0;
       omega += ((playing ? 200 : 0) - omega) * Math.min(1, dt * (playing ? 2.5 : 1.4));
       spin = (spin + omega * dt) % 360;

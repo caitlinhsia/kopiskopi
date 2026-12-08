@@ -518,8 +518,8 @@ export default function poster(root, ctx) {
     if (!again) {
       pics.line(l); nextStyle(l); n++;
       if (style === 'riso') riso += 1;
-      const tilt = { bars: 1.6, swiss: 3, gig: 4, riso: 7, press: 2.5, spread: 3 }[style];
-      v = { k: rand(0.74, 1), ay: pick([0, 0.2, 0.5, 0.8, 1]), flip: chance(0.5), alt: chance(0.4), ang: rand(-tilt, tilt), dx: rand(-6, 6), dy: rand(-4, 4), sc: 1 + Math.abs(rand(-tilt, tilt)) * 0.012, blur: pick([0, 0, 4, 10]), t0: clock };
+      const tilt = { bars: 1.6, swiss: 3, gig: 4, riso: 3.5, press: 2.5, spread: 3 }[style];
+      v = { k: rand(0.74, 1), ay: pick([0, 0.2, 0.5, 0.8, 1]), flip: chance(0.5), alt: chance(0.4), ang: rand(-tilt, tilt), dx: rand(-4, 4), dy: rand(-3, 3), sc: 1 + Math.abs(rand(-tilt, tilt)) * 0.012, blur: pick([0, 0, 4, 10]), t0: clock };
     }
     line = l; said = -1;
     clear();
