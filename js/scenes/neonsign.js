@@ -36,10 +36,24 @@ css('neonsign', `
 .sc-neonsign .bld::before { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent, rgba(7,6,10,.7)); }
 .sc-neonsign .upper { position: absolute; left: 0; right: 0; top: 0; height: 70%; }
 /* the billboard block: a dark building with a billboard on its roof */
-.sc-neonsign .facade { position: absolute; left: 14%; right: 14%; top: 70%; bottom: 30%; background-color: #120f18;
-  background-image: radial-gradient(rgba(255,200,130,.0) 0, transparent 0), repeating-linear-gradient(90deg, transparent 0 7%, rgba(255,205,140,.14) 7% 11%, transparent 11% 18%), repeating-linear-gradient(transparent 0 18%, rgba(0,0,0,.95) 18% 34%);
-  box-shadow: inset 0 0 6vmin rgba(0,0,0,.8); }
+.sc-neonsign .facade { position: absolute; left: 14%; right: 14%; top: 70%; bottom: 0; background-color: #1a1522;
+  background-image: linear-gradient(#2a2433, #2a2433) 0 0 / 100% 5% no-repeat, repeating-linear-gradient(90deg, transparent 0 6%, rgba(255,205,140,.32) 6% 10%, transparent 10% 14%, rgba(150,190,255,.22) 14% 18%, transparent 18% 22%), repeating-linear-gradient(transparent 0 12%, rgba(10,8,14,.92) 12% 30%);
+  background-size: 100% 5%, 100% 46%, 100% 46%; background-repeat: no-repeat; box-shadow: inset 0 0 4vmin rgba(0,0,0,.7), 0 -.4vmin 0 #2f2838; }
 .sc-neonsign.tall .facade { top: 78%; left: 4%; right: 4%; }
+/* the corner shop on the ground floor of the billboard block */
+.sc-neonsign .corner { position: absolute; left: 6%; right: 6%; bottom: 0; height: 48%; display: grid; grid-template-columns: 1fr 18%; gap: 3%; }
+.sc-neonsign .corner .cwin { position: relative; background: linear-gradient(#d9f2ff, #9fd2ea 60%, #7fb7d4); box-shadow: inset 0 0 0 .5vmin #0e0c12, 0 0 5vmin rgba(160,220,255,.35); overflow: hidden; }
+.sc-neonsign .corner .cwin::before { content: ''; position: absolute; inset: 22% 4% 0; background: repeating-linear-gradient(90deg, #e5484d 0 7%, #f2c94c 7% 12%, #3fb68b 12% 18%, #5b8def 18% 23%, #fff 23% 26%), repeating-linear-gradient(transparent 0 30%, #5b4a3a 30% 34%); background-blend-mode: multiply; opacity: .55; }
+.sc-neonsign .corner .cwin::after { content: ''; position: absolute; left: 62%; bottom: 0; width: 9%; height: 52%; border-radius: 40% 40% 0 0; background: rgba(20,30,40,.7); }
+.sc-neonsign .corner .cdoor { background: linear-gradient(#bfe6f6, #7fb7d4); box-shadow: inset 0 0 0 .5vmin #0e0c12; }
+.sc-neonsign .corner .awn { position: absolute; left: -3%; right: -3%; top: -16%; height: 16%; background: repeating-linear-gradient(90deg, #1f7a5a 0 8%, #e9efe6 8% 16%); clip-path: polygon(0 0, 100% 0, 97% 100%, 3% 100%); box-shadow: 0 .4vmin .8vmin rgba(0,0,0,.5); }
+.sc-neonsign .corner .csign { position: absolute; left: 50%; top: -48%; translate: -50% 0; padding: .1em .45em; font: 400 calc(var(--bw) * .045) / 1 'Monoton', 'Tilt Neon', sans-serif; letter-spacing: .06em;
+  color: #fff; text-shadow: 0 0 .05em #fff, 0 0 .2em #4ff2c1, 0 0 .55em #4ff2c1; white-space: nowrap; animation: kk-ncorner 5.5s steps(1) infinite; }
+.sc-neonsign .corner .csign b { font-weight: 400; animation: kk-ncorner2 3.1s steps(1) infinite; }
+.sc-neonsign.paused .corner .csign, .sc-neonsign.paused .corner .csign b { animation-play-state: paused; }
+@keyframes kk-ncorner { 0%, 61%, 66%, 100% { opacity: 1; } 62%, 65% { opacity: .25; } 63% { opacity: .9; } }
+@keyframes kk-ncorner2 { 0%, 40%, 100% { color: #fff; text-shadow: 0 0 .05em #fff, 0 0 .2em #4ff2c1, 0 0 .55em #4ff2c1; } 41%, 47% { color: #2c3a36; text-shadow: none; } }
+@media (prefers-reduced-motion: reduce) { .sc-neonsign .corner .csign, .sc-neonsign .corner .csign b { animation: none; } }
 .sc-neonsign .bb-rig { position: absolute; left: 50%; bottom: 30%; width: var(--bw); translate: -50% 0; }
 .sc-neonsign.tall .bb-rig { bottom: 22%; }
 .sc-neonsign .bb-board { position: relative; width: 100%; aspect-ratio: 2.6; display: grid; grid-template-columns: 34% 1fr; background: var(--acc);
@@ -174,7 +188,15 @@ export default function neonsign(root, ctx) {
   const refl = el('div', 'refl', reflA);
   const upper = el('div', 'upper', upA);
   const bbUpper = el('div', 'upper', upB);
-  el('div', 'facade', bbUpper);
+  const facade = el('div', 'facade', bbUpper);
+  const corner = el('div', 'corner', facade);
+  const cwin = el('div', 'cwin', corner);
+  el('div', 'cdoor', corner);
+  el('div', 'awn', corner);
+  const csign = el('div', 'csign', corner);
+  const SHOPS = [['MINI', 'MART'], ['KOPI', ' 24'], ['NITE', 'OWL'], ['CORNER', ' STORE'], ['LOTTO', ' · ATM']];
+  const nameShop = () => { const [a, b] = pick(SHOPS); csign.textContent = a; el('b', '', csign, b); };
+  nameShop();
   const rig = el('div', 'bb-rig', bbUpper);
   const bbBoard = el('div', 'bb-board', rig);
   const bbBulbs = el('div', 'bb-bulbs', rig);
@@ -241,7 +263,7 @@ export default function neonsign(root, ctx) {
     await fontReady("'Bebas Neue'");
     lyr = lyric(bbTxt, { text: ctx.track?.name || '♪', words: [] }, { family: fam, lineHeight: 0.92, maxSize: 400, gap: 0.22, timed: false, entrance: 'rise', hero: false });
   }
-  const fontsIn = useFonts('Yellowtail', 'Tilt+Neon', 'Neonderthaw');
+  const fontsIn = useFonts('Yellowtail', 'Tilt+Neon', 'Neonderthaw', 'Monoton');
 
   // little signs in the windows, each its own colour and temper
   function dressStreet() {
@@ -459,7 +481,8 @@ export default function neonsign(root, ctx) {
         g.beginPath(); g.ellipse(s.x, s.y, 2 + s.t * 30, 1 + s.t * 6, 0, 0, 7); g.stroke();
       }
     },
-    onTrack() { if (sign) { sign.a.board.remove(); sign.b.board.remove(); } sign = null; dressStreet(); cover(); paint(); billboardTitle(); },
+    onPause(p) { root.classList.toggle('paused', !!p); },
+    onTrack() { if (sign) { sign.a.board.remove(); sign.b.board.remove(); } sign = null; dressStreet(); nameShop(); cover(); paint(); billboardTitle(); },
     onReset() { bbTxt.textContent = ''; lyr = null; },
     destroy() { seq.cancel(); rain.destroy(); ro.disconnect(); },
   };

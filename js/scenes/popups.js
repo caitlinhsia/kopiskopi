@@ -17,11 +17,19 @@
 import { el, css, anim, rand, pick, chance, sequencer, fontReady, room, lyric, useFonts, fitRows, clamp, svg } from './lib.js';
 import { coversFor } from './art.js';
 
-const FAM = "Arimo, system-ui, sans-serif";
-const UI = "'Pixelify Sans', Arimo, sans-serif";
-const MONO = "'VT323', ui-monospace, monospace";
-const WEB = "'Newsreader', Georgia, serif";
-const COMIC = "'Comic Neue', 'Comic Sans MS', cursive";
+// period faces only: what a 1999 PC had (with metric-matched web clones as fallbacks)
+const ARIAL = "Arial, ${ARIAL}";
+const VERDANA = "Verdana, 'DejaVu Sans', ${ARIAL}";
+const TAHOMA = "Tahoma, ${VERDANA}";
+const GEORGIA = "Georgia, Gelasio, serif";
+const TIMES = "'Times New Roman', Tinos, Times, serif";
+const COURIER = "'Courier New', Cousine, monospace";
+const IMPACT = "Impact, Anton, 'Arial Black', sans-serif";
+const COMIC = "'Comic Sans MS', 'Comic Neue', cursive";
+const FAM = ARIAL;
+const UI = "'Pixelify Sans', Tahoma, sans-serif";
+const MONO = "'VT323', 'Courier New', monospace";
+const WEB = TIMES;
 const TAILS = [' lyrics', ' meaning', ' chords', ' song', ' live', ' acoustic', ' karaoke', ' who sings', ' midi', ' real audio'];
 const SITES = ['lyricsbox.net', 'songmeaning.org', 'chordhub.com', 'geocities.com/~kopi', 'tunewiki.fm', 'angelfire.com/music', 'kopi.fm', 'musiclore.net'];
 const TYPOS = { a: 's', e: 'w', i: 'u', o: 'i', s: 'd', t: 'r', n: 'b', r: 'e', l: 'k', u: 'y' };
@@ -117,10 +125,10 @@ css('popups', `
 .sc-popups .addr i { font-style: normal; padding: .1em .5em; box-shadow: inset -1px -1px #000, inset 1px 1px #fff, inset -2px -2px #808080; }
 .sc-popups .web .view { position: relative; margin: 0 2px 2px; background: #fff; box-shadow: inset 1px 1px #808080, inset 2px 2px #000, inset -1px -1px #fff; overflow: hidden; min-height: 0; color: #111; font-family: ${WEB}; }
 .sc-popups .web .home { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; padding-top: 8%; }
-.sc-popups .web .logo { font: 700 var(--lg, 40px) / 1 'Fredoka', sans-serif; letter-spacing: -.02em; white-space: nowrap; margin-bottom: 4%; text-shadow: .04em .04em 0 rgba(0,0,0,.15); }
+.sc-popups .web .logo { font: 700 var(--lg, 40px) / 1 ${GEORGIA}; letter-spacing: -.02em; white-space: nowrap; margin-bottom: 4%; text-shadow: .04em .04em 0 rgba(0,0,0,.15); }
 .sc-popups .web .logo b:nth-child(1) { color: #8a4b23; } .sc-popups .web .logo b:nth-child(2) { color: #d9822b; } .sc-popups .web .logo b:nth-child(3) { color: #3d7a4a; }
 .sc-popups .web .logo b:nth-child(4) { color: #c23b3b; } .sc-popups .web .logo b:nth-child(5) { color: #2d5aa8; }
-.sc-popups .web .box { position: relative; width: 86%; padding: .3em .5em; background: #fff; font: 400 var(--fs, 24px) / 1.2 Arimo, sans-serif; box-shadow: inset 1px 1px #808080, inset 2px 2px #000, inset -1px -1px #fff; min-height: 1.5em; }
+.sc-popups .web .box { position: relative; width: 86%; padding: .3em .5em; background: #fff; font: 400 var(--fs, 24px) / 1.2 ${ARIAL}; box-shadow: inset 1px 1px #808080, inset 2px 2px #000, inset -1px -1px #fff; min-height: 1.5em; }
 .sc-popups .web .q { white-space: pre-wrap; word-break: break-word; }
 .sc-popups .web .caret { display: inline-block; width: .07em; height: 1.05em; vertical-align: -.15em; background: #000; animation: pp-blink 1s steps(1) infinite; }
 .sc-popups .web .go { margin-top: 3%; display: flex; gap: 3%; font: 400 var(--u) / 1 ${UI}; }
@@ -131,18 +139,18 @@ css('popups', `
 .sc-popups .web .sugg div.sel { background: #000080; color: #fff; }
 .sc-popups .web .res { position: absolute; inset: 0; padding: 3% 4%; display: none; flex-direction: column; gap: 2.4%; background: #fff; }
 .sc-popups .web .res.on { display: flex; }
-.sc-popups .web .rh { display: flex; align-items: center; gap: 3%; border-bottom: 2px solid #2d5aa8; padding-bottom: 1.6%; font: 400 var(--u) / 1.2 Arimo, sans-serif; }
+.sc-popups .web .rh { display: flex; align-items: center; gap: 3%; border-bottom: 2px solid #2d5aa8; padding-bottom: 1.6%; font: 400 var(--u) / 1.2 ${ARIAL}; }
 .sc-popups .web .rh .logo { font-size: calc(var(--u) * 2); margin: 0; }
 .sc-popups .web .rh span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: .2em .4em; box-shadow: inset 1px 1px #808080, inset -1px -1px #fff; }
-.sc-popups .web .stat { font: 400 calc(var(--u) * .9) / 1.2 Arimo, sans-serif; color: #555; }
+.sc-popups .web .stat { font: 400 calc(var(--u) * .9) / 1.2 ${ARIAL}; color: #555; }
 .sc-popups .web .dym { font: 400 var(--u) / 1.2 ${WEB}; color: #c00; } .sc-popups .web .dym i { color: #00c; font-weight: 700; text-decoration: underline; }
 .sc-popups .web .feat { flex: none; border: 1px solid #b7b7b7; background: #fffbe8; padding: 2% 3%; }
-.sc-popups .web .feat small { display: block; font: 400 calc(var(--u) * .9) / 1.2 Arimo, sans-serif; color: #666; margin-bottom: .4em; }
+.sc-popups .web .feat small { display: block; font: 400 calc(var(--u) * .9) / 1.2 ${ARIAL}; color: #666; margin-bottom: .4em; }
 .sc-popups .web .ans { height: var(--ah); --ljust: flex-start; --lalign: left; --ghost: .25; color: #111; }
 .sc-popups .web .ans .lw:not(.wait) { background: linear-gradient(transparent 62%, var(--hl, #ffe66b) 62%); }
 .sc-popups .web .hit { font: 400 var(--u) / 1.3 ${WEB}; }
 .sc-popups .web .hit a { display: block; color: #00c; text-decoration: underline; font-size: 1.15em; }
-.sc-popups .web .hit small { color: #070; font: 400 .85em / 1.2 Arimo, sans-serif; }
+.sc-popups .web .hit small { color: #070; font: 400 .85em / 1.2 ${ARIAL}; }
 .sc-popups .web .imgs { display: flex; gap: 1.5%; height: 14%; flex: none; }
 .sc-popups .web .imgs img { height: 100%; aspect-ratio: 1; object-fit: cover; border: 1px solid #000; }
 /* little errors piling up */
@@ -151,7 +159,7 @@ css('popups', `
 .sc-popups .win.mini .body .ic { width: calc(var(--mw) * .045); }
 .sc-popups .hang .win, .sc-popups .hang .icons { filter: saturate(.6) brightness(.93); }
 /* the browser: toolbar, throbber, status bar */
-.sc-popups .addr .thr { margin-left: .1em; width: 2em; height: 1.55em; flex: none; display: grid; place-items: center; position: relative; overflow: hidden; background: #000080; color: #fff; font: 700 .95em/1 Georgia, serif; box-shadow: inset 1px 1px #808080, inset -1px -1px #fff; }
+.sc-popups .addr .thr { margin-left: .1em; width: 2em; height: 1.55em; flex: none; display: grid; place-items: center; position: relative; overflow: hidden; background: #000080; color: #fff; font: 700 .95em/1 ${TIMES}; box-shadow: inset 1px 1px #808080, inset -1px -1px #fff; }
 .sc-popups .addr .thr.busy::after { content: ''; position: absolute; left: 50%; top: 50%; width: .3em; height: .3em; border-radius: 50%; background: #fff; box-shadow: 0 0 4px #9cf, -.3em -.15em 0 -.05em rgba(255,255,255,.5); animation: pp-met .55s linear infinite; }
 @keyframes pp-met { from { translate: -1.2em -.7em; } to { translate: 1em .6em; } }
 .sc-popups .addr i.press, .sc-popups .x-a.press { box-shadow: inset 1px 1px #000, inset -1px -1px #fff, inset 2px 2px #808080 !important; }
@@ -187,9 +195,9 @@ css('popups', `
 .sc-popups .pg.fan .x-nav { position: absolute; left: 0; right: 0; bottom: 3%; display: flex; justify-content: center; gap: 1.2em; font-size: .95em; }
 .sc-popups .pg.fan.t-stars .x-a { color: #8cf; } .sc-popups .pg.fan.t-lime .x-a { color: #ff0; } .sc-popups .pg.fan.t-pink .x-a { color: #0645ad; }
 /* a forum post */
-.sc-popups .pg.forum { background: #e5e5e5; font-family: Verdana, Arimo, sans-serif; font-size: calc(var(--u) * .9); }
-.sc-popups .x-fh { position: absolute; left: 0; right: 0; top: 0; height: 12%; display: flex; align-items: center; padding: 0 3%; background: linear-gradient(#5c7fb8, #2d4f8a); color: #fff; font: 700 1.55em/1 'Fredoka', sans-serif; }
-.sc-popups .x-fh small, .sc-popups .x-mh small { margin-left: auto; font: 400 .5em/1 Verdana, sans-serif; opacity: .9; }
+.sc-popups .pg.forum { background: #e5e5e5; font-family: ${VERDANA}; font-size: calc(var(--u) * .9); }
+.sc-popups .x-fh { position: absolute; left: 0; right: 0; top: 0; height: 12%; display: flex; align-items: center; padding: 0 3%; background: linear-gradient(#5c7fb8, #2d4f8a); color: #fff; font: 700 1.55em/1 ${GEORGIA}; }
+.sc-popups .x-fh small, .sc-popups .x-mh small { margin-left: auto; font: 400 .5em/1 ${VERDANA}; opacity: .9; }
 .sc-popups .x-bc { position: absolute; left: 3%; right: 3%; top: 14%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #2d4f8a; }
 .sc-popups .x-post { position: absolute; left: 3%; right: 3%; top: 21%; bottom: 15%; display: grid; grid-template-columns: 24% minmax(0, 1fr); border: 1px solid #8aa0c4; background: #fff; }
 .sc-popups .x-user { background: #dfe6f2; border-right: 1px solid #8aa0c4; padding: 5%; display: flex; flex-direction: column; gap: .3em; font-size: .88em; min-width: 0; overflow: hidden; }
@@ -198,14 +206,14 @@ css('popups', `
 .sc-popups .x-msg { position: relative; min-width: 0; }
 .sc-popups .x-ph { position: absolute; left: 3.5%; right: 3.5%; top: 3%; font-size: .85em; color: #555; border-bottom: 1px solid #ccc; padding-bottom: .3em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sc-popups .x-q { position: absolute; left: 3.5%; right: 3.5%; top: var(--qt, 18%); height: var(--qh, 56%); border: 1px solid #aaa; background: #f6f6ee; }
-.sc-popups .x-q::before { content: 'Quote:'; position: absolute; left: 3%; top: .3em; font: 700 .85em/1 Verdana, sans-serif; color: #444; }
+.sc-popups .x-q::before { content: 'Quote:'; position: absolute; left: 3%; top: .3em; font: 700 .85em/1 ${VERDANA}; color: #444; }
 .sc-popups .x-q .x-lb { left: 3%; right: 3%; top: 1.6em; bottom: 5%; }
 .sc-popups .x-re { position: absolute; left: 3.5%; right: 3.5%; bottom: 5%; color: #333; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* a lyrics site */
-.sc-popups .pg.lyr { font-family: Arial, Arimo, sans-serif; }
+.sc-popups .pg.lyr { font-family: ${ARIAL}; }
 .sc-popups .x-ad { position: absolute; left: 4%; right: 4%; top: 2.5%; height: 11%; display: grid; place-items: center; padding: 0 2%; text-align: center; font: 700 1em/1.1 ${UI}; color: #fff; background: #d00; border: 2px solid #000; overflow: hidden; }
-.sc-popups .x-tt { position: absolute; left: 5%; right: 5%; top: 16%; font: 700 1.5em/1.1 Arial, sans-serif; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sc-popups .x-tt small { display: block; font: 400 .55em/1.4 Arial, sans-serif; text-transform: none; color: #666; }
+.sc-popups .x-tt { position: absolute; left: 5%; right: 5%; top: 16%; font: 700 1.5em/1.1 ${ARIAL}; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sc-popups .x-tt small { display: block; font: 400 .55em/1.4 ${ARIAL}; text-transform: none; color: #666; }
 .sc-popups .x-pv, .sc-popups .x-nx { position: absolute; left: 6%; right: 6%; color: #aaa; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sc-popups .x-pv { top: 30%; } .sc-popups .x-nx { bottom: 13%; }
 .sc-popups .x-ft { position: absolute; left: 5%; right: 5%; bottom: 3%; display: flex; justify-content: space-between; gap: 1em; font-size: .95em; }
@@ -216,12 +224,12 @@ css('popups', `
 .sc-popups .x-old div { border-bottom: 1px dashed #d8b88f; padding-bottom: .15em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sc-popups .x-form { position: absolute; left: 6%; right: 6%; top: 32%; bottom: 15%; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: .4em; }
 .sc-popups .x-fld { display: flex; gap: .5em; align-items: center; font: 400 .9em/1 ${UI}; }
-.sc-popups .x-fld span { flex: 1; background: #fff; padding: .25em .4em; font-family: Arimo, sans-serif; box-shadow: inset 1px 1px #808080, inset 2px 2px #000; }
+.sc-popups .x-fld span { flex: 1; background: #fff; padding: .25em .4em; font-family: ${ARIAL}; box-shadow: inset 1px 1px #808080, inset 2px 2px #000; }
 .sc-popups .x-ta { position: relative; background: #fff; box-shadow: inset 1px 1px #808080, inset 2px 2px #000, inset -1px -1px #fff; }
 .sc-popups .x-ta .x-lb { left: 3%; right: 3%; top: 7%; bottom: 7%; }
 /* webmail */
-.sc-popups .pg.mail { font-family: Tahoma, Arimo, sans-serif; font-size: calc(var(--u) * .9); }
-.sc-popups .x-mh { position: absolute; left: 0; right: 0; top: 0; height: 10%; display: flex; align-items: center; padding: 0 3%; background: linear-gradient(#ffcf4d, #f0a020); color: #5a2d00; font: 700 1.35em/1 'Fredoka', sans-serif; }
+.sc-popups .pg.mail { font-family: ${TAHOMA}; font-size: calc(var(--u) * .9); }
+.sc-popups .x-mh { position: absolute; left: 0; right: 0; top: 0; height: 10%; display: flex; align-items: center; padding: 0 3%; background: linear-gradient(#ffcf4d, #f0a020); color: #5a2d00; font: 700 1.35em/1 ${GEORGIA}; }
 .sc-popups .x-fold { position: absolute; left: 0; top: 10%; bottom: 0; width: 19%; background: #eef2f8; border-right: 1px solid #b9c4d6; padding: 3% 1.5%; display: grid; align-content: start; gap: .4em; font-size: .9em; }
 .sc-popups .x-fold div { padding: .1em .3em; white-space: nowrap; overflow: hidden; } .sc-popups .x-fold div.on { font-weight: 700; background: #c9d7ee; }
 .sc-popups .x-list { position: absolute; left: 20%; right: 1%; top: 11.5%; display: grid; align-content: start; font-size: .88em; }
@@ -232,7 +240,7 @@ css('popups', `
 .sc-popups .x-rd .x-hd { font-size: .88em; color: #333; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sc-popups .x-rd .x-lb { left: 0; right: 0; top: 2.2em; bottom: 0; }
 /* a chat room */
-.sc-popups .pg.chat { font-family: Arimo, sans-serif; font-size: calc(var(--u) * .95); }
+.sc-popups .pg.chat { font-family: ${ARIAL}; font-size: calc(var(--u) * .95); }
 .sc-popups .x-ch { position: absolute; left: 0; right: 0; top: 0; height: 10%; display: flex; align-items: center; padding: 0 3%; background: #000080; color: #fff; font: 700 1.05em/1 ${UI}; white-space: nowrap; overflow: hidden; }
 .sc-popups .x-tr { position: absolute; left: 2%; right: 27%; top: 12%; bottom: 15%; padding: 2% 3%; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; gap: .25em; box-shadow: inset 1px 1px #808080, inset 2px 2px #000, inset -1px -1px #fff; }
 .sc-popups .x-tr p { margin: 0; font-size: .92em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: none; }
@@ -249,7 +257,7 @@ css('popups', `
 /* an instant message window on the desktop */
 .sc-popups .win.im { grid-template-rows: auto auto minmax(0, 1fr) auto auto; }
 .sc-popups .im .tx { position: relative; margin: 0 3px; min-height: 0; overflow: hidden; background: #fff; box-shadow: inset 1px 1px #808080, inset 2px 2px #000, inset -1px -1px #fff; }
-.sc-popups .im .tx > b { position: absolute; left: 3%; top: 5%; font: 700 var(--u)/1.2 Arimo, sans-serif; color: #d00; }
+.sc-popups .im .tx > b { position: absolute; left: 3%; top: 5%; font: 700 var(--u)/1.2 ${ARIAL}; color: #d00; }
 .sc-popups .im .tx > b span { color: #888; font-weight: 400; }
 .sc-popups .im .tx .txt { position: absolute; left: 3%; right: 3%; top: calc(var(--u) * 2.1); bottom: 5%; --ljust: flex-start; --lalign: left; --ghost: .22; }
 .sc-popups .im .ib { margin: 3px 3px 0; height: calc(var(--u) * 2.2); background: #fff; box-shadow: inset 1px 1px #808080, inset 2px 2px #000; }
@@ -279,7 +287,7 @@ css('popups', `
 .sc-popups .phone::before { content: ''; position: absolute; left: 6%; top: 2%; width: 20%; height: 60%; border-radius: 50%; background: linear-gradient(90deg, rgba(255,255,255,.1), transparent); filter: blur(4px); pointer-events: none; }
 .sc-popups .ant { position: absolute; right: 12%; bottom: 99%; width: 11%; height: calc(var(--pw) * .2); border-radius: 40% 40% 10% 10% / 20% 20% 5% 5%; background: linear-gradient(90deg, #15181b, #3a4147, #15181b); box-shadow: inset 0 3px 0 rgba(255,255,255,.12); }
 .sc-popups .ear { position: absolute; left: 50%; top: 3.2%; width: 26%; height: 1.4%; translate: -50% 0; border-radius: 99px; background: repeating-linear-gradient(90deg, #0b0d0f 0 3px, #22272b 3px 5px); box-shadow: inset 0 1px 2px #000; }
-.sc-popups .brand { position: absolute; left: 0; right: 0; top: 5.2%; text-align: center; font: 700 calc(var(--pw) * .032) / 1 Arimo, sans-serif; letter-spacing: .35em; color: #8c97a0; }
+.sc-popups .brand { position: absolute; left: 0; right: 0; top: 5.2%; text-align: center; font: 700 calc(var(--pw) * .032) / 1 ${ARIAL}; letter-spacing: .35em; color: #8c97a0; }
 .sc-popups .bezel { position: absolute; left: 9%; right: 9%; top: 8%; height: 33%; border-radius: 9%; background: linear-gradient(#0f1214, #1c2125); padding: 5.5%; box-shadow: inset 0 2px 6px #000, 0 1px 0 rgba(255,255,255,.12); }
 .sc-popups .lcd { position: relative; width: 100%; height: 100%; border-radius: 3%; overflow: hidden; color: #17220f; font: 400 var(--fs, 20px)/1.02 'VT323', monospace;
   background: #87a067; box-shadow: inset 0 0 calc(var(--pw) * .05) rgba(30,45,15,.7); transition: background .5s, box-shadow .5s; }
@@ -315,7 +323,7 @@ css('popups', `
 .sc-popups .sk { position: absolute; top: 45%; width: 14%; height: 4.5%; border-radius: 40%; background: linear-gradient(#5b646c, #30363b); box-shadow: 0 3px 4px rgba(0,0,0,.45); }
 .sc-popups .keys { position: absolute; left: 11%; right: 11%; top: 55%; bottom: 5%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4.5% 7%; }
 .sc-popups .key { border-radius: 42% 42% 50% 50% / 55% 55% 45% 45%; color: #24292d; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  font: 700 calc(var(--kw) * .3)/1 'Schibsted Grotesk', sans-serif; background: linear-gradient(#eef0f1, #b4babf);
+  font: 700 calc(var(--kw) * .3)/1 ${ARIAL}; background: linear-gradient(#eef0f1, #b4babf);
   box-shadow: 0 calc(var(--kw) * .05) 0 #646b70, 0 calc(var(--kw) * .09) calc(var(--kw) * .1) rgba(0,0,0,.45), inset 0 2px 0 #fff; transition: background .12s, transform .07s, box-shadow .07s, color .3s; }
 .sc-popups .key small { font-size: .42em; letter-spacing: .12em; color: #59616a; margin-top: .1em; }
 .sc-popups .phone.lit .key { color: #2c5e10; box-shadow: 0 calc(var(--kw) * .05) 0 #646b70, 0 calc(var(--kw) * .09) calc(var(--kw) * .1) rgba(0,0,0,.45), inset 0 2px 0 #fff, 0 0 calc(var(--kw) * .12) rgba(150,255,80,.35); }
@@ -353,13 +361,13 @@ css('popups', `
 .sc-popups .pbtn.down { translate: 0 2px; box-shadow: 0 0 0 #0c0d0f; }
 .sc-popups .led { position: absolute; right: 7%; bottom: 13%; width: 2.2%; aspect-ratio: 1; border-radius: 50%; background: #3a0b08; }
 .sc-popups .led.on { background: #ff3a24; box-shadow: 0 0 10px #ff3a24; }
-.sc-popups .pbrand { position: absolute; left: 7%; bottom: 12%; color: #6b7178; font: 700 calc(var(--dw) * .028) 'Schibsted Grotesk', sans-serif; letter-spacing: .3em; }
+.sc-popups .pbrand { position: absolute; left: 7%; bottom: 12%; color: #6b7178; font: 700 calc(var(--dw) * .028) ${ARIAL}; letter-spacing: .3em; }
 @media (prefers-reduced-motion: reduce) { .sc-popups .pcur, .sc-popups .addr .thr.busy::after { animation: none; } .sc-popups .world { transition: none; } }
 `);
 
 export default function popups(root, ctx) {
   root.classList.add('sc-popups');
-  useFonts('Arimo:wght@400;600;700', 'Pixelify+Sans:wght@400..700', 'Newsreader:opsz,wght@6..72,400;6..72,600', 'Fredoka:wght@600..700', 'Silkscreen', 'Comic+Neue:wght@700');
+  useFonts('Arimo:wght@400;700', 'Tinos:ital,wght@0,400;0,700;1,400', 'Cousine:wght@400;700', 'Gelasio:ital,wght@0,400;0,700;1,400', 'Anton', 'Comic+Neue:wght@700', 'Pixelify+Sans:wght@400..700', 'Silkscreen');
   const { stage } = room(root, { wall: '#141922', light: ['30%', '-25%'], lightColor: 'rgba(150, 190, 230, .2)', floor: false, vignette: 0.6 });
   const world = el('div', 'world', stage);
   const slab = el('div', 'slab', world);
@@ -733,7 +741,7 @@ export default function popups(root, ctx) {
     web.hits = [...r.querySelectorAll('.hit a')];
     web.url.textContent = web.resUrl = `http://www.kopisearch.com/search?q=${encodeURIComponent(typed).slice(0, 48)}`;
     setTitle(web, `kopisearch: ${typed.split(' ').slice(0, 3).join(' ')}`);
-    const [fam, wt, lh] = pick([[WEB, 600, 1.1], [FAM, 600, 1.08], ["'Fredoka', sans-serif", 600, 1.06], [WEB, 400, 1.1]]);
+    const [fam, wt, lh] = pick([[WEB, 600, 1.1], [FAM, 600, 1.08], [GEORGIA, 600, 1.06], [WEB, 400, 1.1]]);
     await fontReady(fam, wt);
     if (!alive()) return;
     feat.style.setProperty('--hl', pick(['#ffe66b', '#ffc4d6', '#bff0c8', '#cfe0ff']));
@@ -750,7 +758,7 @@ export default function popups(root, ctx) {
     const ws = l.text.split(' ');
     const slip = ws.length > 2 && chance(0.35) ? Math.floor(rand(0, ws.length)) : -1;
     const typed = slip >= 0 && ws[slip].length > 3 ? ws.map((x, i) => (i === slip ? typo(x) : x)).join(' ') : l.text;
-    const { size: fs } = fitRows(typed, { family: "Arimo", weight: 400, maxWidth: vw * 0.78, maxHeight: vh * 0.24, maxSize: vh * 0.1, lineHeight: 1.2 });
+    const { size: fs } = fitRows(typed, { family: 'Arial, Arimo', weight: 400, maxWidth: vw * 0.78, maxHeight: vh * 0.24, maxSize: vh * 0.1, lineHeight: 1.2 });
     web.box.style.setProperty('--fs', fs + 'px');
     const chars = [...typed];
     const span = clamp(l.duration * 0.34, 350, 2000);
@@ -791,7 +799,7 @@ export default function popups(root, ctx) {
       const nav = el('div', 'x-nav', pg);
       const links = ['« prev', 'guestbook', 'webring', 'next »'].map((x) => A(nav, x));
       const colors = t === 't-pink' ? ['#c2187a', '#7a1f5c', '#e0218a'] : t === 't-lime' ? ['#39ff14', '#ffff00', '#ff6ef7'] : ['#fff', '#ffe600', '#ff9ade', '#8cf'];
-      return { lb, links, face: pick([[COMIC, 700, 1.05], ["'Fredoka', sans-serif", 700, 1.02], [UI, 700, 1.05], ["'Playfair Display', serif", 700, 1.05]]), color: pick(colors), hero: t === 't-pink' ? '#ff00a0' : '#ff4040', title: `~*${song()}*~`, url: pick([`geocities.com/SunsetStrip/${Math.floor(rand(1000, 9999))}/`, `angelfire.com/${pick(['ca', 'ny', 'tx'])}/${slug(song())}/`]) };
+      return { lb, links, face: pick([[COMIC, 700, 1.05], [GEORGIA, 700, 1.02], [UI, 700, 1.05], [TIMES, 700, 1.05]]), color: pick(colors), hero: t === 't-pink' ? '#ff00a0' : '#ff4040', title: `~*${song()}*~`, url: pick([`geocities.com/SunsetStrip/${Math.floor(rand(1000, 9999))}/`, `angelfire.com/${pick(['ca', 'ny', 'tx'])}/${slug(song())}/`]) };
     },
     forum(pg, l) {
       const fh = el('div', 'x-fh', pg); fh.append('kopiboards'); el('small', null, fh, `${Math.floor(rand(40, 400))} users online`);
@@ -811,7 +819,7 @@ export default function popups(root, ctx) {
       el('div', 'x-re', m, pick(['what does this line even mean?? :(', 'this part gets me every time', 'anyone else cry at this part', 'i put this in my away message lol', 'ok but THIS LINE', 'can someone explain this']));
       const bt = el('div', 'x-btns', pg);
       const links = ['Reply', 'Quote', 'Next thread »'].map((x) => A(bt, x));
-      return { lb, links, face: pick([[WEB, 400, 1.12], [WEB, 600, 1.1], ["'Courier Prime', monospace", 400, 1.12], [FAM, 600, 1.08]]), color: '#222', hero: '#c00', title: 'kopiboards :: View topic', url: `kopiboards.com/viewtopic.php?t=${Math.floor(rand(1000, 99999))}` };
+      return { lb, links, face: pick([[WEB, 400, 1.12], [WEB, 600, 1.1], [COURIER, 400, 1.12], [FAM, 600, 1.08]]), color: '#222', hero: '#c00', title: 'kopiboards :: View topic', url: `kopiboards.com/viewtopic.php?t=${Math.floor(rand(1000, 99999))}` };
     },
     lyrics(pg, l) {
       pg.classList.add('lyr');
@@ -825,7 +833,7 @@ export default function popups(root, ctx) {
       if (l.nextLine && !l.nextLine.isGap) el('div', 'x-nx', pg, l.nextLine.text);
       const ft = el('div', 'x-ft', pg);
       const links = [`« ${artist() || 'artist'} lyrics`, 'Print', 'Next song »'].map((x) => A(ft, x));
-      return { lb, links, face: pick([["Arimo, sans-serif", 700, 1.05], ['Arial, sans-serif', 700, 1.05], [WEB, 600, 1.08], ["'Archivo Black', sans-serif", 400, 1.02]]), color: '#111', hero: '#d00', title: `${song()} Lyrics`, url: `lyricsbox.net/${slug(artist())}/${slug(song())}.html` };
+      return { lb, links, face: pick([[ARIAL, 700, 1.05], [ARIAL, 700, 1.05], [WEB, 600, 1.08], [IMPACT, 400, 1.02]]), color: '#111', hero: '#d00', title: `${song()} Lyrics`, url: `lyricsbox.net/${slug(artist())}/${slug(song())}.html` };
     },
     gb(pg) {
       el('div', 'x-gt', pg, pick(['~ Sign My Guestbook ~', '~*~ Guestbook ~*~', 'Leave a message!!']));
@@ -838,7 +846,7 @@ export default function popups(root, ctx) {
       const lb = el('div', 'x-lb', ta);
       const bt = el('div', 'x-btns', pg);
       const links = ['Sign Guestbook', 'View Guestbook', 'Home'].map((x) => A(bt, x));
-      return { lb, links, face: pick([[WEB, 400, 1.1], [COMIC, 700, 1.05], ["'Courier Prime', monospace", 400, 1.1], [WEB, 600, 1.08]]), color: '#4a2a10', hero: '#a0341f', title: 'Sign my Guestbook!', url: `guestbook.kopi.fm/sign?id=${Math.floor(rand(100, 9999))}` };
+      return { lb, links, face: pick([[WEB, 400, 1.1], [COMIC, 700, 1.05], [COURIER, 400, 1.1], [WEB, 600, 1.08]]), color: '#4a2a10', hero: '#a0341f', title: 'Sign my Guestbook!', url: `guestbook.kopi.fm/sign?id=${Math.floor(rand(100, 9999))}` };
     },
     mail(pg, l) {
       const mh = el('div', 'x-mh', pg); mh.append('KopiMail'); el('small', null, mh, `${pick(SN)}@kopimail.com`);
@@ -853,7 +861,7 @@ export default function popups(root, ctx) {
       const lb = el('div', 'x-lb', rd);
       const bt = el('div', 'x-btns', pg); bt.style.left = '21%';
       const links = ['Reply', 'Forward', 'Next ›'].map((x) => A(bt, x));
-      return { lb, links, face: pick([[FAM, 400, 1.12], ["'Courier Prime', monospace", 400, 1.12], [WEB, 400, 1.12], ['Tahoma, sans-serif', 400, 1.1]]), color: '#111', hero: '#0a246a', title: 'KopiMail - Inbox', url: `mail.kopimail.com/inbox?msg=${Math.floor(rand(1000, 99999))}` };
+      return { lb, links, face: pick([[FAM, 400, 1.12], [COURIER, 400, 1.12], [WEB, 400, 1.12], [TAHOMA, 400, 1.1]]), color: '#111', hero: '#0a246a', title: 'KopiMail - Inbox', url: `mail.kopimail.com/inbox?msg=${Math.floor(rand(1000, 99999))}` };
     },
     chat(pg, l) {
       const rm = pick(['#lyrics', '#sadsongs', '#kopi', '#latenight']);
@@ -872,7 +880,7 @@ export default function popups(root, ctx) {
       const inp = el('div', 'x-in', pg);
       el('span', null, inp);
       const links = [A(inp, 'Send'), A(inp, 'Leave')];
-      return { lb, links, face: pick([[FAM, 600, 1.08], ["'Courier Prime', monospace", 400, 1.1], [UI, 600, 1.05], [COMIC, 700, 1.05]]), color: '#111', hero: '#c00', title: `kopichat ${rm}`, url: `kopichat.com/${rm.slice(1)}` };
+      return { lb, links, face: pick([[FAM, 600, 1.08], [COURIER, 400, 1.1], [UI, 600, 1.05], [COMIC, 700, 1.05]]), color: '#111', hero: '#c00', title: `kopichat ${rm}`, url: `kopichat.com/${rm.slice(1)}` };
     },
   };
 
@@ -1264,8 +1272,8 @@ export default function popups(root, ctx) {
     }
     const { txt, pad } = makeWin(kind, l);
     if (l.isChorus) wins[wins.length - 1].style.zIndex = 28;
-    const faces = [[FAM, 600, 1.08], [UI, 600, 1.1], ["'Archivo Black', sans-serif", 400, 1.05], ["'Playfair Display', serif", 700, 1.1]];
-    const [fam, wt, lh] = pad ? ["'Courier Prime', monospace", 400, 1.15] : kind === 'im' ? pick([[FAM, 600, 1.08], [COMIC, 700, 1.05], ["'Courier Prime', monospace", 400, 1.12]]) : l.isChorus ? faces[2] : pick(faces);
+    const faces = [[FAM, 600, 1.08], [UI, 600, 1.1], [IMPACT, 400, 1.05], [TIMES, 700, 1.1]];
+    const [fam, wt, lh] = pad ? [COURIER, 400, 1.15] : kind === 'im' ? pick([[FAM, 600, 1.08], [COMIC, 700, 1.05], [COURIER, 400, 1.12]]) : l.isChorus ? faces[2] : pick(faces);
     await fontReady(fam, wt);
     if (!alive()) return;
     txt.style.color = pad ? '#000' : kind === 'im' ? pick(['#00007a', '#000', '#7a0060']) : l.isChorus ? '#7a0c0c' : pick(['#000', '#000', '#000080', '#1d3b1d', '#3b1d3b']);

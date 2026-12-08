@@ -6,6 +6,11 @@
 // caption under the picture, a portrait in an iris. Each stretch of the song
 // gets its own reel tint (sepia, amber, a night blue, rose). The chorus
 // irises open onto a sunburst marquee; a gap runs the countdown leader.
+// Around it the house is alive: a pianist in the pit plays along, the
+// projectionist's porthole shows the reels spinning (and changing at each
+// new stretch), an usher's torch sweeps the stalls, and the heads in the
+// rows nod, lean and jump. Cards come in more dress too: a Gatsby fan, an
+// art nouveau oval, a spinning newspaper extra, a run of filmstrip frames.
 import { el, css, anim, rand, pick, chance, sequencer, fontReady, room, lyric, useFonts, canvas } from './lib.js';
 import { artCycler, artFrame } from './art.js';
 
@@ -13,6 +18,11 @@ const DECO = "'Limelight', 'Playfair Display', serif";
 const FAT = "'Abril Fatface', 'Playfair Display', serif";
 const CINZEL = "'Cinzel', 'Playfair Display', serif";
 const PLAY = "'Playfair Display', Georgia, serif";
+const POIRET = "'Poiret One', 'Playfair Display', sans-serif";
+const ITAL = "'Italiana', 'Playfair Display', serif";
+const CDECO = "'Cinzel Decorative', 'Cinzel', serif";
+const NEWS = "'Oswald', 'Arial Narrow', sans-serif";
+const OLDNEWS = "'Old Standard TT', Georgia, serif";
 const TINTS = [
   { c: '#b48a55', name: 'sepia' },
   { c: '#d6a243', name: 'amber' },
@@ -28,6 +38,10 @@ const CORNER = `<svg viewBox="0 0 60 60" fill="none" stroke="currentColor" strok
   <path d="M2 58 V2 H58"/><path d="M8 58 V8 H58"/><path d="M14 30 V14 H30"/>
   <path d="M14 14 L34 34"/><path d="M14 14 L40 22"/><path d="M14 14 L22 40"/>
   <circle cx="14" cy="14" r="3" fill="currentColor"/></svg>`;
+
+const VINE = `<svg viewBox="0 0 120 40" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">
+  <path d="M4 20 C 30 20, 34 4, 56 8 S 84 34, 116 20"/><path d="M30 15 c -6 -8 -14 -6 -16 -2 c 6 4 12 4 16 2z" fill="currentColor"/>
+  <path d="M74 26 c 6 8 14 6 16 2 c -6 -4 -12 -4 -16 -2z" fill="currentColor"/><circle cx="56" cy="8" r="2.4" fill="currentColor"/></svg>`;
 
 css('filmcards', `
 .sc-filmcards .hall { position: absolute; inset: 0; transform-origin: 50% 42%; }
@@ -90,6 +104,52 @@ css('filmcards', `
 .sc-filmcards .head.hat { border-radius: 30% 30% 10% 10% / 40% 40% 10% 10%; }
 .sc-filmcards .row.back .head { background: #0b0807; }
 .sc-filmcards .row.back { bottom: 22%; }
+
+.sc-filmcards .gatsby { position: absolute; inset: 0; background: #0b0a08; color: #efe3c4; }
+.sc-filmcards .gatsby .arch { position: absolute; inset: 7% 9%; border: calc(var(--sw) * .004) solid rgba(239,227,196,.85); clip-path: polygon(0 14%, 14% 14%, 14% 6%, 30% 6%, 30% 0, 70% 0, 70% 6%, 86% 6%, 86% 14%, 100% 14%, 100% 100%, 0 100%); }
+.sc-filmcards .gatsby .arch::before { content: ''; position: absolute; inset: calc(var(--sw) * .012); border: 1px solid rgba(239,227,196,.45); clip-path: inherit; }
+.sc-filmcards .gatsby .fan { position: absolute; left: 50%; top: 2%; width: 34%; aspect-ratio: 2; translate: -50% 0; border-radius: 100% 100% 0 0 / 200% 200% 0 0; overflow: hidden;
+  background: repeating-conic-gradient(from -90deg at 50% 100%, rgba(239,227,196,.75) 0 2deg, transparent 2deg 11.25deg); -webkit-mask: radial-gradient(circle at 50% 100%, transparent 28%, #000 29%); mask: radial-gradient(circle at 50% 100%, transparent 28%, #000 29%); }
+.sc-filmcards .gatsby .steps { position: absolute; left: 50%; bottom: 9%; translate: -50% 0; width: 30%; height: calc(var(--sw) * .03);
+  background: linear-gradient(currentColor, currentColor) 50% 0 / 100% 1px no-repeat, linear-gradient(currentColor, currentColor) 50% 50% / 70% 1px no-repeat, linear-gradient(currentColor, currentColor) 50% 100% / 40% 1px no-repeat; opacity: .8; }
+.sc-filmcards .nouveau { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 50%, #241d14, #0a0806 80%); color: #f4ead0; }
+.sc-filmcards .nouveau .oval { position: absolute; inset: 9% 13%; border-radius: 50%; border: calc(var(--sw) * .004) solid rgba(222,190,120,.85); box-shadow: inset 0 0 0 calc(var(--sw) * .01) rgba(0,0,0,.6), inset 0 0 0 calc(var(--sw) * .013) rgba(222,190,120,.4); }
+.sc-filmcards .nouveau .vine { position: absolute; width: 22%; color: rgba(222,190,120,.85); }
+.sc-filmcards .nouveau .vine svg { display: block; width: 100%; }
+.sc-filmcards .paper { position: absolute; left: 50%; top: 50%; width: 84%; height: 86%; translate: -50% -50%; background: #e9e1cc; color: #17140f; box-shadow: 0 0 calc(var(--sw) * .05) rgba(0,0,0,.8); padding: 0; overflow: hidden; }
+.sc-filmcards .paper .mast { position: absolute; left: 4%; right: 4%; top: 3%; text-align: center; font: 700 calc(var(--sw) * .052) / 1 ${OLDNEWS}; letter-spacing: .04em; border-bottom: 3px double #17140f; padding-bottom: 1.2%; }
+.sc-filmcards .paper .date { position: absolute; left: 4%; right: 4%; top: 13.5%; display: flex; justify-content: space-between; font: 400 calc(var(--sw) * .016) / 1 ${OLDNEWS}; text-transform: uppercase; border-bottom: 1px solid #17140f; padding-bottom: .8%; }
+.sc-filmcards .paper .extra { position: absolute; right: 5%; top: 19%; font: 700 calc(var(--sw) * .024) / 1 ${NEWS}; color: #e9e1cc; background: #9e1b1b; padding: .6% 1.4%; rotate: 6deg; }
+.sc-filmcards .paper .cols { position: absolute; left: 4%; right: 4%; bottom: 4%; height: 22%; display: grid; grid-template-columns: repeat(4, 1fr); gap: 3%; }
+.sc-filmcards .paper .cols i { background: repeating-linear-gradient(#17140f 0 1px, transparent 1px calc(var(--sw) * .011)); opacity: .45; }
+.sc-filmcards .paper .ph { position: absolute; left: 4%; bottom: 4%; width: 22%; height: 22%; background: #555 center / cover; filter: grayscale(1) contrast(1.4); }
+.sc-filmcards .strip { position: absolute; left: -10%; right: -10%; top: 56%; height: 34%; background: #15110d; }
+.sc-filmcards .strip::before, .sc-filmcards .strip::after { content: ''; position: absolute; left: 0; right: 0; height: 13%; background: radial-gradient(closest-side, transparent 55%, #15110d 60%) 0 0 / calc(var(--sw) * .045) 100%, #d8cfb8; opacity: .9; }
+.sc-filmcards .strip::before { top: 0; } .sc-filmcards .strip::after { bottom: 0; }
+.sc-filmcards .strip .frames { position: absolute; top: 17%; bottom: 17%; left: 0; display: flex; gap: calc(var(--sw) * .02); will-change: transform; }
+.sc-filmcards .strip .fr { height: 100%; aspect-ratio: 1.33; background: #444 center / cover; filter: grayscale(1) contrast(1.3) sepia(.25); border-radius: 3px; flex: none; }
+.sc-filmcards .splice { position: absolute; inset: 0; background: #fffdf2; z-index: 6; pointer-events: none; }
+.sc-filmcards .splice::after { content: ''; position: absolute; right: 9%; top: 9%; width: 6%; aspect-ratio: 1; border-radius: 50%; background: #0c0b09; }
+.sc-filmcards .booth { position: absolute; z-index: 6; width: calc(var(--sw) * .19); aspect-ratio: 1; border-radius: 50%; overflow: hidden; pointer-events: none;
+  background: radial-gradient(circle at 50% 40%, #3a2b1d, #120c08 75%); box-shadow: 0 0 0 calc(var(--sw) * .01) #6b5130, 0 0 0 calc(var(--sw) * .014) #2a1c10, 0 1vmin 3vmin rgba(0,0,0,.7), inset 0 0 calc(var(--sw) * .04) rgba(0,0,0,.9); }
+.sc-filmcards .booth .rl { position: absolute; border-radius: 50%; aspect-ratio: 1; background: radial-gradient(circle, #ccc 0 9%, #222 10% 14%, #5c5c5c 15% 22%, transparent 23%), repeating-conic-gradient(#8d8d8d 0 12deg, transparent 12deg 60deg), radial-gradient(circle, #2a2622 0 60%, #8d8d8d 61% 64%, transparent 65%); }
+.sc-filmcards .booth .rl.a { left: 12%; top: 10%; width: 44%; }
+.sc-filmcards .booth .rl.b { left: 46%; top: 42%; width: 40%; }
+.sc-filmcards .booth .pj { position: absolute; left: 22%; top: 62%; width: 40%; height: 20%; border-radius: 12% / 30%; background: linear-gradient(#4b4f55, #23262a); }
+.sc-filmcards .booth .pj::after { content: ''; position: absolute; right: -14%; top: 25%; width: 20%; height: 50%; border-radius: 30%; background: radial-gradient(circle at 70% 50%, #fff6d8 0 30%, #b9a370 45%, #2d2a26 60%); }
+.sc-filmcards .booth .lbl { position: absolute; left: 0; right: 0; bottom: 6%; text-align: center; font: 400 calc(var(--sw) * .022) / 1 ${CINZEL}; color: #f1d58f; letter-spacing: .1em; text-shadow: 0 0 6px #000; }
+.sc-filmcards .booth .shutter { position: absolute; inset: 0; background: rgba(255,240,200,.14); mix-blend-mode: screen; }
+.sc-filmcards .pit { position: absolute; z-index: 6; bottom: 0; left: 1.5%; width: calc(var(--sw) * .3); aspect-ratio: 1.5; pointer-events: none; }
+.sc-filmcards .pit .lamp { position: absolute; left: 30%; top: -10%; width: 80%; aspect-ratio: 1; translate: -50% 0; border-radius: 50%; background: radial-gradient(circle, rgba(255,205,130,.42), rgba(255,180,100,.12) 40%, transparent 68%); }
+.sc-filmcards .pit .upright { position: absolute; left: 4%; bottom: 0; width: 58%; height: 62%; background: linear-gradient(90deg, #1b100a, #2a1910 40%, #140b06); border-radius: 4% 4% 0 0; box-shadow: inset 0 calc(var(--sw) * .01) 0 #3a2416; }
+.sc-filmcards .pit .upright::before { content: ''; position: absolute; left: -6%; right: -6%; top: 46%; height: 8%; background: repeating-linear-gradient(90deg, #ece4d0 0 6%, #1b1612 6% 6.6%); box-shadow: 0 2px 0 #0b0604; }
+.sc-filmcards .pit .upright::after { content: ''; position: absolute; left: 36%; top: 10%; width: 8%; height: 20%; background: radial-gradient(circle at 50% 30%, #ffe6ad 0 25%, #c2862c 40%, transparent 60%); }
+.sc-filmcards .pit .pianist { position: absolute; left: 60%; bottom: 0; width: 26%; height: 58%; transform-origin: 50% 100%; }
+.sc-filmcards .pit .pianist::before { content: ''; position: absolute; left: 22%; top: 0; width: 46%; aspect-ratio: 1; border-radius: 50%; background: #050403; }
+.sc-filmcards .pit .pianist::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 64%; border-radius: 45% 45% 0 0; background: #050403; }
+.sc-filmcards .pit .note { position: absolute; left: 30%; top: 10%; font: 400 calc(var(--sw) * .045) / 1 Georgia, serif; color: rgba(255,220,160,.85); text-shadow: 0 0 8px rgba(255,190,90,.6); }
+.sc-filmcards .torch { position: absolute; z-index: 6; bottom: -2%; width: calc(var(--sw) * .55); height: 46%; translate: -50% 0; transform-origin: 50% 100%; pointer-events: none; opacity: 0; mix-blend-mode: screen;
+  background: linear-gradient(0deg, rgba(255,246,210,.6), rgba(255,246,210,.12) 60%, transparent); clip-path: polygon(47% 100%, 53% 100%, 78% 0, 22% 0); }
 `);
 
 export default function filmcards(root, ctx) {
@@ -115,6 +175,7 @@ export default function filmcards(root, ctx) {
   el('div', 'beam', hall);
   const motes = canvas(hall, 'motes');
   const seats = el('div', 'seats', root);
+  const heads = [];
   for (const cls of ['row back', 'row']) {
     const row = el('div', cls, seats);
     let x = rand(-2, 3);
@@ -122,9 +183,28 @@ export default function filmcards(root, ctx) {
       const w = rand(3.6, 5.4) * (cls === 'row' ? 1.3 : 1);
       const h = el('div', 'head' + (chance(0.18) ? ' hat' : ''), row);
       Object.assign(h.style, { left: x + '%', width: w + 'vmin', height: w * 1.2 + 'vmin' });
+      heads.push(h);
       x += w / 1.6 + rand(1.5, 4);
     }
   }
+  // the projectionist's porthole: two reels turning, the lamp flickering
+  const booth = el('div', 'booth', root);
+  booth.innerHTML = '<div class="rl a"></div><div class="rl b"></div><div class="pj"></div><div class="shutter"></div><div class="lbl">REEL 1</div>';
+  const reelA = booth.querySelector('.rl.a'), reelB = booth.querySelector('.rl.b'), shutter = booth.querySelector('.shutter'), reelLbl = booth.querySelector('.lbl');
+  let reelNo = 1, reelAng = 0, boothOut = 0;
+  // the pianist in the pit, lamp on the music stand
+  const pit = el('div', 'pit', root);
+  el('div', 'lamp', pit); el('div', 'upright', pit);
+  const pianist = el('div', 'pianist', pit);
+  // the usher's torch, now and then sweeping the stalls
+  const torch = el('div', 'torch', root);
+  let torchT = -1, torchDur = 4, torchX = 50, torchDir = 1;
+
+  // song-clock timers: they stop when the song is paused
+  let timers = [];
+  const later = (fn, ms) => { timers.push({ t: (ms || 0) / 1000, fn }); };
+  let held = [];
+
   // the curtains part when the picture starts
   anim(curtL, [{ transform: 'scaleX(2.8)' }, { transform: 'scaleX(1)' }], { duration: 1800, easing: 'cubic-bezier(.6,0,.2,1)' });
   anim(curtR, [{ transform: 'scaleX(2.8)' }, { transform: 'scaleX(1)' }], { duration: 1800, easing: 'cubic-bezier(.6,0,.2,1)' });
@@ -142,11 +222,17 @@ export default function filmcards(root, ctx) {
   }, { tilt: 2, every: 3 });
   pics.track();
 
-  const size = () => { const W = root.clientWidth, H = root.clientHeight; root.style.setProperty('--sw', Math.round(Math.min(W * (W < H ? 0.94 : 0.62), H * 0.6 * 1.37)) + 'px'); };
+  const size = () => {
+    const W = root.clientWidth, H = root.clientHeight, tall = W < H;
+    root.style.setProperty('--sw', Math.round(Math.min(W * (tall ? 0.94 : 0.62), H * 0.6 * 1.37)) + 'px');
+    // the porthole goes high in a corner, clear of the screen
+    Object.assign(booth.style, tall ? { right: '4%', left: 'auto', top: '4%' } : { left: '3%', right: 'auto', top: '13%' });
+    pit.style.display = tall && H / W > 1.7 ? 'none' : '';
+  };
   size();
   const ro = new ResizeObserver(size);
   ro.observe(root);
-  const fontsIn = useFonts('Limelight', 'Abril+Fatface', 'Cinzel:wght@500;700');
+  const fontsIn = useFonts('Limelight', 'Abril+Fatface', 'Cinzel:wght@500;700', 'Poiret+One', 'Italiana', 'Cinzel+Decorative:wght@700', 'Oswald:wght@500;600', 'Old+Standard+TT:wght@400;700');
 
   const setTint = (i) => { tintI = i; tint.style.backgroundColor = TINTS[i].c; };
   setTint(0);
@@ -156,6 +242,43 @@ export default function filmcards(root, ctx) {
     Object.assign(b.style, { left: rand(10, 60) + '%', top: rand(5, 50) + '%' });
     anim(b, [{ transform: 'scale(.05)', opacity: 0 }, { transform: 'scale(.4)', opacity: 1, offset: 0.25 }, { transform: 'scale(3.4)', opacity: 1, offset: 0.8 }, { transform: 'scale(4)', opacity: 0 }], { duration: 900, easing: 'ease-in' }).finished.then(() => b.remove(), () => b.remove());
   }
+
+  // a splice: a white frame with a punched cue mark, two frames long
+  function splice() {
+    const f = el('div', 'splice', screen);
+    later(() => f.remove(), 110);
+  }
+  // reel change: the porthole swings in, the reels swap over
+  function reelChange() {
+    reelNo += 1;
+    reelLbl.textContent = 'REEL ' + reelNo;
+    boothOut = 3.2;
+    if (!still) anim(booth, [{ transform: 'scale(.6) rotate(-20deg)', opacity: 0 }, { transform: 'scale(1) rotate(0)', opacity: 1 }], { duration: 500, easing: 'cubic-bezier(.3,1.4,.5,1)', fill: 'forwards' });
+    else booth.style.opacity = '1';
+  }
+  function torchSweep() {
+    if (still || torchT >= 0) return;
+    torchT = 0; torchDur = rand(3.5, 5.5); torchDir = chance(0.5) ? 1 : -1; torchX = rand(25, 75);
+  }
+  // the audience reacts: a nod, a lean to the neighbour, a jump
+  function react(kind) {
+    if (still) return;
+    const n = kind === 'jump' ? Math.ceil(heads.length * 0.5) : kind === 'lean' ? 3 : 6;
+    for (let i = 0; i < n; i++) {
+      const h = pick(heads);
+      const f = kind === 'jump' ? [{ transform: 'translateY(0)' }, { transform: `translateY(-${rand(18, 40).toFixed(0)}%)`, offset: 0.35 }, { transform: 'translateY(0)' }]
+        : kind === 'lean' ? [{ transform: 'rotate(0)' }, { transform: `rotate(${pick([-14, 14])}deg) translateX(${pick([-12, 12])}%)`, offset: 0.25 }, { transform: `rotate(${pick([-14, 14])}deg) translateX(${pick([-12, 12])}%)`, offset: 0.75 }, { transform: 'rotate(0)' }]
+          : [{ transform: 'translateY(0)' }, { transform: 'translateY(6%)' }, { transform: 'translateY(0)' }];
+      anim(h, f, { duration: kind === 'lean' ? 1800 : kind === 'jump' ? 520 : 380, delay: rand(0, 160), easing: 'ease-out' });
+    }
+  }
+  function note() {
+    if (still || pit.style.display === 'none') return;
+    const n = el('span', 'note', pit, pick(['♪', '♫', '♩', '♬']));
+    const dx = rand(-30, 60);
+    anim(n, [{ transform: 'translate(0,0) scale(.6)', opacity: 0 }, { opacity: 1, offset: 0.2 }, { transform: `translate(${dx}%, -260%) scale(1.1) rotate(${rand(-20, 20).toFixed(0)}deg)`, opacity: 0 }], { duration: 1900, easing: 'ease-out' }).finished.then(() => n.remove(), () => n.remove());
+  }
+  const filmUrl = () => (curUrl ? `url("${curUrl}")` : '');
 
   const box = (parent, l, t, w, h) => { const b = el('div', 'txt', parent); Object.assign(b.style, { left: l + '%', top: t + '%', width: w + '%', height: h + '%' }); return b; };
   const corners = (c) => [[0, 0, 0], [1, 0, 90], [1, 1, 180], [0, 1, 270]].forEach(([x, y, r]) => {
@@ -177,9 +300,37 @@ export default function filmcards(root, ctx) {
     dialogue(c) { const k = el('div', 'card', c); const q1 = el('div', 'quote', k, '“'); Object.assign(q1.style, { left: '5%', top: '-2%' }); const q2 = el('div', 'quote', k, '”'); Object.assign(q2.style, { right: '6%', bottom: '-18%' }); el('div', 'frame', k).style.inset = '9% 10%'; const sh = rand(-5, 5); return { t: box(k, 16 + sh, 17, 68, 64), fam: pick([FAT, PLAY]), w: pick([400, 700]), left: chance(0.7) }; },
     caption(c) { const up = chance(0.35); const b = el('div', 'band', c); if (up) { b.style.top = '0'; b.style.bottom = 'auto'; b.style.background = 'linear-gradient(rgba(5,4,3,.92) 70%, transparent)'; } return { t: box(c, 8, up ? 6 : 70, 84, 24), fam: pick([CINZEL, PLAY]), w: 700, pic: true }; },
     portrait(c) { const k = el('div', 'card', c); const side = chance(0.5) ? 'left' : 'right'; irisPic(k, side); const r = el('div', 'rule', k); r.style.bottom = '12%'; r.style.left = side === 'left' ? '75%' : '25%'; r.style.width = '18%'; return { t: box(k, side === 'left' ? 56 : 6, 16, 38, 66), fam: pick([CINZEL, PLAY]), w: 700 }; },
+    gatsby(c) { const k = el('div', 'gatsby', c); el('div', 'arch', k); el('div', 'fan', k); el('div', 'steps', k); return { t: box(k, 15, 24, 70, 54), fam: pick([POIRET, POIRET, CDECO]), w: 400, upper: true, track: 0.08 }; },
+    nouveau(c) {
+      const k = el('div', 'nouveau', c); el('div', 'oval', k);
+      for (const [l, t, r] of [[50, 6, 0], [50, 85, 180]]) { const v = el('div', 'vine', k); v.innerHTML = VINE; Object.assign(v.style, { left: l + '%', top: t + '%', translate: '-50% 0', rotate: r + 'deg' }); }
+      return { t: box(k, 21, 22, 58, 56), fam: ITAL, w: 400 };
+    },
+    news(c) {
+      const k = el('div', 'paper', c);
+      const names = ['THE KOPI GAZETTE', 'EVENING STAR', 'THE DAILY CHORUS', 'PICTURE-GOER'];
+      el('div', 'mast', k, pick(names));
+      const d = el('div', 'date', k); el('span', '', d, 'Vol. ' + Math.floor(rand(3, 40)) + ' No. ' + Math.floor(rand(10, 400))); el('span', '', d, pick(['Late Final', 'Special Edition', 'Price One Cent'])); el('span', '', d, ctx.track?.artist || 'Late City');
+      el('div', 'extra', k, 'EXTRA!');
+      const cols = el('div', 'cols', k); for (let i = 0; i < 4; i++) el('i', '', cols);
+      const ph = el('div', 'ph', k); ph.style.backgroundImage = filmUrl();
+      // the spinning front page, straight out of the newsreel
+      if (!still) anim(k, [{ transform: 'rotate(-900deg) scale(.04)' }, { transform: 'rotate(0) scale(1)' }], { duration: 1100, easing: 'cubic-bezier(.2,.7,.3,1)' });
+      return { t: box(k, 6, 23, 88, 46), fam: NEWS, w: 600, upper: true, ink: '#17140f', hero: '#9e1b1b', size: 120 };
+    },
+    strip(c) {
+      const k = el('div', 'card', c);
+      const st = el('div', 'strip', k);
+      const fr = el('div', 'frames', st);
+      for (let i = 0; i < 12; i++) { const f = el('div', 'fr', fr); f.style.backgroundImage = filmUrl(); f.style.filter = `grayscale(1) contrast(1.3) brightness(${rand(0.7, 1.1).toFixed(2)})`; }
+      st.style.rotate = rand(-3, 3).toFixed(1) + 'deg';
+      strips.push(fr);
+      return { t: box(k, 8, 7, 84, 46), fam: pick([CINZEL, PLAY, POIRET]), w: 700 };
+    },
     marquee(c) { const k = el('div', 'card', c); el('div', 'burst', k); el('div', 'frame', k).style.inset = '5% 5%'; corners(k); return { t: box(k, 12, 14, 76, 72), fam: DECO, w: 400, chorus: true }; },
   };
-  const ORDER = ['deco', 'caption', 'dialogue', 'portrait', 'deco', 'caption'];
+  const ORDER = ['deco', 'strip', 'caption', 'gatsby', 'dialogue', 'news', 'portrait', 'nouveau', 'caption', 'strip', 'deco', 'gatsby'];
+  let strips = [], stripX = 0;
 
   async function onLine(l) {
     const alive = seq.next();
@@ -190,7 +341,11 @@ export default function filmcards(root, ctx) {
       setTint(l.isChorus ? 1 : (tintI + 1 + Math.floor(rand(0, TINTS.length - 1))) % TINTS.length);
       roll = 1; // the frame slips between reels
       if (!still && chance(0.5)) burn();
-    }
+      splice();
+      reelChange();
+      if (l.isChorus) react('jump');
+    } else if (chance(0.12)) torchSweep();
+    if (!l.isGap && !l.isChorus && chance(0.18)) react('lean');
     // a cue dot flashes in the corner just before the chorus
     if (l.nextLine?.isChorus && !l.isChorus) anim(cue, [{ opacity: 0 }, { opacity: 1, offset: 0.1 }, { opacity: 0, offset: 0.3 }, { opacity: 1, offset: 0.5 }, { opacity: 0 }], { duration: 900, delay: Math.max(0, l.duration - 1100) });
     const old = [...shot.children];
@@ -205,9 +360,10 @@ export default function filmcards(root, ctx) {
       const tick = () => {
         if (!ld.isConnected || n <= 1) return;
         anim(sw, [{ '--a': '0deg' }, { '--a': '360deg' }], { duration: step, easing: 'linear' });
-        setTimeout(() => { if (!ld.isConnected) return; n -= 1; num.textContent = String(n); tick(); }, step);
+        later(() => { if (!ld.isConnected) return; n -= 1; num.textContent = String(n); tick(); }, step);
       };
       tick();
+      torchSweep();
       lyr = null;
       return;
     }
@@ -221,18 +377,19 @@ export default function filmcards(root, ctx) {
     else if (kind === 'portrait') anim(c, [{ clipPath: 'inset(0 0 0 100%)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 380, easing: 'cubic-bezier(.6,0,.2,1)' });
     else anim(c, [{ opacity: 0, filter: 'brightness(3)' }, { opacity: 1, filter: 'brightness(1)' }], { duration: 160, easing: 'steps(3)' });
     if (chance(0.3)) old.forEach((o) => anim(o, [{ opacity: 1, filter: 'blur(0)' }, { opacity: 0, filter: 'blur(3px)' }], { duration: 400, fill: 'forwards' }));
-    setTimeout(() => old.forEach((o) => o.remove()), 420);
+    later(() => { old.forEach((o) => o.remove()); strips = strips.filter((f) => f.isConnected); }, 420);
     const fam = spec.fam;
     // every card sits a touch differently: tilt, size, ink
-    if (!still && kind !== 'caption') spec.t.style.rotate = rand(-1.6, 1.6).toFixed(2) + 'deg';
-    spec.t.style.color = kind === 'marquee' ? '#f0d48a' : pick(['#f2ead6', '#f2ead6', '#e8dcc0', '#fff8e6']);
-    spec.t.style.setProperty('--hero', kind === 'marquee' ? '#fff3cf' : '#e9c97a');
+    if (!still && kind !== 'caption' && kind !== 'news') spec.t.style.rotate = rand(-1.6, 1.6).toFixed(2) + 'deg';
+    spec.t.style.color = spec.ink || (kind === 'marquee' ? '#f0d48a' : pick(['#f2ead6', '#f2ead6', '#e8dcc0', '#fff8e6']));
+    spec.t.style.setProperty('--hero', spec.hero || (kind === 'marquee' ? '#fff3cf' : '#e9c97a'));
+    if (spec.track) spec.t.style.letterSpacing = spec.track + 'em';
     // the card creeps closer while it's up, like a slow push on a title stand
     if (!still) anim(c, [{ transform: 'scale(1)' }, { transform: `scale(${rand(1.02, 1.06).toFixed(3)}) translate(${rand(-1, 1).toFixed(2)}%, ${rand(-1, 1).toFixed(2)}%)` }], { duration: Math.max(1500, l.duration + 600), easing: 'linear', fill: 'forwards' });
     await fontsIn;
     await Promise.all([fontReady(fam, spec.w), fontReady(PLAY, 700)]);
     if (!alive()) return;
-    lyr = lyric(spec.t, l, { family: fam, weight: spec.w, lineHeight: fam === DECO ? 1.15 : 1.1, maxSize: (kind === 'caption' ? 64 : 140) * rand(0.8, 1.1), gap: 0.26, upper: fam === CINZEL || (fam === DECO && chance(0.4)) });
+    lyr = lyric(spec.t, l, { family: fam, weight: spec.w, lineHeight: fam === DECO ? 1.15 : fam === NEWS ? 1 : 1.1, maxSize: (spec.size || (kind === 'caption' ? 64 : kind === 'strip' ? 90 : 140)) * rand(0.8, 1.1), gap: 0.26, upper: spec.upper || fam === CINZEL || (fam === DECO && chance(0.4)) });
     if (said >= 0) lyr.light(said);
     pushTo = l.isChorus ? 1 : 0;
   }
@@ -275,10 +432,44 @@ export default function filmcards(root, ctx) {
     meta: 'light',
     onLine(l) { said = -1; return onLine(l); },
     onWord({ index }) { said = index; lyr?.light(index); },
-    onBeat(b) { if (b.bar === 0) flick = 0.86; },
+    onBeat(b) {
+      if (b.bar === 0) flick = 0.86;
+      if (chance(0.45)) note();
+      if (!still) anim(pianist, [{ transform: 'translateY(0) rotate(0)' }, { transform: `translateY(3%) rotate(${pick([-4, 4])}deg)` }, { transform: 'translateY(0) rotate(0)' }], { duration: 300, easing: 'ease-out' });
+      if (pushTo && chance(0.5)) react('nod');
+    },
     onTick({ dt }) {
       if (!dt) return;
       frameT += dt; camT += dt;
+      if (timers.length) {
+        const due = [];
+        timers = timers.filter((x) => { x.t -= dt; if (x.t <= 0) { due.push(x.fn); return false; } return true; });
+        due.forEach((fn) => fn());
+      }
+      // the reels turn; the porthole slips away again after a reel change
+      reelAng += dt * 260;
+      reelA.style.rotate = reelAng.toFixed(1) + 'deg';
+      reelB.style.rotate = (reelAng * 1.18).toFixed(1) + 'deg';
+      if (boothOut > 0) {
+        boothOut -= dt;
+        if (boothOut <= 0) anim(booth, [{ opacity: 1 }, { opacity: 0.35 }], { duration: 900, fill: 'forwards' });
+      }
+      // the filmstrip runs through
+      if (strips.length) {
+        stripX -= dt * (still ? 0 : 40);
+        strips.forEach((f) => { const w = f.firstElementChild?.offsetWidth || 100; if (stripX < -(w * 1.15)) stripX += w * 1.15; f.style.transform = `translateX(${stripX.toFixed(1)}px)`; });
+      }
+      // the usher's torch sweeps along the rows
+      if (torchT >= 0) {
+        torchT += dt;
+        const k = torchT / torchDur;
+        if (k >= 1) { torchT = -1; torch.style.opacity = '0'; }
+        else {
+          torch.style.left = (torchX + torchDir * (k - 0.5) * 30).toFixed(1) + '%';
+          torch.style.rotate = (torchDir * (Math.sin(k * Math.PI * 2) * 22)).toFixed(1) + 'deg';
+          torch.style.opacity = (Math.sin(k * Math.PI) * 0.9).toFixed(2);
+        }
+      }
       roll = Math.max(0, roll - dt * 2.5);
       push += (pushTo - push) * Math.min(1, dt * 1.2);
       // the camera sits in the stalls: a slow drift, closer for the chorus
@@ -291,12 +482,17 @@ export default function filmcards(root, ctx) {
         const jy = still ? 0 : rand(-0.25, 0.25) - roll * 100 * (roll > 0.02 ? 1 : 0);
         film.style.transform = `translate(${still ? 0 : rand(-0.15, 0.15).toFixed(2)}%, ${jy.toFixed(2)}%)`;
         film.style.filter = `brightness(${b})`;
+        shutter.style.opacity = rand(0.2, 1).toFixed(2);
         drawDust(dt);
       }
       drawMotes(dt);
     },
     onTrack() { pics.track(); },
+    onPause(p) {
+      if (p) { held = root.getAnimations({ subtree: true }).filter((a) => a.playState === 'running'); held.forEach((a) => a.pause()); }
+      else { held.forEach((a) => { if (a.playState === 'paused') a.play(); }); held = []; }
+    },
     onReset() { shot.textContent = ''; lyr = null; },
-    destroy() { seq.cancel(); ro.disconnect(); dust.destroy?.(); motes.destroy?.(); },
+    destroy() { timers = []; seq.cancel(); ro.disconnect(); dust.destroy?.(); motes.destroy?.(); },
   };
 }
