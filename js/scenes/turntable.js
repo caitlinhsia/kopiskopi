@@ -76,6 +76,7 @@ css('turntable', `
 .sc-turntable .dk .liner .txt { transition: opacity .5s; }
 .sc-turntable .dk .liner { transition: opacity .5s, filter .5s; }
 .sc-turntable .dk .liner.quiet .txt { opacity: .28; filter: blur(1px); }
+.sc-turntable .dk .liner.hush .txt { opacity: .06; filter: blur(2px); }
 .sc-turntable .dk .liner .txt { transition: opacity .5s, filter .5s; }
 .sc-turntable .dk .liner .txt { padding: 0 4%; --hero-scale: 1.06; }
 .sc-turntable .dk .col { position: relative; flex: none; width: var(--dw); display: flex; flex-direction: column; gap: calc(var(--dw) * .035); }
@@ -790,6 +791,7 @@ export default function turntable(root, ctx) {
     // where this line goes: the liner notes, the equalizer, or (chorus) both
     const spell = !phoneLine && !line.isGap && (line.isChorus || chance(0.35));
     liner.classList.toggle('quiet', phoneLine || (spell && !line.isChorus));
+    liner.classList.toggle('hush', !!phoneLine); // the phone has the line: nothing readable under it
     // the crate gets flipped: when the words are up on the bars, the front
     // sleeve carries this line; otherwise now and then an older one
     if (!line.isGap) {
@@ -800,7 +802,9 @@ export default function turntable(root, ctx) {
     }
     if (spell || chance(0.2)) click();
     // the camera leans in on the stereo when the words go up on its bars
-    dkZoomT = spell && !line.isChorus ? (root.classList.contains('tall') ? 1.1 : 1.05) : 1;
+    const leanTo = spell && !line.isChorus ? (root.classList.contains('tall') ? 1.1 : 1.6) : 1;
+    if (leanTo > 1 && dkZoomT === 1 && dkZoom < 1.12) originAtHifi(); // lean in toward the stereo
+    dkZoomT = leanTo;
     doors[1].classList.toggle('rec', !!line.isChorus);
     eqLine(line, spell);
     showLyric(line);
@@ -893,7 +897,10 @@ export default function turntable(root, ctx) {
   function originAtHifi() {
     const x = col.offsetLeft + hifi.offsetLeft + hifi.offsetWidth / 2, y = col.offsetTop + hifi.offsetTop + hifi.offsetHeight / 2;
     dk.style.transformOrigin = `${x}px ${y}px`;
+    // and the stereo slides to the middle as the camera leans in
+    leanOff = [dk.clientWidth / 2 - x, dk.clientHeight * 0.46 - y];
   }
+  let leanOff = null;
   function go(to) {
     if (to === station) return;
     station = to; sinceStn = 0; stay = 4 + Math.floor(Math.random() * 3);
@@ -912,7 +919,7 @@ export default function turntable(root, ctx) {
       pics.track();
       rings.innerHTML = '';
       current = null;
-      setMask(''); eqMode = false; liner.classList.remove('quiet');
+      setMask(''); eqMode = false; liner.classList.remove('quiet', 'hush');
       wkApi.onTrack(track);
     },
     onLine(line) {
@@ -953,8 +960,17 @@ export default function turntable(root, ctx) {
       const sp = Math.abs(camV);
       cam.style.filter = sp > 0.08 ? `blur(${Math.min(5, sp * 2.4).toFixed(1)}px)` : '';
       if (dt > 0) dkZoom += (dkZoomT - dkZoom) * Math.min(1, dt * 2.2);
-      if (dkZoomT > 1 && Math.abs(dkZoom - 1) < 0.01) originAtHifi();
       dk.style.scale = (dkZoom * (1 - 0.1 * dip)).toFixed(4);
+      if (leanOff) {
+        const k = dkZoomT > 1 || dkZoom > 1.01 ? clamp((dkZoom - 1) / 0.25, 0, 1) : 0;
+        // slide toward the middle, but never so far that an edge of the room shows
+        const sc = dkZoom * (1 - 0.1 * dip), Wd = dk.clientWidth, Hd = dk.clientHeight;
+        const [ox, oy] = dk.style.transformOrigin.split(' ').map(parseFloat);
+        const tx = clamp(leanOff[0] * k, Wd - ox - (Wd - ox) * sc, ox * (sc - 1));
+        const ty = clamp(leanOff[1] * k, Hd - oy - (Hd - oy) * sc, oy * (sc - 1));
+        dk.style.translate = k ? `${tx.toFixed(1)}px ${ty.toFixed(1)}px` : '';
+        if (!k && dkZoomT === 1) leanOff = null;
+      }
       wkEl.style.scale = (1 - 0.1 * dip).toFixed(4);
     },
   };
