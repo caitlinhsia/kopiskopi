@@ -51,6 +51,8 @@ css('filmcards', `
   background: repeating-linear-gradient(90deg, #4f0a11 0 1.6vmin, #8e1a24 1.6vmin 3vmin, #c23440 3.2vmin, #6a0e17 3.4vmin 4.6vmin);
   box-shadow: inset 0 0 5vmin rgba(0,0,0,.65); transform-origin: 50% 0; }
 .sc-filmcards .curtain::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(255,210,170,.12), transparent 40%, rgba(0,0,0,.4)); }
+.sc-filmcards.tall .curtain { width: 11%; }
+.sc-filmcards.tall { --tie: 8%; }
 .sc-filmcards .curtain.l { left: 0; border-radius: 0 0 46% 0; transform-origin: 0 0; }
 .sc-filmcards .curtain.r { right: 0; border-radius: 0 0 0 46%; transform-origin: 100% 0; }
 .sc-filmcards .curtain.r::after { background: linear-gradient(-90deg, rgba(255,210,170,.12), transparent 40%, rgba(0,0,0,.4)); }
@@ -139,7 +141,7 @@ css('filmcards', `
 .sc-filmcards .booth .pj::after { content: ''; position: absolute; right: -14%; top: 25%; width: 20%; height: 50%; border-radius: 30%; background: radial-gradient(circle at 70% 50%, #fff6d8 0 30%, #b9a370 45%, #2d2a26 60%); }
 .sc-filmcards .booth .lbl { position: absolute; left: 0; right: 0; bottom: 6%; text-align: center; font: 400 calc(var(--sw) * .022) / 1 ${CINZEL}; color: #f1d58f; letter-spacing: .1em; text-shadow: 0 0 6px #000; }
 .sc-filmcards .booth .shutter { position: absolute; inset: 0; background: rgba(255,240,200,.14); mix-blend-mode: screen; }
-.sc-filmcards .pit { position: absolute; z-index: 6; bottom: 0; left: 1.5%; width: calc(var(--sw) * .3); aspect-ratio: 1.5; pointer-events: none; }
+.sc-filmcards .pit { position: absolute; z-index: 6; bottom: 0; right: 1.5%; width: calc(var(--sw) * .3); aspect-ratio: 1.5; pointer-events: none; }
 .sc-filmcards .pit .lamp { position: absolute; left: 30%; top: -10%; width: 80%; aspect-ratio: 1; translate: -50% 0; border-radius: 50%; background: radial-gradient(circle, rgba(255,205,130,.42), rgba(255,180,100,.12) 40%, transparent 68%); }
 .sc-filmcards .pit .upright { position: absolute; left: 4%; bottom: 0; width: 58%; height: 62%; background: linear-gradient(90deg, #1b100a, #2a1910 40%, #140b06); border-radius: 4% 4% 0 0; box-shadow: inset 0 calc(var(--sw) * .01) 0 #3a2416; }
 .sc-filmcards .pit .upright::before { content: ''; position: absolute; left: -6%; right: -6%; top: 46%; height: 8%; background: repeating-linear-gradient(90deg, #ece4d0 0 6%, #1b1612 6% 6.6%); box-shadow: 0 2px 0 #0b0604; }
@@ -149,7 +151,7 @@ css('filmcards', `
 .sc-filmcards .pit .pianist::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 64%; border-radius: 45% 45% 0 0; background: #050403; }
 .sc-filmcards .pit .note { position: absolute; left: 30%; top: 10%; font: 400 calc(var(--sw) * .045) / 1 Georgia, serif; color: rgba(255,220,160,.85); text-shadow: 0 0 8px rgba(255,190,90,.6); }
 .sc-filmcards .torch { position: absolute; z-index: 6; bottom: -2%; width: calc(var(--sw) * .55); height: 46%; translate: -50% 0; transform-origin: 50% 100%; pointer-events: none; opacity: 0; mix-blend-mode: screen;
-  background: linear-gradient(0deg, rgba(255,246,210,.6), rgba(255,246,210,.12) 60%, transparent); clip-path: polygon(47% 100%, 53% 100%, 78% 0, 22% 0); }
+  background: linear-gradient(0deg, rgba(255,246,210,.6), rgba(255,246,210,.12) 60%, transparent); clip-path: polygon(47% 100%, 53% 100%, 78% 0, 22% 0); filter: blur(6px); }
 `);
 
 export default function filmcards(root, ctx) {
@@ -168,8 +170,8 @@ export default function filmcards(root, ctx) {
   el('div', 'vig', screen);
   const cue = el('div', 'cue', screen);
   const curtL = el('div', 'curtain l', hall), curtR = el('div', 'curtain r', hall);
-  el('div', 'tie', hall).style.left = '15%';
-  el('div', 'tie', hall).style.right = '15%';
+  el('div', 'tie', hall).style.left = 'calc(var(--tie, 15%))';
+  el('div', 'tie', hall).style.right = 'calc(var(--tie, 15%))';
   el('div', 'valance', hall);
   el('div', 'fringe', hall);
   el('div', 'beam', hall);
@@ -224,7 +226,8 @@ export default function filmcards(root, ctx) {
 
   const size = () => {
     const W = root.clientWidth, H = root.clientHeight, tall = W < H;
-    root.style.setProperty('--sw', Math.round(Math.min(W * (tall ? 0.94 : 0.62), H * 0.6 * 1.37)) + 'px');
+    root.style.setProperty('--sw', Math.round(Math.min(W * (tall ? 0.76 : 0.62), H * 0.6 * 1.37)) + 'px');
+    root.classList.toggle('tall', tall);
     // the porthole goes high in a corner, clear of the screen
     Object.assign(booth.style, tall ? { right: '4%', left: 'auto', top: '4%' } : { left: '3%', right: 'auto', top: '13%' });
     pit.style.display = tall && H / W > 1.7 ? 'none' : '';

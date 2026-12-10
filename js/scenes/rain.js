@@ -1,12 +1,16 @@
-// Rainy Window: a fogged-up window at night, a city out past the glass.
-// Each line is written with a fingertip somewhere new on the pane, word by
-// word as it's sung: the fog clears in the shape of the letters and the
-// lit windows, street lamps and passing traffic show through sharp. Drips
-// run down from the letters, beads of rain slide and merge on the outside,
-// and the old writing slowly fogs back over. A warm lamp in the room
-// reflects in the glass. Chorus = headlights sweep the room and thunder can
-// flash; gaps = a little heart doodled in the fog.
-import { css, el, rand, pick, sequencer, fitRows, fontReady, canvas, clamp, chance, useFonts } from './lib.js';
+// Rainy Window: four fogged-up windows on one wet night. The scene moves
+// between them at the song's seams:
+//   bedroom: the city skyline past a wooden sill, a cat watching the rain
+//   bus: the top deck, the street sliding past, the STOP button and the rail
+//   car: a windscreen in traffic, wipers sweeping, the air freshener swinging
+//   café: gold lettering on the glass, people with umbrellas hurrying past
+// Each line is written with a fingertip somewhere new on the glass, word by
+// word as it's sung: the fog clears in the letters and the lights outside
+// show through sharp. Sometimes the hand is in shot, drawing; sometimes a
+// doodle follows (an underline, a star, a heart). Drips run from the letters,
+// beads slide on the outside, and the old writing fogs back over.
+// Chorus = headlights sweep, lightning, the bus bell dings; gaps = a heart.
+import { css, el, rand, randi, pick, sequencer, fitRows, fontReady, canvas, clamp, chance, useFonts } from './lib.js';
 
 css('rain', `
 .sc-rain { background: #07080e; overflow: hidden; }
@@ -14,9 +18,76 @@ css('rain', `
 .sc-rain .lamp { position: absolute; right: -10%; top: -14%; width: 55%; aspect-ratio: 1; border-radius: 50%; pointer-events: none;
   background: radial-gradient(circle, rgba(255,190,120,.16), rgba(255,170,100,.05) 40%, transparent 65%); mix-blend-mode: screen; }
 .sc-rain .frame { position: absolute; inset: 0; pointer-events: none; }
-.sc-rain .frame::before { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 0 2.4vmin #2a211b, inset 0 0 0 3vmin #140f0c, inset 0 0 10vmin rgba(0,0,0,.85); }
-.sc-rain .frame::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 6%; background: linear-gradient(#3b2f26, #1e1712); box-shadow: 0 -.6vmin 1.4vmin rgba(0,0,0,.6); }
+.sc-rain .frame > * { position: absolute; }
 .sc-rain .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.sc-rain .curtain { position: absolute; inset: 0; background: #05060a; opacity: 0; pointer-events: none; }
+.sc-rain .hand { position: absolute; left: 0; top: 0; pointer-events: none; opacity: 0; transform-origin: 30% 1%; filter: drop-shadow(0 0 1.2vmin rgba(255,190,140,.18)); }
+.sc-rain .hand svg { display: block; width: 100%; height: 100%; overflow: visible; }
+
+/* bedroom: a wooden frame and sill, a plant and the cat */
+.sc-rain .f-bedroom .wood { inset: 0; box-shadow: inset 0 0 0 2.4vmin #2a211b, inset 0 0 0 3vmin #140f0c, inset 0 0 10vmin rgba(0,0,0,.85); }
+.sc-rain .f-bedroom .sill { left: 0; right: 0; bottom: 0; height: 6%; background: linear-gradient(#4a3a2e, #241b15); box-shadow: 0 -.6vmin 1.4vmin rgba(0,0,0,.6); }
+.sc-rain .f-bedroom .bar { left: 0; right: 0; top: 47%; height: 1.4vmin; background: linear-gradient(#3a2d24, #1d1611); box-shadow: 0 .4vmin .8vmin rgba(0,0,0,.5); }
+.sc-rain .cat { right: 9%; bottom: 5.4%; width: 15vmin; height: 15vmin; }
+.sc-rain .cat svg { width: 100%; height: 100%; overflow: visible; }
+.sc-rain .cat .tail { transform-origin: 62px 92px; animation: rain-tail 3.2s ease-in-out infinite; }
+.sc-rain .cat .eye { animation: rain-blink 5.5s infinite; transform-origin: center; transform-box: fill-box; }
+.sc-rain .cat .head { transform-origin: 40px 40px; transition: transform .6s ease; }
+@keyframes rain-tail { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(16deg); } }
+@keyframes rain-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+.sc-rain .plant { left: 7%; bottom: 5.4%; width: 8vmin; height: 12vmin; }
+.sc-rain .plant i { position: absolute; left: 15%; right: 15%; bottom: 0; height: 38%; background: linear-gradient(90deg, #8a4a2a, #b8653a 45%, #7a3f22); border-radius: 0 0 22% 22%; }
+.sc-rain .plant b { position: absolute; bottom: 34%; width: 22%; height: 62%; background: #2c4a2a; border-radius: 50% 50% 40% 40%; box-shadow: inset -.4vmin 0 0 rgba(0,0,0,.35); }
+
+/* bus: a rubber-edged window, the grab rail, the seat in front, the STOP button */
+.sc-rain .f-bus .hole { left: 4%; right: 4%; top: 9%; bottom: 17%; border-radius: 3.2vmin; box-shadow: 0 0 0 100vmax #262a31, inset 0 0 0 1.3vmin #0d0e11, inset 0 0 4vmin rgba(0,0,0,.85); }
+.sc-rain .f-bus .panel { left: 0; right: 0; bottom: 0; height: 17%; background: linear-gradient(#30353d, #1b1e23); }
+.sc-rain .f-bus .rail { left: 2%; right: 2%; top: 3.4%; height: 1.5vmin; border-radius: 99px; background: linear-gradient(#f1f4f6, #8c959c 55%, #c9d0d4); box-shadow: 0 .5vmin 1vmin rgba(0,0,0,.5); }
+.sc-rain .f-bus .strap { top: 3.6%; width: 2.6vmin; height: 7vmin; border: .6vmin solid #c7ccd0; border-top-width: 0; border-radius: 0 0 1.4vmin 1.4vmin; transform-origin: 50% 0; animation: rain-sway 2.6s ease-in-out infinite; }
+@keyframes rain-sway { 0%,100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
+.sc-rain .f-bus .seat { left: -4%; bottom: -6%; width: 40%; height: 22%; border-radius: 4vmin 4vmin 0 0;
+  background: repeating-linear-gradient(45deg, #24305e 0 .7vmin, #b8324a .7vmin 1vmin, #24305e 1vmin 2vmin, #e4b33a 2vmin 2.2vmin), #24305e; box-shadow: inset 0 1.4vmin 2vmin rgba(255,255,255,.12), 0 -1vmin 2vmin rgba(0,0,0,.5); }
+.sc-rain .f-bus .stop { right: 7%; bottom: 4.5%; width: 9vmin; height: 9vmin; border-radius: 50%; display: grid; place-items: center;
+  background: radial-gradient(circle at 40% 35%, #ff6b5e, #c4161c 60%, #7d0c10); box-shadow: 0 0 0 .8vmin #e9c33a, 0 .6vmin 1.2vmin rgba(0,0,0,.6);
+  font: 400 2.2vmin/1 'Archivo Black', sans-serif; color: #fff; letter-spacing: .04em; transition: transform .1s, box-shadow .2s; }
+.sc-rain .f-bus .stop.on { transform: scale(.92); box-shadow: 0 0 0 .8vmin #e9c33a, 0 0 4vmin 1vmin rgba(255,70,60,.8); }
+.sc-rain .f-bus .sign { right: 20%; bottom: 6.5%; padding: .6vmin 1.2vmin; background: #0c0d0f; border-radius: .6vmin; font: 400 2.4vmin/1 'VT323', monospace; color: #ffb12a; text-shadow: 0 0 .8vmin rgba(255,170,40,.8); white-space: nowrap; }
+
+/* car: pillars, dashboard, mirror and the air freshener */
+.sc-rain .f-car .pillar { top: 0; bottom: 0; width: 13%; background: linear-gradient(90deg, #0b0b0e, #18181d); }
+.sc-rain .f-car .pillar.l { left: 0; clip-path: polygon(0 0, 55% 0, 100% 100%, 0 100%); }
+.sc-rain .f-car .pillar.r { right: 0; clip-path: polygon(45% 0, 100% 0, 100% 100%, 0 100%); }
+.sc-rain .f-car .roof { left: 0; right: 0; top: 0; height: 5%; background: linear-gradient(#15151a, #0b0b0e); }
+.sc-rain .f-car .dash { left: -5%; right: -5%; bottom: -2%; height: 22%; border-radius: 50% 50% 0 0 / 40% 40% 0 0; background: linear-gradient(#1f1f25, #0d0d10 60%); box-shadow: 0 -1vmin 3vmin rgba(0,0,0,.6), inset 0 .5vmin 0 rgba(255,255,255,.05); }
+.sc-rain .f-car .dial { bottom: 5%; width: 10vmin; height: 5vmin; border-radius: 10vmin 10vmin 0 0; border: .4vmin solid rgba(255,170,60,.7); border-bottom: 0; box-shadow: 0 0 1.4vmin rgba(255,150,40,.45); }
+.sc-rain .f-car .dial i { position: absolute; left: 50%; bottom: 0; width: .4vmin; height: 4vmin; background: #ff5a2a; transform-origin: 50% 100%; rotate: -40deg; transition: rotate 1.2s ease; }
+.sc-rain .f-car .mirror { left: 50%; top: 2%; width: 20vmin; height: 6vmin; translate: -50% 0; border-radius: 1.6vmin; background: linear-gradient(#26262c, #121216); box-shadow: 0 .6vmin 1.4vmin rgba(0,0,0,.6); }
+.sc-rain .f-car .mirror::after { content: ''; position: absolute; inset: .7vmin; border-radius: 1vmin; background: linear-gradient(170deg, #3b3550, #191726 60%, #3a2430); }
+.sc-rain .f-car .fresh { left: 50%; top: 7.4%; width: 4.4vmin; height: 9vmin; transform-origin: 50% 0; animation: rain-swing 2.2s ease-in-out infinite; }
+.sc-rain .f-car .fresh::before { content: ''; position: absolute; left: 50%; top: 0; width: 1px; height: 30%; background: #ddd; }
+.sc-rain .f-car .fresh::after { content: ''; position: absolute; left: 0; right: 0; top: 28%; bottom: 0; background: #2f9a4a; clip-path: polygon(50% 0, 72% 28%, 62% 28%, 86% 58%, 70% 58%, 100% 88%, 56% 88%, 56% 100%, 44% 100%, 44% 88%, 0 88%, 30% 58%, 14% 58%, 38% 28%, 28% 28%); }
+@keyframes rain-swing { 0%,100% { transform: rotate(-9deg); } 50% { transform: rotate(9deg); } }
+
+/* café: lettering on the glass, an OPEN sign, the counter and a cup */
+.sc-rain .f-cafe .edge { inset: 0; box-shadow: inset 0 0 0 1.8vmin #121014, inset 0 0 0 2.2vmin #2d2830, inset 0 0 12vmin rgba(0,0,0,.7); }
+.sc-rain .f-cafe .gold { left: 50%; top: 5%; translate: -50% 0; transform: scaleX(-1); white-space: nowrap; text-align: center;
+  font: italic 700 6.2vmin/1 'Playfair Display', serif; letter-spacing: .02em; color: transparent;
+  background: linear-gradient(180deg, #fff1b8, #d8a53a 45%, #8a5a14 55%, #f3d27a); -webkit-background-clip: text; background-clip: text; opacity: .82; }
+.sc-rain .f-cafe .gold small { display: block; margin-top: .6vmin; font: 400 1.8vmin/1 'DM Mono', monospace; letter-spacing: .5em; }
+.sc-rain .f-cafe .open { right: 5%; top: 6%; transform: scaleX(-1); padding: .6vmin 1.6vmin; border: .45vmin solid #ff4f8b; border-radius: 1.4vmin;
+  font: 400 4vmin/1 'Monoton', sans-serif; color: #ffd0e0; text-shadow: 0 0 .6vmin #ff4f8b, 0 0 2vmin #ff4f8b; box-shadow: 0 0 2vmin rgba(255,79,139,.6), inset 0 0 1.4vmin rgba(255,79,139,.4);
+  animation: rain-flicker 7s infinite; }
+@keyframes rain-flicker { 0%, 40%, 43%, 46%, 100% { opacity: 1; } 41.5%, 44.5% { opacity: .25; } }
+.sc-rain .f-cafe .counter { left: 0; right: 0; bottom: 0; height: 12%; background: linear-gradient(#6b4a32, #3a2618 30%, #24170e); box-shadow: 0 -1vmin 2vmin rgba(0,0,0,.6); }
+.sc-rain .f-cafe .cup { left: 9%; bottom: 7%; width: 11vmin; height: 8vmin; }
+.sc-rain .f-cafe .cup i { position: absolute; left: 12%; right: 18%; top: 0; bottom: 18%; background: linear-gradient(90deg, #d9d2c8, #fffaf2 45%, #cfc6ba); border-radius: 0 0 40% 40%; }
+.sc-rain .f-cafe .cup b { position: absolute; right: 2%; top: 18%; width: 22%; height: 38%; border: .8vmin solid #e6dfd4; border-left: 0; border-radius: 0 50% 50% 0; }
+.sc-rain .f-cafe .cup u { position: absolute; left: 0; right: 0; bottom: 0; height: 22%; background: radial-gradient(ellipse at 50% 30%, #fffaf2, #c9c0b2 70%); border-radius: 50%; }
+.sc-rain .f-cafe .steam { left: 11%; bottom: 15%; width: 6vmin; height: 12vmin; }
+.sc-rain .f-cafe .steam s { position: absolute; bottom: 0; width: 1.2vmin; height: 100%; border-radius: 50%; background: linear-gradient(transparent, rgba(255,255,255,.35), transparent); filter: blur(.6vmin); animation: rain-steam 3.6s ease-in-out infinite; }
+@keyframes rain-steam { 0% { transform: translateY(20%) scaleY(.6); opacity: 0; } 40% { opacity: .9; } 100% { transform: translateY(-40%) translateX(1.4vmin) scaleY(1.2); opacity: 0; } }
+.sc-rain .f-cafe .card { right: 8%; bottom: 3.5%; padding: 1vmin 1.6vmin; background: #f5efe3; rotate: 3deg; box-shadow: 0 .6vmin 1.2vmin rgba(0,0,0,.5);
+  font: 600 2.4vmin/1.1 'Caveat', cursive; color: #3b2a1e; white-space: nowrap; }
 `);
 
 const FACES = [
@@ -24,52 +95,118 @@ const FACES = [
   { fam: "'Kalam'", w: 700, stroke: 0.1 },
   { fam: "'Permanent Marker'", w: 400, stroke: 0.07 },
   { fam: "'Nothing You Could Do'", w: 400, stroke: 0.14 },
+  { fam: "'Gochi Hand'", w: 400, stroke: 0.12 },
+  { fam: "'Shadows Into Light'", w: 400, stroke: 0.16 },
+  { fam: "'Rock Salt'", w: 400, stroke: 0.06, small: 0.8 },
+  { fam: "'Reenie Beanie'", w: 400, stroke: 0.2, big: 1.15 },
+  { fam: "'Covered By Your Grace'", w: 400, stroke: 0.13 },
 ];
-const FOG = '112,122,142';
 const LIGHTS = ['255,196,120', '255,150,90', '140,200,255', '255,230,175', '255,90,130', '150,255,200', '255,120,80'];
+const UMBRELLAS = ['#1b1b22', '#1b1b22', '#2a2f45', '#b8324a', '#e4b33a', '#3a7bd5', '#2f9a4a'];
+
+// each window: where its glass is (screen fractions), its fog colour, how the rain moves on it
+const PLACES = {
+  bedroom: { glass: [0.04, 0.04, 0.92, 0.9], fog: '112,122,142', tint: ['70,80,100', '255,190,150'] },
+  bus:     { glass: [0.06, 0.11, 0.88, 0.7], fog: '104,112,124', tint: ['60,70,90', '255,200,120'] },
+  car:     { glass: [0.12, 0.06, 0.76, 0.7], fog: '96,104,122', tint: ['50,60,90', '255,90,80'] },
+  cafe:    { glass: [0.04, 0.17, 0.92, 0.68], fog: '124,118,116', tint: ['90,80,80', '255,200,140'] },
+};
+
+const HAND = `<svg viewBox="0 0 100 170" aria-hidden="true">
+  <g fill="#17131a">
+    <rect x="22" y="0" width="17" height="84" rx="8.5"/>
+    <rect x="38" y="46" width="16" height="44" rx="8"/>
+    <rect x="53" y="52" width="15" height="40" rx="7.5"/>
+    <rect x="66" y="60" width="13" height="34" rx="6.5"/>
+    <path d="M26 72 Q6 74 4 98 Q14 106 30 94 Z"/>
+    <rect x="18" y="68" width="62" height="70" rx="22"/>
+  </g>
+  <rect x="22" y="2" width="5" height="70" rx="2.5" fill="rgba(255,200,160,.16)"/>
+  <rect x="14" y="128" width="70" height="44" rx="6" fill="#3a2f4a"/>
+  <path d="M14 136 H84 M14 144 H84 M14 152 H84" stroke="rgba(0,0,0,.35)" stroke-width="2"/>
+</svg>`;
+
+const CAT = `<svg viewBox="0 0 100 100" aria-hidden="true"><g fill="#0c0a0e">
+  <path class="tail" d="M62 92 Q96 90 92 64 Q90 52 82 50 Q88 64 84 74 Q78 86 60 86 Z"/>
+  <path d="M22 100 Q16 70 30 56 Q40 48 52 52 Q68 58 70 80 Q72 96 66 100 Z"/>
+  <g class="head"><path d="M24 50 Q20 32 26 22 L30 10 L38 22 Q44 20 50 22 L58 10 L60 24 Q66 34 60 48 Q52 58 40 58 Q28 58 24 50 Z"/>
+  <ellipse class="eye" cx="35" cy="36" rx="3" ry="2.4" fill="#e8c55a"/><ellipse class="eye" cx="51" cy="36" rx="3" ry="2.4" fill="#e8c55a"/></g></g></svg>`;
+
+const STOPS = ['NEXT STOP: KOPITIAM SQ', 'NEXT STOP: RIVER VALLEY', 'NEXT STOP: CHINATOWN', 'NEXT STOP: BUGIS', 'NEXT STOP: OLD AIRPORT RD'];
+const CARDS = ['wifi: kopi2go', 'teh tarik $1.80', 'back in 5 min', 'kaya toast set', 'no outside food'];
 
 export default function rain(root, ctx) {
   root.classList.add('sc-rain');
-  useFonts('Kalam:wght@700', 'Nothing+You+Could+Do');
+  useFonts('Kalam:wght@700', 'Nothing+You+Could+Do', 'Gochi+Hand', 'Shadows+Into+Light', 'Reenie+Beanie', 'Covered+By+Your+Grace');
   const city = canvas(root);
   const fog = canvas(root);
   const glass = canvas(root);
-  el('div', 'lamp', root);
-  el('div', 'frame', root);
+  const lampEl = el('div', 'lamp', root);
+  const frame = el('div', 'frame', root);
+  const hand = el('div', 'hand', root);
+  hand.innerHTML = HAND;
+  const curtain = el('div', 'curtain', root);
   const sr = el('div', 'sr', root);
   sr.setAttribute('aria-live', 'polite');
   const seq = sequencer();
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  let skyline = null, fogTex = null, cur = null, runs = [], t = 0, kick = 0, sweep = -1, flash = 0, filled = false, refog = 0, lastSlot = -1;
-  let cars = [], beads = [], said = -1, fogAcc = 0;
+  let place = pick(['bedroom', 'bedroom', 'bus', 'car', 'cafe']), P = PLACES[place];
+  let bg = null, fogTex = null, cur = null, runs = [], t = 0, kick = 0, sweep = -1, flash = 0, bolt = null, filled = false, refog = 0, lastSlot = -1;
+  let cars = [], beads = [], walkers = [], said = -1, fogAcc = 0, here = 0, stayFor = randi(4, 6), lastChorus = false;
+  let scroll = 0, speed = 1, wiper = null, nextWipe = 2, curtainT = -1, handA = 0, catEl = null, stopEl = null, dialEl = null;
+  // song-clock timers: they stand still while the song is paused
+  let clock = 0, timers = [];
+  const later = (s, fn) => timers.push({ at: clock + s, fn });
+  const wait = (s) => new Promise((ok) => later(s, ok));
 
-  // ---- the city, painted once per size: sky, three rows of towers with lit windows, lamps
-  function paintSkyline() {
-    const { w, h } = city;
-    if (!w) return;
-    skyline = document.createElement('canvas');
-    skyline.width = w; skyline.height = h;
-    const g = skyline.getContext('2d');
-    const sky = g.createLinearGradient(0, 0, 0, h);
-    sky.addColorStop(0, '#0b0e1d'); sky.addColorStop(0.6, '#1c1830'); sky.addColorStop(1, '#2d1d2a');
-    g.fillStyle = sky; g.fillRect(0, 0, w, h);
-    // the city glow under low cloud
-    const gl = g.createRadialGradient(w * 0.5, h * 0.8, 0, w * 0.5, h * 0.8, w * 0.7);
-    gl.addColorStop(0, 'rgba(255,140,90,.22)'); gl.addColorStop(1, 'rgba(255,140,90,0)');
-    g.fillStyle = gl; g.fillRect(0, 0, w, h);
-    const rows = [
-      { base: 0.78, hMin: 0.18, hMax: 0.42, col: '#141428', win: 0.12, wsz: 2 },
-      { base: 0.84, hMin: 0.16, hMax: 0.5, col: '#0e0f1e', win: 0.18, wsz: 3 },
-      { base: 0.92, hMin: 0.2, hMax: 0.62, col: '#08080f', win: 0.24, wsz: 4 },
-    ];
+  const glassRect = () => { const [x, y, w, h] = P.glass; return { x: x * fog.w, y: y * fog.h, w: w * fog.w, h: h * fog.h }; };
+
+  /* ---------- the window's frame and the things around it ---------- */
+  function buildFrame() {
+    frame.className = 'frame f-' + place;
+    frame.textContent = '';
+    catEl = stopEl = dialEl = null;
+    lampEl.style.display = place === 'bedroom' || place === 'cafe' ? '' : 'none';
+    if (place === 'bedroom') {
+      el('div', 'wood', frame); el('div', 'bar', frame); el('div', 'sill', frame);
+      const plant = el('div', 'plant', frame);
+      el('i', null, plant);
+      [[18, -14], [40, 4], [60, 16]].forEach(([l, r]) => { const b = el('b', null, plant); b.style.left = l + '%'; b.style.rotate = r + 'deg'; });
+      catEl = el('div', 'cat', frame); catEl.innerHTML = CAT;
+    } else if (place === 'bus') {
+      el('div', 'panel', frame); el('div', 'hole', frame); el('div', 'rail', frame);
+      [18, 46, 74].forEach((x, i) => { const s = el('div', 'strap', frame); s.style.left = x + '%'; s.style.animationDelay = -i * 0.7 + 's'; });
+      el('div', 'seat', frame);
+      el('div', 'sign', frame, pick(STOPS));
+      stopEl = el('div', 'stop', frame, 'STOP');
+    } else if (place === 'car') {
+      el('div', 'roof', frame); el('div', 'pillar l', frame); el('div', 'pillar r', frame);
+      el('div', 'dash', frame);
+      [[30], [58]].forEach(([x]) => { const d = el('div', 'dial', frame); d.style.left = x + '%'; el('i', null, d); if (!dialEl) dialEl = d.firstChild; });
+      el('div', 'mirror', frame); el('div', 'fresh', frame);
+    } else {
+      el('div', 'edge', frame);
+      const g = el('div', 'gold', frame, pick(['Kopi & Co.', 'Rainy Day Café', 'Toast & Teh', 'The Night Kitchen']));
+      el('small', null, g, 'KOPI · ROTI · TEH');
+      el('div', 'open', frame, 'open');
+      el('div', 'counter', frame);
+      const cup = el('div', 'cup', frame); el('u', null, cup); el('i', null, cup); el('b', null, cup);
+      const st = el('div', 'steam', frame);
+      [0, 1.8, 3.4].forEach((x, i) => { const s = el('s', null, st); s.style.left = x + 'vmin'; s.style.animationDelay = -i * 1.2 + 's'; });
+      el('div', 'card', frame, pick(CARDS));
+    }
+  }
+
+  /* ---------- what's outside, painted once per size and place ---------- */
+  function towers(g, w, h, rows) {
     for (const r of rows) {
       let x = -rand(20, 60);
       while (x < w) {
         const bw = rand(w * 0.05, w * 0.13), bh = rand(r.hMin, r.hMax) * h, top = r.base * h - bh;
         g.fillStyle = r.col;
         g.fillRect(x, top, bw, h - top);
-        if (chance(0.3)) g.fillRect(x + bw * 0.4, top - bh * 0.08, bw * 0.12, bh * 0.08); // roof mast
+        if (chance(0.3)) g.fillRect(x + bw * 0.4, top - bh * 0.08, bw * 0.12, bh * 0.08);
         const s = r.wsz * Math.max(1, w / 1000), gap = s * 2.2;
         for (let yy = top + s * 2; yy < r.base * h + 30; yy += gap) {
           for (let xx = x + s; xx < x + bw - s; xx += gap) {
@@ -81,68 +218,174 @@ export default function rain(root, ctx) {
         x += bw + rand(2, 14);
       }
     }
-    // the street, wet, with a line of lamps reflecting
+  }
+  function glow(g, x, y, r, c, a = 0.9) {
+    const gr = g.createRadialGradient(x, y, 0, x, y, r);
+    gr.addColorStop(0, `rgba(${c},${a})`); gr.addColorStop(0.3, `rgba(${c},${a * 0.38})`); gr.addColorStop(1, `rgba(${c},0)`);
+    g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  function skyGrad(g, w, h, a, b, c) {
+    const sky = g.createLinearGradient(0, 0, 0, h);
+    sky.addColorStop(0, a); sky.addColorStop(0.6, b); sky.addColorStop(1, c);
+    g.fillStyle = sky; g.fillRect(0, 0, w, h);
+  }
+
+  function paintBedroom(g, w, h) {
+    skyGrad(g, w, h, '#0b0e1d', '#1c1830', '#2d1d2a');
+    glow(g, w * 0.5, h * 0.8, w * 0.7, '255,140,90', 0.22);
+    towers(g, w, h, [
+      { base: 0.78, hMin: 0.18, hMax: 0.42, col: '#141428', win: 0.12, wsz: 2 },
+      { base: 0.84, hMin: 0.16, hMax: 0.5, col: '#0e0f1e', win: 0.18, wsz: 3 },
+      { base: 0.92, hMin: 0.2, hMax: 0.62, col: '#08080f', win: 0.24, wsz: 4 },
+    ]);
     const st = g.createLinearGradient(0, h * 0.92, 0, h);
     st.addColorStop(0, '#120e14'); st.addColorStop(1, '#1e1418');
     g.fillStyle = st; g.fillRect(0, h * 0.92, w, h * 0.08);
     for (let x = rand(20, 80); x < w; x += rand(w * 0.12, w * 0.2)) {
-      const lg = g.createRadialGradient(x, h * 0.86, 0, x, h * 0.86, h * 0.07);
-      lg.addColorStop(0, 'rgba(255,200,130,.9)'); lg.addColorStop(0.15, 'rgba(255,180,110,.4)'); lg.addColorStop(1, 'rgba(255,170,100,0)');
-      g.fillStyle = lg; g.fillRect(x - h * 0.07, h * 0.79, h * 0.14, h * 0.14);
-      g.fillStyle = 'rgba(255,190,120,.25)'; g.fillRect(x - 2, h * 0.93, 4, h * 0.07); // reflection streak
+      glow(g, x, h * 0.86, h * 0.07, '255,190,120');
+      g.fillStyle = 'rgba(255,190,120,.25)'; g.fillRect(x - 2, h * 0.93, 4, h * 0.07);
     }
-    // a couple of neon signs
-    for (let i = 0; i < 3; i++) {
-      const x = rand(0.1, 0.9) * w, y = rand(0.6, 0.8) * h, c = pick(['255,60,120', '80,220,255', '255,140,40']);
-      const ng = g.createRadialGradient(x, y, 0, x, y, h * 0.05);
-      ng.addColorStop(0, `rgba(${c},.9)`); ng.addColorStop(0.3, `rgba(${c},.35)`); ng.addColorStop(1, `rgba(${c},0)`);
-      g.fillStyle = ng; g.fillRect(x - h * 0.05, y - h * 0.05, h * 0.1, h * 0.1);
+    for (let i = 0; i < 3; i++) glow(g, rand(0.1, 0.9) * w, rand(0.6, 0.8) * h, h * 0.05, pick(['255,60,120', '80,220,255', '255,140,40']));
+  }
+
+  // the bus: a long strip of shopfronts that slides past
+  function paintStrip(w, h) {
+    const sw = Math.round(w * 2.4);
+    const c = document.createElement('canvas');
+    c.width = sw; c.height = h;
+    const g = c.getContext('2d');
+    skyGrad(g, sw, h, '#0d0f1c', '#1a1828', '#241a22');
+    towers(g, sw, h, [{ base: 0.5, hMin: 0.12, hMax: 0.3, col: '#12121f', win: 0.1, wsz: 2 }]);
+    let x = 0;
+    const signs = ['24H', 'MAMAK', 'LAUNDRY', 'KOPI', 'NOODLES', 'PHARMACY', 'KARAOKE', 'BAKERY', 'HAWKER'];
+    while (x < sw) {
+      const bw = rand(w * 0.16, w * 0.3);
+      g.fillStyle = pick(['#1d1a22', '#221c1c', '#191d24', '#24201a']);
+      g.fillRect(x, h * 0.32, bw - 3, h * 0.6);
+      // upstairs windows
+      for (let yy = h * 0.36; yy < h * 0.52; yy += h * 0.07) for (let xx = x + bw * 0.1; xx < x + bw * 0.85; xx += bw * 0.22) {
+        g.fillStyle = chance(0.5) ? `rgba(255,${randi(190, 230)},${randi(120, 170)},.75)` : 'rgba(30,30,40,.9)';
+        g.fillRect(xx, yy, bw * 0.12, h * 0.045);
+      }
+      // the shop: lit glass, awning, a sign
+      const lit = pick(['255,226,170', '200,235,255', '255,200,150', '180,255,210']);
+      g.fillStyle = `rgba(${lit},.8)`; g.fillRect(x + bw * 0.08, h * 0.62, bw * 0.84, h * 0.24);
+      g.fillStyle = pick(['#b8324a', '#2a5fa8', '#2f8a4a', '#d48a1a']); g.fillRect(x + bw * 0.04, h * 0.58, bw * 0.92, h * 0.04);
+      const sc = pick(['255,70,130', '90,220,255', '255,170,40', '255,255,255']);
+      g.font = `700 ${h * 0.05}px 'Archivo Black', sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.shadowColor = `rgba(${sc},1)`; g.shadowBlur = h * 0.02; g.fillStyle = `rgba(${sc},.95)`;
+      g.fillText(pick(signs), x + bw / 2, h * 0.54); g.shadowBlur = 0;
+      glow(g, x + bw / 2, h * 0.74, bw * 0.5, lit, 0.25);
+      x += bw;
     }
-    // the fog's own texture: brighter where the city glows behind it
+    g.fillStyle = '#121014'; g.fillRect(0, h * 0.86, sw, h * 0.14);
+    g.fillStyle = 'rgba(255,220,160,.12)'; g.fillRect(0, h * 0.86, sw, 2);
+    return c;
+  }
+
+  function paintCarBg(g, w, h) {
+    skyGrad(g, w, h, '#0a0c18', '#171a2c', '#2a1e26');
+    glow(g, w * 0.5, h * 0.5, w * 0.6, '255,130,80', 0.2);
+    towers(g, w, h, [{ base: 0.5, hMin: 0.06, hMax: 0.22, col: '#101020', win: 0.14, wsz: 2 }]);
+    g.fillStyle = '#0d0c10';
+    g.beginPath(); g.moveTo(0, h); g.lineTo(w * 0.47, h * 0.5); g.lineTo(w * 0.53, h * 0.5); g.lineTo(w, h); g.fill();
+    g.fillStyle = '#08080b'; g.fillRect(0, h * 0.5, w, 2);
+  }
+
+  function paintCafe(g, w, h) {
+    skyGrad(g, w, h, '#14121c', '#1e1a24', '#2a2226');
+    // shops over the road
+    let x = -rand(10, 40);
+    while (x < w) {
+      const bw = rand(w * 0.14, w * 0.24);
+      g.fillStyle = pick(['#241f26', '#1f2229', '#2a2420']); g.fillRect(x, h * 0.18, bw - 4, h * 0.52);
+      const lit = pick(['255,220,160', '255,190,130', '210,235,255']);
+      g.fillStyle = `rgba(${lit},.7)`; g.fillRect(x + bw * 0.1, h * 0.44, bw * 0.78, h * 0.22);
+      for (let yy = h * 0.22; yy < h * 0.38; yy += h * 0.075) { g.fillStyle = chance(0.5) ? `rgba(${lit},.6)` : '#15141a'; g.fillRect(x + bw * 0.15, yy, bw * 0.25, h * 0.05); g.fillRect(x + bw * 0.55, yy, bw * 0.25, h * 0.05); }
+      glow(g, x + bw / 2, h * 0.56, bw * 0.6, lit, 0.2);
+      x += bw;
+    }
+    g.fillStyle = '#17141a'; g.fillRect(0, h * 0.7, w, h * 0.3);
+    g.fillStyle = '#211c20'; g.fillRect(0, h * 0.7, w, h * 0.05);
+    for (let x2 = rand(30, 90); x2 < w; x2 += rand(w * 0.18, w * 0.3)) {
+      g.fillStyle = '#0c0b0e'; g.fillRect(x2, h * 0.3, 3, h * 0.42);
+      glow(g, x2, h * 0.3, h * 0.1, '255,200,130');
+      g.fillStyle = 'rgba(255,200,130,.18)'; g.fillRect(x2 - 3, h * 0.76, 8, h * 0.2);
+    }
+  }
+
+  function paint() {
+    const { w, h } = city;
+    if (!w) return;
+    bg = document.createElement('canvas');
+    bg.width = w; bg.height = h;
+    const g = bg.getContext('2d');
+    if (place === 'bedroom') paintBedroom(g, w, h);
+    else if (place === 'bus') bg = paintStrip(w, h);
+    else if (place === 'car') paintCarBg(g, w, h);
+    else paintCafe(g, w, h);
+    // the fog's own texture: brighter where the lights glow behind it
     fogTex = document.createElement('canvas');
     fogTex.width = w; fogTex.height = h;
     const f = fogTex.getContext('2d');
-    f.fillStyle = `rgb(${FOG})`; f.fillRect(0, 0, w, h);
+    f.fillStyle = `rgb(${P.fog})`; f.fillRect(0, 0, w, h);
     const fd = f.createLinearGradient(0, 0, 0, h);
-    fd.addColorStop(0, 'rgba(70,80,100,.35)'); fd.addColorStop(0.7, 'rgba(255,190,150,.12)'); fd.addColorStop(1, 'rgba(255,170,130,.25)');
+    fd.addColorStop(0, `rgba(${P.tint[0]},.35)`); fd.addColorStop(0.7, `rgba(${P.tint[1]},.12)`); fd.addColorStop(1, `rgba(${P.tint[1]},.25)`);
     f.fillStyle = fd; f.fillRect(0, 0, w, h);
     f.globalCompositeOperation = 'lighter';
     for (let i = 0; i < 40; i++) {
       const x = rand(w), y = rand(0.35, 1) * h, r = rand(30, 110) * (w / 1000 + 0.5);
-      const c = pick(LIGHTS);
+      const c = place === 'car' && chance(0.4) ? '255,60,50' : pick(LIGHTS);
       const lg = f.createRadialGradient(x, y, 0, x, y, r);
       lg.addColorStop(0, `rgba(${c},.13)`); lg.addColorStop(1, `rgba(${c},0)`);
       f.fillStyle = lg; f.fillRect(x - r, y - r, r * 2, r * 2);
     }
     f.globalCompositeOperation = 'source-over';
-    // a little uneven: condensation is thicker at the bottom and the corners
     for (let i = 0; i < 1600; i++) {
       f.fillStyle = `rgba(255,255,255,${rand(0.03, 0.09)})`;
-      const r = rand(0.5, 2);
-      f.beginPath(); f.arc(rand(w), rand(h), r, 0, 6.283); f.fill();
+      f.beginPath(); f.arc(rand(w), rand(h), rand(0.5, 2), 0, 6.283); f.fill();
     }
     filled = false;
   }
-  city.onResize = paintSkyline;
-  paintSkyline();
+  city.onResize = paint;
   fog.onResize = () => { filled = false; };
 
   function fillFog(a) {
     const { g, w, h } = fog;
     if (!fogTex) return;
     g.save();
-    g.globalCompositeOperation = 'source-over';
     g.globalAlpha = a * 0.78;
     g.drawImage(fogTex, 0, 0, w, h);
     g.restore();
   }
 
-  // ---- where the next line is written (screen fractions), never twice running
+  function newBead() { return { x: Math.random(), y: Math.random(), r: rand(0.8, 3.6) * Math.max(1, fog.w / 1200), v: 0, vx: 0 }; }
+
+  function setPlace(p) {
+    place = p; P = PLACES[p];
+    buildFrame();
+    paint();
+    cars = []; walkers = []; runs = []; wiper = null; nextWipe = rand(1.5, 3);
+    beads = Array.from({ length: p === 'car' ? 170 : 140 }, newBead);
+    here = 0; stayFor = randi(4, 6); lastSlot = -1;
+  }
+  setPlace(place);
+
+  // a quick dip to dark between windows, timed on the song clock
+  async function moveTo(p, alive) {
+    if (still) { setPlace(p); return; }
+    curtainT = 0;
+    await wait(0.38);
+    if (!alive()) { curtainT = -1; curtain.style.opacity = 0; return; }
+    setPlace(p);
+  }
+
+  /* ---------- where the next line is written, never twice running ---------- */
   function slot() {
     const tall = fog.w < fog.h;
     const S = tall
-      ? [[0.08, 0.08, 0.84, 0.3], [0.08, 0.36, 0.84, 0.3], [0.08, 0.58, 0.84, 0.28]]
-      : [[0.06, 0.08, 0.5, 0.4], [0.46, 0.1, 0.48, 0.4], [0.1, 0.48, 0.5, 0.38], [0.44, 0.46, 0.5, 0.4], [0.16, 0.22, 0.68, 0.46]];
+      ? [[0.06, 0.04, 0.88, 0.3], [0.06, 0.34, 0.88, 0.3], [0.06, 0.62, 0.88, 0.32]]
+      : [[0.04, 0.06, 0.52, 0.42], [0.46, 0.08, 0.5, 0.42], [0.06, 0.5, 0.52, 0.44], [0.44, 0.5, 0.52, 0.44], [0.14, 0.22, 0.72, 0.5]];
     let i;
     do i = Math.floor(Math.random() * S.length); while (i === lastSlot);
     lastSlot = i;
@@ -153,27 +396,46 @@ export default function rain(root, ctx) {
     const alive = seq.next();
     cur = null; said = -1;
     refog = 1.6;
+    // move to another window at a seam, or when this one has had its turn
+    const turn = !l.isGap && !!l.isChorus !== lastChorus;
+    if (!l.isGap) lastChorus = !!l.isChorus;
+    here += 1;
+    if ((turn && here > 2) || (l.isGap && here > 2) || here > stayFor) {
+      const next = pick(Object.keys(PLACES).filter((k) => k !== place));
+      await moveTo(next, alive);
+      if (!alive()) return;
+    }
+    const G = glassRect();
     if (l.isGap) {
-      cur = { heart: true, age: 0, span: 1.6, x: fog.w * rand(0.3, 0.7), y: fog.h * rand(0.3, 0.6), s: Math.min(fog.w, fog.h) * 0.13 };
+      // a heart, or initials and a heart, doodled in the fog
+      cur = { heart: true, age: 0, span: 1.6, x: G.x + G.w * rand(0.3, 0.7), y: G.y + G.h * rand(0.3, 0.6), s: Math.min(G.w, G.h) * 0.16 };
+      if (stopEl) ding();
       return;
     }
-    if (l.isChorus) { sweep = 0; if (chance(0.5)) flash = 1; }
-    const face = FACES[Math.floor(Math.random() * FACES.length)];
+    if (l.isChorus) {
+      sweep = 0;
+      if (chance(0.6) && place !== 'car') { flash = 1; bolt = makeBolt(); }
+      if (stopEl) ding();
+      if (place === 'car') nextWipe = 0;
+    }
+    if (catEl) catEl.querySelector('.head').style.transform = `rotate(${rand(-14, 10).toFixed(0)}deg)`;
+    if (dialEl) dialEl.style.rotate = rand(-50, 30).toFixed(0) + 'deg';
+    const face = pick(FACES);
     await fontReady(face.fam, face.w);
     if (!alive()) return;
     sr.textContent = l.text;
     const [sx, sy, sw, sh] = slot();
-    const W = fog.w * sw, H = fog.h * sh;
-    const k = rand(0.7, 1.1);
-    const { size, rows, font } = fitRows(l.text, { family: face.fam, weight: face.w, maxWidth: W, maxHeight: H * k, maxSize: Math.min(H * 0.5, fog.h * 0.16) * k, lineHeight: 1.08 });
+    const W = G.w * sw, H = G.h * sh;
+    const k = rand(0.72, 1.08) * (face.big || 1) * (face.small || 1) * (l.isChorus ? 1.12 : 1);
+    const { size, rows, font } = fitRows(l.text, { family: face.fam, weight: face.w, maxWidth: W, maxHeight: H * Math.min(1, k), maxSize: Math.min(H * 0.5, fog.h * 0.17) * k, lineHeight: 1.08 });
     const g = fog.g;
     g.font = font;
     // word boundaries along each row, so the writing keeps pace with the singing
     const words = [];
     const rw = rows.map((r, ri) => {
       let x = 0;
-      r.split(' ').forEach((wd, k) => {
-        const ww = g.measureText((k ? ' ' : '') + wd).width;
+      r.split(' ').forEach((wd, j) => {
+        const ww = g.measureText((j ? ' ' : '') + wd).width;
         words.push({ ri, end: x + ww });
         x += ww;
       });
@@ -182,10 +444,25 @@ export default function rain(root, ctx) {
     const align = pick(['left', 'center', 'center', 'right']);
     cur = {
       rows, rw, words, size, font, face, align,
-      x: fog.w * sx, y: fog.h * sy + (H - rows.length * size * 1.08) / 2, W,
-      tilt: rand(-0.09, 0.07), clarity: rand(0.75, 1), tint: pick(['255,190,130', '140,200,255', '255,120,170', '255,255,255', '170,255,210']), shown: rows.map(() => 0), dripped: new Set(), timed: !!l.wordTimes?.length, age: 0, span: clamp(l.duration * 0.7, 700, 3600) / 1000,
+      x: G.x + G.w * sx, y: G.y + G.h * sy + (H - rows.length * size * 1.08) / 2, W,
+      tilt: rand(-0.09, 0.07), clarity: rand(0.75, 1), tint: pick(['255,190,130', '140,200,255', '255,120,170', '255,255,255', '170,255,210']),
+      shown: rows.map(() => 0), dripped: new Set(), timed: !!l.wordTimes?.length, age: 0, span: clamp(l.duration * 0.7, 700, 3600) / 1000,
+      showHand: !still && chance(0.6), doodle: chance(l.isChorus ? 0.5 : 0.3) ? pick(['under', 'under', 'star', 'heart', 'smile']) : null, dk: 0,
     };
     if (!cur.timed) said = words.length - 1;
+  }
+
+  function ding() {
+    stopEl.classList.add('on');
+    later(0.35, () => stopEl?.classList.remove('on'));
+  }
+
+  function makeBolt() {
+    const { w, h } = city;
+    const pts = [[rand(0.15, 0.85) * w, 0]];
+    while (pts[pts.length - 1][1] < h * rand(0.45, 0.62)) { const [x, y] = pts[pts.length - 1]; pts.push([x + rand(-0.04, 0.04) * w, y + rand(0.04, 0.08) * h]); }
+    const fork = pts.slice(randi(2, Math.max(2, pts.length - 2))).map(([x, y], i) => [x + i * rand(0.01, 0.03) * w, y + i * 4]);
+    return { pts, fork };
   }
 
   // how far along each row the finger should be by now
@@ -195,42 +472,72 @@ export default function rain(root, ctx) {
     c.words.forEach((wd, i) => { if (i <= upto) out[wd.ri] = Math.max(out[wd.ri], wd.end); });
     return out;
   }
+  const rowX = (c, i) => c.x + (c.align === 'left' ? 0 : c.align === 'right' ? c.W - c.rw[i] : (c.W - c.rw[i]) / 2);
+
+  function heartPath(g, cx, cy, s, k) {
+    g.beginPath();
+    for (let i = 0; i <= 60 * k; i++) {
+      const a = (i / 60) * Math.PI * 2;
+      const x = 16 * Math.sin(a) ** 3, y = -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a));
+      const px = cx + (x / 17) * s, py = cy + (y / 17) * s;
+      i ? g.lineTo(px, py) : g.moveTo(px, py);
+    }
+    g.stroke();
+  }
+
+  // the finished line gets a little extra: underlined, a star, a heart, a smiley
+  function doodle(g, c, dt) {
+    c.dk = Math.min(1, c.dk + dt * 1.6);
+    const last = c.rows.length - 1;
+    const x0 = rowX(c, last), y = c.y + c.size * 1.08 * (last + 0.5), rw = c.rw[last];
+    g.lineWidth = c.size * 0.09;
+    g.save(); g.translate(x0, y); g.rotate(c.tilt);
+    if (c.doodle === 'under') {
+      g.beginPath(); g.moveTo(0, c.size * 0.55);
+      g.quadraticCurveTo(rw * 0.5 * c.dk, c.size * 0.7, rw * c.dk, c.size * 0.5); g.stroke();
+    } else {
+      const s = c.size * 0.42, cx = rw + c.size * 0.6, cy = -c.size * 0.1;
+      if (c.doodle === 'heart') heartPath(g, cx, cy, s, c.dk);
+      else if (c.doodle === 'star') {
+        g.beginPath();
+        const n = Math.ceil(10 * c.dk);
+        for (let i = 0; i <= n; i++) { const a = -Math.PI / 2 + (i / 10) * Math.PI * 2, r = i % 2 ? s * 0.45 : s; const px = cx + Math.cos(a) * r, py = cy + Math.sin(a) * r; i ? g.lineTo(px, py) : g.moveTo(px, py); }
+        g.stroke();
+      } else {
+        g.beginPath(); g.arc(cx, cy, s, 0, Math.PI * 2 * c.dk); g.stroke();
+        if (c.dk > 0.6) { g.beginPath(); g.arc(cx - s * 0.35, cy - s * 0.2, s * 0.08, 0, 6.3); g.arc(cx + s * 0.35, cy - s * 0.2, s * 0.08, 0, 6.3); g.fill(); g.beginPath(); g.arc(cx, cy + s * 0.05, s * 0.5, 0.3, Math.PI - 0.3); g.stroke(); }
+      }
+    }
+    g.restore();
+  }
 
   function wipe(c, dt) {
-    const { g, w } = fog;
+    const { g } = fog;
     g.save();
     g.globalCompositeOperation = 'destination-out';
     g.strokeStyle = '#000'; g.fillStyle = '#000'; g.lineCap = 'round'; g.lineJoin = 'round';
     if (c.heart) {
-      const k = clamp(c.age / c.span, 0, 1);
       g.lineWidth = c.s * 0.14;
-      g.beginPath();
-      for (let i = 0; i <= 60 * k; i++) {
-        const a = (i / 60) * Math.PI * 2;
-        const x = 16 * Math.sin(a) ** 3, y = -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a));
-        const px = c.x + (x / 17) * c.s, py = c.y + (y / 17) * c.s;
-        i ? g.lineTo(px, py) : g.moveTo(px, py);
-      }
-      g.stroke(); g.restore();
-      return;
+      heartPath(g, c.x, c.y, c.s, clamp(c.age / c.span, 0, 1));
+      g.restore();
+      return null;
     }
     const tg = targets(c);
     g.font = c.font; g.textBaseline = 'middle'; g.textAlign = 'left';
     g.lineWidth = c.size * c.face.stroke;
-    g.globalAlpha = c.clarity; // some lines wiped clean, some a quick smear
+    g.globalAlpha = c.clarity;
+    let tip = null, done = true;
     c.rows.forEach((r, i) => {
-      // the finger moves at writing speed toward where the singing is
       c.shown[i] = Math.min(tg[i], c.shown[i] + dt * c.size * 9);
       const shown = c.shown[i];
+      if (shown < c.rw[i] - 1) done = false;
       if (shown <= 0) return;
-      const rw = c.rw[i];
-      const x0 = c.x + (c.align === 'left' ? 0 : c.align === 'right' ? c.W - rw : (c.W - rw) / 2);
-      const y = c.y + c.size * 1.08 * (i + 0.5);
+      const rw = c.rw[i], x0 = rowX(c, i), y = c.y + c.size * 1.08 * (i + 0.5);
+      if (shown < tg[i] || shown < rw - 1) tip = { x: x0 + shown * Math.cos(c.tilt), y: y + shown * Math.sin(c.tilt) };
       g.save();
       g.translate(x0, y); g.rotate(c.tilt);
       g.beginPath(); g.rect(-c.size * 0.3, -c.size, shown + c.size * 0.3, c.size * 2); g.clip();
       g.fillText(r, 0, 0); g.strokeText(r, 0, 0);
-      // the wet glass in the letters picks up a colour from the street
       g.globalCompositeOperation = 'source-over'; g.globalAlpha = 0.07; g.fillStyle = `rgb(${c.tint})`; g.fillText(r, 0, 0);
       g.restore();
       g.globalCompositeOperation = 'destination-out'; g.globalAlpha = c.clarity; g.fillStyle = '#000';
@@ -240,68 +547,143 @@ export default function rain(root, ctx) {
         for (let k = 0; k < n; k++) runs.push({ x: x0 + rand(0.05, 0.95) * rw, y: y + c.size * 0.3 + rw * Math.sin(c.tilt) * 0.5, v: rand(26, 70), life: rand(1.4, 3.4), age: 0, wd: rand(2, 4.5) });
       }
     });
+    if (done && c.doodle && c.dk < 1) doodle(g, c, dt);
     g.restore();
+    return tip;
   }
 
-  function newBead() { return { x: Math.random(), y: Math.random(), r: rand(0.8, 3.6) * Math.max(1, fog.w / 1200), v: 0 }; }
-  beads = Array.from({ length: 140 }, newBead);
+  /* ---------- outside, every frame ---------- */
+  function walk(g, w, h, base, scale, dt) {
+    if (walkers.length < 4 && chance(dt * 0.35)) {
+      const dir = chance(0.5) ? 1 : -1;
+      walkers.push({ x: dir > 0 ? -0.08 : 1.08, dir, v: rand(0.035, 0.07), ph: rand(6), u: pick(UMBRELLAS), s: scale * rand(0.85, 1.15), y: base + rand(-0.01, 0.02) });
+    }
+    for (const p of walkers) {
+      p.x += p.v * p.dir * dt; p.ph += dt * 7;
+      const x = p.x * w, y = p.y * h, s = p.s * h, sw = Math.sin(p.ph) * s * 0.12;
+      g.strokeStyle = '#0a090c'; g.lineWidth = s * 0.07; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(x, y - s * 0.38); g.lineTo(x + sw, y); g.moveTo(x, y - s * 0.38); g.lineTo(x - sw, y); g.stroke();
+      g.fillStyle = '#0a090c';
+      g.beginPath(); g.roundRect(x - s * 0.1, y - s * 0.78, s * 0.2, s * 0.44, s * 0.06); g.fill();
+      g.beginPath(); g.arc(x, y - s * 0.86, s * 0.08, 0, 6.3); g.fill();
+      g.fillStyle = p.u;
+      g.beginPath(); g.ellipse(x + p.dir * s * 0.04, y - s * 1.0, s * 0.32, s * 0.16, 0, Math.PI, 0); g.fill();
+      g.strokeStyle = 'rgba(255,255,255,.12)'; g.lineWidth = 1; g.stroke();
+      g.strokeStyle = '#0a090c'; g.lineWidth = s * 0.025;
+      g.beginPath(); g.moveTo(x + p.dir * s * 0.04, y - s * 1.0); g.lineTo(x + p.dir * s * 0.04, y - s * 0.7); g.stroke();
+    }
+    walkers = walkers.filter((p) => p.x > -0.15 && p.x < 1.15);
+  }
 
-  function drawCity(dt, beat) {
-    const { g, w, h } = city;
-    if (!skyline) return;
-    g.drawImage(skyline, 0, 0, w, h);
-    // traffic on the street: white headlights one way, red tail lights the other
-    if (chance(dt * 1.6)) cars.push({ x: -0.1, dir: 1, v: rand(0.08, 0.16), y: rand(0.945, 0.965) });
-    if (chance(dt * 1.6)) cars.push({ x: 1.1, dir: -1, v: rand(0.08, 0.16), y: rand(0.925, 0.94) });
+  function traffic(g, w, h, dt, yA, yB) {
+    if (chance(dt * 1.6)) cars.push({ x: -0.1, dir: 1, v: rand(0.08, 0.16), y: yA + rand(0, 0.02) });
+    if (chance(dt * 1.6)) cars.push({ x: 1.1, dir: -1, v: rand(0.08, 0.16), y: yB + rand(0, 0.015) });
     g.globalCompositeOperation = 'lighter';
     for (const c of cars) {
       c.x += c.v * c.dir * dt;
       const x = c.x * w, y = c.y * h, col = c.dir > 0 ? '255,245,220' : '255,60,50', r = h * 0.03;
-      for (const off of [0, r * 0.9]) {
-        const gr = g.createRadialGradient(x + off, y, 0, x + off, y, r);
-        gr.addColorStop(0, `rgba(${col},.95)`); gr.addColorStop(0.25, `rgba(${col},.35)`); gr.addColorStop(1, `rgba(${col},0)`);
-        g.fillStyle = gr; g.fillRect(x + off - r, y - r, r * 2, r * 2);
-      }
-      g.fillStyle = `rgba(${col},.18)`; g.fillRect(x - 2, y + 4, r * 1.2, h * 0.04); // on the wet road
+      glow(g, x, y, r, col, 0.95); glow(g, x + r * 0.9, y, r, col, 0.95);
+      g.fillStyle = `rgba(${col},.18)`; g.fillRect(x - 2, y + 4, r * 1.2, h * 0.04);
     }
     cars = cars.filter((c) => c.x > -0.2 && c.x < 1.2);
+    g.globalCompositeOperation = 'source-over';
+  }
+
+  function drawCar(g, w, h, dt) {
+    g.drawImage(bg, 0, 0, w, h);
+    const vx = w * 0.5, vy = h * 0.5;
+    // lane dashes rushing toward us
+    scroll = (scroll + dt * speed * 0.9) % 1;
+    g.fillStyle = 'rgba(255,240,200,.55)';
+    for (let i = 0; i < 8; i++) {
+      const z = ((i / 8 + scroll) % 1), p = z * z;
+      const y = vy + (h - vy) * p, len = (h - vy) * 0.06 * (0.3 + p), wd = 1 + p * w * 0.012;
+      g.fillRect(vx - wd / 2 - p * w * 0.02, y, wd, len);
+    }
+    g.globalCompositeOperation = 'lighter';
+    // the car ahead: tail lights, brighter when it brakes
+    const brake = sweep >= 0 ? 1 : 0.55;
+    const by = h * 0.6 + Math.sin(t * 2) * 2;
+    glow(g, vx - w * 0.05, by, h * 0.05, '255,40,30', brake); glow(g, vx + w * 0.05, by, h * 0.05, '255,40,30', brake);
+    g.fillStyle = 'rgba(255,40,30,.15)'; g.fillRect(vx - w * 0.06, by + h * 0.03, w * 0.12, h * 0.14);
+    // a traffic light up ahead
+    const red = Math.floor(t / 6) % 2 === 0;
+    glow(g, w * 0.78, h * 0.32, h * 0.05, red ? '255,50,40' : '60,255,140', 0.9);
+    // oncoming headlights and street lamps sliding out from the middle
+    if (chance(dt * 0.9)) cars.push({ z: 0, side: chance(0.7) ? -1 : 1, lamp: chance(0.5) });
+    for (const c of cars) {
+      c.z += dt * 0.45 * speed;
+      const p = c.z * c.z, x = vx + c.side * p * w * 0.7, y = c.lamp ? vy - p * h * 0.5 : vy + p * h * 0.25, r = h * (0.01 + p * 0.09);
+      if (c.lamp) glow(g, x, y, r * 1.4, '255,190,110', 0.8);
+      else { glow(g, x - r * 0.5, y, r, '255,250,230', 0.95); glow(g, x + r * 0.5, y, r, '255,250,230', 0.95); }
+    }
+    cars = cars.filter((c) => c.z < 1.2);
+    g.globalCompositeOperation = 'source-over';
+  }
+
+  function drawOutside(dt) {
+    const { g, w, h } = city;
+    if (!bg) return;
+    if (place === 'bus') {
+      // the bus slows for a stop now and then
+      speed = 0.55 + 0.45 * Math.max(0, Math.sin(t * 0.25));
+      scroll = (scroll + dt * speed * w * 0.16) % bg.width;
+      const s = -scroll;
+      g.drawImage(bg, s, 0);
+      g.drawImage(bg, s + bg.width, 0);
+      walk(g, w, h, 0.92, 0.12, dt);
+      // lamp posts flash past close up
+      const gap = w * 0.55, o = (scroll * 2.2) % gap;
+      for (let x = -o; x < w + gap; x += gap) { g.fillStyle = '#060608'; g.fillRect(x, 0, w * 0.018, h); glow(g, x + w * 0.009, h * 0.18, h * 0.12, '255,190,110', 0.5); }
+    } else if (place === 'car') drawCar(g, w, h, dt);
+    else {
+      g.drawImage(bg, 0, 0, w, h);
+      if (place === 'bedroom') { traffic(g, w, h, dt, 0.945, 0.925); walk(g, w, h, 0.985, 0.035, dt); }
+      else { traffic(g, w, h, dt, 0.8, 0.77); walk(g, w, h, 0.97, 0.26, dt); }
+    }
     // headlights sweeping across the room for the chorus
     if (sweep >= 0) {
       sweep += dt / 2;
       const x = (sweep * 1.8 - 0.4) * w;
+      g.globalCompositeOperation = 'lighter';
       const gr = g.createRadialGradient(x, h * 0.6, 0, x, h * 0.6, h * 0.6);
-      gr.addColorStop(0, 'rgba(255,248,225,.5)'); gr.addColorStop(1, 'rgba(255,248,225,0)');
+      gr.addColorStop(0, 'rgba(255,248,225,.45)'); gr.addColorStop(1, 'rgba(255,248,225,0)');
       g.fillStyle = gr; g.fillRect(x - h * 0.6, 0, h * 1.2, h);
+      g.globalCompositeOperation = 'source-over';
       if (sweep > 1) sweep = -1;
     }
-    g.globalCompositeOperation = 'source-over';
     if (flash > 0) {
       const f = flash > 0.7 ? 0.85 : flash > 0.5 ? 0.1 : flash > 0.35 ? 0.55 : 0;
-      g.fillStyle = `rgba(220,225,255,${f})`; g.fillRect(0, 0, w, h * 0.9);
+      g.fillStyle = `rgba(220,225,255,${f * 0.8})`; g.fillRect(0, 0, w, h * 0.9);
+      if (bolt && f > 0.3) {
+        g.strokeStyle = 'rgba(245,245,255,.95)'; g.lineWidth = 2.4; g.shadowColor = '#cfd8ff'; g.shadowBlur = 18;
+        for (const line of [bolt.pts, bolt.fork]) { g.beginPath(); line.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); }
+        g.shadowBlur = 0;
+      }
       flash = Math.max(0, flash - dt * 1.4);
     }
-    void beat;
   }
 
   function drawGlass(dt) {
     const { g, w, h } = glass;
     g.clearRect(0, 0, w, h);
+    // the bus pushes the rain back along the glass; the car's windscreen beads creep up
+    const push = place === 'bus' ? -speed * 0.06 : 0;
     for (let i = 0; i < beads.length; i++) {
       const b = beads[i];
-      // big beads let go and run, swallowing the ones in their path
-      if (!b.v && b.r > 2.8 && chance(dt * 0.35)) b.v = rand(70, 180);
+      if (b.dead) { if (chance(dt * 0.8)) Object.assign(b, newBead()); continue; }
+      if (!b.v && b.r > 2.8 && chance(dt * (place === 'bus' ? 0.9 : 0.35))) b.v = rand(70, 180);
       if (b.v) {
-        const py = b.y;
+        const py = b.y, px = b.x;
         b.y += (b.v * dt) / h;
-        b.x += Math.sin(t * 3 + i) * 0.0004;
+        b.x += push * dt * 3 + Math.sin(t * 3 + i) * 0.0004;
         b.v *= Math.pow(0.6, dt);
         if (b.v < 8) b.v = 0;
-        for (const o of beads) if (o !== b && !o.v && Math.abs(o.x - b.x) * w < b.r && o.y > py && o.y < b.y + 0.004) { b.r = Math.min(6, Math.hypot(b.r, o.r)); Object.assign(o, newBead(), { y: -0.05 }); }
-        if (chance(0.25)) b.trail = (b.trail || []).concat([{ x: b.x, y: py }]).slice(-14);
-      }
-      if (b.y > 1.03) Object.assign(b, newBead(), { y: -0.03, trail: [] });
+        for (const o of beads) if (o !== b && !o.v && !o.dead && Math.abs(o.x - b.x) * w < b.r && o.y > py && o.y < b.y + 0.004) { b.r = Math.min(6, Math.hypot(b.r, o.r)); Object.assign(o, newBead(), { y: -0.05 }); }
+        if (chance(0.25)) b.trail = (b.trail || []).concat([{ x: px, y: py }]).slice(-14);
+      } else if (place === 'car') b.y -= dt * 0.004 * speed;
+      if (b.y > 1.03 || b.y < -0.05 || b.x < -0.05) Object.assign(b, newBead(), { y: place === 'car' ? 1.02 : -0.03, x: place === 'bus' ? rand(0.6, 1.05) : Math.random(), trail: [] });
       const x = b.x * w, y = b.y * h, r = b.r;
-      // the bead: a dark rim with the light caught in the bottom, like a tiny lens
       g.fillStyle = 'rgba(8,10,18,.45)';
       g.beginPath(); g.ellipse(x, y, r, r * 1.1, 0, 0, 6.283); g.fill();
       const lg = g.createRadialGradient(x, y + r * 0.35, 0, x, y + r * 0.35, r);
@@ -312,6 +694,48 @@ export default function rain(root, ctx) {
       if (b.trail) for (const p of b.trail) { g.fillStyle = 'rgba(255,255,255,.18)'; g.beginPath(); g.arc(p.x * w, p.y * h, Math.max(0.6, r * 0.25), 0, 6.283); g.fill(); }
     }
     if (chance(dt * 6)) beads[Math.floor(Math.random() * beads.length)] = newBead();
+    if (place === 'car') wipers(g, w, h, dt);
+  }
+
+  // two wipers sweep the windscreen and clear the beads in their path
+  function wipers(g, w, h, dt) {
+    nextWipe -= dt;
+    if (!wiper && nextWipe <= 0) { wiper = { k: 0 }; nextWipe = rand(3.5, 6); }
+    if (!wiper) return;
+    const prev = wiper.k;
+    wiper.k += dt / 1.1;
+    const ang = (k) => Math.sin(Math.min(1, k) * Math.PI) * 1.75; // out and back
+    const a0 = ang(prev), a1 = ang(wiper.k);
+    const L = h * 0.62;
+    for (const px of [0.3, 0.68]) {
+      const ox = px * w, oy = h * 0.82;
+      const lo = Math.min(a0, a1) - 0.05, hi = Math.max(a0, a1) + 0.05;
+      for (const b of beads) {
+        if (b.dead) continue;
+        const dx = b.x * w - ox, dy = oy - b.y * h, d = Math.hypot(dx, dy);
+        if (d > L || dy < -10) continue;
+        const a = Math.PI - Math.atan2(dy, dx); // 0 = pointing left, grows toward the right
+        if (a >= lo && a <= hi) b.dead = true;
+      }
+      const a = a1;
+      const ex = ox - Math.cos(a) * L, ey = oy - Math.sin(a) * L;
+      g.strokeStyle = '#0b0b0e'; g.lineCap = 'round';
+      g.lineWidth = Math.max(4, w * 0.008); g.beginPath(); g.moveTo(ox, oy); g.lineTo(ex, ey); g.stroke();
+      g.lineWidth = Math.max(2, w * 0.004); g.strokeStyle = '#26262c'; g.beginPath(); g.moveTo(ox - Math.cos(a) * L * 0.2, oy - Math.sin(a) * L * 0.2); g.lineTo(ex, ey); g.stroke();
+    }
+    if (wiper.k >= 1) wiper = null;
+  }
+
+  /* ---------- the hand that writes ---------- */
+  function placeHand(tip, dt) {
+    const want = tip && cur?.showHand ? 1 : 0;
+    handA += (want - handA) * Math.min(1, dt * (want ? 6 : 3));
+    hand.style.opacity = handA.toFixed(3);
+    if (!tip || !cur) return;
+    const hh = clamp(cur.size * 3.2, 90, fog.h * 0.55), hw = hh * (100 / 170);
+    hand.style.width = hw + 'px'; hand.style.height = hh + 'px';
+    const wob = Math.sin(t * 9) * cur.size * 0.03;
+    hand.style.transform = `translate(${(tip.x - hw * 0.305).toFixed(1)}px, ${(tip.y - hh * 0.01 + wob).toFixed(1)}px) rotate(${(-14 + Math.sin(t * 2.3) * 3).toFixed(1)}deg)`;
   }
 
   return {
@@ -319,12 +743,18 @@ export default function rain(root, ctx) {
     onLine,
     onWord({ index }) { said = Math.max(said, index); },
     onBeat(b) { kick = b.bar === 0 ? 1 : 0.5; },
-    onTick({ dt, beat }) {
+    onTick({ dt }) {
       if (!dt) return;
-      t += dt;
+      t += dt; clock += dt;
+      if (timers.length) { const due = timers.filter((x) => x.at <= clock); timers = timers.filter((x) => x.at > clock); due.forEach((x) => x.fn()); }
       kick *= Math.pow(0.03, dt);
-      drawCity(dt, beat);
-      // fog: creeps back over everything; faster just after a new line starts
+      if (curtainT >= 0) {
+        curtainT += dt;
+        const a = curtainT < 0.38 ? curtainT / 0.38 : Math.max(0, 1 - (curtainT - 0.38) / 0.5);
+        curtain.style.opacity = a.toFixed(3);
+        if (curtainT > 0.9) { curtainT = -1; curtain.style.opacity = 0; }
+      }
+      drawOutside(dt);
       if (!filled) { fillFog(1); filled = true; }
       else {
         // in steps: tiny alphas round to nothing on an 8-bit canvas
@@ -332,7 +762,9 @@ export default function rain(root, ctx) {
         fogAcc += dt * (refog > 0 ? 2.6 : 0.22);
         if (fogAcc > 0.05) { fillFog(fogAcc); fogAcc = 0; }
       }
-      if (cur) { cur.age += dt; wipe(cur, dt); }
+      let tip = null;
+      if (cur) { cur.age += dt; tip = wipe(cur, dt); }
+      placeHand(tip, dt);
       {
         const { g } = fog;
         g.save(); g.globalCompositeOperation = 'destination-out'; g.strokeStyle = '#000'; g.lineCap = 'round';
@@ -351,7 +783,7 @@ export default function rain(root, ctx) {
       else if (t < 0.1) drawGlass(0);
     },
     onTrack() { cur = null; filled = false; },
-    onReset() { cur = null; filled = false; runs = []; },
-    destroy() { seq.cancel(); city.destroy(); fog.destroy(); glass.destroy(); },
+    onReset() { cur = null; filled = false; runs = []; timers = []; curtainT = -1; curtain.style.opacity = 0; },
+    destroy() { seq.cancel(); timers = []; city.destroy(); fog.destroy(); glass.destroy(); },
   };
 }

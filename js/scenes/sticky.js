@@ -8,6 +8,12 @@
 // the flash goes off: the line lands on a big polaroid and a burst of shots is
 // pinned round it at once, all strung to it; the rest of the chorus goes on
 // hot-pink notes strung to each other.
+// Around that: newspaper clippings with the line as the headline, evidence
+// bags, typed index cards, a street map with pins, a magnifying glass that
+// follows the words, the shadow of a hand pinning each clue up, a rubber
+// stamp slammed on the last clue when the chorus hits, an overhead lamp
+// that clicks on and off on its pull cord, and in the gaps the desk drawer
+// slides open on the case files, one tab for every line so far.
 import { el, css, anim, rand, pick, chance, clamp, sequencer, fontReady, lyric, useFonts, noise } from './lib.js';
 import { coversFor, look, applyLook } from './art.js';
 
@@ -88,6 +94,63 @@ css('sticky', `
 .sc-sticky .under { position: absolute; left: 6%; right: 10%; height: 24px; bottom: 9%; pointer-events: none; overflow: visible; }
 .sc-sticky .under path { fill: none; stroke: #1d1b2b; stroke-width: 6; stroke-linecap: round; stroke-dasharray: 600; stroke-dashoffset: 600; }
 .sc-sticky .under.go path { transition: stroke-dashoffset .5s ease-out; stroke-dashoffset: 0; }
+.sc-sticky .clip .face { background: #ece6d4; clip-path: polygon(0 2%, 6% 0, 21% 1.5%, 38% 0, 55% 2%, 73% .5%, 100% 1.5%, 99% 30%, 100% 62%, 98.5% 100%, 70% 98.5%, 44% 100%, 18% 98%, 0 100%, 1.5% 66%, 0 33%);
+  background-image: radial-gradient(rgba(0,0,0,.07) 1px, transparent 1.3px), linear-gradient(175deg, rgba(255,255,255,.35), transparent 40%, rgba(120,90,40,.12)); background-size: 4px 4px, 100% 100%; }
+.sc-sticky .clip .mast { position: absolute; left: 6%; right: 6%; top: 5%; display: flex; justify-content: space-between; border-bottom: 3px double #2a2620; padding-bottom: 6px; font: 700 22px/1 'Old Standard TT', serif; letter-spacing: .12em; color: #2a2620; text-transform: uppercase; }
+.sc-sticky .clip .cols { position: absolute; left: 6%; right: 6%; bottom: 6%; height: 24%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 5%;
+  --bar: repeating-linear-gradient(transparent 0 7px, rgba(40,36,30,.42) 7px 10px, transparent 10px 15px); }
+.sc-sticky .clip .cols i { background: var(--bar); }
+.sc-sticky .clip .cols i:nth-child(2) { background: linear-gradient(rgba(40,36,30,.5), rgba(40,36,30,.35)) 0 0 / 100% 42% no-repeat, var(--bar) 0 48% / 100% 100% no-repeat; }
+.sc-sticky .clip .txt { position: absolute; left: 6%; right: 6%; top: 17%; bottom: 33%; flex: none; color: #16130f; --hero: #8e1111; }
+.sc-sticky .bag .face { background: linear-gradient(115deg, rgba(255,255,255,.42), rgba(255,255,255,.08) 30%, rgba(255,255,255,.02) 60%, rgba(255,255,255,.3)), rgba(205,220,228,.32);
+  border: 3px solid rgba(255,255,255,.45); border-radius: 6px; backdrop-filter: blur(1px) saturate(1.1); }
+.sc-sticky .bag .zip { position: absolute; left: 0; right: 0; top: 0; height: 13%; background: repeating-linear-gradient(90deg, #c51d1d 0 46%, #f4efe6 46% 50%); border-bottom: 3px solid rgba(255,255,255,.6);
+  display: grid; place-items: center; font: 400 26px/1 'Black Ops One', sans-serif; letter-spacing: .3em; color: #fff; text-shadow: 0 1px 0 rgba(0,0,0,.35); }
+.sc-sticky .bag .label { position: absolute; left: 9%; right: 9%; top: 19%; bottom: 25%; background: #fbfaf6; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+.sc-sticky .bag .label b { position: absolute; left: 6%; right: 6%; top: 6%; display: flex; justify-content: space-between; font: 700 17px/1 'Special Elite', monospace; color: #7a1d1d; letter-spacing: .08em; border-bottom: 1.5px solid #c9c2b4; padding-bottom: 5px; }
+.sc-sticky .bag .txt { position: absolute; left: 13%; right: 13%; top: 30%; bottom: 28%; flex: none; }
+.sc-sticky .bag .tape2 { position: absolute; left: 22%; right: 22%; bottom: 6%; height: 14%; border-radius: 8px; background: linear-gradient(#2b2b2e, #141416); box-shadow: inset 0 0 0 3px #3a3a3f; }
+.sc-sticky .bag .tape2::before, .sc-sticky .bag .tape2::after { content: ''; position: absolute; top: 25%; width: 16%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(#ddd 22%, #555 25%, #555 45%, #222 48%); }
+.sc-sticky .bag .tape2::before { left: 24%; } .sc-sticky .bag .tape2::after { right: 24%; }
+.sc-sticky .typed .face { background: #fbf7ea repeating-linear-gradient(transparent 0 34px, rgba(70,120,190,.28) 34px 36px) 0 64px / 100% calc(100% - 64px) no-repeat; }
+.sc-sticky .typed .face::before { content: ''; position: absolute; left: 0; right: 0; top: 58px; height: 2px; background: rgba(220,60,60,.5); }
+.sc-sticky .typed .no { position: absolute; right: 22px; top: 16px; font: 400 22px/1 'Special Elite', monospace; color: #8a2c22; }
+.sc-sticky .map .face { background-color: #ebe5cf;
+  background-image: linear-gradient(90deg, transparent 47%, #fffdf4 47% 53%, transparent 53%), linear-gradient(transparent 46%, #fffdf4 46% 54%, transparent 54%),
+    repeating-linear-gradient(90deg, transparent 0 62px, rgba(255,253,244,.95) 62px 70px), repeating-linear-gradient(transparent 0 54px, rgba(255,253,244,.95) 54px 61px),
+    repeating-linear-gradient(90deg, rgba(150,170,120,.25) 0 62px, transparent 62px 70px);
+  box-shadow: inset 0 0 0 10px #f6f1df, inset 0 0 0 12px #6d6450; }
+.sc-sticky .map svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.sc-sticky .map .mt { position: absolute; left: 22px; bottom: 18px; padding: 6px 10px; background: #f6f1df; border: 2px solid #6d6450; font: 700 18px/1 'Special Elite', monospace; letter-spacing: .14em; color: #3a3326; }
+.sc-sticky .map .mp { position: absolute; width: 18px; height: 18px; border-radius: 50%; translate: -50% -50%; background: radial-gradient(circle at 35% 30%, #fff8, var(--pc) 50%); box-shadow: 2px 5px 4px rgba(0,0,0,.4); }
+.sc-sticky .stamp { position: absolute; right: 6%; bottom: 10%; padding: 8px 14px; border: 5px solid currentColor; border-radius: 6px; color: #b3201c; font: 400 46px/1 'Black Ops One', sans-serif; letter-spacing: .08em;
+  mix-blend-mode: multiply; opacity: .82; rotate: var(--sr, -12deg); z-index: 4; pointer-events: none;
+  -webkit-mask: radial-gradient(circle at 30% 40%, #000 60%, transparent 61%) 0 0 / 9px 9px, linear-gradient(#000, #000); -webkit-mask-composite: source-over; }
+.sc-sticky .lens { position: absolute; left: 0; top: 0; width: 230px; height: 230px; translate: -50% -50%; border-radius: 50%; z-index: 1003; pointer-events: none; opacity: 0; transition: opacity .5s;
+  box-shadow: 0 0 0 16px #1d1b1a, 0 0 0 19px #6b655c, 22px 46px 38px rgba(0,0,0,.45); backdrop-filter: contrast(1.18) brightness(1.12) saturate(1.25);
+  background: radial-gradient(circle at 32% 28%, rgba(255,255,255,.4), rgba(255,255,255,0) 30%), radial-gradient(circle, transparent 62%, rgba(140,180,200,.22)); }
+.sc-sticky .lens::after { content: ''; position: absolute; left: 88%; top: 88%; width: 52px; height: 190px; border-radius: 22px; background: linear-gradient(90deg, #2a1810, #6b3b22 45%, #2a1810); rotate: -45deg; transform-origin: 50% 0; box-shadow: 10px 30px 24px rgba(0,0,0,.4); }
+.sc-sticky .lens.on { opacity: 1; }
+.sc-sticky .hand { position: absolute; left: 0; top: 0; width: 330px; height: 420px; z-index: 1004; pointer-events: none; opacity: 0; filter: blur(14px); transform-origin: 30% 10%; }
+.sc-sticky .hand path { fill: rgba(10,6,3,.42); }
+.sc-sticky .dark { position: absolute; inset: 0; background: #07040a; opacity: 0; pointer-events: none; z-index: 4; }
+.sc-sticky .cord { position: absolute; left: 62%; top: 0; width: 2px; height: 13%; background: linear-gradient(#bbb, #777); z-index: 5; pointer-events: none; transform-origin: 50% 0; }
+.sc-sticky .cord::after { content: ''; position: absolute; left: 50%; bottom: -14px; width: 12px; height: 18px; translate: -50% 0; border-radius: 40% 40% 50% 50%; background: radial-gradient(circle at 35% 30%, #f3e1a6, #a8812d); box-shadow: 2px 4px 5px rgba(0,0,0,.5); }
+.sc-sticky .desk { position: absolute; left: 0; right: 0; bottom: 0; height: 40%; z-index: 6; pointer-events: none; translate: 0 115%; transition: translate .8s cubic-bezier(.3,.8,.2,1); }
+.sc-sticky .desk.open { translate: 0 0; }
+.sc-sticky .desk .top { position: absolute; left: -5%; right: -5%; top: 18%; height: 12%; background: linear-gradient(#5a3418, #3b200d); box-shadow: 0 -6px 18px rgba(0,0,0,.5); }
+.sc-sticky .desk .front { position: absolute; left: -5%; right: -5%; top: 30%; bottom: 0; background: linear-gradient(90deg, rgba(0,0,0,.25), transparent 20%, transparent 80%, rgba(0,0,0,.25)), repeating-linear-gradient(90deg, #4a2a13 0 3px, #44260f 3px 9px); }
+.sc-sticky .drawer { position: absolute; left: 50%; bottom: 4%; width: min(78%, 680px); height: 92%; translate: -50% 0; }
+.sc-sticky .drawer .box { position: absolute; left: 4%; right: 4%; top: 0; bottom: 30%; background: linear-gradient(#1a0f07, #2a170a); box-shadow: inset 0 10px 18px rgba(0,0,0,.7); clip-path: inset(100% 0 0 0); transition: clip-path .7s .25s cubic-bezier(.3,.8,.2,1); }
+.sc-sticky .desk.open .drawer .box { clip-path: inset(0 0 0 0); }
+.sc-sticky .drawer .folder { position: absolute; left: 6%; right: 6%; height: 74%; bottom: 0; background: linear-gradient(#e9cf8f, #d6b56b); border-radius: 4px 4px 0 0; box-shadow: 0 -3px 8px rgba(0,0,0,.4); transition: translate .5s cubic-bezier(.3,.9,.3,1.2); }
+.sc-sticky .drawer .folder i { position: absolute; top: -26px; height: 28px; padding: 0 12px; max-width: 46%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; background: inherit; border-radius: 6px 6px 0 0;
+  font: 400 clamp(10px, 1.6vmin, 15px)/28px 'Special Elite', monospace; color: #3a2a12; font-style: normal; }
+.sc-sticky .drawer .folder.up { translate: 0 -38%; }
+.sc-sticky .drawer .face2 { position: absolute; left: 0; right: 0; bottom: 0; height: 32%; background: linear-gradient(#6b3d1d, #4b2a12); border-radius: 4px; box-shadow: 0 10px 24px rgba(0,0,0,.6), inset 0 2px 0 rgba(255,255,255,.12); }
+.sc-sticky .drawer .face2::after { content: ''; position: absolute; left: 50%; top: 40%; width: 22%; height: 16%; translate: -50% 0; border-radius: 10px; background: linear-gradient(#f0d48a, #9c7424); box-shadow: 0 3px 4px rgba(0,0,0,.5); }
+.sc-sticky .drawer .case { position: absolute; left: 50%; bottom: 8%; translate: -50% 0; font: 400 clamp(12px, 2.2vmin, 22px)/1 'Black Ops One', sans-serif; letter-spacing: .2em; color: rgba(255,240,210,.85); z-index: 2; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .sc-sticky .desk, .sc-sticky .drawer .box, .sc-sticky .drawer .folder { transition: none; } }
 `);
 
 export default function sticky(root, ctx) {
@@ -98,12 +161,39 @@ export default function sticky(root, ctx) {
   strings.setAttribute('class', 'strings');
   board.appendChild(strings);
   const light = el('div', 'light', root);
+  const dark = el('div', 'dark', root);
+  const cord = el('div', 'cord', root);
   const flash = el('div', 'flash', root);
-  useFonts('Shadows+Into+Light', 'Kalam:wght@700', 'Gochi+Hand', 'Reenie+Beanie', 'Homemade+Apple', 'Gloria+Hallelujah');
+  const desk = el('div', 'desk', root);
+  el('div', 'top', desk); el('div', 'front', desk);
+  const drawer = el('div', 'drawer', desk);
+  const dbox = el('div', 'box', drawer);
+  el('div', 'face2', drawer);
+  const caseNo = el('div', 'case', drawer);
+  useFonts('Shadows+Into+Light', 'Kalam:wght@700', 'Gochi+Hand', 'Reenie+Beanie', 'Homemade+Apple', 'Gloria+Hallelujah',
+    'Special+Elite', 'Black+Ops+One', 'Playfair+Display:wght@900', 'Abril+Fatface', 'Oswald:wght@700', 'Old+Standard+TT:wght@700');
+  // the magnifying glass and the shadow of the hand that pins things up
+  const lens = el('div', 'lens', board);
+  const hand = document.createElementNS(SVGNS, 'svg');
+  hand.setAttribute('class', 'hand');
+  hand.setAttribute('viewBox', '0 0 330 420');
+  hand.innerHTML = '<path d="M96 40c10-16 30-14 34 6l14 112 8-128c2-22 34-22 36 0l6 128 18-112c4-20 34-16 32 6l-14 140 30-80c8-18 34-10 28 10l-36 150c-12 52-50 92-108 92-62 0-96-40-104-100L44 150c-4-22 24-30 34-10l22 58z"/>';
+  board.appendChild(hand);
+  const HEADS = [
+    { fam: "'Playfair Display', serif", w: 900, lh: 1.0 },
+    { fam: "'Abril Fatface', serif", w: 400, lh: 1.02 },
+    { fam: "'Oswald', sans-serif", w: 700, lh: 1.0, upper: true },
+  ];
+  const TYPED = { fam: "'Special Elite', monospace", w: 400, lh: 1.15 };
+  const PAPERS = ['THE DAILY ECHO', 'EVENING STAR', 'CITY HERALD', 'THE LATE EDITION', 'MORNING POST'];
+  const STAMPS = ['CONFIRMED', 'SEEN', 'UNSOLVED', 'MATCH', 'LIAR?', 'NO ALIBI'];
 
   const seq = sequencer();
   let items = [], cur = null, n = 0, z = 1, last = null, lastChorusItem = null, sinceCover = 0, covers = [], t = 0;
   let cam = { x: 0, y: 0, s: 1, r: 0 }, want = { x: 0, y: 0, zoom: 1, r: 0 }, said = -1, wide = 0, inChorus = false, burst = 0;
+  let timers = [], map = null, lastKind = '', history = [], lensOn = false, lensAt = null, lensTo = null, kick = 0, cases = 0;
+  // delays on the song's clock, so pausing holds them
+  const later = (sec, fn) => timers.push({ at: t + (still.matches ? 0 : sec), fn });
 
   const view = () => ({ W: root.clientWidth || innerWidth, H: root.clientHeight || innerHeight });
   // how big a Post-it should look on this screen
@@ -142,7 +232,8 @@ export default function sticky(root, ctx) {
       node.style.setProperty('--lift', '3');
       anim(node, [{ transform: 'translateY(-40px) scale(1.12) rotate(-8deg)', opacity: 0 }, { transform: 'scale(.98)', opacity: 1, offset: 0.65 }, { transform: 'none', opacity: 1 }],
         { duration: 520, easing: 'cubic-bezier(.3,.9,.3,1)' });
-      setTimeout(() => node.style.setProperty('--lift', '1'), 60);
+      later(0.06, () => node.style.setProperty('--lift', '1'));
+      if (chance(0.6)) handPin(x, y - h / 2 + 22, rot);
     }
     const it = { el: node, x, y, w, h, pin: { x, y: y - h / 2 + 22 } };
     items.push(it);
@@ -204,13 +295,95 @@ export default function sticky(root, ctx) {
       const a = (i / n) * Math.PI * 2 + rand(-0.4, 0.4) - Math.PI / 2;
       const d = (around.w + N) * 0.62;
       const pos = { x: around.x + Math.cos(a) * d * 1.15, y: around.y + Math.sin(a) * d * 0.9 };
-      setTimeout(() => {
+      later(0.14 * i, () => {
         if (!items.includes(around)) return;
         const p = photo(pick(covers), pos);
         p.el.classList.remove('top');
         string(around, p);
-      }, still.matches ? 0 : 140 * i);
+      });
     }
+  }
+
+
+  /** The shadow of a hand coming in to press a pin, then gone. */
+  function handPin(x, y, rot) {
+    const from = pick([[1, 1], [-1, 1], [1, -0.4]]);
+    const fx = x + from[0] * 900, fy = y + from[1] * 900;
+    const tx = x - 60 + 30, ty = y - 20;
+    anim(hand, [
+      { opacity: 0, transform: `translate(${fx}px, ${fy}px) rotate(${from[0] * 30}deg)` },
+      { opacity: 1, transform: `translate(${tx}px, ${ty}px) rotate(${rot * 0.5}deg) scale(1.05)`, offset: 0.42 },
+      { opacity: 1, transform: `translate(${tx + 6}px, ${ty + 10}px) rotate(${rot * 0.5}deg) scale(.98)`, offset: 0.56 },
+      { opacity: 0, transform: `translate(${fx * 0.4 + x * 0.6}px, ${fy * 0.4 + y * 0.6}px) rotate(${from[0] * 18}deg)` },
+    ], { duration: 1050, easing: 'cubic-bezier(.4,0,.2,1)' });
+  }
+
+  /** A street map pinned up with the case: a river, the streets, a few pins and a red ring. */
+  function streetMap(at) {
+    const node = el('div', 'item note map', board);
+    el('div', 'face', node);
+    const sv = document.createElementNS(SVGNS, 'svg');
+    sv.setAttribute('viewBox', '0 0 100 70');
+    sv.setAttribute('preserveAspectRatio', 'none');
+    const ry = rand(20, 50);
+    sv.innerHTML = `<path d="M-2 ${ry} C 20 ${ry - 14}, 40 ${ry + 18}, 60 ${ry + 2} S 90 ${ry - 10}, 102 ${ry + 6}" fill="none" stroke="#8fb6c9" stroke-width="5" />
+      <path d="M8 62 L 92 8" fill="none" stroke="#f3c55a" stroke-width="2.2" />
+      <ellipse cx="${rand(30, 70)}" cy="${rand(18, 50)}" rx="11" ry="8" fill="none" stroke="#c4161c" stroke-width="1.4" stroke-dasharray="3 1.4" />`;
+    node.appendChild(sv);
+    for (let i = 0; i < 4; i++) { const mp = el('div', 'mp', node); mp.style.setProperty('--pc', pick(PINS)); Object.assign(mp.style, { left: rand(12, 88) + '%', top: rand(14, 80) + '%' }); }
+    el('div', 'mt', node, pick(['SECTOR 7', 'LAST KNOWN', 'DOWNTOWN', 'ROUTE 9', 'THE PIER']));
+    const it = mount(node, N * 1.7, N * 1.15, { ...at, rot: rand(-3, 3), lift: false });
+    pinEl(node, '#1f6fe2');
+    return it;
+  }
+
+  /** The rubber stamp comes down hard on a clue. */
+  function stamp(it) {
+    if (!it || !it.el.isConnected || it.el.querySelector('.stamp')) return;
+    const s = el('div', 'stamp', it.el, pick(STAMPS));
+    s.style.setProperty('--sr', rand(-20, -6) + 'deg');
+    if (pick([0, 1])) s.style.color = '#1d3f8f';
+    anim(s, [{ transform: 'scale(2.4)', opacity: 0 }, { transform: 'scale(.94)', opacity: 0.9, offset: 0.7 }, { transform: 'scale(1)', opacity: 0.82 }], { duration: still.matches ? 1 : 260, easing: 'cubic-bezier(.5,0,.8,.6)' });
+    kick = 0.25;
+  }
+
+  /** The overhead lamp's pull cord: a tug and a click. */
+  function tug() { if (!still.matches) anim(cord, [{ transform: 'none' }, { transform: 'translateY(18px) rotate(2deg)' }, { transform: 'none' }], { duration: 300, easing: 'ease-out' }); }
+  function lampOn() {
+    tug();
+    if (still.matches) { dark.style.opacity = 0; return; }
+    anim(dark, [{ opacity: 0.86 }, { opacity: 0.3, offset: 0.15 }, { opacity: 0.8, offset: 0.25 }, { opacity: 0.1, offset: 0.4 }, { opacity: 0.5, offset: 0.48 }, { opacity: 0 }], { duration: 900, delay: 180, easing: 'linear', fill: 'backwards' });
+    dark.style.opacity = 0;
+  }
+  function lampLow() { tug(); dark.style.transition = 'opacity .25s'; dark.style.opacity = 0.42; }
+
+  /** In the gaps: the desk drawer slides open on the case files, a tab for every line so far. */
+  function openDrawer() {
+    dbox.textContent = '';
+    const tabs = history.slice(-6);
+    if (!tabs.length) tabs.push(ctx.track?.name || 'case file');
+    tabs.forEach((txt, i) => {
+      const f = el('div', 'folder', dbox);
+      f.style.bottom = -i * 2 + '%';
+      f.style.zIndex = String(i);
+      f.style.filter = `brightness(${0.78 + (i / tabs.length) * 0.24})`;
+      const tab = el('i', null, f, txt);
+      tab.style.left = ((i * 17) % 54) + 2 + '%';
+    });
+    caseNo.textContent = `CASE NO. ${String(++cases).padStart(3, '0')}`;
+    desk.classList.add('open');
+    const folders = [...dbox.children];
+    const up = folders[Math.max(0, folders.length - 1 - Math.floor(rand(0, Math.min(3, folders.length))))];
+    later(1.1, () => { if (desk.classList.contains('open')) up?.classList.add('up'); });
+  }
+  function closeDrawer() { desk.classList.remove('open'); dbox.querySelectorAll('.up').forEach((f) => f.classList.remove('up')); }
+
+  /** Where a word is, in board units (inverting the camera). */
+  function boardPoint(r) {
+    const rr = root.getBoundingClientRect(), { W, H } = view();
+    const px = r.left - rr.left + r.width / 2 - W / 2, py = r.top - rr.top + r.height / 2 - H / 2;
+    const a = (-cam.r * Math.PI) / 180, c = Math.cos(a), sn = Math.sin(a);
+    return { x: (px * c - py * sn) / cam.s + cam.x, y: (px * sn + py * c) / cam.s + cam.y };
   }
 
   function caseFile() {
@@ -236,18 +409,26 @@ export default function sticky(root, ctx) {
     if (tr) coversFor(tr).then((list) => { if (ctx.track === tr && list.length) covers = list; });
     if (covers[0]) { const p = photo(covers[0], { x: N * 1.5, y: -N * 1.3 }); string(file, p); last = p; }
     else last = file;
+    map = streetMap({ x: -N * 0.1, y: N * 1.4 });
+    if (file) string(file, map);
+    history = [];
     cam = null;
+    lampOn();
   }
 
   function note(line, big) {
     const chorus = !!line.isChorus;
-    const kind = big ? 'pol' : chorus ? 'square' : pick(covers.length ? ['square', 'square', 'card', 'torn', 'tape', 'pol', 'pol'] : ['square', 'square', 'square', 'card', 'torn', 'tape']);
+    const pool = covers.length ? ['square', 'square', 'card', 'torn', 'tape', 'pol', 'pol', 'clip', 'clip', 'bag', 'typed'] : ['square', 'square', 'card', 'torn', 'tape', 'clip', 'clip', 'bag', 'typed'];
+    const kind = big ? 'pol' : chorus ? 'square' : pick(pool.filter((k) => k !== lastKind));
+    lastKind = kind;
     if (kind === 'pol') return polNote(line, big);
+    if (kind === 'clip') return clipNote(line);
+    if (kind === 'bag') return bagNote(line);
     const node = el('div', `item note ${kind}`, board);
     el('div', 'face', node);
     const txt = el('div', 'txt', node);
     let w = N, h = N;
-    if (kind === 'card') { w = N * 1.45; h = N * 0.9; txt.style.padding = '74px 34px 22px'; }
+    if (kind === 'card' || kind === 'typed') { w = N * 1.45; h = N * 0.9; txt.style.padding = '74px 34px 22px'; }
     else if (kind === 'torn') { w = N * 1.05; h = N * 1.3; txt.style.padding = '60px 30px 30px 70px'; }
     else if (kind === 'tape') { w = N * 1.7; h = N * 0.5; txt.style.padding = '18px 34px'; }
     else { txt.style.padding = `${N * 0.12}px ${N * 0.09}px ${N * 0.13}px`; }
@@ -257,8 +438,48 @@ export default function sticky(root, ctx) {
     if (kind === 'tape') it.pin.y = it.y;
     else if (kind === 'card' && chance(0.5)) { const wt = el('div', 'washi', node); wt.style.setProperty('--wc', 'rgba(240,170,190,.8)'); it.pin.y = it.y - h / 2; }
     else pinEl(node, chorus ? '#fff' : undefined);
+    if (kind === 'typed') { node.classList.add('card'); el('div', 'no', node, `#${String(n * 7 + 13).padStart(3, '0')}`); }
     it.txt = txt;
-    it.hand = chorus ? HANDS[0] : pick(HANDS);
+    it.hand = chorus ? HANDS[0] : kind === 'typed' ? TYPED : pick(HANDS);
+    return it;
+  }
+
+  /** A newspaper clipping: the line is the headline. */
+  function clipNote(line) {
+    const node = el('div', 'item note clip', board);
+    el('div', 'face', node);
+    const mast = el('div', 'mast', node);
+    el('span', null, mast, pick(PAPERS));
+    el('span', null, mast, new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric' }));
+    const txt = el('div', 'txt', node);
+    const cols = el('div', 'cols', node);
+    for (let i = 0; i < 3; i++) el('i', null, cols);
+    const w = N * rand(1.45, 1.7), h = N * rand(1.0, 1.15);
+    const it = mount(node, w, h, { ...spot(w, h), rot: rand(-5, 5) });
+    if (chance(0.5)) pinEl(node); else { const wt = el('div', 'washi', node); wt.style.setProperty('--wr', rand(-6, 6) + 'deg'); wt.style.setProperty('--wc', 'rgba(230,200,120,.75)'); it.pin.y = it.y - h / 2; }
+    it.txt = txt;
+    it.hand = pick(HEADS);
+    it.lensy = true;
+    return it;
+  }
+
+  /** An evidence bag with a written label, a tape inside. */
+  function bagNote(line) {
+    const node = el('div', 'item note bag', board);
+    el('div', 'face', node);
+    el('div', 'zip', node, 'EVIDENCE');
+    const label = el('div', 'label', node);
+    const b = el('b', null, label);
+    el('span', null, b, `ITEM ${String(n + 1).padStart(2, '0')}`);
+    el('span', null, b, pick(['DO NOT OPEN', 'BAGGED', 'EXHIBIT', 'FOUND']));
+    const txt = el('div', 'txt', node);
+    el('div', 'tape2', node);
+    n++;
+    const w = N * 1.15, h = N * 1.35;
+    const it = mount(node, w, h, { ...spot(w, h), rot: rand(-7, 7) });
+    pinEl(node);
+    it.txt = txt;
+    it.hand = pick([HANDS[0], HANDS[1], HANDS[3]]);
     return it;
   }
 
@@ -291,12 +512,16 @@ export default function sticky(root, ctx) {
   async function onLine(line) {
     const alive = seq.next();
     said = -1;
-    if (line.isGap) { cur = null; wide = 1; inChorus = false; return; }
+    if (line.isGap) { cur = null; wide = 1; inChorus = false; lensOn = false; lens.classList.remove('on'); lampLow(); openDrawer(); return; }
+    if (desk.classList.contains('open')) { closeDrawer(); lampOn(); }
     wide = 0;
     if (!items.length) newCase();
     const starts = !!line.isChorus && !inChorus;
     inChorus = !!line.isChorus;
+    if (starts && last && last.el.classList.contains('note') && !last.el.classList.contains('map')) stamp(last);
     const it = note(line, starts && covers.length > 0);
+    history.push(line.text);
+    if (map && items.includes(map) && !line.isChorus && chance(0.22)) string(map, it);
     if (it.el.classList.contains('pol') && starts) { burst = 1.8; photoBurst(it); }
     string(line.isChorus && lastChorusItem ? lastChorusItem : last, it);
     if (line.isChorus && lastChorusItem && last !== lastChorusItem) string(last, it);
@@ -313,7 +538,7 @@ export default function sticky(root, ctx) {
     }
     await Promise.race([fontReady(it.hand.fam.split(',')[0], it.hand.w), new Promise((r) => setTimeout(r, 1200))]);
     if (!alive()) return;
-    it.lyr = lyric(it.txt, line, { family: it.hand.fam, weight: it.hand.w, lineHeight: it.hand.lh, maxSize: 150, fill: 0.92 });
+    it.lyr = lyric(it.txt, line, { family: it.hand.fam, weight: it.hand.w, lineHeight: it.hand.lh, upper: !!it.hand.upper, maxSize: it.lensy ? 120 : 150, fill: rand(0.84, 0.94) });
     if (line.isChorus && !it.el.classList.contains('pol')) {
       const u = document.createElementNS(SVGNS, 'svg');
       u.setAttribute('class', 'under');
@@ -324,6 +549,11 @@ export default function sticky(root, ctx) {
       it.under = u;
     }
     if (said >= 0) it.lyr.light(said);
+    // the magnifying glass comes over headlines, and some other clues
+    lensOn = !still.matches && (it.lensy || (!line.isChorus && chance(0.3)));
+    lens.classList.toggle('on', lensOn);
+    lensTo = { x: it.x - it.w * 0.3, y: it.y };
+    if (!lensAt) lensAt = { ...lensTo };
   }
 
   function frame(dt) {
@@ -338,10 +568,16 @@ export default function sticky(root, ctx) {
     const s = baseScale() * want.zoom;
     const wob = still.matches ? 0 : 1;
     const target = { x: want.x + noise(t * 0.15, 2) * 18 * wob, y: want.y + noise(t * 0.13, 5) * 14 * wob, s, r: want.r * wob };
+    if (kick > 0 && dt) { kick = Math.max(0, kick - dt); target.x += rand(-1, 1) * kick * 40; target.y += rand(-1, 1) * kick * 30; }
     if (!cam || dt == null) cam = target;
     else {
       const k = 1 - Math.exp(-dt * 2.2);
       for (const key of ['x', 'y', 's', 'r']) cam[key] += (target[key] - cam[key]) * k;
+    }
+    if (lensAt && lensTo) {
+      const k = dt == null ? 1 : 1 - Math.exp(-dt * 3);
+      lensAt.x += (lensTo.x - lensAt.x) * k; lensAt.y += (lensTo.y - lensAt.y) * k;
+      lens.style.left = lensAt.x.toFixed(1) + 'px'; lens.style.top = (lensAt.y + Math.sin(t * 1.3) * 10).toFixed(1) + 'px';
     }
     board.style.transform = `translate(${W / 2}px, ${H / 2}px) rotate(${cam.r.toFixed(2)}deg) scale(${cam.s.toFixed(4)}) translate(${(-cam.x).toFixed(1)}px, ${(-cam.y).toFixed(1)}px)`;
     // the lamp stays put while the board slides under it
@@ -356,18 +592,25 @@ export default function sticky(root, ctx) {
   return {
     meta: 'light',
     onLine,
-    onTrack() { inChorus = false; burst = 0; newCase(); frame(null); },
+    onTrack() { inChorus = false; burst = 0; closeDrawer(); newCase(); frame(null); },
     onWord({ index, line }) {
       said = index;
       cur?.lyr?.light(index);
+      if (lensOn && cur?.lyr?.spans[index]) { const p = boardPoint(cur.lyr.spans[index].getBoundingClientRect()); lensTo = { x: p.x + 40, y: p.y + 10 }; }
       if (cur?.under && index === line.words.length - 1) cur.under.classList.add('go');
     },
     onBeat(b) {
       const p = cur?.el.querySelector('.pin');
       if (b.bar === 0 && p) anim(p, [{ scale: 1 }, { scale: 1.12 }, { scale: 1 }], 220);
     },
-    onTick({ dt }) { if (!dt) return; t += dt; burst = Math.max(0, burst - dt); frame(dt); },
-    onReset() { cur = null; },
-    destroy() { seq.cancel(); ro.disconnect(); },
+    onTick({ dt }) {
+      if (!dt) return;
+      t += dt; burst = Math.max(0, burst - dt);
+      if (timers.length) { const due = timers.filter((x) => x.at <= t); timers = timers.filter((x) => x.at > t); due.forEach((x) => x.fn()); }
+      frame(dt);
+    },
+    onPause(p) { root.getAnimations({ subtree: true }).forEach((a) => (p ? a.pause() : a.play())); },
+    onReset() { cur = null; closeDrawer(); },
+    destroy() { seq.cancel(); ro.disconnect(); timers = []; },
   };
 }
