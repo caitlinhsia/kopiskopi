@@ -618,7 +618,6 @@ export default function ticker(root, ctx) {
   }
 
   function pickSeg(line, chorusStart) {
-    if (window.__kkSeg) return window.__kkSeg; // TEMP
     if (chorusStart) { segLeft = randi(0, 1); return 'studio'; }
     if (segLeft > 0 && !(line.isChorus && segKind === 'field')) { segLeft--; return segKind; }
     let k;

@@ -165,10 +165,10 @@ css('subway-x', `
 .sc-subway .tvm { position: absolute; left: 50%; top: 7%; bottom: 21%; width: min(58%, 82vh); translate: -50% 0; z-index: 7; display: flex; flex-direction: column; gap: 2%; padding: 2.2%;
   border-radius: calc(var(--u) * 1.6); background: linear-gradient(#4a5361, #262b33); box-shadow: inset 0 2px 0 rgba(255,255,255,.25), 0 3vmin 6vmin rgba(0,0,0,.6); }
 .sc-subway.tall .tvm { width: 90%; top: 8%; bottom: 22%; }
-.sc-subway .tvm .brand { display: flex; justify-content: space-between; align-items: center; color: #e8ecf2; font: 700 calc(var(--u) * 1.8) ${SANS}; letter-spacing: .08em; text-transform: uppercase; }
+.sc-subway .tvm .brand { display: flex; justify-content: space-between; align-items: center; color: #e8ecf2; font: 700 clamp(11px, calc(var(--u) * 1.8), 20px) ${SANS}; letter-spacing: .08em; text-transform: uppercase; }
 .sc-subway .tvm .brand i { width: 1.6em; height: 1.6em; border-radius: 50%; background: var(--line); display: grid; place-items: center; color: #fff; font-style: normal; font-size: .8em; }
 .sc-subway .tvm .scr { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 3%; padding: 3.5%; border-radius: calc(var(--u) * .8); background: linear-gradient(#123257, #0a1b31); box-shadow: inset 0 0 calc(var(--u) * 2) #000; }
-.sc-subway .tvm .q { color: #9fd0ff; font: 500 calc(var(--u) * 1.7) ${SANS}; display: flex; justify-content: space-between; }
+.sc-subway .tvm .q { color: #9fd0ff; font: 500 clamp(11px, calc(var(--u) * 1.7), 19px) ${SANS}; display: flex; justify-content: space-between; }
 .sc-subway .tvm .q b { color: #fff; }
 .sc-subway .tvm .btns { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(var(--bc, 2), 1fr); grid-auto-rows: 1fr; gap: calc(var(--u) * .8); }
 .sc-subway .tvm .btn { position: relative; display: flex; align-items: center; justify-content: space-between; gap: .4em; padding: 0 .6em; border-radius: calc(var(--u) * .6); overflow: hidden;
@@ -179,24 +179,24 @@ css('subway-x', `
 .sc-subway .tvm .btn.hero span { text-decoration: underline; text-decoration-thickness: .08em; text-underline-offset: .15em; }
 .sc-subway .tvm .tap { position: absolute; width: calc(var(--u) * 6); height: calc(var(--u) * 6); margin: calc(var(--u) * -3) 0 0 calc(var(--u) * -3); border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,.7), transparent 70%); pointer-events: none; z-index: 2; }
 .sc-subway .tvm .slot { position: relative; flex: none; height: calc(var(--u) * 1.6); margin: 0 18%; border-radius: 99px; background: #0b0d10; box-shadow: inset 0 2px 4px #000; }
-.sc-subway .tvm .tix { position: absolute; left: 6%; right: 6%; top: 50%; z-index: -1; padding: .6em .8em; border-radius: .3em; background: #fdfbf3; color: #1a1a1a; font: 500 calc(var(--u) * 1.5) / 1.3 ${MONO}; text-transform: uppercase; letter-spacing: .04em;
+.sc-subway .tvm .tix { position: absolute; left: 6%; right: 6%; top: 50%; z-index: -1; padding: .6em .8em; border-radius: .3em; background: #fdfbf3; color: #1a1a1a; font: 500 clamp(10px, calc(var(--u) * 1.5), 16px) / 1.3 ${MONO}; text-transform: uppercase; letter-spacing: .04em;
   box-shadow: 0 1vmin 2vmin rgba(0,0,0,.5); border-top: .35em solid var(--line); }
 .sc-subway .tvm .tix b { display: block; font: 700 1.25em / 1.15 ${SANS}; text-transform: none; letter-spacing: 0; margin: .2em 0; }
 .sc-subway .tvm .tix small { display: flex; justify-content: space-between; color: #666; }
 .sc-subway .hand { position: absolute; z-index: 8; width: calc(var(--u) * 7); aspect-ratio: .7; border-radius: 45% 45% 40% 40%; background: linear-gradient(160deg, #e2b593, #b98260); box-shadow: 0 1vmin 2vmin rgba(0,0,0,.4); transform-origin: 50% 100%; pointer-events: none; }
+.sc-subway .tvm .hand { transition: left .2s cubic-bezier(.4,0,.2,1), top .2s cubic-bezier(.4,0,.2,1); }
 .sc-subway .hand::before { content: ''; position: absolute; left: 30%; top: -48%; width: 38%; height: 70%; border-radius: 40% 40% 30% 30%; background: linear-gradient(160deg, #e7bd9c, #c08a68); }
 
 /* route map */
 .sc-subway .rmap { position: absolute; left: 6%; right: 6%; top: 12%; bottom: 20%; padding: 2.5% 3.5%; border-radius: calc(var(--u) * 1.2); background: #f7f5ee; color: #1a1a1a;
   box-shadow: 0 2vmin 5vmin rgba(0,0,0,.55), inset 0 0 0 calc(var(--u) * .5) #d9d4c7; }
 .sc-subway.tall .rmap { left: 5%; right: 5%; top: 10%; bottom: 18%; }
-.sc-subway .rmap .rt { display: flex; align-items: center; gap: .6em; font: 800 calc(var(--u) * 2.2) ${ENAMEL}; }
+.sc-subway .rmap .rt { display: flex; align-items: center; gap: .6em; font: 800 clamp(13px, calc(var(--u) * 2.2), 24px) ${ENAMEL}; }
 .sc-subway .rmap .rt i { display: grid; place-items: center; width: 1.6em; height: 1.6em; border-radius: 50%; background: var(--line); color: #fff; font-style: normal; font-size: .8em; }
 .sc-subway .rmap .rt small { margin-left: auto; font: 500 .62em ${MONO}; color: #777; letter-spacing: .06em; }
 .sc-subway .rmap .area { position: absolute; left: 4%; right: 4%; top: 20%; bottom: 8%; }
 .sc-subway .rmap svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.sc-subway .rmap svg path { fill: none; stroke: var(--line); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-.sc-subway .rmap svg path.lit { stroke: #1a1a1a; stroke-width: 7; opacity: .14; }
+.sc-subway .rmap svg path { fill: none; stroke: var(--line); stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .sc-subway .rmap .st { position: absolute; translate: -50% -50%; width: calc(var(--u) * 2.2); aspect-ratio: 1; border-radius: 50%; background: #fff; border: calc(var(--u) * .5) solid var(--line); box-sizing: border-box; transition: background .2s, transform .25s; }
 .sc-subway .rmap .st.on { background: #1a1a1a; transform: scale(1.15); }
 .sc-subway .rmap .nm { position: absolute; translate: -50% 0; white-space: nowrap; font: 700 var(--ns, 22px) / 1 ${ENAMEL}; color: #9a978e; transition: color .2s; }
@@ -207,15 +207,15 @@ css('subway-x', `
 /* a passenger's phone */
 .sc-subway .phn { position: absolute; right: 14%; bottom: -8%; width: min(32%, 44vh); aspect-ratio: 9 / 18.5; padding: calc(var(--u) * 1); border-radius: calc(var(--u) * 4); background: #0d0d10; rotate: -7deg;
   box-shadow: inset 0 0 0 2px #333, 0 3vmin 6vmin rgba(0,0,0,.6); }
-.sc-subway.tall .phn { right: 12%; width: 72%; bottom: -14%; }
-.sc-subway .phn .scr { position: relative; height: 100%; display: flex; flex-direction: column; gap: 3%; padding: 14% 7% 8%; border-radius: calc(var(--u) * 3); overflow: hidden; background: #f4f4f7; color: #111; font: 500 calc(var(--u) * 1.5) ${SANS}; }
+.sc-subway.tall .phn { right: 15%; width: 64%; bottom: 9%; }
+.sc-subway .phn .scr { position: relative; height: 100%; display: flex; flex-direction: column; gap: 3%; padding: 14% 7% 8%; border-radius: calc(var(--u) * 3); overflow: hidden; background: #f4f4f7; color: #111; font: 500 clamp(11px, calc(var(--u) * 1.5), 16px) ${SANS}; }
 .sc-subway .phn .scr::before { content: ''; position: absolute; left: 50%; top: 2.5%; width: 30%; height: 3.5%; translate: -50% 0; border-radius: 99px; background: #0d0d10; }
-.sc-subway .phn .ttl { font: 700 calc(var(--u) * 2.2) ${SANS}; display: flex; justify-content: space-between; align-items: baseline; }
+.sc-subway .phn .ttl { font: 700 clamp(13px, calc(var(--u) * 2.2), 24px) ${SANS}; display: flex; justify-content: space-between; align-items: baseline; }
 .sc-subway .phn .ttl small { font: 500 .6em ${SANS}; color: #888; }
 .sc-subway .phn .box { position: relative; flex: 1; min-height: 0; --ghost: .22; }
 .sc-subway .phn.notes .scr { background: #fffbe8; } .sc-subway .phn.notes .ttl { color: #c99a00; }
 .sc-subway .phn.msg .box { flex: 0 1 auto; height: 52%; padding: 6% 7%; border-radius: 1.2em 1.2em 1.2em .3em; background: #e5e5ea; }
-.sc-subway .phn.msg .from { font: 600 calc(var(--u) * 1.3) ${SANS}; color: #888; }
+.sc-subway .phn.msg .from { font: 600 clamp(10px, calc(var(--u) * 1.3), 14px) ${SANS}; color: #888; }
 .sc-subway .phn.music .scr { background: linear-gradient(#5a2a4a, #1b0f1f); color: #fff; }
 .sc-subway .phn.music .ttl small { color: rgba(255,255,255,.6); }
 .sc-subway .phn .bar2 { height: .35em; border-radius: 99px; background: rgba(0,0,0,.12); overflow: hidden; } .sc-subway .phn.music .bar2 { background: rgba(255,255,255,.2); }
@@ -226,8 +226,8 @@ css('subway-x', `
 .sc-subway .nws { position: absolute; left: 50%; top: 9%; bottom: 14%; width: min(62%, 96vh); translate: -50% 0; padding: 2.2% 2.6%; display: flex; flex-direction: column; gap: .8vmin;
   background: linear-gradient(#efe9d9, #ddd4bd); color: #1a1712; box-shadow: 0 3vmin 6vmin rgba(0,0,0,.6); }
 .sc-subway.tall .nws { width: 90%; top: 12%; bottom: 20%; }
-.sc-subway .nws .mast { text-align: center; font: 900 calc(var(--u) * 4.4) / 1 ${SERIF}; border-bottom: 3px double #1a1712; padding-bottom: .1em; }
-.sc-subway .nws .dl { display: flex; justify-content: space-between; font: 500 calc(var(--u) * 1.15) ${MONO}; letter-spacing: .1em; text-transform: uppercase; border-bottom: 1px solid #1a1712; padding-bottom: .3em; }
+.sc-subway .nws .mast { text-align: center; font: 900 clamp(18px, calc(var(--u) * 4.4), 54px) / 1 ${SERIF}; border-bottom: 3px double #1a1712; padding-bottom: .1em; }
+.sc-subway .nws .dl { display: flex; justify-content: space-between; font: 500 clamp(9px, calc(var(--u) * 1.15), 13px) ${MONO}; letter-spacing: .1em; text-transform: uppercase; border-bottom: 1px solid #1a1712; padding-bottom: .3em; }
 .sc-subway .nws .hl { position: relative; flex: 0 0 38%; --ghost: .25; --hero: #a3121d; }
 .sc-subway .nws .cols { flex: 1; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1.6vmin; }
 .sc-subway .nws .cols i { background: repeating-linear-gradient(#5b5446 0 1px, transparent 1px .9vmin); opacity: .45; }
@@ -427,6 +427,7 @@ export default function subway(root, ctx) {
   }
   function setView(v) {
     view = v;
+    if (v === 'car') hideTvm(); else { clearOver(); clearCap(); }
     pv.classList.toggle('off', v !== 'platform');
     car.classList.toggle('off', v !== 'car');
   }
@@ -447,8 +448,8 @@ export default function subway(root, ctx) {
   let view = 'platform', platLines = 0, platGoal = 3, boarding = false, lyr = null, said = -1, line = null, si = 0, speed = 1, target = 1, t = 0, sway = 0, bump = 0, inStation = 0, stationX = 1.2, sinceStation = 0, mode = 'sign';
   const lineCol = pick(LINES);
   root.style.setProperty('--line', lineCol);
-  const lights = Array.from({ length: 70 }, () => ({ x: rand(), y: rand(0.15, 0.95), z: rand(0.2, 1), c: pick(['#ffd28a', '#ffefc2', '#9fd3ff', '#ff9a6b', '#fff']), w: rand(2, 7) }));
-  const blocks = Array.from({ length: 22 }, () => ({ x: rand(), w: rand(0.04, 0.12), h: rand(0.25, 0.75), z: rand(0.3, 0.8) }));
+  let lights = Array.from({ length: 70 }, () => ({ x: rand(), y: rand(0.15, 0.95), z: rand(0.2, 1), c: pick(['#ffd28a', '#ffefc2', '#9fd3ff', '#ff9a6b', '#fff']), w: rand(2, 7) }));
+  let blocks = Array.from({ length: 22 }, () => ({ x: rand(), w: rand(0.04, 0.12), h: rand(0.25, 0.75), z: rand(0.3, 0.8) }));
   const N_MAP = 7;
   for (let i = 0; i < N_MAP; i++) el('i', '', map);
   const markMap = () => [...map.children].forEach((d, i) => { const at = si % N_MAP; d.className = i === at ? 'here' : i < at ? 'gone' : ''; });
@@ -469,6 +470,205 @@ export default function subway(root, ctx) {
   const time = () => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   const fontsIn = useFonts('Overpass:wght@500;800');
 
+  // ---- extras: the song's clock, the overlays, the cities
+  const ov = el('div', 'ov', stage);
+  const held = new Set();
+  let tq = [], over = null, tvm = null, tvmLyr = null, cap = null, city = CITIES[0], progress = null, nWords = 1, lastMode = '';
+  const after = (sec, fn) => { tq.push({ t: flipClock + sec, fn }); };
+  const fontsX = useFonts('Space+Grotesk:wght@500;700', 'Permanent+Marker', 'Playfair+Display:wght@700;900');
+  const wordsOf = (l) => (l.words?.length ? l.words : (l.text || '').split(/\s+/).filter(Boolean)).slice(0, 12);
+  const heroOf = (ws) => { let h = -1; ws.forEach((w, i) => { if (w.replace(/\W/g, '').length >= 4 && (h < 0 || w.length > ws[h].length)) h = i; }); return h; };
+  const tallNow = () => root.clientWidth < root.clientHeight;
+  function setCity(i) {
+    city = CITIES[i % CITIES.length];
+    lights = Array.from({ length: 70 }, () => ({ x: rand(), y: rand(0.15, 0.95), z: rand(0.2, 1), c: pick(city.lights), w: rand(2, 7) }));
+    blocks = Array.from({ length: 22 }, () => ({ x: rand(), w: rand(0.04, 0.12), h: rand(city.hMin, city.hMax), z: rand(0.3, 0.8) }));
+    const [a, b] = TILES[i % TILES.length];
+    pv.style.setProperty('--tile', a); pv.style.setProperty('--tile2', b);
+  }
+  function clearOver() {
+    car.classList.remove('dim');
+    progress = null;
+    if (!over) return;
+    const o = over; over = null;
+    anim(o, [{ opacity: 1 }, { opacity: 0 }], 260).finished.then(() => o.remove(), () => o.remove());
+  }
+  function clearCap(all = true) {
+    if (!cap || (!all && !cap.classList.contains('big'))) return;
+    const c = cap; cap = null;
+    anim(c, [{ opacity: 1 }, { opacity: 0 }], 250).finished.then(() => c.remove(), () => c.remove());
+  }
+  // the announcement, typed out in captions; or the line itself, read out
+  function caption(text, l) {
+    clearCap();
+    const c = el('div', 'cap' + (l ? ' big' : ''), stage);
+    cap = c;
+    c.insertAdjacentHTML('afterbegin', SPEAKER);
+    if (!still) anim(c, [{ transform: 'translateY(40%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 300, easing: 'cubic-bezier(.2,.9,.3,1)' });
+    if (l) {
+      const b = el('div', 'cbox', c);
+      return lyric(b, l, { family: SANS, weight: 700, lineHeight: 1.1, maxSize: 64, gap: 0.26, fill: 0.94 });
+    }
+    const sp = el('span', '', c);
+    let i = 0;
+    const step = () => { if (cap !== c) return; sp.textContent = text.slice(0, ++i); if (i < text.length) after(0.028, step); else after(3.5, () => cap === c && clearCap()); };
+    step();
+    return null;
+  }
+
+  // the ticket machine on the platform: each word a destination, tapped as it's sung
+  function hideTvm() {
+    tvmLyr = null;
+    if (!tvm) return;
+    const t = tvm; tvm = null;
+    pv.classList.remove('tvmode');
+    anim(t, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(6%)' }], 300).finished.then(() => t.remove(), () => t.remove());
+  }
+  function ticketLine(l) {
+    hideTvm();
+    pv.classList.add('tvmode');
+    const t = el('div', 'tvm', pv);
+    tvm = t;
+    const br = el('div', 'brand', t);
+    br.append('Tickets'); el('i', '', br, String(plat));
+    const scr = el('div', 'scr', t);
+    const q = el('div', 'q', scr);
+    q.append('Choose your destination'); el('b', '', q, pick(['Single', 'Return', 'Night pass', 'Day rover']));
+    const btns = el('div', 'btns', scr);
+    const slot = el('div', 'slot', t);
+    const words = wordsOf(l), tall = tallNow();
+    const bc = words.length > 8 && !tall ? 3 : words.length < 3 ? 1 : 2;
+    const rowsN = Math.ceil(words.length / bc);
+    btns.style.setProperty('--bc', bc);
+    const longest = Math.max(3, ...words.map((w) => w.length));
+    const bw = btns.clientWidth / bc, bh = btns.clientHeight / rowsN;
+    btns.style.setProperty('--bs', clamp(Math.min(bh * 0.45, (bw * 0.8) / (longest * 0.6 + 2.4)), 11, 48).toFixed(1) + 'px');
+    const hero = heroOf(words);
+    const bEls = words.map((w, i) => { const b = el('div', 'btn' + (i === hero ? ' hero' : ''), btns); el('span', '', b, w); el('small', '', b, '$' + rand(1.2, 4.8).toFixed(2)); return b; });
+    const hand = el('div', 'hand', t);
+    Object.assign(hand.style, { left: '70%', top: '110%' });
+    if (!still) anim(t, [{ transform: 'translateY(8%) scale(.96)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.2,.9,.3,1)' });
+    const tapAt = (b) => {
+      const r = b.getBoundingClientRect(), o = t.getBoundingClientRect();
+      const x = r.left - o.left + r.width * 0.5, y = r.top - o.top + r.height * 0.55;
+      hand.style.left = (x - hand.offsetWidth / 2) + 'px';
+      hand.style.top = (y + hand.offsetHeight * 0.45) + 'px';
+      if (still) return;
+      const tp = el('div', 'tap', t);
+      Object.assign(tp.style, { left: x + 'px', top: y + 'px' });
+      anim(tp, [{ transform: 'scale(.3)', opacity: 1 }, { transform: 'scale(1.4)', opacity: 0 }], { duration: 380 }).finished.then(() => tp.remove(), () => tp.remove());
+    };
+    let lit = -1;
+    tvmLyr = { light(i) { for (let k = lit + 1; k <= i && k < bEls.length; k++) { bEls[k].classList.add('on'); tapAt(bEls[k]); } lit = Math.max(lit, i); } };
+    if (!l.wordTimes?.length) tvmLyr.light(99);
+    // and the ticket prints
+    after(clamp((l.duration || 3000) / 1000 * 0.72, 1, 5), () => {
+      if (tvm !== t) return;
+      const tx = el('div', 'tix', slot);
+      el('span', '', tx, `To: ${STOPS[(si + 1) % STOPS.length]}`);
+      el('b', '', tx, l.text);
+      const sm = el('small', '', tx); el('span', '', sm, 'Admit one'); el('span', '', sm, `Plat ${plat} · ${time()}`);
+      if (!still) anim(tx, [{ transform: 'translateY(-70%)', clipPath: 'inset(70% 0 0 0)' }, { transform: 'translateY(0)', clipPath: 'inset(0 0 0 0)' }], { duration: 900, easing: 'steps(9)' });
+    });
+  }
+
+  // the route map up over the door: each word a stop, the you-are-here dot moving along
+  function routeLine(l) {
+    car.classList.add('dim');
+    const o = el('div', 'rmap', ov);
+    over = o;
+    const rt = el('div', 'rt', o);
+    el('i', '', rt, String((si % 9) + 1));
+    rt.append(`${pick(['Night', 'Harbour', 'Lantern', 'Riverside', 'Circle'])} Line`);
+    el('small', '', rt, `towards ${STOPS[(si + 5) % STOPS.length]}`);
+    const area = el('div', 'area', o);
+    const words = wordsOf(l), n = words.length, tall = tallNow();
+    const cols = tall ? Math.min(n, 2) : n > 6 ? Math.ceil(n / 2) : n;
+    const rowsN = Math.ceil(n / cols);
+    const pts = words.map((w, i) => {
+      const r = Math.floor(i / cols);
+      let c = i % cols;
+      if (r % 2) c = cols - 1 - c;
+      return [cols === 1 ? 50 : 10 + c * (80 / (cols - 1)), rowsN === 1 ? 40 : 10 + r * (72 / (rowsN - 1))];
+    });
+    const sv = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    sv.setAttribute('viewBox', '0 0 100 100'); sv.setAttribute('preserveAspectRatio', 'none');
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', pts.map((p, i) => (i ? 'L' : 'M') + p[0] + ' ' + p[1]).join(' ') || 'M0 0');
+    sv.appendChild(path); area.appendChild(sv);
+    const aw = area.clientWidth, ah = area.clientHeight;
+    const longest = Math.max(3, ...words.map((w) => w.length));
+    const ns = clamp(Math.min((aw * 0.8) / Math.max(1, cols) / (longest * 0.58 + 0.6), (ah / rowsN) * 0.3), 12, 44);
+    area.style.setProperty('--ns', ns.toFixed(1) + 'px');
+    const hero = heroOf(words);
+    const sts = pts.map(([x, y]) => { const d = el('div', 'st', area); Object.assign(d.style, { left: x + '%', top: y + '%' }); return d; });
+    const nms = words.map((w, i) => { const d = el('div', 'nm' + (i === hero ? ' hero' : ''), area, w); Object.assign(d.style, { left: pts[i][0] + '%', top: `calc(${pts[i][1]}% + ${ns * 0.75}px)` }); return d; });
+    const you = el('div', 'you', area);
+    Object.assign(you.style, { left: (pts[0]?.[0] ?? 50) + '%', top: (pts[0]?.[1] ?? 50) + '%' });
+    if (!still) anim(o, [{ transform: 'scale(.9) translateY(4%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 380, easing: 'cubic-bezier(.2,.9,.3,1)' });
+    let lit = -1;
+    return { light(i) { for (let k = lit + 1; k <= i && k < n; k++) { sts[k].classList.add('on'); nms[k].classList.add('on'); Object.assign(you.style, { left: pts[k][0] + '%', top: pts[k][1] + '%' }); } lit = Math.max(lit, i); } };
+  }
+
+  // a passenger's phone, held low: notes, a text, or the lyrics screen
+  function phoneLine(l) {
+    car.classList.add('dim');
+    const kind = pick(['notes', 'msg', 'music']);
+    const o = el('div', 'phn ' + kind, ov);
+    over = o;
+    const scr = el('div', 'scr', o);
+    const ttl = el('div', 'ttl', scr);
+    let face = [SANS, 700];
+    if (kind === 'notes') { ttl.append('Notes'); el('small', '', ttl, time()); face = pick([[SANS, 700], [MARKER, 400]]); }
+    else if (kind === 'msg') { ttl.append(pick(CONTACTS)); el('small', '', ttl, 'now'); el('div', 'from', scr, 'Text message'); face = [SANS, 500]; }
+    else { ttl.append(ctx.track?.name || 'Now playing'); el('small', '', ttl, ctx.track?.artists || ''); face = [SANS, 700]; }
+    const box = el('div', 'box', scr);
+    if (kind === 'music') { const b = el('div', 'bar2', scr); progress = el('i', '', b); }
+    if (kind === 'msg') el('small', '', scr, 'Delivered').style.cssText = 'align-self:flex-end;color:#999;font-size:.8em';
+    const th = el('div', 'thumb', o);
+    Object.assign(th.style, { left: '-9%', bottom: '22%', rotate: '24deg' });
+    nWords = Math.max(1, wordsOf(l).length);
+    if (!still) anim(o, [{ transform: 'translateY(45%) rotate(6deg)' }, { transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.2,.9,.3,1)' });
+    return lyric(box, l, { family: face[0], weight: face[1], lineHeight: 1.12, maxSize: clamp(root.clientHeight * 0.07, 16, 60), gap: 0.26, fill: 0.95 });
+  }
+
+  // a newspaper held up across the aisle
+  function newsLine(l) {
+    car.classList.add('dim');
+    const o = el('div', 'nws', ov);
+    over = o;
+    el('div', 'mast', o, pick(['The Night Edition', 'The Late Post', 'Metro Tonight']));
+    const dl = el('div', 'dl', o);
+    el('span', '', dl, pick(['Late edition', 'Final', 'Night extra'])); el('span', '', dl, new Date().toLocaleDateString([], { day: 'numeric', month: 'short' })); el('span', '', dl, 'Free');
+    const hl = el('div', 'hl', o);
+    const cols = el('div', 'cols', o);
+    for (let i = 0; i < 3; i++) el('i', '', cols);
+    [['-5%', '-14deg'], ['', '14deg']].forEach(([lft, r], i) => { const h = el('div', 'hand', o); h.style.rotate = r; if (i) h.style.right = '-5%'; else h.style.left = lft; });
+    if (!still) anim(o, [{ transform: 'translateY(30%) rotateX(30deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 520, easing: 'cubic-bezier(.2,.9,.3,1)' });
+    return lyric(hl, l, { family: SERIF, weight: 900, lineHeight: 1, maxSize: clamp(root.clientHeight * 0.12, 22, 120), gap: 0.2, fill: 0.97, entrance: false });
+  }
+
+  // a tag sprayed across the window, word by word, dripping
+  function tagLine(l) {
+    const box = el('div', 'tagbox', ov);
+    over = box;
+    const tall = tallNow();
+    const w = tall ? 88 : rand(55, 78);
+    Object.assign(box.style, { left: (tall ? 6 : rand(6, 94 - w)) + '%', width: w + '%', top: (tall ? 54 : rand(50, 56)) + '%', height: (tall ? 26 : 30) + '%', rotate: rand(-6, 3).toFixed(1) + 'deg' });
+    const col = pick(SPRAY);
+    box.style.setProperty('--spray', col);
+    const ly = lyric(box, l, { family: MARKER, lineHeight: 1, maxSize: 220, gap: 0.22, fill: 0.95, entrance: false });
+    const dur = clamp((l.duration || 3000) / 1000, 1, 6);
+    for (let i = 0; i < 7; i++) after(dur * (0.2 + i * 0.1), () => {
+      if (over !== box) return;
+      const d = el('div', 'drip', box);
+      Object.assign(d.style, { left: rand(4, 96) + '%', top: rand(55, 85) + '%' });
+      if (!still) anim(d, [{ height: '0' }, { height: rand(2, 7).toFixed(1) + 'vmin' }], { duration: 1800, easing: 'ease-out', fill: 'forwards' });
+      else d.style.height = '3vmin';
+    });
+    return ly;
+  }
+
   function arrive() {
     const name = STOPS[si % STOPS.length];
     sName.textContent = name;
@@ -476,8 +676,14 @@ export default function subway(root, ctx) {
     inStation = 1; stationX = 1.4; target = 0.08;
     stop.textContent = `THIS IS: ${name.toUpperCase()}`;
     sinceStation = 0;
+    caption(`This is ${name}. Doors will open on the ${pick(['left', 'right'])}. ${pick(['Mind the gap.', 'Change here for the night bus.', 'Please take all your belongings.', ''])}`.trim());
   }
-  function depart() { if (!inStation) return; inStation = 0; target = 1; si++; markMap(); }
+  function depart() {
+    if (!inStation) return;
+    inStation = 0; target = 1; si++; markMap();
+    setCity(si);
+    if (chance(0.6)) caption(`The next station is ${STOPS[si % STOPS.length]}.`);
+  }
 
   // the outgoing line leaves its own way: the sign rolls it up, the glass lets it fog away
   function exit(box, kind) {
@@ -501,10 +707,12 @@ export default function subway(root, ctx) {
     pics.line(l);
     platLines++;
     if (l.isGap) {
+      hideTvm();
       flaps([pick(['DELAYED', 'PLEASE STAND BY', 'NEXT TRAIN SOON', 'MIND THE GAP'])], true, 300, true);
       statusTxt.textContent = 'Delayed';
       return;
     }
+    if (!l.isChorus && !boarding && chance(0.38)) ticketLine(l); else hideTvm();
     flaps(l.words, !!l.isChorus, clamp(l.duration * 0.15, 200, 500), !l.wordTimes?.length);
     statusTxt.textContent = l.isChorus ? `Now boarding, platform ${plat}` : l.isLast ? 'Final call' : 'On time';
     // after a few lines (or when the chorus hits) the train pulls in behind the board
@@ -554,16 +762,32 @@ export default function subway(root, ctx) {
     if (l.isGap) {
       depart();
       stop.textContent = 'TUNNEL'; txt.textContent = ''; refl.textContent = ''; lyr = null; target = 2.2;
+      clearOver(); clearCap(false);
       return;
     }
     // pull into a station every so often in the verses
     if (inStation && sinceStation >= 2) depart();
     else if (!inStation && !l.isChorus && sinceStation >= 5 && chance(0.7)) arrive();
     if (!inStation) { target = l.isChorus ? 1.7 : 1; stop.textContent = `NEXT: ${STOPS[si % STOPS.length].toUpperCase()}`; }
-    // most lines go up on the sign; some appear in the dark glass instead
-    mode = !l.isChorus && !inStation && chance(0.28) ? 'glass' : 'sign';
-    await Promise.all([fontReady(FAM), fontReady("'Press Start 2P'"), fontsIn.then(() => fontReady(GLASS, 300))]);
+    // most lines go up on the sign; others in the dark glass, on the route
+    // map, a passenger's phone or paper, a tag on the window, or read out
+    const r = Math.random();
+    if (l.isChorus) mode = r < 0.25 ? 'tag' : 'sign';
+    else if (inStation) mode = r < 0.4 ? 'announce' : 'sign';
+    else mode = r < 0.28 ? 'sign' : r < 0.4 ? 'glass' : r < 0.54 ? 'route' : r < 0.68 ? 'phone' : r < 0.8 ? 'news' : 'tag';
+    if (mode === lastMode && mode !== 'sign') mode = 'sign';
+    lastMode = mode;
+    clearCap(false);
+    await Promise.all([fontReady(FAM), fontReady("'Press Start 2P'"), fontsIn.then(() => fontReady(GLASS, 300)), fontsX.then(() => Promise.all([fontReady(SANS, 700), fontReady(MARKER), fontReady(SERIF, 900)]))]);
     if (!alive()) return;
+    clearOver();
+    if (mode !== 'sign' && mode !== 'glass') {
+      refl.textContent = '';
+      lyric(txt, { text: inStation ? `This is ${STOPS[si % STOPS.length]}` : `Next: ${STOPS[si % STOPS.length]}` }, { family: FAM, lineHeight: 0.95, maxSize: 160, gap: 0.32, fill: 0.86, upper: true, timed: false, hero: false, entrance: false });
+      lyr = mode === 'route' ? routeLine(l) : mode === 'phone' ? phoneLine(l) : mode === 'news' ? newsLine(l) : mode === 'tag' ? tagLine(l) : caption('', l);
+      if (said >= 0) lyr?.light(said);
+      return;
+    }
     if (mode === 'glass') {
       txt.textContent = '';
       // somewhere in the glass, at its own size and slant
@@ -604,7 +828,7 @@ export default function subway(root, ctx) {
     if (!w) return;
     const tunnel = line?.isGap;
     g.clearRect(0, 0, w, h);
-    g.fillStyle = tunnel ? '#050403' : '#070a14';
+    g.fillStyle = tunnel ? '#050403' : city.sky;
     g.fillRect(0, 0, w, h);
     if (tunnel) {
       for (let i = 0; i < 6; i++) {
@@ -617,10 +841,10 @@ export default function subway(root, ctx) {
     }
     for (const b of blocks) {
       const x = ((b.x - t * 0.05 * b.z) % 1 + 1) % 1 * w * 1.2 - w * 0.1;
-      g.fillStyle = `rgba(20, 26, 44, ${0.6 + b.z * 0.4})`;
+      g.fillStyle = `rgba(${city.blk}, ${0.6 + b.z * 0.4})`;
       g.fillRect(x, h * (1 - b.h), b.w * w, h * b.h);
       // lit windows
-      g.fillStyle = 'rgba(255,210,140,.35)';
+      g.fillStyle = `rgba(${city.win},.35)`;
       for (let yy = h * (1 - b.h) + 6; yy < h - 6; yy += 9) for (let xx = x + 4; xx < x + b.w * w - 4; xx += 8) if ((xx * 7 + yy * 13) % 5 < 1) g.fillRect(xx, yy, 3, 4);
     }
     g.globalCompositeOperation = 'lighter';
@@ -646,12 +870,12 @@ export default function subway(root, ctx) {
     onLine(l) { said = -1; return onLine(l); },
     onWord({ index }) {
       said = index;
-      if (view === 'platform') { for (let i = 0; i <= index; i++) wordCells[i]?.forEach((c) => c.e.classList.add('sung')); }
-      else lyr?.light(index);
+      if (view === 'platform') { for (let i = 0; i <= index; i++) wordCells[i]?.forEach((c) => c.e.classList.add('sung')); tvmLyr?.light(index); }
+      else { lyr?.light(index); if (progress) progress.style.width = Math.min(100, ((index + 1) / nWords) * 100) + '%'; }
     },
     onBeat(b) {
       lamp.classList.toggle('on', b.bar === 0 || b.level > 0.85);
-      if (line?.isChorus && b.bar === 0) { car.classList.add('flick'); setTimeout(() => car.classList.remove('flick'), 70); }
+      if (line?.isChorus && b.bar === 0) { car.classList.add('flick'); after(0.07, () => car.classList.remove('flick')); }
       if (b.bar === 0) bump = 1;
     },
     onTick({ dt, pos }) {
@@ -659,6 +883,7 @@ export default function subway(root, ctx) {
       bclk.textContent = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
       if (!dt) return;
       stepFlaps(dt);
+      if (tq.length) { const due = tq.filter((q) => q.t <= flipClock); if (due.length) { tq = tq.filter((q) => q.t > flipClock); due.forEach((q) => { try { q.fn(); } catch (e) { console.error(e); } }); } }
       if (view === 'platform') { drawCrowd(dt); return; }
       const prev = speed;
       speed += (target - speed) * Math.min(1, dt * (inStation ? 0.7 : 0.9));
@@ -685,8 +910,12 @@ export default function subway(root, ctx) {
       }
       draw();
     },
-    onTrack() { seq.next(); pics.track(); si = 0; markMap(); toPlatform(); history.length = 0; renderTimes(); flaps((ctx.track?.name || '').split(/\s+/), false, 400, true); },
+    onPause(p) {
+      if (p) root.getAnimations({ subtree: true }).forEach((a) => { if (a.playState === 'running') { a.pause(); held.add(a); } });
+      else { held.forEach((a) => { try { a.play(); } catch {} }); held.clear(); }
+    },
+    onTrack() { seq.next(); pics.track(); si = 0; setCity(0); markMap(); toPlatform(); history.length = 0; renderTimes(); flaps((ctx.track?.name || '').split(/\s+/), false, 400, true); },
     onReset() { txt.textContent = ''; refl.textContent = ''; lyr = null; },
-    destroy() { seq.cancel(); ro.disconnect(); cv.destroy(); crowd.destroy(); active.clear(); trnAnim?.cancel(); },
+    destroy() { seq.cancel(); ro.disconnect(); cv.destroy(); crowd.destroy(); active.clear(); trnAnim?.cancel(); tq = []; held.clear(); },
   };
 }
