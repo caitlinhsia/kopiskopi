@@ -28,7 +28,7 @@ css('stars', `
 .sc-stars { background: #04050c; overflow: hidden; }
 .sc-stars canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .sc-stars .skyl { position: absolute; left: 0; top: 0; width: 0; height: 0; will-change: transform; }
-.sc-stars .cons { position: absolute; color: #eef0ff; text-shadow: 0 0 .06em #fff, 0 0 .4em rgba(150,170,255,.55); --ghost: 0; --gblur: 10px; transition: opacity 1.4s ease; }
+.sc-stars .cons { position: absolute; color: #eef0ff; text-shadow: 0 0 .06em #fff, 0 0 .4em rgba(150,170,255,.55); --ghost: 0; --gblur: 10px; transition: opacity .6s ease; }
 .sc-stars .cons.it { font-style: italic; }
 .sc-stars .cons .lw:not(.wait) { animation: kk-star-in 1.1s cubic-bezier(.2,.8,.2,1); }
 @keyframes kk-star-in { 0% { opacity: 0; filter: blur(12px); letter-spacing: .25em; } 45% { opacity: 1; filter: blur(2px) brightness(1.8); } 100% { filter: none; letter-spacing: normal; } }
@@ -501,8 +501,8 @@ export default function stars(root, ctx) {
     drawStars(g, far, W, H);
     drawStars(g, mid, W, H);
     drawStars(g, near, W, H);
-    // the moon, high and still
-    const mx0 = W * (W < H ? 0.8 : 0.86), my0 = H * 0.12, mr = Math.min(W, H) * 0.035;
+    // the moon, low and still
+    const mx0 = W * (W < H ? 0.84 : 0.9), my0 = H * (HZ() - (W < H ? 0.05 : 0.08)), mr = Math.min(W, H) * 0.035; // low over the trees, below where lines are written
     const halo = g.createRadialGradient(mx0, my0, mr, mx0, my0, mr * 6);
     halo.addColorStop(0, 'rgba(200,225,255,.22)'); halo.addColorStop(1, 'rgba(200,225,255,0)');
     g.fillStyle = halo; g.fillRect(mx0 - mr * 6, my0 - mr * 6, mr * 12, mr * 12);
@@ -516,7 +516,7 @@ export default function stars(root, ctx) {
     g.globalCompositeOperation = 'source-over';
     // the constellations, fixed to the sky (parallax 1)
     for (const f of figures) {
-      if (f.dying) f.alpha = Math.max(0, f.alpha - dt / (W < H ? 0.6 : 1.4));
+      if (f.dying) f.alpha = Math.max(0, f.alpha - dt / (W < H ? 0.45 : 0.6));
       const col = f.chorus ? '255,214,130' : '205,215,255';
       const all = f.nodes.flat().filter((n) => n.on > 0);
       for (const n of all) n.on = Math.min(1, n.on + dt * 2.2);

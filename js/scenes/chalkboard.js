@@ -76,6 +76,12 @@ css('chalkboard', `
 .sc-chalkboard .ln .therefore { position: absolute; right: 100%; top: 0; margin-right: .2em; font: 700 1em/1 'Cabin Sketch', cursive; color: var(--c, ${WHITE}); filter: url(#chalk-rough); }
 .sc-chalkboard .ln.gone { opacity: .08; filter: blur(5px); transition: opacity .5s, filter .5s; }
 .sc-chalkboard svg.doodle.gone { opacity: .08; filter: blur(5px); transition: opacity .5s, filter .5s; }
+.sc-chalkboard .topic { position: absolute; left: 50%; top: 42%; translate: -50% -50%; width: 80%; z-index: 2; text-align: center; color: ${WHITE}; filter: url(#chalk-rough); transition: opacity .8s ease; pointer-events: none; }
+.sc-chalkboard .topic small { display: block; font: 400 3vmin/1.2 'Kalam', cursive; opacity: .75; margin-bottom: .6em; }
+.sc-chalkboard .topic b { display: block; font: 700 7.5vmin/1.05 'Kalam', cursive; }
+.sc-chalkboard .topic i { display: block; font: 400 4vmin/1.2 'Kalam', cursive; margin-top: .3em; opacity: .85; }
+.sc-chalkboard .topic::after { content: ''; display: block; width: 46%; height: .5vmin; margin: 2.4vmin auto 0; background: currentColor; border-radius: 1vmin; opacity: .7; }
+.sc-chalkboard .topic.gone { opacity: 0; }
 .sc-chalkboard .date { position: absolute; right: 3%; top: 3%; z-index: 2; font: 400 2.6vmin/1 'Kalam', cursive; color: ${WHITE}; opacity: .7; filter: url(#chalk-rough); }
 .sc-chalkboard .smear { position: absolute; z-index: 1; pointer-events: none; border-radius: 50%; filter: blur(14px); background: rgba(235,240,232,.08); }
 .sc-chalkboard .chalk { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 8; opacity: 0; transition: opacity .2s, left .18s cubic-bezier(.4,0,.2,1), top .18s cubic-bezier(.4,0,.2,1); }
@@ -144,6 +150,17 @@ export default function chalkboard(root, ctx) {
   [['8%', '7vmin', WHITE], ['17%', '4vmin', '#ffb3c7'], ['22%', '5vmin', '#fff3a0'], ['28%', '3vmin', '#a6ecff']].forEach(([l, w, c]) => Object.assign(el('div', 'stick', tray).style, { left: l, width: w, background: c }));
   const eraser = el('div', 'eraser', frame);
   const chalk = el('div', 'chalk', board);
+  // before the first line: today's lesson is the song
+  const topic = el('div', 'topic', board);
+  const setTopic = (tr) => {
+    topic.replaceChildren();
+    if (!tr) { topic.classList.add('gone'); return; }
+    el('small', null, topic, 'today’s lesson');
+    el('b', null, topic, (tr.name || '').toLowerCase());
+    el('i', null, topic, 'by ' + (tr.artists || tr.artist || ''));
+    topic.classList.remove('gone');
+  };
+  setTopic(ctx.track);
   const date = el('div', 'date', board, new Date().toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }));
 
   /* ---------- the desk shot ---------- */
@@ -476,8 +493,8 @@ export default function chalkboard(root, ctx) {
     await fontReady(hand.fam, hand.w);
     const txt = el('div', 'txt', s);
     const big = !!line.isChorus;
-    const wF = big ? 0.82 : rand(0.66, 0.82), hF = big ? 0.66 : kind === 'card' ? rand(0.5, 0.62) : rand(0.46, 0.62);
-    const top0 = kind === 'card' ? 0.26 : 0.08;
+    const wF = big ? 0.82 : kind === 'card' ? rand(0.8, 0.88) : rand(0.66, 0.82), hF = big ? 0.66 : kind === 'card' ? rand(0.64, 0.7) : rand(0.46, 0.62);
+    const top0 = kind === 'card' ? 0.24 : 0.08;
     Object.assign(txt.style, {
       left: (big ? (1 - wF) / 2 : rand(kind === 'ruled' || kind === 'note' ? 0.13 : 0.07, Math.max(0.13, 0.93 - wF))) * 100 + '%',
       top: (big ? (1 - hF) / 2 : rand(top0, Math.max(top0, 0.92 - hF))) * 100 + '%',
@@ -490,7 +507,7 @@ export default function chalkboard(root, ctx) {
     txt.style.setProperty('--lalign', 'left');
     txt.style.rotate = rand(-2.5, 2).toFixed(1) + 'deg';
     sheet.txt = txt;
-    sheet.lyr = lyric(txt, line, { entrance: false, family: hand.fam, weight: hand.w, lineHeight: hand.lh, maxSize: bx.h * 0.18 * (hand.max || 1), gap: 0.3, fill: 0.96 });
+    sheet.lyr = lyric(txt, line, { entrance: false, family: hand.fam, weight: hand.w, lineHeight: hand.lh, maxSize: bx.h * (kind === 'card' ? 0.24 : 0.18) * (hand.max || 1), gap: 0.3, fill: 0.96 });
     return sheet;
   }
 
@@ -650,6 +667,7 @@ export default function chalkboard(root, ctx) {
   async function onLine(line) {
     const alive = seq.next();
     said = -1;
+    if (!line.isGap) topic.classList.add('gone');
     if (line.isGap) {
       cur = null;
       chalk.style.opacity = 0; pen.style.opacity = 0;
@@ -714,7 +732,7 @@ export default function chalkboard(root, ctx) {
 
   return {
     meta: 'none',
-    onTrack() { clearAll(); qn = randi(1, 4); },
+    onTrack(tr) { clearAll(); qn = randi(1, 4); setTopic(tr || ctx.track); },
     onLine,
     onWord({ index, line }) {
       said = index;

@@ -387,8 +387,12 @@ export default function rain(root, ctx) {
     const S = tall
       ? [[0.06, 0.04, 0.88, 0.3], [0.06, 0.34, 0.88, 0.3], [0.06, 0.62, 0.88, 0.32]]
       : [[0.04, 0.06, 0.52, 0.42], [0.46, 0.08, 0.5, 0.42], [0.06, 0.5, 0.52, 0.44], [0.44, 0.5, 0.52, 0.44], [0.14, 0.22, 0.72, 0.5]];
-    let i;
-    do i = Math.floor(Math.random() * S.length); while (i === lastSlot);
+    // never land on top of the last line: pick a box that doesn't overlap it
+    const prev = S[lastSlot];
+    const clear = (b) => !prev || b[0] >= prev[0] + prev[2] || b[0] + b[2] <= prev[0] || b[1] >= prev[1] + prev[3] - 0.03 || b[1] + b[3] <= prev[1] + 0.03;
+    let opts = S.map((b, i) => i).filter((i) => i !== lastSlot && clear(S[i]));
+    if (!opts.length) opts = S.map((b, i) => i).filter((i) => i !== lastSlot);
+    const i = opts[Math.floor(Math.random() * opts.length)];
     lastSlot = i;
     return S[i];
   }
@@ -397,6 +401,7 @@ export default function rain(root, ctx) {
     const alive = seq.next();
     cur = null; said = -1;
     refog = 1.6;
+    if (fogTex) fillFog(0.55); // the last line mists over at once, so two lines never read on top of each other
     // move to another window at a seam, or when this one has had its turn
     const turn = !l.isGap && !!l.isChorus !== lastChorus;
     if (!l.isGap) lastChorus = !!l.isChorus;

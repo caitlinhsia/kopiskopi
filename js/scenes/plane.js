@@ -376,7 +376,7 @@ export default function plane(root, ctx) {
           later(0.85, () => splash(bx + bs() / 2, by, 10));
         }
         f.el.querySelectorAll('.cork').forEach((c) => later(open - 0.1, () => anim(c, [{ transform: 'none', opacity: 1 }, { transform: 'translate(14px, -36px) rotate(220deg)', opacity: 1, offset: 0.6 }, { transform: 'translate(22px, 26px) rotate(300deg)', opacity: 0 }], { duration: 850, easing: 'cubic-bezier(.3,.7,.4,1)', fill: 'forwards' })));
-        anim(note, [{ clipPath: 'inset(48% 0 48% 0)', transform: 'translateY(6%) scale(.94)' }, { clipPath: 'inset(0 0 0 0)', transform: 'none' }], { duration: 620, delay: open * 1000, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
+        anim(note, [{ clipPath: 'inset(48% 0 48% 0)', transform: 'translateY(6%) scale(.94)', opacity: 0 }, { clipPath: 'inset(36% 0 36% 0)', opacity: 0.9, offset: 0.3 }, { clipPath: 'inset(0 0 0 0)', transform: 'none', opacity: 1 }], { duration: 620, delay: open * 1000, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
       }
       return {
         lyr, el: note, ph: rand(6),
@@ -393,12 +393,12 @@ export default function plane(root, ctx) {
     const Hd = pick([HANDS[0], HANDS[1], HANDS[2], HANDS[4]]);
     return fontReady(Hd.family, Hd.weight).then(() => {
       const tall = W < H;
-      const top = nearTop() + nearH() * 0.33, bot = Math.min(H * (tall ? 0.87 : 0.93), nearTop() + nearH() * 0.82);
+      const top = nearTop() + nearH() * (tall ? 0.33 : 0.24), bot = Math.min(H * (tall ? 0.87 : 0.93), nearTop() + nearH() * 0.86);
       const box = el('div', 'sand', fx);
-      const bw = W * (tall ? 0.9 : 0.7);
-      Object.assign(box.style, { left: W * (tall ? 0.07 : 0.22) + 'px', top: top + 'px', width: bw + 'px', height: bot - top + 'px', transform: 'perspective(700px) rotateX(32deg)' });
+      const bw = W * (tall ? 0.9 : 0.78);
+      Object.assign(box.style, { left: W * (tall ? 0.07 : 0.16) + 'px', top: top + 'px', width: bw + 'px', height: bot - top + 'px', transform: `perspective(${tall ? 700 : 1100}px) rotateX(${tall ? 32 : 24}deg)` });
       const txt = el('div', 'txt', box);
-      const lyr = lyric(txt, l, { family: Hd.family, weight: Hd.weight, lineHeight: 1.0, maxSize: (bot - top) * 0.55, gap: 0.3, fill: 0.95, entrance: false, hero: false });
+      const lyr = lyric(txt, l, { family: Hd.family, weight: Hd.weight, lineHeight: 1.0, maxSize: (bot - top) * (tall ? 0.55 : 0.62), gap: 0.3, fill: 0.95, entrance: false, hero: false });
       const o = {
         lyr, el: box, x: 0, sand: true,
         retire() {
