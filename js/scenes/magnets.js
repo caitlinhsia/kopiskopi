@@ -114,15 +114,17 @@ css('magnets', `
 .sc-magnets .pin.red { background: radial-gradient(circle at 35% 30%, #ff8a7a, #d3262b 60%, #7d0c10); }
 .sc-magnets .pin.blue { background: radial-gradient(circle at 35% 30%, #8ac4ff, #1f6fd1 60%, #0b3a7a); }
 /* the shopping list pad */
-.sc-magnets .pad { position: absolute; right: 7%; top: 9%; width: 42%; height: 82%; transform: translateZ(2px); rotate: 2deg; padding: 9% 7% 4%;
+.sc-magnets .pad { position: absolute; right: 7%; top: 9%; width: 42%; height: 82%; transform: translateZ(2px); rotate: 2deg; padding: 5% 6% 2%;
   background: repeating-linear-gradient(180deg, transparent 0 calc(var(--rule) - 1px), rgba(70,110,170,.28) calc(var(--rule) - 1px) var(--rule)), #fff8c4;
-  box-shadow: 0 6px 14px rgba(0,0,0,.28); display: flex; flex-direction: column; gap: 3%; }
+  box-shadow: 0 6px 14px rgba(0,0,0,.28); display: flex; flex-direction: column; gap: 2%; }
 .sc-magnets .pad h6 { margin: 0 0 2%; font: 400 calc(var(--fw) * .034)/1 'Reenie Beanie', cursive; color: #c4161c; letter-spacing: .02em; }
 .sc-magnets .item-l { position: relative; display: flex; gap: .4em; align-items: center; flex: 0 0 auto; color: #23306a; transition: opacity .4s, color .4s; }
 .sc-magnets .item-l .bx { flex: 0 0 auto; width: .8em; height: .8em; border: 2px solid currentColor; border-radius: 2px; position: relative; }
 .sc-magnets .item-l.done .bx::after { content: ''; position: absolute; left: .12em; top: -.25em; width: .35em; height: .7em; border: solid #c4161c; border-width: 0 .14em .14em 0; rotate: 40deg; }
 .sc-magnets .item-l .tx { flex: 1; min-width: 0; height: 100%; display: flex; flex-wrap: wrap; align-content: center; }
 .sc-magnets .item-l.done { opacity: .5; }
+.sc-magnets .item-l.done .tx { overflow: hidden; align-content: flex-start; line-height: 1.1; }
+.sc-magnets .item-l.done .tx > span { font-size: .62em; }
 .sc-magnets .item-l .strike { position: absolute; left: 1.2em; right: 0; top: 52%; height: .12em; background: #c4161c; border-radius: 9px; transform-origin: 0 50%; scale: 0 1; transition: scale .5s ease .1s; }
 .sc-magnets .item-l.done .strike { scale: 1 1; }
 /* paper stuck on the door: a kid's drawing, a takeaway menu */
@@ -438,18 +440,18 @@ export default function magnets(root, ctx) {
     await fontReady(fam.split(',')[0].replace(/'/g, ''), 400);
     if (!alive()) return;
     // earlier items get ticked and crossed off; only the last few stay
-    listItems.forEach((it) => { it.classList.add('done'); it.style.height = '17%'; });
+    listItems.forEach((it) => { it.classList.add('done'); it.style.height = '15%'; });
     while (listItems.length > 2) listItems.shift().remove();
     const it = el('div', 'item-l', pad);
     el('i', 'bx', it);
     const tx = el('div', 'tx', it);
     el('i', 'strike', it);
-    it.style.height = (listItems.length ? 44 : 64) + '%';
+    it.style.height = (listItems.length ? 56 : 72) + '%';
     listItems.push(it);
     it.style.color = pick(['#23306a', '#1a1a1a', '#6a1d6e', '#1d5a2e']);
     lyr = lyric(tx, l, { entrance: 'blur', family: fam, weight: 400, lineHeight: 1.05, maxSize: 90, gap: 0.24, fill: 0.96, hero: false });
     if (said >= 0) lyr.light(said);
-    look(rectOf(pad), 0.12, 2.6);
+    look(rectOf(pad), 0.08, 3.4);
   }
 
   /* ---------- a kid's drawing ---------- */
@@ -617,7 +619,7 @@ export default function magnets(root, ctx) {
     it.e.querySelector('.lw')?.classList.remove('wait');
   }
 
-  function pickMode(l) { return 'list';
+  function pickMode(l) {
     if (untilPeek <= 0) { untilPeek = randi(6, 9); return 'leftovers'; }
     const long = l.text.length > 46;
     if (lastMode === 'list' && !long && chance(0.4)) return 'list';
