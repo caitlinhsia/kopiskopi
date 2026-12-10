@@ -113,6 +113,7 @@ export function createEngine(root, ctx) {
     return ans;
   }
 
+  let frozen = []; // animations paused by the engine, resumed together
   function frame(pos, playing) {
     const now = performance.now();
     const dt = Math.min(0.1, (now - lastNow) / 1000);
@@ -121,7 +122,11 @@ export function createEngine(root, ctx) {
     if (playing !== paused) {
       paused = playing;
       // freeze the whole scene on pause: running animations stop where they are
-      try { for (const a of root.getAnimations({ subtree: true })) playing ? a.play() : a.pause(); } catch {}
+      // and on resume only the ones we paused carry on (finished ones aren't replayed)
+      try {
+        if (playing) { for (const a of frozen) if (a.playState === 'paused') a.play(); frozen = []; }
+        else { frozen = root.getAnimations({ subtree: true }).filter((a) => a.playState === 'running'); frozen.forEach((a) => a.pause()); }
+      } catch {}
       safe(inst.onPause, !playing);
       moods.pause(!playing);
     }
