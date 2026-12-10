@@ -142,14 +142,14 @@ css('filmcards', `
 .sc-filmcards .booth .lbl { position: absolute; left: 0; right: 0; bottom: 6%; text-align: center; font: 400 calc(var(--sw) * .022) / 1 ${CINZEL}; color: #f1d58f; letter-spacing: .1em; text-shadow: 0 0 6px #000; }
 .sc-filmcards .booth .shutter { position: absolute; inset: 0; background: rgba(255,240,200,.14); mix-blend-mode: screen; }
 .sc-filmcards .pit { position: absolute; z-index: 6; bottom: 0; right: 1.5%; width: calc(var(--sw) * .3); aspect-ratio: 1.5; pointer-events: none; }
-.sc-filmcards .pit .lamp { position: absolute; left: 30%; top: -10%; width: 80%; aspect-ratio: 1; translate: -50% 0; border-radius: 50%; background: radial-gradient(circle, rgba(255,205,130,.42), rgba(255,180,100,.12) 40%, transparent 68%); }
-.sc-filmcards .pit .upright { position: absolute; left: 4%; bottom: 0; width: 58%; height: 62%; background: linear-gradient(90deg, #1b100a, #2a1910 40%, #140b06); border-radius: 4% 4% 0 0; box-shadow: inset 0 calc(var(--sw) * .01) 0 #3a2416; }
+.sc-filmcards .pit .lamp { position: absolute; left: 34%; top: -30%; width: 120%; aspect-ratio: 1; translate: -50% 0; border-radius: 50%; background: radial-gradient(circle, rgba(255,205,130,.55), rgba(255,180,100,.18) 38%, transparent 66%); }
+.sc-filmcards .pit .upright { position: absolute; left: 4%; bottom: 0; width: 58%; height: 62%; background: linear-gradient(180deg, rgba(255,200,130,.22), transparent 30%), linear-gradient(90deg, #3a2213, #5e3820 40%, #2c190d); border-radius: 4% 4% 0 0; box-shadow: inset 0 calc(var(--pw, 100px) * .02) 0 #8a5a33, 0 0 calc(var(--pw, 100px) * .06) rgba(255,190,110,.25); }
 .sc-filmcards .pit .upright::before { content: ''; position: absolute; left: -6%; right: -6%; top: 46%; height: 8%; background: repeating-linear-gradient(90deg, #ece4d0 0 6%, #1b1612 6% 6.6%); box-shadow: 0 2px 0 #0b0604; }
 .sc-filmcards .pit .upright::after { content: ''; position: absolute; left: 36%; top: 10%; width: 8%; height: 20%; background: radial-gradient(circle at 50% 30%, #ffe6ad 0 25%, #c2862c 40%, transparent 60%); }
-.sc-filmcards .pit .pianist { position: absolute; left: 60%; bottom: 0; width: 26%; height: 58%; transform-origin: 50% 100%; }
+.sc-filmcards .pit .pianist { position: absolute; left: 60%; bottom: 0; width: 26%; height: 58%; transform-origin: 50% 100%; filter: drop-shadow(-1px -1px 0 rgba(255,205,140,.75)) drop-shadow(0 0 calc(var(--pw, 100px) * .03) rgba(255,190,110,.45)); }
 .sc-filmcards .pit .pianist::before { content: ''; position: absolute; left: 22%; top: 0; width: 46%; aspect-ratio: 1; border-radius: 50%; background: #050403; }
 .sc-filmcards .pit .pianist::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 64%; border-radius: 45% 45% 0 0; background: #050403; }
-.sc-filmcards .pit .note { position: absolute; left: 30%; top: 10%; font: 400 calc(var(--sw) * .045) / 1 Georgia, serif; color: rgba(255,220,160,.85); text-shadow: 0 0 8px rgba(255,190,90,.6); }
+.sc-filmcards .pit .note { position: absolute; left: 30%; top: 10%; font: 400 calc(var(--pw, 100px) * .15) / 1 Georgia, serif; color: rgba(255,220,160,.85); text-shadow: 0 0 8px rgba(255,190,90,.6); }
 .sc-filmcards .torch { position: absolute; z-index: 6; bottom: -2%; width: calc(var(--sw) * .55); height: 46%; translate: -50% 0; transform-origin: 50% 100%; pointer-events: none; opacity: 0; mix-blend-mode: screen;
   background: linear-gradient(0deg, rgba(255,246,210,.6), rgba(255,246,210,.12) 60%, transparent); clip-path: polygon(47% 100%, 53% 100%, 78% 0, 22% 0); filter: blur(6px); }
 `);
@@ -230,7 +230,12 @@ export default function filmcards(root, ctx) {
     root.classList.toggle('tall', tall);
     // the porthole goes high in a corner, clear of the screen
     Object.assign(booth.style, tall ? { right: '4%', left: 'auto', top: '4%' } : { left: '3%', right: 'auto', top: '13%' });
-    pit.style.display = tall && H / W > 1.7 ? 'none' : '';
+    // the pianist sits in the pit below the screen, bottom right: bigger on tall screens, where there's room under it
+    const sw = Math.min(W * (tall ? 0.76 : 0.62), H * 0.6 * 1.37);
+    const below = H - (H * 0.42 + sw / 1.37 / 2); // space left under the screen
+    const pw = tall ? Math.min(W * 0.5, below * 0.8 * 1.5) : Math.min(sw * 0.4, W * 0.2);
+    Object.assign(pit.style, { display: '', width: Math.round(pw) + 'px', right: tall ? '3%' : '1.5%' });
+    pit.style.setProperty('--pw', Math.round(pw) + 'px');
   };
   size();
   const ro = new ResizeObserver(size);
