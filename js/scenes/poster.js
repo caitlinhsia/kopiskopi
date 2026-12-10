@@ -714,10 +714,11 @@ export default function poster(root, ctx) {
     el('div', 'v', st, ctx.track?.name ? ctx.track.name.slice(0, 18) : 'ADMIT ONE');
     el('div', 'bc', st);
     [0.3, 0.7].forEach((y) => { const h = el('div', 'hole', main); h.style.top = `calc(${y * 100}% - 2%)`; });
-    const fam = pick([RUBIK, BUNGEE, ANTON, SHRIK]);
-    const ly = lyric(act, { ...line, text: words.join(' ') }, { family: fam, weight: 400, upper: fam !== SHRIK, lineHeight: 1, maxSize: 200, gap: 0.24, fill: 0.95 });
+    const fam = pick([RUBIK, BUNGEE, ANTON]);
+    const ly = lyric(act, { ...line, text: words.join(' ') }, { family: fam, weight: 400, upper: true, lineHeight: 1.06, maxSize: 200, gap: 0.24, fill: 0.92 });
     if (!line?.wordTimes?.length) ly.spans.forEach((sp) => sp.classList.remove('wait'));
     act.style.setProperty('--hero', pal.accent);
+    act.style.setProperty('--hero-scale', '1.03');
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) anim(t, [{ transform: `translateY(60%) rotate(${rand(-14, 14).toFixed(0)}deg)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 560, easing: 'cubic-bezier(.2,1.2,.4,1)' });
     // on the way out, the stub tears off and drops
     return { s, list: ly.spans.map((sp) => [sp]), parts: [t], out: (p) => {
@@ -755,7 +756,6 @@ export default function poster(root, ctx) {
     const was = style;
     if (!again) {
       pics.line(l); nextStyle(l); n++;
-      const F = new URLSearchParams(location.search).get('pstyle'); if (F) style = F;
       if (style === 'riso') riso += 1;
       const tilt = { bars: 1.6, swiss: 3, gig: 4, riso: 3.5, press: 2.5, spread: 3, paste: 0.6, zine: 1, stub: 1 }[style];
       v = { k: rand(0.74, 1), ay: pick([0, 0.2, 0.5, 0.8, 1]), flip: chance(0.5), alt: chance(0.4), ang: rand(-tilt, tilt), dx: rand(-4, 4), dy: rand(-3, 3), sc: 1 + Math.abs(rand(-tilt, tilt)) * 0.012, blur: pick([0, 0, 4, 10]), t0: clock };
