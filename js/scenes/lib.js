@@ -312,8 +312,8 @@ css('kk-room', `
 .kk-lyric[data-in='pop'] .lw.wait { transform: scale(.55); }
 .kk-lyric[data-in='slide'] .lw.wait { transform: translateX(.3em); }
 .kk-lyric[data-in='drop'] .lw.wait { transform: translateY(-.5em) rotate(-5deg); }
-.kk-lyric[data-in='stretch'] .lw.wait { transform: scaleY(.25); transform-origin: 50% 100%; }
-.kk-lyric[data-in='tilt'] .lw.wait { transform: rotate(8deg) translateY(.15em); transform-origin: 0 100%; }
+.kk-lyric[data-in='stretch'] .lw.wait { transform: scaleY(.7); transform-origin: 50% 100%; }
+.kk-lyric[data-in='tilt'] .lw.wait { transform: rotate(4deg) translateY(.1em); transform-origin: 0 100%; }
 /* one word per line carries the line: a touch bigger, brighter and heavier */
 .kk-lyric .lw.hero { transform-origin: 50% 80%; transition: opacity .16s ease-out, filter .24s ease-out, transform .24s cubic-bezier(.2,.8,.2,1), color .2s, scale .5s cubic-bezier(.2,1.4,.4,1); }
 .kk-lyric .lw.hero:not(.wait) { scale: var(--hero-scale, 1.1); color: var(--hero, inherit); font-weight: bolder; }
