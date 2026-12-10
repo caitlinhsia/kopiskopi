@@ -245,6 +245,8 @@ css('subway-x', `
 .sc-subway .cap svg { flex: none; width: 1.4em; height: 1.4em; fill: none; stroke: #ffd23f; stroke-width: 2; }
 .sc-subway .cap.big { width: 80%; height: 26%; bottom: 10%; align-items: center; }
 .sc-subway .cap.big .cbox { position: relative; flex: 1; height: 100%; --ghost: .25; --hero: #ffd23f; }
+.sc-subway:has(.phn) .cap:not(.big) { left: 5%; translate: 0 0; max-width: 44%; }
+.sc-subway.tall:has(.phn) .cap:not(.big) { left: 50%; translate: -50% 0; max-width: 86%; bottom: auto; top: 4%; }
 `);
 
 const SPEAKER = '<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg>';
@@ -602,7 +604,9 @@ export default function subway(root, ctx) {
     area.style.setProperty('--ns', ns.toFixed(1) + 'px');
     const hero = heroOf(words);
     const sts = pts.map(([x, y]) => { const d = el('div', 'st', area); Object.assign(d.style, { left: x + '%', top: y + '%' }); return d; });
-    const nms = words.map((w, i) => { const d = el('div', 'nm' + (i === hero ? ' hero' : ''), area, w); Object.assign(d.style, { left: pts[i][0] + '%', top: `calc(${pts[i][1]}% + ${ns * 0.75}px)` }); return d; });
+    // a stop where the line turns straight down gets its name above, clear of the line
+    const turns = (i) => pts[i + 1] && pts[i + 1][0] === pts[i][0];
+    const nms = words.map((w, i) => { const d = el('div', 'nm' + (i === hero ? ' hero' : ''), area, w); Object.assign(d.style, { left: pts[i][0] + '%', top: turns(i) ? `calc(${pts[i][1]}% - ${ns * 1.75}px)` : `calc(${pts[i][1]}% + ${ns * 0.75}px)` }); return d; });
     const you = el('div', 'you', area);
     Object.assign(you.style, { left: (pts[0]?.[0] ?? 50) + '%', top: (pts[0]?.[1] ?? 50) + '%' });
     if (!still) anim(o, [{ transform: 'scale(.9) translateY(4%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 380, easing: 'cubic-bezier(.2,.9,.3,1)' });

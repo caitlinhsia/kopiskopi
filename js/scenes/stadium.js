@@ -469,6 +469,7 @@ export default function stadium(root, ctx) {
       beams.forEach((b) => (b.style.rotate = (Math.sin(t * 0.6 + b._i * 1.7) * 25).toFixed(1) + 'deg'));
       const { g, w, h } = crowd;
       g.clearRect(0, 0, w, h);
+      const signs = []; // drawn last, so no phone light sits over one
       for (const p of people) {
         const rowY = h * (0.3 + p.row * 0.17);
         const s = Math.max(w, 600) / 900 * (0.6 + p.row * 0.22) * 30;
@@ -492,7 +493,16 @@ export default function stadium(root, ctx) {
           }
           if (arms > 0.5) g.fillRect(x + s * 0.4 - sway * 0.5, y - s * 1.9, s * 0.18, s * 1.6);
         }
-        if (p.sign && p.row > 1) {
+        if (p.sign && p.row > 1) signs.push({ p, x, y, s, body });
+        g.beginPath(); g.arc(x, y - s * 0.4, s * 0.42, 0, 7); g.fill();
+        g.beginPath(); g.ellipse(x, y + s * 0.6, s * 0.75, s * 0.6, 0, Math.PI, 0); g.fill();
+        g.fillRect(x - s * 0.75, y + s * 0.6, s * 1.5, h);
+        // the screen's glow catching the tops of heads
+        g.fillStyle = 'rgba(160,150,255,.12)';
+        g.beginPath(); g.arc(x, y - s * 0.5, s * 0.36, Math.PI * 1.1, Math.PI * 1.9); g.fill();
+      }
+      for (const { p, x, y, s, body } of signs) {
+        {
           const sg = p.sign, maxW = s * 3.4;
           let fs = s * 0.52;
           g.font = `400 ${fs}px ${sg.font}`;
@@ -505,14 +515,8 @@ export default function stadium(root, ctx) {
           g.fillStyle = sg.bg; g.fillRect(-sw / 2, -sh / 2, sw, sh);
           g.fillStyle = 'rgba(160,150,255,.18)'; g.fillRect(-sw / 2, -sh / 2, sw, sh * 0.2);
           g.fillStyle = sg.ink; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(sg.text, 0, sh * 0.04);
-          g.restore(); g.fillStyle = body;
+          g.restore();
         }
-        g.beginPath(); g.arc(x, y - s * 0.4, s * 0.42, 0, 7); g.fill();
-        g.beginPath(); g.ellipse(x, y + s * 0.6, s * 0.75, s * 0.6, 0, Math.PI, 0); g.fill();
-        g.fillRect(x - s * 0.75, y + s * 0.6, s * 1.5, h);
-        // the screen's glow catching the tops of heads
-        g.fillStyle = 'rgba(160,150,255,.12)';
-        g.beginPath(); g.arc(x, y - s * 0.5, s * 0.36, Math.PI * 1.1, Math.PI * 1.9); g.fill();
       }
       if (confetti.length) {
         const H = box.offsetParent ? world.clientHeight : h;

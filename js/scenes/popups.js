@@ -464,7 +464,7 @@ export default function popups(root, ctx) {
     const mh = mw / ma;
     root.style.setProperty('--ma', ma);
     root.style.setProperty('--mw', mw + 'px');
-    desk.style.setProperty('--u', Math.max(9, mw * (tall ? 0.03 : 0.0155)) + 'px');
+    desk.style.setProperty('--u', Math.max(9, mw * (tall ? 0.036 : 0.0155)) + 'px');
     const deskY = mh * 0.97;
     const pw = mw * (tall ? 0.5 : 0.22), ph = pw * 2.15;
     const phoneX = mw * 1.08, phoneY = deskY - ph - pw * 0.03;
@@ -585,6 +585,14 @@ export default function popups(root, ctx) {
     await wait(140);
     closeWin(w);
   }
+  // the window holding the sung line sits above the error pile, so the pile never hides it
+  let lifted = null;
+  function lift(node) {
+    const w = node?.closest?.('.win');
+    if (lifted && lifted !== w) { const i = wins.indexOf(lifted); lifted.style.zIndex = i < 0 ? '' : 10 + i; }
+    lifted = w;
+    if (w) w.style.zIndex = 29;
+  }
   function ding() { tray.classList.remove('ding'); void tray.offsetWidth; tray.classList.add('ding'); }
 
   function makeWin(kind, l) {
@@ -592,7 +600,7 @@ export default function popups(root, ctx) {
     const buddy = pick(SN);
     const title = kind === 'web' ? 'kopisearch - Netscape' : kind === 'pad' ? 'lyrics.txt - Notepad' : kind === 'copy' ? 'Copying…' : kind === 'im' ? `${buddy} - Instant Message` : pick(TITLES);
     const wpct = tall ? rand(90, 95) : kind === 'web' ? rand(76, 86) : kind === 'pad' ? rand(68, 80) : kind === 'im' ? rand(52, 64) : rand(60, 76);
-    const hpct = tall ? (kind === 'web' ? rand(70, 80) : kind === 'im' ? rand(46, 54) : rand(40, 48)) : kind === 'web' ? rand(80, 86) : kind === 'pad' ? rand(58, 66) : kind === 'im' ? rand(56, 66) : rand(50, 60);
+    const hpct = tall ? (kind === 'web' ? rand(82, 88) : kind === 'im' ? rand(46, 54) : rand(40, 48)) : kind === 'web' ? rand(80, 86) : kind === 'pad' ? rand(58, 66) : kind === 'im' ? rand(56, 66) : rand(50, 60);
     const w = el('div', 'win ' + kind, desk);
     Object.assign(w.style, { width: wpct + '%', height: hpct + '%', left: rand(2, 96 - wpct) + '%', top: rand(2, 91 - 7.5 - hpct) + '%' });
     const ttl = el('div', 'ttl', w);
@@ -747,6 +755,7 @@ export default function popups(root, ctx) {
     feat.style.setProperty('--hl', pick(['#ffe66b', '#ffc4d6', '#bff0c8', '#cfe0ff']));
     ans.style.fontStyle = fam === WEB && wt === 400 ? 'italic' : '';
     ans.style.setProperty('--hero', '#c00');
+    lift(ans);
     lyr = lyric(ans, l, { family: fam, weight: wt, lineHeight: lh, maxSize: vh * 0.16, gap: 0.24, fill: 0.98 });
     if (said >= 0) lyr.light(said);
   }
@@ -900,6 +909,7 @@ export default function popups(root, ctx) {
     if (!alive()) return;
     P.lb.style.color = P.color;
     P.lb.style.setProperty('--hero', P.hero);
+    lift(P.lb);
     lyr = lyric(P.lb, l, { family: P.face[0], weight: P.face[1], lineHeight: P.face[2], maxSize: b.view.clientHeight * 0.2, gap: 0.26, fill: 0.96 });
     if (said >= 0) lyr.light(said);
     // the pointer drifts toward a link, ready for the next line
@@ -1278,6 +1288,7 @@ export default function popups(root, ctx) {
     if (!alive()) return;
     txt.style.color = pad ? '#000' : kind === 'im' ? pick(['#00007a', '#000', '#7a0060']) : l.isChorus ? '#7a0c0c' : pick(['#000', '#000', '#000080', '#1d3b1d', '#3b1d3b']);
     txt.style.setProperty('--hero', l.isChorus ? '#d01414' : '#0a3fd0');
+    lift(txt);
     lyr = lyric(txt, l, { family: fam, weight: wt, lineHeight: lh, maxSize: pad ? 70 : 100, gap: pad ? 0.5 : 0.3, fill: pad ? 0.95 : 0.88 });
     if (said >= 0) lyr.light(said);
     const w = wins[wins.length - 1];

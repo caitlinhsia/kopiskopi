@@ -6,7 +6,7 @@
 // or the phone locks and the lines buzz in as notifications. The camera
 // drifts, tilts and zooms into whatever matters, and on wide screens the
 // loud lines echo big beside the phone.
-import { el, css, anim, rand, pick, chance, clamp, sequencer, svg, fitRows, fontReady } from './lib.js';
+import { el, css, anim, rand, pick, chance, shuffle, clamp, sequencer, svg, fitRows, fontReady } from './lib.js';
 import { coversFor } from './art.js';
 
 css('chat', `
@@ -536,7 +536,7 @@ export default function chat(root, ctx) {
   }
 
   // ---- lock-screen notifications
-  function notify(line, from) {
+  function notify(line, from, text) {
     const n = el('div', 'note');
     icon(el('div', 'ic', n), '', BUBBLE_ICON);
     const body = el('div', null, n);
@@ -545,7 +545,7 @@ export default function chat(root, ctx) {
     el('span', null, nh, 'now');
     const nb = el('div', 'nb', body);
     if (from.group) el('b', null, nb, pick(from.members).name + ': ');
-    const spans = line ? words(nb, line, !!line.wordTimes?.length) : (nb.textContent = '🎤 Audio Message', []);
+    const spans = line ? words(nb, line, !!line.wordTimes?.length) : (nb.textContent = text || '🎤 Audio Message', []);
     notes.prepend(n);
     [...notes.children].forEach((x, i) => { x.classList.toggle('old', i === 1); x.classList.toggle('older', i >= 2); if (i > 3) x.remove(); });
     if (!reduce) A(n, [{ transform: 'translateY(-60%) scale(.9)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 480, easing: 'cubic-bezier(.2,1.2,.4,1)' });
@@ -744,6 +744,14 @@ export default function chat(root, ctx) {
     echo.style.opacity = '0';
     clearCompose();
     openContact(makeContact((ctx.track?.artists || 'Unknown').split(',')[0], { art: ctx.track?.artUrl || null }), 'none');
+    // before the first line: the phone's locked on the table and buzzing with friends going on about this song
+    show('lock');
+    camera({ x: 0.5, y: 0.7, zoom: 1.25, zoomTall: 1.04 });
+    const song = ctx.track?.name ? `“${ctx.track.name}”` : 'this song';
+    const chatter = shuffle([`ok ${song} is so good`, 'are you listening to this rn', 'you up?', `🎧 sent you ${song}`, 'this one is about you lol', 'PLAY IT LOUD']);
+    notify(null, freshContact(), chatter[0]);
+    later(() => { if (view === 'lock' && mode === null) notify(null, freshContact(), chatter[1]); }, 1300);
+    later(() => { if (view === 'lock' && mode === null) notify(null, contacts.find((c) => c.group) || makeContact(pick(GROUPS), { group: true }), chatter[2]); }, 2800);
   }
   reset();
 

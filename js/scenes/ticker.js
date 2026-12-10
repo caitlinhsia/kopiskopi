@@ -251,6 +251,15 @@ css('ticker-seg', `
 .sc-ticker .social .stats .hrt.on { color: #e0245e; }
 .sc-ticker .social .stats .hrt.on b { color: #e0245e; }
 .sc-ticker .social .rx { font-size: clamp(11px, 1.8vmin, 17px); }
+.sc-ticker .social .typ { display: flex; gap: .3em; align-items: center; height: 1.3em; }
+.sc-ticker .social .typ i { width: .45em; height: .45em; border-radius: 50%; background: #99a; animation: kk-tk-typ 1s infinite; }
+.sc-ticker .social .typ i:nth-child(2) { animation-delay: .15s; } .sc-ticker .social .typ i:nth-child(3) { animation-delay: .3s; }
+@keyframes kk-tk-typ { 0%, 60%, 100% { opacity: .3; transform: none; } 30% { opacity: 1; transform: translateY(-25%); } }
+.sc-ticker .social .trend { position: absolute; left: 3%; top: 10%; width: min(17%, 30vh); padding: 1.6vmin 1.8vmin; border-radius: 1.4vmin; background: rgba(255,255,255,.1); backdrop-filter: blur(8px); color: #fff; font: 400 clamp(10px, 1.5vmin, 15px) / 1.25 ${HEAD}; box-shadow: inset 0 0 0 1px rgba(255,255,255,.15); }
+.sc-ticker .social .trend h4 { margin: 0 0 .8em; font: 700 1.25em ${HEAD}; }
+.sc-ticker .social .trend .tr { margin-bottom: .9em; } .sc-ticker .social .trend small { display: block; color: rgba(255,255,255,.55); font-size: .82em; }
+.sc-ticker .social .trend b { display: block; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .sc-ticker .social .trend .hot b { color: #ff6b74; }
+@media (prefers-reduced-motion: reduce) { .sc-ticker .social .typ i { animation: none; } }
 `);
 
 const WX = '<svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="4"/><path d="M9 1.5v2M9 14.5v2M1.5 9h2M14.5 9h2M3.8 3.8l1.4 1.4M12.8 12.8l1.4 1.4"/><path d="M10 20h9a3.5 3.5 0 0 0 0-7 5 5 0 0 0-9.4 1.6A2.8 2.8 0 0 0 10 20z"/></svg>';
@@ -572,16 +581,27 @@ export default function ticker(root, ctx) {
     const rx = Array.from({ length: nR }, () => {
       const [hh, cc] = pick(HANDLES);
       const p = el('div', 'post rx', feed);
-      p.style.opacity = '0';
       const a = el('div', 'av', p, hh[0].toUpperCase()); a.style.background = cc;
       const w = el('div', 'who', p, hh); el('span', '', w, '· replying');
-      el('div', '', p, pick(REACTS)).style.gridColumn = '2';
+      // typing dots until the reply lands
+      const t = el('div', 'typ', p); t.style.gridColumn = '2';
+      el('i', '', t); el('i', '', t); el('i', '', t);
+      p.react = pick(REACTS); p.typ = t;
       return p;
     });
+    // on wide screens, what's trending runs down the side, so the feed never sits alone
+    if (!tallNow()) {
+      const tr = el('div', 'trend', e);
+      el('h4', '', tr, 'Trending');
+      const ws = (line.words || line.text.split(/\s+/)).map((w) => String(w.text ?? w).replace(/[^\p{L}\p{N}']/gu, '')).filter((w) => w.length > 3);
+      const top = ws.sort((a, b) => b.length - a.length)[0] || 'kopi';
+      const items = [[`#${top}`, `${randi(12, 98)}.${randi(1, 9)}K posts`], [ctx.track?.artists || 'Music', 'Trending in Music'], [pick(['#NightShift', '#KopiO', '#LastTrain', '#Encore']), `${randi(2, 40)}K posts`], [ctx.track?.name || 'New release', 'Music · Trending']];
+      items.forEach(([a, b], i) => { const r = el('div', 'tr' + (i ? '' : ' hot'), tr); el('small', '', r, `${i + 1} · ${b}`); el('b', '', r, a); });
+    }
     const face = pick([[HEAD, 700], [HEAD, 500], [SERIF, 700]]);
     lyr = lyric(txt, line, { family: face[0], weight: face[1], lineHeight: 1.1, maxSize: clamp(root.clientHeight * 0.085, 18, 76), gap: 0.24, fill: 0.95 });
     const dur = clamp((line.duration || 3000) / 1000, 1.5, 6);
-    rx.forEach((p, i) => after(dur * (0.3 + i * 0.25), () => { p.style.opacity = '1'; if (!still) anim(p, [{ transform: 'translateY(30%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 320, easing: 'cubic-bezier(.2,.9,.3,1)' }); }));
+    rx.forEach((p, i) => after(dur * (0.3 + i * 0.25), () => { p.typ.replaceWith(Object.assign(document.createElement('div'), { textContent: p.react, style: 'grid-column:2' })); if (!still) anim(p, [{ transform: 'scale(.98)' }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.9,.3,1)' }); }));
     after(dur * 0.6, () => { hr.classList.add('on'); anim(hr, [{ transform: 'scale(1)' }, { transform: 'scale(1.35)' }, { transform: 'scale(1)' }], 300); likes && (likes.rate *= 3); });
   }
 

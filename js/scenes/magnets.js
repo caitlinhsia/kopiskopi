@@ -617,7 +617,7 @@ export default function magnets(root, ctx) {
     it.e.querySelector('.lw')?.classList.remove('wait');
   }
 
-  function pickMode(l) {
+  function pickMode(l) { return 'list';
     if (untilPeek <= 0) { untilPeek = randi(6, 9); return 'leftovers'; }
     const long = l.text.length > 46;
     if (lastMode === 'list' && !long && chance(0.4)) return 'list';

@@ -135,6 +135,9 @@ export default function bignight(root, ctx) {
   const running = new Set(); // camera moves and wipes in flight, so pause can hold them
   const track = (a) => { if (!a) return a; running.add(a); if (paused) a.pause(); a.finished.catch(() => {}).then(() => running.delete(a)); return a; };
   let leaving = [];
+  // delays on the song clock, so pause holds them
+  let timers = [];
+  const later = (sec, fn) => timers.push({ at: sec, fn });
 
   function setNav(where) {
     if (where === 'arena') return;
@@ -244,7 +247,7 @@ export default function bignight(root, ctx) {
       const d = el('div', 'disp', o, '$2.40');
       const arm = el('div', 'arm', o);
       track(anim(arm, [{ rotate: '0deg' }, { rotate: '0deg', offset: 0.35 }, { rotate: '-78deg' }], { duration: 1100, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' }));
-      setTimeout(() => { d.textContent = 'THANK YOU'; }, 500);
+      later(0.5, () => { d.textContent = 'THANK YOU'; });
     });
   }
   // at the gate: the ticket gets scanned, then the floodlights
@@ -282,7 +285,7 @@ export default function bignight(root, ctx) {
     }
     if (from && !still) {
       if (to === 'road' && from === 'city') (chance(0.5) ? tunnel : toll)();
-      if (to === 'arena') setTimeout(() => cur === 'arena' && ticket(), 350);
+      if (to === 'arena') later(0.35, () => cur === 'arena' && ticket());
     } else if (from && to === 'arena') ticket();
     car.classList.toggle('off', to === 'arena');
     car.classList.toggle('road', to === 'road');
@@ -314,7 +317,7 @@ export default function bignight(root, ctx) {
   function wipe() {
     if (still) { drops.length = 0; return; }
     const a = track(anim(wiper, [{ rotate: '178deg' }, { rotate: '112deg', offset: 0.5 }, { rotate: '178deg' }], { duration: 900, easing: 'ease-in-out' }));
-    setTimeout(() => { drops.length = Math.floor(drops.length * 0.15); }, 420);
+    later(0.42, () => { drops.length = Math.floor(drops.length * 0.15); });
     return a;
   }
 
@@ -362,6 +365,11 @@ export default function bignight(root, ctx) {
       const dt = tk.dt;
       if (!dt) return;
       t += dt;
+      if (timers.length) {
+        const due = [];
+        timers = timers.filter((x) => ((x.at -= dt) > 0 ? true : (due.push(x), false)));
+        due.forEach((x) => safe(x, 'fn'));
+      }
       drawBeads(dt);
       if (cur && cur !== 'arena') {
         km = Math.max(0.2, km - dt * (cur === 'road' ? 0.06 : 0.025));
