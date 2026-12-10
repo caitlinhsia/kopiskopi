@@ -131,8 +131,8 @@ export default function stadium(root, ctx) {
     if (!ws.length) return;
     const long = ws.slice().sort((a, b) => b.length - a.length);
     const texts = [long[0].toUpperCase(), (long[1] || long[0]).toUpperCase(), `I ♥ ${(ctx.track?.artists || 'YOU').split(/[,&]/)[0].trim().toUpperCase().slice(0, 12)}`, long[0].toLowerCase() + '!!'];
-    const cands = people.filter((p) => p.row >= 2);
-    const n = l.isChorus ? 6 : 4;
+    const cands = people.filter((p) => p.row >= 2 && p.row <= 3 && p.x > 0.06 && p.x < 0.94);
+    const n = l.isChorus ? 5 : 3;
     for (let i = 0; i < n && cands.length; i++) {
       const p = cands.splice(Math.floor(Math.random() * cands.length), 1)[0];
       const [bg, ink] = pick(SIGN_BOARDS);
@@ -493,9 +493,12 @@ export default function stadium(root, ctx) {
           if (arms > 0.5) g.fillRect(x + s * 0.4 - sway * 0.5, y - s * 1.9, s * 0.18, s * 1.6);
         }
         if (p.sign && p.row > 1) {
-          const sg = p.sign, fs = s * 0.62;
+          const sg = p.sign, maxW = s * 3.4;
+          let fs = s * 0.52;
           g.font = `400 ${fs}px ${sg.font}`;
-          const sw = Math.max(s * 2, g.measureText(sg.text).width + s * 0.7), sh = s * 1.15;
+          const tw = g.measureText(sg.text).width;
+          if (tw > maxW - s * 0.5) { fs *= (maxW - s * 0.5) / tw; g.font = `400 ${fs}px ${sg.font}`; }
+          const sw = Math.min(maxW, Math.max(s * 1.8, g.measureText(sg.text).width + s * 0.5)), sh = s * 1.0;
           const sx = x + Math.sin(t * 1.3 + p.ph) * s * 0.15;
           g.save(); g.translate(sx, y - s * 2.15); g.rotate(sg.tilt + Math.sin(t * 1.1 + p.ph) * 0.05);
           g.fillStyle = body; g.fillRect(-sw * 0.38, sh * 0.3, s * 0.16, s * 1.2); g.fillRect(sw * 0.3, sh * 0.3, s * 0.16, s * 1.2);

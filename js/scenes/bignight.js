@@ -10,7 +10,7 @@
 // the road the windscreen stays put in front of us: the pillars, the dash,
 // rain beading on the glass and a wiper that clears it, and the sat-nav
 // counting down to the stadium.
-import { el, css, anim, rand, pick, canvas, clamp } from './lib.js';
+import { el, css, anim, rand, pick, canvas, clamp, useFonts, fitRows, chance } from './lib.js';
 import city from './neonsign.js';
 import road from './nightdrive.js';
 import arena from './stadium.js';
@@ -41,6 +41,50 @@ css('bignight', `
 .sc-bignight .nav i { width: 0; height: 0; border: .4em solid transparent; border-bottom: .75em solid #5fd0ff; border-top: 0; translate: 0 -.1em; }
 .sc-bignight .nav b { font-weight: 500; color: #fff; }
 .sc-bignight .streak { position: absolute; z-index: 4; height: .4vmin; min-height: 2px; border-radius: 99px; pointer-events: none; filter: blur(1px); }
+.sc-bignight .radio { position: absolute; left: 50%; bottom: 1.2%; translate: -50% 0; width: min(30vw, 44vh); padding: .5em .8em; border-radius: .4em; background: #06080a; box-shadow: inset 0 0 0 1px #1f262b, 0 0 1.4vmin rgba(80,220,200,.18);
+  font: 400 clamp(11px, 1.9vmin, 17px) / 1.15 'VT323', monospace; color: #7ff5dc; text-shadow: 0 0 .3em rgba(80,240,210,.7); overflow: hidden; z-index: 2; }
+.sc-bignight .radio .st { display: flex; justify-content: space-between; color: #ffb547; text-shadow: 0 0 .3em rgba(255,170,60,.7); font-size: .8em; letter-spacing: .08em; }
+.sc-bignight .radio .rds { white-space: nowrap; display: inline-block; padding-left: 100%; animation: kk-bn-rds var(--rd, 9s) linear infinite; letter-spacing: .06em; }
+@keyframes kk-bn-rds { to { transform: translateX(-100%); } }
+.sc-bignight.paused .radio .rds, .sc-bignight.paused .tunnel i, .sc-bignight.paused * { animation-play-state: paused !important; }
+.sc-bignight .car.road .radio { bottom: 2%; }
+/* the phone in its vent mount, lighting up with a text */
+.sc-bignight .mount { position: absolute; right: 8%; bottom: 2%; width: min(16vw, 26vh); transition: translate .5s cubic-bezier(.2,.8,.2,1); translate: 0 115%; aspect-ratio: .5; border-radius: 1.6vmin; background: #0b0b0f; box-shadow: 0 0 0 .35vmin #26252c, 0 1.4vmin 3vmin rgba(0,0,0,.7); z-index: 3;
+  padding: 7% 6%; display: flex; flex-direction: column; gap: .5em; transform-origin: 50% 100%; rotate: -4deg; overflow: hidden; }
+.sc-bignight .mount.lit { translate: 0 0; }
+.sc-bignight .mount .scr { position: absolute; inset: 3%; border-radius: 1.2vmin; background: linear-gradient(160deg, #233a5c, #4b2a55 55%, #13101e); opacity: 0; transition: opacity .4s; }
+.sc-bignight .mount.lit .scr { opacity: 1; }
+.sc-bignight .mount .clock { position: relative; font: 600 clamp(14px, 3.6vmin, 34px) / 1 'Inter Tight', sans-serif; color: #fff; text-align: center; margin-top: 6%; opacity: 0; transition: opacity .4s; }
+.sc-bignight .mount.lit .clock { opacity: .9; }
+.sc-bignight .mount .note { position: relative; padding: .55em .6em; border-radius: .8em; background: rgba(245,245,250,.86); color: #121218; font: 400 var(--pf, 15px) / 1.2 'Inter Tight', sans-serif; opacity: 0; translate: 0 -40%; }
+.sc-bignight .mount .note small { display: flex; justify-content: space-between; font: 600 .62em / 1 'Inter Tight', sans-serif; letter-spacing: .04em; color: #5a5a66; margin-bottom: .35em; text-transform: uppercase; }
+.sc-bignight .mount .note .lw.wait { opacity: .28; }
+.sc-bignight .mount .clip { position: absolute; left: 50%; bottom: -14%; width: 30%; height: 16%; translate: -50% 0; background: #1a1a20; border-radius: .4vmin; }
+.sc-bignight.tall .mount { right: 6%; width: 46vw; bottom: 8%; aspect-ratio: .62; }
+/* driving through a tunnel: sodium lamps rush overhead */
+.sc-bignight .tunnel { position: absolute; inset: 0; z-index: 4; pointer-events: none; background: radial-gradient(ellipse at 50% 55%, rgba(255,150,60,.1), rgba(10,5,0,.75) 75%); }
+.sc-bignight .tunnel i { position: absolute; left: 50%; top: 32%; width: 2vmin; height: .6vmin; border-radius: 99px; background: #ffb347; box-shadow: 0 0 2vmin 1vmin rgba(255,170,70,.6); animation: kk-bn-lamp .55s cubic-bezier(.5,0,1,.6) infinite; }
+@keyframes kk-bn-lamp { from { transform: translate(-50%, 0) scale(.3); opacity: 0; } 30% { opacity: 1; } to { transform: translate(var(--tx), -46vh) scale(5); opacity: 0; } }
+/* the toll plaza: canopy sign, lane lights and the barrier arm going up */
+.sc-bignight .toll { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+.sc-bignight .toll .canopy { position: absolute; left: 6%; right: 6%; top: 8%; height: 13%; background: linear-gradient(#1c2a3a, #0e1620); box-shadow: 0 1vmin 2vmin rgba(0,0,0,.6); display: flex; justify-content: space-around; align-items: center;
+  font: 700 clamp(12px, 3vmin, 30px) / 1 'Barlow Condensed', 'Inter Tight', sans-serif; letter-spacing: .12em; color: #ffe27a; }
+.sc-bignight .toll .canopy span:nth-child(2n) { color: #5cff8a; }
+.sc-bignight .toll .booth { position: absolute; left: 4%; bottom: 14%; width: 16%; height: 34%; background: linear-gradient(90deg, #2c3a44, #46525c); box-shadow: inset 0 0 0 .6vmin #1a2228; }
+.sc-bignight .toll .booth::after { content: ''; position: absolute; inset: 14% 12% 46%; background: rgba(255,230,170,.6); }
+.sc-bignight .toll .disp { position: absolute; left: 22%; bottom: 40%; padding: .3em .6em; background: #050505; color: #ff9b3a; font: 400 clamp(14px, 3.4vmin, 32px) / 1 'VT323', monospace; letter-spacing: .1em; box-shadow: 0 0 0 .4vmin #222; text-shadow: 0 0 .3em #ff8a20; }
+.sc-bignight .toll .arm { position: absolute; left: 20%; bottom: 30%; width: 48%; height: 1.4vmin; transform-origin: 0 50%; background: repeating-linear-gradient(90deg, #e33 0 8%, #fff 8% 16%); border-radius: 99px; box-shadow: 0 .4vmin .8vmin rgba(0,0,0,.5); }
+/* the ticket at the gate */
+.sc-bignight .ticket { position: absolute; left: 4%; top: 6%; z-index: 7; width: min(28vw, 42vh); aspect-ratio: 2.5; display: grid; grid-template-columns: 1fr 28%; border-radius: 1vmin; overflow: hidden; background: #f4efe2;
+  box-shadow: 0 1.4vmin 3vmin rgba(0,0,0,.6); font-size: calc(min(28vw, 42vh) * .045); color: #1b1a20; rotate: -3deg; pointer-events: none; }
+.sc-bignight.tall .ticket { width: 64vw; font-size: 2.9vw; left: 4%; top: 4%; }
+.sc-bignight .ticket .main { padding: 6% 7%; display: flex; flex-direction: column; gap: .25em; background: linear-gradient(120deg, var(--acc2, #ff3b7a) 0 12%, transparent 12%), #f4efe2; }
+.sc-bignight .ticket .main b { font: 400 2.1em / .95 'Bebas Neue', sans-serif; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-left: 10%; }
+.sc-bignight .ticket .main small { font: 500 .8em / 1.2 'DM Mono', monospace; letter-spacing: .06em; padding-left: 10%; }
+.sc-bignight .ticket .stub { position: relative; border-left: .25em dashed #b9b2a2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .3em; font: 500 .75em / 1 'DM Mono', monospace; }
+.sc-bignight .ticket .bars { width: 70%; height: 46%; background: repeating-linear-gradient(90deg, #111 0 2px, transparent 2px 4px, #111 4px 5px, transparent 5px 8px, #111 8px 11px, transparent 11px 12px); }
+.sc-bignight .ticket .beam { position: absolute; left: 6%; right: 6%; top: 20%; height: .25em; background: #ff2b2b; box-shadow: 0 0 1em #ff2b2b; }
+.sc-bignight .ticket .ok { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(40,200,110,.92); color: #fff; font: 400 2em / 1 'Bebas Neue', sans-serif; letter-spacing: .08em; opacity: 0; }
 .sc-bignight .white { position: absolute; inset: 0; z-index: 6; pointer-events: none; background: radial-gradient(ellipse at 50% 30%, #fffdf2, rgba(255,240,210,.85) 40%, rgba(255,230,190,.4)); opacity: 0; }
 `);
 
@@ -48,6 +92,8 @@ const STOPS = { city, road, arena };
 
 export default function bignight(root, ctx) {
   root.classList.add('sc-bignight');
+  const sizeUp = () => root.classList.toggle('tall', root.clientWidth < root.clientHeight);
+  const ro = new ResizeObserver(sizeUp); ro.observe(root); sizeUp();
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const safe = (inst, fn, ...a) => { try { return inst?.[fn]?.(...a); } catch (e) { console.error('[bignight]', e); } };
 
@@ -69,6 +115,18 @@ export default function bignight(root, ctx) {
   el('div', 'dash', car);
   const wiper = el('div', 'wiper', car);
   const nav = el('div', 'nav', car);
+  useFonts('VT323', 'Barlow+Condensed:wght@700', 'Bebas+Neue');
+  const radio = el('div', 'radio', car);
+  const rst = el('div', 'st', radio);
+  const rds = el('span', 'rds', el('div', '', radio));
+  const FM = pick(['98.7 KOPI FM', '101.3 NITE', '94.1 THE CITY', '88.8 LATE']);
+  rst.innerHTML = `<span>${FM}</span><span>ST ▮▮▮▯</span>`;
+  const mount = el('div', 'mount', car);
+  el('div', 'scr', mount);
+  const clock = el('div', 'clock', mount);
+  el('i', 'clip', mount);
+  let note = null, phoneLine = false, sinceText = 9, street = 'Main St';
+  const PEOPLE = ['mei', 'jun 🚗', 'aunty lin', 'sis', 'the group 🎟️', 'unknown', 'him'];
   const white = el('div', 'white', root);
   const drops = [];
   let km = rand(3, 6), wipeIn = rand(4, 7), t = 0;
@@ -82,8 +140,8 @@ export default function bignight(root, ctx) {
     if (where === 'arena') return;
     nav.innerHTML = '';
     el('i', '', nav);
-    if (where === 'road') nav.append('Exit 4 · ', el('b', '', null, 'Stadium'), ` · ${km.toFixed(1)} km`);
-    else nav.append(el('b', '', null, 'Stadium'), ` · ${km.toFixed(1)} km`);
+    if (where === 'road') nav.append(`↱ Exit 4 · `, el('b', '', null, street), ` · ${km.toFixed(1)} km`);
+    else nav.append(`on `, el('b', '', null, street), ` · Stadium ${km.toFixed(1)} km`);
   }
 
   /** The way the camera gets from one stop to the next. Returns [in, out] animations. */
@@ -134,6 +192,83 @@ export default function bignight(root, ctx) {
     }
   }
 
+  // the sat-nav names the road after the line; the radio scrolls it
+  function onRoad(line) {
+    if (!line || line.isGap) return;
+    const ws = line.text.replace(/[^\w' ]/g, '').split(/\s+/).filter((w) => w.length >= 4);
+    if (ws.length) {
+      const w = ws.sort((a, b) => b.length - a.length)[0];
+      street = w[0].toUpperCase() + w.slice(1).toLowerCase() + ' ' + pick(['St', 'Ave', 'Rd', 'Lane', 'Blvd', 'Way']);
+    }
+    rds.textContent = `♪ ${line.text.toUpperCase()}   ·   ${(ctx.track?.artists || '').toUpperCase()}`;
+    rds.style.setProperty('--rd', clamp(line.text.length * 0.22, 6, 14) + 's');
+    setNav(cur);
+  }
+  // now and then the line comes in as a text on the phone on the dash instead
+  function text(line) {
+    note?.remove(); note = null;
+    sinceText++;
+    const want = !line.isGap && !line.isChorus && cur !== 'arena' && sinceText >= 3 && line.words.length <= 12 && chance(0.33);
+    mount.classList.toggle('lit', want);
+    phoneLine = want;
+    stops.city.layer.style.filter = stops.road.layer.style.filter = want ? 'brightness(.5) blur(1.5px)' : '';
+    if (!want) return;
+    sinceText = 0;
+    const d = new Date();
+    clock.textContent = `${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}`;
+    note = el('div', 'note', mount);
+    const sm = el('small', '', note); sm.append(pick(PEOPLE)); el('span', '', sm, 'now');
+    const body = el('div', '', note);
+    const mw = mount.clientWidth * 0.72;
+    const { size } = fitRows(line.text, { family: "'Inter Tight', sans-serif", weight: 400, maxWidth: mw, maxHeight: mount.clientHeight * 0.42, maxSize: mw * 0.13, lineHeight: 1.2 });
+    note.style.setProperty('--pf', size + 'px');
+    line.words.forEach((w, i) => { if (i) body.append(' '); el('span', 'lw' + (line.wordTimes?.length ? ' wait' : ''), body, w); });
+    track(anim(note, [{ opacity: 0, translate: '0 -40%' }, { opacity: 1, translate: '0 0' }], { duration: still ? 1 : 420, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' }));
+    if (!still) track(anim(mount, [{ transform: 'translateX(0)' }, { transform: 'translateX(-3px)' }, { transform: 'translateX(3px)' }, { transform: 'translateX(-2px)' }, { transform: 'translateX(0)' }], { duration: 300, iterations: 2 }));
+  }
+  function overlay(cls, ms, build) {
+    const o = el('div', cls, root);
+    build?.(o);
+    const a = track(anim(o, [{ opacity: 0 }, { opacity: 1, offset: 0.12 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }], { duration: still ? 600 : ms, fill: 'forwards' }));
+    a.finished.catch(() => {}).then(() => o.remove());
+    return o;
+  }
+  function tunnel() {
+    overlay('tunnel', 1900, (o) => { for (let i = 0; i < 6; i++) { const l = el('i', '', o); l.style.setProperty('--tx', `${(i % 2 ? 1 : -1) * rand(20, 46)}vw`); l.style.animationDelay = (i * 0.09).toFixed(2) + 's'; } });
+  }
+  function toll() {
+    overlay('toll', 2200, (o) => {
+      const c = el('div', 'canopy', o);
+      ['TOLL', '✓', 'EXACT CHANGE', '✓', 'TAG ONLY'].forEach((x) => el('span', '', c, x));
+      el('div', 'booth', o);
+      const d = el('div', 'disp', o, '$2.40');
+      const arm = el('div', 'arm', o);
+      track(anim(arm, [{ rotate: '0deg' }, { rotate: '0deg', offset: 0.35 }, { rotate: '-78deg' }], { duration: 1100, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' }));
+      setTimeout(() => { d.textContent = 'THANK YOU'; }, 500);
+    });
+  }
+  // at the gate: the ticket gets scanned, then the floodlights
+  function ticket() {
+    const tk = el('div', 'ticket', root);
+    tk.style.setProperty('--acc2', pick(['#ff3b7a', '#3b8bff', '#ffb000', '#19c37d']));
+    const m = el('div', 'main', tk);
+    el('b', '', m, ctx.track?.name || 'Tonight');
+    el('small', '', m, (ctx.track?.artists || 'Live').split(',')[0].toUpperCase());
+    el('small', '', m, `GATE ${Math.ceil(rand(9))} · SEC ${100 + Math.ceil(rand(40))} · ROW ${pick('ABCDEFGH'.split(''))} · SEAT ${Math.ceil(rand(30))}`);
+    const st = el('div', 'stub', tk);
+    el('div', 'bars', st); el('span', '', st, 'ADMIT ONE');
+    const beam = el('i', 'beam', tk);
+    const ok = el('div', 'ok', tk, '✓ Enjoy the show');
+    if (still) { ok.style.opacity = 1; }
+    else {
+      track(anim(tk, [{ transform: 'translateY(40%) rotate(6deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)' }));
+      track(anim(beam, [{ top: '15%' }, { top: '80%' }, { top: '15%' }], { duration: 700, delay: 300 }));
+      track(anim(ok, [{ opacity: 0 }, { opacity: 1 }], { duration: 160, delay: 1000, fill: 'forwards' }));
+    }
+    const a = track(anim(tk, [{ opacity: 1 }, { opacity: 0, transform: 'translateY(-20%)' }], { duration: 400, delay: still ? 1500 : 1900, fill: 'forwards' }));
+    a.finished.catch(() => {}).then(() => tk.remove());
+  }
+
   function go(to, line, info) {
     const from = cur;
     cur = to;
@@ -145,6 +280,10 @@ export default function bignight(root, ctx) {
       safe(s.inst, 'onLine', line, info);
       for (let i = 0; i <= said; i++) safe(s.inst, 'onWord', { line, index: i, word: line.words[i] });
     }
+    if (from && !still) {
+      if (to === 'road' && from === 'city') (chance(0.5) ? tunnel : toll)();
+      if (to === 'arena') setTimeout(() => cur === 'arena' && ticket(), 350);
+    } else if (from && to === 'arena') ticket();
     car.classList.toggle('off', to === 'arena');
     car.classList.toggle('road', to === 'road');
     if (to !== 'arena' && from === 'arena') km = rand(3, 6);
@@ -207,11 +346,15 @@ export default function bignight(root, ctx) {
     onLine(line, info) {
       said = -1;
       const to = where(line);
-      if (to !== cur) return go(to, line, info);
+      onRoad(line);
+      const moved = to !== cur;
+      if (moved) go(to, line, info);
+      text(line);
+      if (moved) return;
       since++;
       safe(stops[cur].inst, 'onLine', line, info);
     },
-    onWord(w) { said = w.index; safe(stops[cur]?.inst, 'onWord', w); },
+    onWord(w) { said = w.index; safe(stops[cur]?.inst, 'onWord', w); if (note) [...note.querySelectorAll('.lw')].forEach((s, i) => i <= w.index && s.classList.remove('wait')); },
     onBeat(b) { safe(stops[cur]?.inst, 'onBeat', b); },
     onTick(tk) {
       if (cur) safe(stops[cur].inst, 'onTick', tk);
@@ -229,6 +372,7 @@ export default function bignight(root, ctx) {
     },
     onPause(p) {
       paused = p;
+      root.classList.toggle('paused', !!p);
       running.forEach((a) => (p ? a.pause() : a.play()));
       all().forEach((s) => safe(s.inst, 'onPause', p));
     },
@@ -237,6 +381,7 @@ export default function bignight(root, ctx) {
       running.forEach((a) => a.cancel());
       all().forEach((s) => { safe(s.inst, 'destroy'); s.layer.remove(); });
       beads.destroy();
+      ro.disconnect();
     },
   };
 }

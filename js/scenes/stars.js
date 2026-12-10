@@ -42,6 +42,34 @@ css('stars', `
 .sc-stars .frost .lw.kw:not(.wait) { color: #fff; text-shadow: 0 0 .1em #fff, 0 0 .6em rgba(160,225,255,.95); }
 .sc-stars .crack { position: absolute; pointer-events: none; overflow: visible; }
 .sc-stars .crack path { fill: none; stroke: rgba(235,248,255,.95); stroke-width: 2; stroke-linecap: round; filter: drop-shadow(0 0 3px rgba(170,220,255,.9)); }
+/* looking through the telescope: everything outside the eyepiece goes black */
+.sc-stars .sky-c, .sc-stars .ground, .sc-stars .snow { transform-origin: 50% 42%; transition: scale 1.1s cubic-bezier(.6,0,.2,1); }
+.sc-stars.eye-on .sky-c { scale: 2.4; } .sc-stars.eye-on .ground { scale: 2.4; } .sc-stars.eye-on .snow { scale: 1.6; }
+.sc-stars.eye-on .skyl { opacity: 0; } .sc-stars .skyl { transition: opacity .6s; }
+.sc-stars .eye { position: absolute; inset: 0; z-index: 5; pointer-events: none; --r: 36vmin;
+  background: radial-gradient(circle var(--r) at 50% 42%, transparent 97%, rgba(140,170,255,.5) 98.5%, #000 100%); }
+.sc-stars .eye svg { position: absolute; left: 50%; top: 42%; width: calc(var(--r) * 2); height: calc(var(--r) * 2); translate: -50% -50%; overflow: visible; }
+.sc-stars .eye svg * { fill: none; stroke: rgba(255,90,90,.55); stroke-width: .6; }
+.sc-stars .eye svg text { fill: rgba(255,120,120,.75); stroke: none; font: 500 3.2px 'IBM Plex Mono', monospace; letter-spacing: .3px; }
+.sc-stars .eye .log { position: absolute; left: 50%; top: calc(42% + var(--r) + 2vmin); translate: -50% 0; font: 400 clamp(10px, 1.6vmin, 14px) / 1.4 'IBM Plex Mono', monospace; letter-spacing: .14em; color: rgba(200,210,255,.6); text-transform: uppercase; white-space: nowrap; text-align: center; }
+.sc-stars .eye .in { position: absolute; left: 50%; top: 42%; width: calc(var(--r) * 1.4); height: calc(var(--r) * .9); translate: -50% -50%; color: #f4f6ff; --ghost: .1; text-shadow: 0 0 .08em #fff, 0 0 .5em rgba(170,190,255,.8); }
+/* chorus lines can be written in the northern lights themselves */
+.sc-stars .aw { position: absolute; left: 6%; right: 6%; top: 7%; height: 46%; z-index: 2; --ghost: .12; color: transparent; transition: opacity .4s, filter .4s;
+  background: linear-gradient(0deg, #4dffb0 10%, #59e3ff 45%, #b98cff 80%, rgba(185,140,255,.2)); background-size: 100% 220%; -webkit-background-clip: text; background-clip: text;
+  filter: drop-shadow(0 0 .25em rgba(80,255,180,.55)) drop-shadow(0 -.4em .6em rgba(150,120,255,.35)); animation: kk-aw 5s ease-in-out infinite alternate; }
+.sc-stars .aw .lw { color: transparent !important; }
+.sc-stars .aw .lw.wait { opacity: .12; }
+@keyframes kk-aw { from { background-position: 0 0; transform: skewX(-3deg); } to { background-position: 0 100%; transform: skewX(3deg); } }
+.sc-stars.paused .aw { animation-play-state: paused; }
+.sc-stars .aw.gone { opacity: 0; filter: blur(8px); }
+/* writing in the snow on the ice, with someone doing the writing */
+.sc-stars .frost.snowy { color: #2f4c6b; --ghost: .1; text-shadow: 0 -.035em 0 rgba(255,255,255,.75), 0 .05em .06em rgba(10,25,45,.6);
+  background: radial-gradient(ellipse 58% 62% at 50% 55%, rgba(226,238,248,.9), rgba(226,238,248,.55) 55%, transparent 75%); }
+.sc-stars .frost.snowy .lw.kw:not(.wait) { color: #1c3554; text-shadow: 0 -.035em 0 #fff; }
+.sc-stars .kid { position: absolute; z-index: 3; width: 3.4vmin; height: 7vmin; pointer-events: none; transition: left .45s cubic-bezier(.3,.7,.3,1), top .45s; translate: -20% -100%; }
+.sc-stars .kid svg { width: 100%; height: 100%; overflow: visible; }
+.sc-stars .plani { position: absolute; left: 50%; top: 40%; width: min(44vmin, 70vw); aspect-ratio: 1; translate: -50% -50%; z-index: 3; pointer-events: none; filter: drop-shadow(0 1vmin 2vmin rgba(0,0,0,.6)); }
+.sc-stars .plani svg { width: 100%; height: 100%; overflow: visible; }
 .sc-stars .name { position: absolute; font: italic 400 max(11px, 1.3vmin) / 1 'Cormorant Garamond', Georgia, serif; letter-spacing: .3em; text-transform: uppercase; color: rgba(200,210,255,.55); white-space: nowrap; }
 `);
 
@@ -50,14 +78,20 @@ const NAMES = ['the Listener', 'the Open Window', 'the Late Bus', 'the Lantern',
 
 export default function stars(root, ctx) {
   root.classList.add('sc-stars');
-  useFonts('Cormorant+Garamond:ital,wght@1,400;1,500', 'Cinzel:wght@500;700', 'Josefin+Sans:wght@300');
-  const sky = canvas(root);
+  useFonts('Cormorant+Garamond:ital,wght@1,400;1,500', 'Cinzel:wght@500;700', 'Josefin+Sans:wght@300', 'Italiana', 'Caveat:wght@700', 'IBM+Plex+Mono:wght@400;500');
+  const sky = canvas(root, 'sky-c');
   const skyl = el('div', 'skyl', root);
   const fg = canvas(root, 'ground');
   const etched = el('div', 'etched', root);
   const snow = canvas(root, 'snow');
   const seq = sequencer();
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const running = new Set();
+  let paused = false;
+  const track = (a) => { running.add(a); if (paused) a.pause(); a.finished.catch(() => {}).then(() => running.delete(a)); return a; };
+  let eye = null, aw = null, kid = null, plani = null, sinceEye = 0, chorusN = 0, snowy = false;
+  // the train over the viaduct, the owl's blink
+  let train = null, trainIn = rand(8, 16), blink = 0, blinkIn = rand(2, 5), owlLook = 0;
 
   // the world: x grows to the right forever, y is 0..1 of the screen height
   let cam = { x: 0, y: 0 }, speed = 14, t = 0, kick = 0;
@@ -190,12 +224,70 @@ export default function stars(root, ctx) {
     await fontReady(F.fam, F.w);
     if (!alive()) return;
     placeEtched();
-    const box = el('div', 'frost', etched);
-    const lyr = lyric(box, l, { family: F.fam, weight: F.w, lineHeight: F.lh, upper: F.up, maxSize: root.clientHeight * 0.1, gap: F.up ? 0.4 : 0.26 });
-    if (F.up) box.style.letterSpacing = '.08em';
-    box.style.setProperty('--hero', '#ffffff');
+    snowy = !snowy;
+    const box = el('div', 'frost' + (snowy ? ' snowy' : ''), etched);
+    const fam = snowy ? "'Caveat', cursive" : F.fam, fw = snowy ? 700 : F.w;
+    if (snowy) await fontReady(fam, fw);
+    if (!alive()) { box.remove(); return; }
+    const lyr = lyric(box, l, { family: fam, weight: fw, lineHeight: snowy ? 1.0 : F.lh, upper: snowy ? false : F.up, maxSize: root.clientHeight * (snowy ? 0.13 : 0.1), gap: F.up && !snowy ? 0.4 : 0.26 });
+    if (snowy) {
+      kid = el('div', 'kid', root);
+      kid.innerHTML = '<svg viewBox="0 0 20 40"><circle cx="9" cy="6" r="4" fill="#0c1726"/><path d="M5 3 q4 -5 8 0" fill="#c2364a"/><path d="M4 11 q5 -3 10 0 l1 14 h-12 z" fill="#0c1726"/><rect x="5" y="25" width="3" height="11" fill="#0c1726"/><rect x="10" y="25" width="3" height="11" fill="#0c1726"/><path d="M14 13 l6 22" stroke="#5a4636" stroke-width="1.4"/><path d="M4 12 h11" stroke="#c2364a" stroke-width="2"/></svg>';
+      moveKid(lyr, 0);
+    }
+    if (F.up && !snowy) box.style.letterSpacing = '.08em';
+    box.style.setProperty('--hero', snowy ? '#1c3554' : '#ffffff');
     frost = { box, lyr };
     if (!l.wordTimes?.length) lyr.light(lyr.spans.length - 1);
+  }
+
+  function clearExtras() {
+    if (eye) { const e = eye; root.classList.remove('eye-on'); track(anim(e.el, [{ opacity: 1 }, { opacity: 0 }], { duration: 700, fill: 'forwards' })).finished.catch(() => {}).then(() => e.el.remove()); eye = null; }
+    if (aw) { const a = aw; a.box.classList.add('gone'); setTimeout(() => a.box.remove(), 700); aw = null; }
+    if (kid) { const k = kid; track(anim(k, [{ opacity: 1 }, { opacity: 0 }], { duration: 500, fill: 'forwards' })).finished.catch(() => {}).then(() => k.remove()); kid = null; }
+    if (plani) { const p = plani; track(anim(p, [{ opacity: 1 }, { opacity: 0, transform: 'scale(.9)' }], { duration: 500, fill: 'forwards' })).finished.catch(() => {}).then(() => p.remove()); plani = null; }
+  }
+  // a look through the telescope: the sky zooms, the eyepiece closes round it, the line sits in the field
+  async function eyeLine(l, alive) {
+    await fontReady("'Italiana'", 400);
+    if (!alive()) return;
+    const e = el('div', 'eye', root);
+    e.style.setProperty('--r', Math.min(root.clientWidth * 0.46, root.clientHeight * 0.36) + 'px');
+    const ticks = Array.from({ length: 36 }, (_, i) => { const a = i * 10 * Math.PI / 180, r0 = i % 3 ? 47 : 44.5; return `<line x1="${50 + Math.cos(a) * r0}" y1="${50 + Math.sin(a) * r0}" x2="${50 + Math.cos(a) * 49}" y2="${50 + Math.sin(a) * 49}"/>`; }).join('');
+    e.innerHTML = `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="49"/><line x1="50" y1="6" x2="50" y2="40"/><line x1="50" y1="60" x2="50" y2="94"/><line x1="6" y1="50" x2="40" y2="50"/><line x1="60" y1="50" x2="94" y2="50"/><circle cx="50" cy="50" r="4"/>${ticks}<text x="52" y="9">N</text><text x="91" y="48">E</text><text x="8" y="48">W</text></svg>`;
+    const d = new Date();
+    const log = el('div', 'log', e, `obs ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')} · alt ${Math.round(rand(20, 70))}° · az ${Math.round(rand(0, 359))}° · ×${pick([40, 80, 120])}`);
+    const box = el('div', 'in', e);
+    const lyr = lyric(box, l, { family: "'Italiana', serif", weight: 400, lineHeight: 1.1, maxSize: root.clientHeight * 0.12, gap: 0.24 });
+    root.classList.add('eye-on');
+    if (!still) { track(anim(e, [{ opacity: 0 }, { opacity: 1 }], { duration: 900, easing: 'ease-out' })); track(anim(log, [{ opacity: 0 }, { opacity: 1 }], { duration: 600, delay: 700, fill: 'backwards' })); }
+    eye = { el: e, lyr };
+    if (!l.wordTimes?.length) lyr.light(lyr.spans.length - 1);
+  }
+  // the line drawn in the aurora's own colours, rippling with it
+  async function auroraLine(l, alive) {
+    await fontReady("'Italiana'", 400);
+    if (!alive()) return;
+    const box = el('div', 'aw', root);
+    if (root.clientWidth < root.clientHeight) Object.assign(box.style, { top: '6%', height: '40%' });
+    const lyr = lyric(box, l, { family: "'Italiana', serif", weight: 400, lineHeight: 1.0, maxSize: root.clientHeight * 0.22, gap: 0.2, hero: false });
+    box.style.setProperty('--hero', 'transparent');
+    aw = { box, lyr };
+    shower = 2.6;
+    if (!l.wordTimes?.length) lyr.light(lyr.spans.length - 1);
+  }
+  // in a gap: a star wheel turned to tonight
+  function planisphere() {
+    const p = el('div', 'plani', root);
+    const months = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+    const mt = months.map((m, i) => { const a = (i / 12) * Math.PI * 2 - Math.PI / 2; return `<text x="${50 + Math.cos(a) * 44}" y="${50 + Math.sin(a) * 44 + 1.2}" text-anchor="middle" transform="rotate(${i * 30} ${50 + Math.cos(a) * 44} ${50 + Math.sin(a) * 44})">${m}</text>`; }).join('');
+    const dots = Array.from({ length: 60 }, () => { const a = rand(6.28), r = Math.sqrt(Math.random()) * 34; return `<circle cx="${(50 + Math.cos(a) * r).toFixed(1)}" cy="${(50 + Math.sin(a) * r).toFixed(1)}" r="${rand(0.3, 0.9).toFixed(2)}" fill="#fff"/>`; }).join('');
+    p.innerHTML = `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="49" fill="#16233f" stroke="#c9a85a" stroke-width=".8"/><g class="wheel" style="transform-origin:50px 50px"><circle cx="50" cy="50" r="40" fill="#0b1430" stroke="#c9a85a" stroke-width=".4"/>${dots}<g fill="#c9a85a" font-family="'IBM Plex Mono', monospace" font-size="3">${mt}</g></g><path d="M50 50 m-30 -6 a30 26 0 1 0 60 0 a30 26 0 1 0 -60 0" fill="rgba(200,220,255,.08)" stroke="#e8d6a0" stroke-width=".6"/><text x="50" y="92" text-anchor="middle" fill="#e8d6a0" font-family="'IBM Plex Mono', monospace" font-size="3.4" letter-spacing=".6">PLANISPHERE · 52°N</text></svg>`;
+    if (!still) {
+      track(anim(p, [{ opacity: 0, transform: 'scale(.85) rotate(-8deg)' }, { opacity: 1, transform: 'none' }], { duration: 700, easing: 'cubic-bezier(.2,.8,.2,1)' }));
+      track(anim(p.querySelector('.wheel'), [{ transform: 'rotate(0deg)' }, { transform: 'rotate(-75deg)' }], { duration: 9000, easing: 'ease-in-out', fill: 'forwards' }));
+    }
+    plani = p;
   }
 
   async function onLine(l) {
@@ -204,8 +296,13 @@ export default function stars(root, ctx) {
     if (cur) retire(cur);
     cur = null;
     if (frost) { crackIce(frost); frost = null; }
+    clearExtras();
     glowT = l.isChorus ? 1.35 : l.isGap ? 0.85 : 0.55;
-    if (l.isGap) { meteor(); return; }
+    if (l.isGap) { meteor(); planisphere(); return; }
+    if (l.isChorus && !l.prevLine?.isChorus && !train) train = { x: 0, v: 0 };
+    if (l.isChorus && chorusN++ % 2 === 1) return auroraLine(l, alive);
+    sinceEye += 1;
+    if (!l.isChorus && sinceEye >= 4 && chance(0.45)) { sinceEye = 0; return eyeLine(l, alive); }
     // every so often a verse line frosts onto the lake instead of the sky
     sinceIce += 1;
     if (!l.isChorus && sinceIce >= 3 && chance(0.55)) { sinceIce = 0; return iceLine(l, alive); }
@@ -244,8 +341,18 @@ export default function stars(root, ctx) {
     if (!l.wordTimes?.length) light(lyr.spans.length - 1);
   }
 
+  function moveKid(lyr, i) {
+    if (!kid) return;
+    const sp = lyr.spans[Math.min(i, lyr.spans.length - 1)];
+    if (!sp) return;
+    const r = sp.getBoundingClientRect(), rb = root.getBoundingClientRect();
+    kid.style.left = r.right - rb.left + 'px';
+    kid.style.top = r.bottom - rb.top + 'px';
+  }
   function light(i) {
-    if (frost) frost.lyr.light(i);
+    if (frost) { frost.lyr.light(i); moveKid(frost.lyr, i); }
+    eye?.lyr.light(i);
+    aw?.lyr.light(i);
     if (!cur) return;
     cur.lyr.light(i);
     for (let k = 0; k <= i; k++) for (const n of cur.nodes[k] || []) n.on = Math.max(n.on, 0.001);
@@ -278,6 +385,105 @@ export default function stars(root, ctx) {
         }
       }
     }
+  }
+
+  const PER = TILE * 2;
+  const wx = (off, par = 1) => ((off - cam.x * par) % PER + PER) % PER;
+  // a log cabin on the far shore, window lit, smoke going up
+  function drawCabin(f, W, H, hz) {
+    for (const off of [700, 3100]) {
+      const x = wx(off);
+      if (x > W + 100 || x < -100) continue;
+      const cw = H * 0.075, ch = H * 0.045, base = hz + H * 0.002;
+      f.fillStyle = '#2b1a14'; f.fillRect(x - cw / 2, base - ch, cw, ch);
+      f.fillStyle = 'rgba(0,0,0,.35)'; for (let k = 1; k < 5; k++) f.fillRect(x - cw / 2, base - ch + (ch / 5) * k, cw, 1);
+      // window and its glow
+      const gx = x - cw * 0.18, gy = base - ch * 0.62;
+      const gl = f.createRadialGradient(gx, gy, 0, gx, gy, cw * 0.9);
+      gl.addColorStop(0, 'rgba(255,200,110,.45)'); gl.addColorStop(1, 'rgba(255,200,110,0)');
+      f.fillStyle = gl; f.fillRect(gx - cw, gy - cw, cw * 2, cw * 2);
+      f.fillStyle = '#ffd38a'; f.fillRect(gx - cw * 0.11, gy - ch * 0.17, cw * 0.22, ch * 0.34);
+      f.fillStyle = '#2b1a14'; f.fillRect(gx - 0.5, gy - ch * 0.17, 1, ch * 0.34); f.fillRect(gx - cw * 0.11, gy - 0.5, cw * 0.22, 1);
+      f.fillStyle = '#1a0f0b'; f.fillRect(x + cw * 0.14, base - ch * 0.7, cw * 0.18, ch * 0.7);
+      // roof, snow on it, chimney
+      f.fillStyle = '#1a100c'; f.beginPath(); f.moveTo(x - cw * 0.62, base - ch); f.lineTo(x, base - ch - cw * 0.42); f.lineTo(x + cw * 0.62, base - ch); f.fill();
+      f.fillStyle = '#e6eef6'; f.beginPath(); f.moveTo(x - cw * 0.64, base - ch + 1); f.lineTo(x, base - ch - cw * 0.44); f.lineTo(x + cw * 0.64, base - ch + 1); f.lineTo(x + cw * 0.5, base - ch - cw * 0.06); f.lineTo(x, base - ch - cw * 0.34); f.lineTo(x - cw * 0.5, base - ch - cw * 0.06); f.fill();
+      const cx = x + cw * 0.3, cy = base - ch - cw * 0.3;
+      f.fillStyle = '#3a2620'; f.fillRect(cx - cw * 0.05, cy - cw * 0.14, cw * 0.1, cw * 0.2);
+      for (let i = 0; i < 7; i++) {
+        const k = ((t * 0.18 + i / 7) % 1);
+        f.fillStyle = `rgba(200,210,230,${(0.22 * (1 - k)).toFixed(3)})`;
+        f.beginPath(); f.arc(cx + Math.sin(k * 4 + t * 0.6) * k * H * 0.02 - k * H * 0.04, cy - cw * 0.16 - k * H * 0.14, H * 0.005 * (1 + k * 4), 0, 6.283); f.fill();
+      }
+      // the window's light on the ice
+      const st = f.createLinearGradient(0, hz, 0, hz + H * 0.2);
+      st.addColorStop(0, 'rgba(255,200,110,.22)'); st.addColorStop(1, 'rgba(255,200,110,0)');
+      f.fillStyle = st; f.fillRect(gx - cw * 0.08, hz + H * 0.02, cw * 0.16, H * 0.2);
+    }
+  }
+  // a stone viaduct between the trees; every so often a night train crosses it
+  function drawViaduct(f, W, H, hz, dt) {
+    const deck = hz - H * 0.085, len = Math.max(700, W * 0.6);
+    const x0 = wx(2000, 0.7) - len / 2;
+    f.fillStyle = '#152a40';
+    if (x0 < W && x0 + len > 0) {
+      f.fillRect(x0, deck, len, H * 0.012);
+      const n = 7, aw = len / n;
+      for (let i = 0; i < n; i++) {
+        const ax = x0 + i * aw;
+        f.beginPath(); f.moveTo(ax, deck); f.lineTo(ax + aw, deck); f.lineTo(ax + aw, hz); f.lineTo(ax + aw * 0.88, hz);
+        f.arc(ax + aw / 2, hz - (hz - deck) * 0.45, aw * 0.38, 0, Math.PI, true); f.lineTo(ax + aw * 0.12, hz); f.lineTo(ax, hz); f.fill();
+      }
+      f.fillStyle = 'rgba(220,235,250,.55)'; f.fillRect(x0, deck - 1, len, 2);
+    }
+    if (train === null && (trainIn -= dt) <= 0) train = { x: 0, v: 0 };
+    if (train && (x0 > W || x0 + len < 0) && !train.v) { train = null; trainIn = rand(4, 8); }
+    if (train) {
+      f.save(); f.beginPath(); f.rect(x0, 0, len, H); f.clip();
+      if (!train.v) { train.v = W / rand(7, 10); train.x = W + 40; }
+      train.x -= train.v * dt;
+      const cars = 6, cl = H * 0.07, ch2 = H * 0.022;
+      for (let i = 0; i < cars; i++) {
+        const cx = train.x + i * (cl + 3);
+        if (cx > W + cl || cx < -cl) continue;
+        f.fillStyle = '#0a1320'; f.fillRect(cx, deck - ch2, cl, ch2);
+        f.fillStyle = 'rgba(255,214,140,.9)';
+        for (let k = 0; k < 5; k++) f.fillRect(cx + cl * (0.08 + k * 0.18), deck - ch2 * 0.75, cl * 0.1, ch2 * 0.4);
+        if (i === 0) { const bm = f.createLinearGradient(cx, 0, cx - H * 0.25, 0); bm.addColorStop(0, 'rgba(255,245,210,.5)'); bm.addColorStop(1, 'rgba(255,245,210,0)'); f.fillStyle = bm; f.beginPath(); f.moveTo(cx, deck - ch2 * 0.7); f.lineTo(cx - H * 0.25, deck - ch2 * 2.2); f.lineTo(cx - H * 0.25, deck + ch2); f.fill(); }
+      }
+      f.restore();
+      if (train.x + cars * (cl + 3) < -40) { train = null; trainIn = rand(22, 38); }
+    }
+  }
+  // sledge runners and a line of boot prints across the ice
+  function drawTracks(f, W, H, hz) {
+    f.strokeStyle = 'rgba(230,242,255,.13)'; f.lineWidth = 1.4;
+    for (const off of [1300, 3700]) {
+      const x = wx(off);
+      if (x < -W || x > W * 1.6) continue;
+      for (const d of [0, 7]) { f.beginPath(); f.moveTo(x + d * 0.3, hz + H * 0.03); f.bezierCurveTo(x - W * 0.1 + d, hz + H * 0.12, x + W * 0.25 + d * 2, hz + H * 0.2, x - W * 0.05 + d * 4, H); f.stroke(); }
+      f.fillStyle = 'rgba(230,242,255,.12)';
+      for (let k = 0; k < 14; k++) { const q = k / 14, py = hz + H * 0.04 + q * q * (H - hz), px = x + W * 0.18 + Math.sin(q * 5) * W * 0.04 + (k % 2 ? 4 : -4) * (1 + q * 3); f.beginPath(); f.ellipse(px, py, 1.5 + q * 4, 0.8 + q * 2, 0, 0, 6.283); f.fill(); }
+    }
+  }
+  // an owl on a branch in the near pine, blinking, turning its head on the beat
+  function drawOwl(f, W, H, hz, dt) {
+    const tall = W < H, px = W * (tall ? 0.95 : 0.965), top = H * (tall ? 0.42 : 0.3);
+    f.fillStyle = '#040910';
+    for (let k = 0; k < 7; k++) { const y = top + (H - top) * (k / 7), w = W * (tall ? 0.05 : 0.038) * (0.4 + k * 0.18); f.beginPath(); f.moveTo(px, y - H * 0.04); f.lineTo(px + w, y + H * 0.06); f.lineTo(px - w, y + H * 0.06); f.fill(); f.fillStyle = 'rgba(200,220,240,.4)'; f.beginPath(); f.moveTo(px, y - H * 0.035); f.lineTo(px + w * 0.6, y + H * 0.035); f.lineTo(px - w * 0.2, y + H * 0.02); f.fill(); f.fillStyle = '#040910'; }
+    const by = top + (H - top) * 0.28, s = Math.min(W, H) * 0.028, ox = px - W * (tall ? 0.07 : 0.05);
+    f.fillRect(ox - s, by + s * 1.25, (px - ox) + s, s * 0.22);
+    f.fillStyle = '#16120f'; f.beginPath(); f.ellipse(ox, by, s * 0.75, s * 1.15, 0, 0, 6.283); f.fill();
+    const hx = ox + owlLook * s * 0.18;
+    f.beginPath(); f.arc(hx, by - s * 0.95, s * 0.62, 0, 6.283); f.fill();
+    f.beginPath(); f.moveTo(hx - s * 0.55, by - s * 1.3); f.lineTo(hx - s * 0.4, by - s * 1.75); f.lineTo(hx - s * 0.18, by - s * 1.4); f.fill();
+    f.beginPath(); f.moveTo(hx + s * 0.55, by - s * 1.3); f.lineTo(hx + s * 0.4, by - s * 1.75); f.lineTo(hx + s * 0.18, by - s * 1.4); f.fill();
+    blinkIn -= dt; if (blinkIn <= 0) { blink = 0.16; blinkIn = rand(2.5, 6); }
+    blink = Math.max(0, blink - dt);
+    const eh = blink > 0 ? 0.06 : 1;
+    for (const d of [-1, 1]) { f.fillStyle = '#ffcf4a'; f.beginPath(); f.ellipse(hx + d * s * 0.25, by - s * 0.98, s * 0.17, s * 0.17 * eh, 0, 0, 6.283); f.fill(); if (eh > 0.5) { f.fillStyle = '#000'; f.beginPath(); f.arc(hx + d * s * 0.25 + owlLook * s * 0.05, by - s * 0.98, s * 0.08, 0, 6.283); f.fill(); } }
+    f.fillStyle = '#8a6a3a'; f.beginPath(); f.moveTo(hx - s * 0.06, by - s * 0.82); f.lineTo(hx + s * 0.06, by - s * 0.82); f.lineTo(hx, by - s * 0.66); f.fill();
+    owlLook += ((Math.sin(t * 0.4) > 0.6 ? 1 : Math.sin(t * 0.4) < -0.6 ? -1 : 0) - owlLook) * Math.min(1, dt * 4);
   }
 
   function draw(dt) {
@@ -372,7 +578,9 @@ export default function stars(root, ctx) {
     };
     f.fillStyle = '#1a3550'; f.fillRect(0, hz - H * 0.012, W, H * 0.02);
     rowOf(farPines, 0.4, '#1d3a57', '#6489a8', H * 0.008);
+    drawViaduct(f, W, H, hz, dt);
     rowOf(nearPines, 1, '#07121f', '#2c4a66', -H * 0.004);
+    drawCabin(f, W, H, hz);
     // snow along the shore
     f.fillStyle = '#d6e6f2';
     f.beginPath(); f.moveTo(0, hz + H * 0.02);
@@ -394,6 +602,8 @@ export default function stars(root, ctx) {
     f.strokeStyle = 'rgba(255,255,255,.07)'; f.lineWidth = 1;
     for (let i = 0; i < 6; i++) { const y = hz + H * (0.05 + i * 0.045); f.beginPath(); f.moveTo(W * ((i * 0.37) % 1) - 40, y); f.lineTo(W * ((i * 0.37) % 1) + W * 0.35, y + H * 0.03); f.stroke(); }
 
+    drawTracks(f, W, H, hz);
+    drawOwl(f, W, H, hz, dt);
     // snow over everything
     const sg = snow.g;
     sg.clearRect(0, 0, W, H);
@@ -429,9 +639,9 @@ export default function stars(root, ctx) {
       }
       draw(dt);
     },
-    onPause() {},
-    onReset() { figures.forEach((f) => { f.box.remove(); f.name.remove(); }); figures = []; cur = null; frost?.box.remove(); frost = null; },
+    onPause(p) { paused = !!p; root.classList.toggle('paused', paused); running.forEach((a) => (p ? a.pause() : a.play())); },
+    onReset() { clearExtras(); figures.forEach((f) => { f.box.remove(); f.name.remove(); }); figures = []; cur = null; frost?.box.remove(); frost = null; },
     onTrack() { frost?.box.remove(); frost = null; },
-    destroy() { seq.cancel(); sky.destroy(); fg.destroy(); snow.destroy(); },
+    destroy() { running.forEach((a) => a.cancel()); seq.cancel(); sky.destroy(); fg.destroy(); snow.destroy(); },
   };
 }
