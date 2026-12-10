@@ -27,7 +27,6 @@ css('rain', `
 /* bedroom: a wooden frame and sill, a plant and the cat */
 .sc-rain .f-bedroom .wood { inset: 0; box-shadow: inset 0 0 0 2.4vmin #2a211b, inset 0 0 0 3vmin #140f0c, inset 0 0 10vmin rgba(0,0,0,.85); }
 .sc-rain .f-bedroom .sill { left: 0; right: 0; bottom: 0; height: 6%; background: linear-gradient(#4a3a2e, #241b15); box-shadow: 0 -.6vmin 1.4vmin rgba(0,0,0,.6); }
-.sc-rain .f-bedroom .bar { left: 0; right: 0; top: 47%; height: 1.4vmin; background: linear-gradient(#3a2d24, #1d1611); box-shadow: 0 .4vmin .8vmin rgba(0,0,0,.5); }
 .sc-rain .cat { right: 9%; bottom: 5.4%; width: 15vmin; height: 15vmin; }
 .sc-rain .cat svg { width: 100%; height: 100%; overflow: visible; }
 .sc-rain .cat .tail { transform-origin: 62px 92px; animation: rain-tail 3.2s ease-in-out infinite; }
@@ -71,8 +70,8 @@ css('rain', `
 /* café: lettering on the glass, an OPEN sign, the counter and a cup */
 .sc-rain .f-cafe .edge { inset: 0; box-shadow: inset 0 0 0 1.8vmin #121014, inset 0 0 0 2.2vmin #2d2830, inset 0 0 12vmin rgba(0,0,0,.7); }
 .sc-rain .f-cafe .gold { left: 50%; top: 5%; translate: -50% 0; transform: scaleX(-1); white-space: nowrap; text-align: center;
-  font: italic 700 6.2vmin/1 'Playfair Display', serif; letter-spacing: .02em; color: transparent;
-  background: linear-gradient(180deg, #fff1b8, #d8a53a 45%, #8a5a14 55%, #f3d27a); -webkit-background-clip: text; background-clip: text; opacity: .82; }
+  font: italic 700 6.2vmin/1 'Playfair Display', serif; letter-spacing: .02em; color: #dcae4c;
+  text-shadow: 0 -1px 0 #fff1b8, 0 1px 0 #8a5a14, 0 0 1.4vmin rgba(255,200,110,.35); opacity: .85; }
 .sc-rain .f-cafe .gold small { display: block; margin-top: .6vmin; font: 400 1.8vmin/1 'DM Mono', monospace; letter-spacing: .5em; }
 .sc-rain .f-cafe .open { right: 5%; top: 6%; transform: scaleX(-1); padding: .6vmin 1.6vmin; border: .45vmin solid #ff4f8b; border-radius: 1.4vmin;
   font: 400 4vmin/1 'Monoton', sans-serif; color: #ffd0e0; text-shadow: 0 0 .6vmin #ff4f8b, 0 0 2vmin #ff4f8b; box-shadow: 0 0 2vmin rgba(255,79,139,.6), inset 0 0 1.4vmin rgba(255,79,139,.4);
@@ -108,8 +107,8 @@ const UMBRELLAS = ['#1b1b22', '#1b1b22', '#2a2f45', '#b8324a', '#e4b33a', '#3a7b
 const PLACES = {
   bedroom: { glass: [0.04, 0.04, 0.92, 0.9], fog: '112,122,142', tint: ['70,80,100', '255,190,150'] },
   bus:     { glass: [0.06, 0.11, 0.88, 0.7], fog: '104,112,124', tint: ['60,70,90', '255,200,120'] },
-  car:     { glass: [0.12, 0.06, 0.76, 0.7], fog: '96,104,122', tint: ['50,60,90', '255,90,80'] },
-  cafe:    { glass: [0.04, 0.17, 0.92, 0.68], fog: '124,118,116', tint: ['90,80,80', '255,200,140'] },
+  car:     { glass: [0.14, 0.17, 0.72, 0.58], fog: '96,104,122', tint: ['50,60,90', '255,90,80'] },
+  cafe:    { glass: [0.05, 0.2, 0.9, 0.64], fog: '124,118,116', tint: ['90,80,80', '255,200,140'] },
 };
 
 const HAND = `<svg viewBox="0 0 100 170" aria-hidden="true">
@@ -169,7 +168,7 @@ export default function rain(root, ctx) {
     catEl = stopEl = dialEl = null;
     lampEl.style.display = place === 'bedroom' || place === 'cafe' ? '' : 'none';
     if (place === 'bedroom') {
-      el('div', 'wood', frame); el('div', 'bar', frame); el('div', 'sill', frame);
+      el('div', 'wood', frame); el('div', 'sill', frame);
       const plant = el('div', 'plant', frame);
       el('i', null, plant);
       [[18, -14], [40, 4], [60, 16]].forEach(([l, r]) => { const b = el('b', null, plant); b.style.left = l + '%'; b.style.rotate = r + 'deg'; });
@@ -257,25 +256,23 @@ export default function rain(root, ctx) {
     skyGrad(g, sw, h, '#0d0f1c', '#1a1828', '#241a22');
     towers(g, sw, h, [{ base: 0.5, hMin: 0.12, hMax: 0.3, col: '#12121f', win: 0.1, wsz: 2 }]);
     let x = 0;
-    const signs = ['24H', 'MAMAK', 'LAUNDRY', 'KOPI', 'NOODLES', 'PHARMACY', 'KARAOKE', 'BAKERY', 'HAWKER'];
     while (x < sw) {
       const bw = rand(w * 0.16, w * 0.3);
-      g.fillStyle = pick(['#1d1a22', '#221c1c', '#191d24', '#24201a']);
+      g.fillStyle = pick(['#121016', '#151112', '#0f1218', '#16130f']);
       g.fillRect(x, h * 0.32, bw - 3, h * 0.6);
       // upstairs windows
       for (let yy = h * 0.36; yy < h * 0.52; yy += h * 0.07) for (let xx = x + bw * 0.1; xx < x + bw * 0.85; xx += bw * 0.22) {
-        g.fillStyle = chance(0.5) ? `rgba(255,${randi(190, 230)},${randi(120, 170)},.75)` : 'rgba(30,30,40,.9)';
-        g.fillRect(xx, yy, bw * 0.12, h * 0.045);
+        if (!chance(0.45)) continue;
+        g.fillStyle = `rgba(255,${randi(190, 230)},${randi(120, 170)},.7)`;
+        g.fillRect(xx, yy, bw * 0.08, h * 0.035);
       }
-      // the shop: lit glass, awning, a sign
+      // the shop: small lit panes, a dark awning, a neon glow (no lettering: it fights the writing)
       const lit = pick(['255,226,170', '200,235,255', '255,200,150', '180,255,210']);
-      g.fillStyle = `rgba(${lit},.8)`; g.fillRect(x + bw * 0.08, h * 0.62, bw * 0.84, h * 0.24);
-      g.fillStyle = pick(['#b8324a', '#2a5fa8', '#2f8a4a', '#d48a1a']); g.fillRect(x + bw * 0.04, h * 0.58, bw * 0.92, h * 0.04);
-      const sc = pick(['255,70,130', '90,220,255', '255,170,40', '255,255,255']);
-      g.font = `700 ${h * 0.05}px 'Archivo Black', sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.shadowColor = `rgba(${sc},1)`; g.shadowBlur = h * 0.02; g.fillStyle = `rgba(${sc},.95)`;
-      g.fillText(pick(signs), x + bw / 2, h * 0.54); g.shadowBlur = 0;
-      glow(g, x + bw / 2, h * 0.74, bw * 0.5, lit, 0.25);
+      g.fillStyle = `rgba(${lit},.5)`;
+      for (let xx = x + bw * 0.1; xx < x + bw * 0.86; xx += bw * 0.27) g.fillRect(xx, h * 0.64, bw * 0.2, h * 0.16);
+      g.fillStyle = pick(['#4a1822', '#16284a', '#173a22', '#4a3410']); g.fillRect(x + bw * 0.04, h * 0.59, bw * 0.92, h * 0.035);
+      glow(g, x + bw * rand(0.25, 0.75), h * 0.54, h * 0.045, pick(['255,70,130', '90,220,255', '255,170,40', '255,255,255']), 0.85);
+      glow(g, x + bw / 2, h * 0.74, bw * 0.45, lit, 0.16);
       x += bw;
     }
     g.fillStyle = '#121014'; g.fillRect(0, h * 0.86, sw, h * 0.14);
@@ -293,24 +290,28 @@ export default function rain(root, ctx) {
   }
 
   function paintCafe(g, w, h) {
-    skyGrad(g, w, h, '#14121c', '#1e1a24', '#2a2226');
-    // shops over the road
+    skyGrad(g, w, h, '#0a0910', '#120f16', '#1a1418');
+    // shops over the road: dark fronts, small warm panes, a glow spilling out
     let x = -rand(10, 40);
     while (x < w) {
       const bw = rand(w * 0.14, w * 0.24);
-      g.fillStyle = pick(['#241f26', '#1f2229', '#2a2420']); g.fillRect(x, h * 0.18, bw - 4, h * 0.52);
-      const lit = pick(['255,220,160', '255,190,130', '210,235,255']);
-      g.fillStyle = `rgba(${lit},.7)`; g.fillRect(x + bw * 0.1, h * 0.44, bw * 0.78, h * 0.22);
-      for (let yy = h * 0.22; yy < h * 0.38; yy += h * 0.075) { g.fillStyle = chance(0.5) ? `rgba(${lit},.6)` : '#15141a'; g.fillRect(x + bw * 0.15, yy, bw * 0.25, h * 0.05); g.fillRect(x + bw * 0.55, yy, bw * 0.25, h * 0.05); }
-      glow(g, x + bw / 2, h * 0.56, bw * 0.6, lit, 0.2);
+      g.fillStyle = pick(['#120f14', '#101218', '#15110f']); g.fillRect(x, h * 0.18, bw - 4, h * 0.52);
+      const lit = pick(['255,210,150', '255,180,120', '200,225,255']);
+      for (let yy = h * 0.22; yy < h * 0.4; yy += h * 0.07) for (let xx = x + bw * 0.12; xx < x + bw * 0.85; xx += bw * 0.2) {
+        if (chance(0.45)) { g.fillStyle = `rgba(${lit},${rand(0.5, 0.9)})`; g.fillRect(xx, yy, bw * 0.08, h * 0.035); }
+      }
+      g.fillStyle = `rgba(${lit},.55)`;
+      for (let xx = x + bw * 0.12; xx < x + bw * 0.86; xx += bw * 0.26) g.fillRect(xx, h * 0.5, bw * 0.18, h * 0.14);
+      glow(g, x + bw / 2, h * 0.58, bw * 0.5, lit, 0.16);
+      if (chance(0.5)) glow(g, x + bw * rand(0.2, 0.8), h * 0.46, h * 0.04, pick(['255,60,120', '80,220,255', '255,150,40']), 0.9);
       x += bw;
     }
-    g.fillStyle = '#17141a'; g.fillRect(0, h * 0.7, w, h * 0.3);
-    g.fillStyle = '#211c20'; g.fillRect(0, h * 0.7, w, h * 0.05);
+    g.fillStyle = '#0c0a0d'; g.fillRect(0, h * 0.7, w, h * 0.3);
+    g.fillStyle = '#16121a'; g.fillRect(0, h * 0.7, w, h * 0.04);
     for (let x2 = rand(30, 90); x2 < w; x2 += rand(w * 0.18, w * 0.3)) {
-      g.fillStyle = '#0c0b0e'; g.fillRect(x2, h * 0.3, 3, h * 0.42);
-      glow(g, x2, h * 0.3, h * 0.1, '255,200,130');
-      g.fillStyle = 'rgba(255,200,130,.18)'; g.fillRect(x2 - 3, h * 0.76, 8, h * 0.2);
+      g.fillStyle = '#060508'; g.fillRect(x2, h * 0.3, 3, h * 0.42);
+      glow(g, x2, h * 0.3, h * 0.09, '255,200,130');
+      g.fillStyle = 'rgba(255,200,130,.16)'; g.fillRect(x2 - 3, h * 0.76, 8, h * 0.2);
     }
   }
 

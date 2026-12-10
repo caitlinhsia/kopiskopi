@@ -10,7 +10,7 @@
 // split-screen interview, tomorrow's front page spinning in, the website
 // with a cursor clicking through to the story, and the posts reacting.
 // The chorus fires the BREAKING NEWS sting; gaps go to the weather map.
-import { el, css, anim, rand, pick, chance, sequencer, fitRows, fontReady, clamp, lyric, useFonts } from './lib.js';
+import { el, css, anim, rand, randi, pick, chance, shuffle, sequencer, fontReady, clamp, lyric, useFonts } from './lib.js';
 import { artCycler, artFrame } from './art.js';
 
 const HEAD = "'Schibsted Grotesk', 'Inter Tight', sans-serif";
@@ -169,7 +169,7 @@ css('ticker-seg', `
 
 /* split screen interview */
 .sc-ticker .split { background: #061020; display: grid; grid-template-columns: 1fr 1fr; gap: .8vmin; padding: 12% 4% 30%; }
-.sc-ticker.tall .split { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; padding: 16% 4% 42%; }
+.sc-ticker.tall .split { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; padding: 15% 4% 50%; }
 .sc-ticker .split .pane { position: relative; overflow: hidden; background: radial-gradient(ellipse at 50% 30%, #1a3a70, #081430); box-shadow: 0 0 0 .3vmin rgba(255,255,255,.6); }
 .sc-ticker .split .pane .pic { position: absolute; inset: 0; }
 .sc-ticker .split .pane .who { position: absolute; left: 0; bottom: 0; z-index: 3; padding: .25em .7em; background: #d6202a; color: #fff; font: 700 clamp(11px, 2vmin, 20px) ${COND}; letter-spacing: .05em; text-transform: uppercase; max-width: 90%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -206,7 +206,7 @@ css('ticker-seg', `
 .sc-ticker .web .bar span { flex: 1; padding: .25em .8em; border-radius: 99px; background: #fff; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .sc-ticker.tall .web .bar i { display: none; }
 .sc-ticker .web .site { position: relative; flex: 1; overflow: hidden; }
-.sc-ticker .web .page { position: absolute; inset: 0; padding: 2% 3%; display: flex; flex-direction: column; gap: 1.2vmin; background: #fff; color: #10141c; }
+.sc-ticker .web .page { position: absolute; inset: 0; z-index: 1; padding: 2% 3%; display: flex; flex-direction: column; gap: 1.2vmin; background: #fff; color: #10141c; }
 .sc-ticker .web .top { display: flex; align-items: center; gap: 1.4em; border-bottom: .5vmin solid #d6202a; padding-bottom: .5em; font: 600 clamp(10px, 1.7vmin, 16px) ${HEAD}; color: #333; }
 .sc-ticker .web .top b { font: 700 clamp(16px, 3vmin, 30px) ${STRAP}; color: #d6202a; letter-spacing: .02em; margin-right: auto; }
 .sc-ticker.tall .web .top span { display: none; }
@@ -223,7 +223,7 @@ css('ticker-seg', `
 .sc-ticker .web .card.hover { outline: .5vmin solid #ffcf2e; }
 .sc-ticker .web .art { transform: translateX(100%); }
 .sc-ticker .web .crumb { font: 600 clamp(10px, 1.6vmin, 15px) ${COND}; letter-spacing: .1em; color: #d6202a; text-transform: uppercase; }
-.sc-ticker .web .ahl { position: relative; flex: 0 0 30%; --ghost: .22; --hero: #d6202a; }
+.sc-ticker .web .ahl { position: relative; flex: 0 0 30%; --ghost: .22; --hero: #d6202a; --hero-scale: 1; }
 .sc-ticker .web .by { display: flex; align-items: center; gap: .8em; font: 500 clamp(10px, 1.6vmin, 15px) ${HEAD}; color: #667; }
 .sc-ticker .web .by i { width: 2.2em; height: 2.2em; border-radius: 50%; background: #c9d0db; }
 .sc-ticker .web .acts { margin-left: auto; display: flex; gap: .6em; }
@@ -246,10 +246,10 @@ css('ticker-seg', `
 .sc-ticker .social .who { font-weight: 700; } .sc-ticker .social .who span { color: #778; font-weight: 400; margin-left: .3em; }
 .sc-ticker .social .who .tick { display: inline-grid; place-items: center; width: 1.1em; height: 1.1em; margin-left: .3em; border-radius: 50%; background: #1d9bf0; color: #fff; font-size: .7em; vertical-align: .05em; }
 .sc-ticker .social .txt { grid-column: 1 / 3; position: relative; min-height: 0; --ghost: .2; --hero: #d6202a; }
-.sc-ticker .social .meta { grid-column: 1 / 3; display: flex; gap: 2em; color: #667; font-size: .85em; border-top: 1px solid #e3e6ea; padding-top: .5em; }
-.sc-ticker .social .meta b { font-weight: 700; color: #10141c; }
-.sc-ticker .social .meta .hrt.on { color: #e0245e; }
-.sc-ticker .social .meta .hrt.on b { color: #e0245e; }
+.sc-ticker .social .stats { grid-column: 1 / 3; display: flex; gap: 2em; color: #667; font-size: .85em; border-top: 1px solid #e3e6ea; padding-top: .5em; }
+.sc-ticker .social .stats b { font-weight: 700; color: #10141c; }
+.sc-ticker .social .stats .hrt.on { color: #e0245e; }
+.sc-ticker .social .stats .hrt.on b { color: #e0245e; }
 .sc-ticker .social .rx { font-size: clamp(11px, 1.8vmin, 17px); }
 `);
 
@@ -361,6 +361,18 @@ export default function ticker(root, ctx) {
   }
   cut('wide');
 
+  // the song's own clock: every timed beat inside a line waits on it, so pause holds it
+  let sc = 0, tq = [];
+  const after = (sec, fn, keep = false) => { tq.push({ t: sc + sec, fn, keep }); };
+  const held = new Set();
+  let seg = null, segKind = 'studio', segLeft = 0, segDeck = [], likes = null, turn = 0;
+  const fontsX = useFonts('Playfair+Display:ital,wght@0,700;0,900;1,700', 'UnifrakturMaguntia', 'IBM+Plex+Sans+Condensed:wght@500;700');
+  const tallNow = () => root.clientWidth < root.clientHeight;
+  const art = () => urlNow || ctx.track?.artUrl;
+  const artIn = (box, over = {}) => { const u = art(); if (u) artFrame(box, { ms: 450 })(u, { filter: 'none', x: 50, y: 50, rotate: 0, scale: 1, flip: false, ...(lookNow || {}), rotate: 0, flip: false, ...over }); };
+  const slug = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 42);
+  const heroOf = (words) => { let h = -1; words.forEach((w, i) => { if (w.replace(/\W/g, '').length >= 4 && (h < 0 || w.length > words[h].length)) h = i; }); return h; };
+
   function sting() {
     const st = el('div', 'sting', root);
     const sw = el('div', 'sw', st), w2 = el('div', 'sw w2', st), w3 = el('div', 'sw w3', st);
@@ -370,18 +382,268 @@ export default function ticker(root, ctx) {
     [sw, w2, w3].forEach((b, i) => anim(b, [{ transform: 'skewY(-6deg) translateX(-110%)' }, { transform: 'skewY(-6deg) translateX(0)', offset: 0.22 }, { transform: 'skewY(-6deg) translateX(0)', offset: 0.78 }, { transform: 'skewY(-6deg) translateX(110%)' }], { duration: D, delay: i * 60, easing: 'cubic-bezier(.7,0,.2,1)', fill: 'both' }));
     anim(ring, [{ transform: 'scale(.2) rotate(0deg)', opacity: 0 }, { transform: 'scale(1) rotate(90deg)', opacity: 0.8, offset: 0.3 }, { transform: 'scale(1.6) rotate(200deg)', opacity: 0 }], { duration: D, easing: 'ease-out', fill: 'both' });
     anim(word, [{ clipPath: 'inset(0 100% 0 0)', letterSpacing: '.3em' }, { clipPath: 'inset(0 0 0 0)', letterSpacing: '.04em', offset: 0.3 }, { clipPath: 'inset(0 0 0 0)', offset: 0.75 }, { clipPath: 'inset(0 0 0 100%)' }], { duration: D, easing: 'cubic-bezier(.7,0,.2,1)', fill: 'both' });
-    setTimeout(() => st.remove(), D + 200);
+    after(D / 1000 + 0.2, () => st.remove(), true);
+  }
+
+  // ---- the cutaways: each a full-frame segment under the channel furniture
+  function dropSeg() {
+    if (!seg) return;
+    const o = seg; seg = null; likes = null;
+    anim(o, [{ opacity: 1 }, { opacity: 0 }], 300).finished.then(() => o.remove(), () => o.remove());
+  }
+  function newSeg(kind) {
+    dropSeg();
+    const e = el('div', 'seg ' + kind, cam);
+    if (!still) anim(e, pick([
+      [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }],
+      [{ clipPath: 'circle(0% at 50% 50%)' }, { clipPath: 'circle(80% at 50% 50%)' }],
+      [{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0 0)' }],
+      [{ transform: 'scale(1.15)', opacity: 0 }, { transform: 'none', opacity: 1 }],
+    ]), { duration: 480, easing: 'cubic-bezier(.6,0,.2,1)' });
+    seg = e; segKind = kind;
+    return e;
+  }
+
+  function buildField() {
+    const e = newSeg('field');
+    const inner = el('div', 'inner', e);
+    for (let i = 0; i < 8; i++) { const b = el('div', 'bld', inner); Object.assign(b.style, { left: (i * 13.5 - 4 + rand(-3, 3)) + '%', width: rand(9, 15) + '%', height: rand(16, 42) + '%' }); }
+    [16, 86].forEach((x) => { el('div', 'lamp', inner).style.left = x + '%'; });
+    const car = el('div', 'car', inner); car.style.left = pick(['6%', '30%']);
+    el('i', '', car).style.left = '6%'; el('i', '', car).style.right = '6%';
+    el('div', 'glow', inner);
+    const rep = el('div', 'rep', inner);
+    el('div', 'coat', rep); el('div', 'hd', rep); if (chance(0.6)) el('div', 'umb', rep); el('div', 'mic', rep); el('div', 'flag', rep, 'KN');
+    const r1 = el('div', 'rain', e), r2 = el('div', 'rain r2', e);
+    if (!still) {
+      anim(r1, [{ transform: 'translate(0,0)' }, { transform: 'translate(-5%, 22%)' }], { duration: 600, iterations: Infinity });
+      anim(r2, [{ transform: 'translate(0,0)' }, { transform: 'translate(-3%, 22%)' }], { duration: 950, iterations: Infinity });
+    }
+    el('div', 'stamp', e, `● LIVE · ${pick(['HARBOUR RD.', 'KOPITIAM SQ.', 'OUTSIDE THE VENUE', 'DOWNTOWN', 'NIGHT BAZAAR', 'BAY FRONT'])}`);
+    e.inner = inner;
+  }
+
+  function buildMap(line) {
+    const e = newSeg('wxmap');
+    e.insertAdjacentHTML('beforeend', LAND);
+    const ttl = el('div', 'ttl', e);
+    el('i', '', ttl, 'WEATHER');
+    ttl.append(line.isChorus ? 'STORM WARNING' : pick(['TONIGHT', 'OVERNIGHT', 'THE WEEK AHEAD', 'YOUR FORECAST']));
+    for (let k = 0; k < 2; k++) {
+      const fr = el('div', 'front', e);
+      Object.assign(fr.style, { left: rand(10, 40) + '%', top: rand(28, 62) + '%', width: rand(30, 50) + '%', rotate: rand(-24, 24) + 'deg' });
+      if (!still) anim(fr, [{ transform: 'translateX(-8%)' }, { transform: 'translateX(16%)' }], { duration: 14000, easing: 'linear', fill: 'forwards' });
+    }
+    const words = (line.words?.length ? line.words : line.text.split(/\s+/)).slice(0, 12);
+    const n = words.length, tall = tallNow();
+    const cols = tall ? 2 : clamp(Math.ceil(n / 2), 1, 4), rowsN = Math.ceil(n / cols);
+    const ps = clamp(Math.min(root.clientWidth / (cols * 5.4), root.clientHeight / (rowsN * 4.4)), 14, 46);
+    const hero = heroOf(words);
+    const pins = words.map((w, i) => {
+      const c = i % cols, r = Math.floor(i / cols);
+      const x = 10 + (c + 0.5) * (80 / cols) + rand(-3, 3), y = 27 + (r + 0.75) * (46 / rowsN) + rand(-2, 2);
+      const p = el('div', 'pin' + (i === hero ? ' hero' : ''), e);
+      p.style.setProperty('--ps', ps.toFixed(1) + 'px');
+      Object.assign(p.style, { left: x + '%', top: y + '%' });
+      el('div', 'lab', p, w);
+      el('div', 'deg', p, `${Math.round(rand(19, 34))}° ${pick(['☀', '☁', '☂', '⛈', '☾'])}`);
+      return p;
+    });
+    ['☁', '☂', '⚡', '☀'].slice(0, line.isChorus ? 4 : 2).forEach((ic) => {
+      const d = el('div', 'icon', e, ic);
+      Object.assign(d.style, { left: rand(8, 86) + '%', top: rand(18, 70) + '%' });
+      if (!still) anim(d, [{ transform: 'translate(0,0)' }, { transform: `translate(${rand(-6, 6)}vw, ${rand(-2, 2)}vh)` }], { duration: 9000, easing: 'ease-in-out', fill: 'forwards' });
+    });
+    lyr = { light(i) { for (let k = 0; k <= i && k < pins.length; k++) pins[k].classList.add('on'); } };
+    if (!line.wordTimes?.length) lyr.light(99);
+  }
+
+  function buildSplit() {
+    const e = newSeg('split');
+    const a = el('div', 'pane', e);
+    el('div', 'mini', a);
+    el('div', 'who', a, pick(['In the studio', 'Kopi News 24', 'Anchor desk']));
+    const b = el('div', 'pane', e);
+    artIn(el('div', 'pic', b), { scale: 1.25 });
+    el('div', 'who sat', b, (ctx.track?.artists || 'Our guest') + ' · via satellite');
+    el('div', 'delay', b, 'LIVE · 2s DELAY');
+    e.panes = [a, b];
+  }
+
+  function buildPaper(line) {
+    const e = newSeg('paper');
+    const sh = el('div', 'sheet', e);
+    el('div', 'mast', sh, pick(['The Kopi Times', 'The Daily Kopi', 'Evening Kopi']));
+    const dl = el('div', 'dl', sh);
+    el('span', '', dl, pick(['Late City Edition', 'Final Edition', 'Night Extra']));
+    el('span', '', dl, new Date().toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' }));
+    el('span', '', dl, '50¢');
+    el('div', 'kick', sh, line.isChorus ? 'Extra! Extra!' : pick(['Exclusive', 'Front page', 'Late edition', 'Special report', 'Developing']));
+    const hl = el('div', 'hl', sh);
+    const body = el('div', 'body', sh);
+    const ph = el('div', 'ph', body);
+    artIn(el('div', 'pic', ph), { scale: 1.1 });
+    el('div', 'col', body); el('div', 'col', body);
+    const rot = rand(-4, 4).toFixed(1);
+    if (!still) anim(sh, [{ transform: 'rotate(-700deg) scale(.05)', opacity: 0 }, { transform: `rotate(${rot}deg) scale(1)`, opacity: 1 }], { duration: 900, easing: 'cubic-bezier(.2,.8,.25,1)', fill: 'forwards' });
+    else sh.style.transform = `rotate(${rot}deg)`;
+    lyr = lyric(hl, line, { family: SERIF, weight: 900, lineHeight: 1, maxSize: clamp(root.clientHeight * 0.11, 22, 110), gap: 0.22, fill: 0.97, entrance: false });
+  }
+
+  function buildWeb(line) {
+    const e = newSeg('web');
+    const win = el('div', 'win', e);
+    const bar = el('div', 'bar', win);
+    el('i', '', bar); el('i', '', bar); el('i', '', bar);
+    const url = el('span', '', bar, 'kopinews.com');
+    const site = el('div', 'site', win);
+    const home = el('div', 'page', site);
+    const top = el('div', 'top', home);
+    el('b', '', top, 'KOPI NEWS');
+    NAV.slice(0, 5).forEach((n) => el('span', '', top, n));
+    const grid = el('div', 'grid', home);
+    const lead = el('div', 'card lead', grid);
+    artIn(el('div', 'pic', lead), { scale: 1.1 });
+    el('small', '', lead, line.isChorus ? 'Breaking' : pick(['Just in', 'Live', 'Trending']));
+    el('span', '', lead, line.text);
+    for (let i = 0; i < 2; i++) { const c = el('div', 'card', grid); el('small', '', c, pick(['Music', 'Feels', 'Opinion', 'Weather'])); el('span', '', c, pick(SUBS)); }
+    const cur = el('div', 'cursor', e);
+    cur.innerHTML = CURSOR;
+    let at = [e.clientWidth * 0.92, e.clientHeight * 0.86], ca = null;
+    const put = () => { cur.style.transform = `translate(${at[0]}px, ${at[1]}px)`; };
+    put();
+    const centre = (n) => { const r = n.getBoundingClientRect(), o = e.getBoundingClientRect(); return [r.left - o.left + r.width * 0.5, r.top - o.top + r.height * 0.55]; };
+    const glide = (to, ms) => {
+      const from = `translate(${at[0]}px, ${at[1]}px)`;
+      at = to; put();
+      if (!still) { ca?.cancel(); ca = cur.animate([{ transform: from }, { transform: `translate(${to[0]}px, ${to[1]}px)` }], { duration: ms, easing: 'cubic-bezier(.5,0,.2,1)' }); }
+    };
+    const click = (pt) => {
+      const r = el('div', 'ripple', e);
+      Object.assign(r.style, { left: pt[0] + 'px', top: pt[1] + 'px' });
+      anim(r, [{ transform: 'scale(.2)', opacity: 1 }, { transform: 'scale(1.7)', opacity: 0 }], { duration: 450 }).finished.then(() => r.remove(), () => r.remove());
+    };
+    const dur = clamp((line.duration || 3000) / 1000, 1.6, 6);
+    after(0.1, () => { lead.classList.add('hover'); glide(centre(lead), 600); });
+    after(Math.min(0.85, dur * 0.3), () => {
+      click(centre(lead));
+      url.textContent = 'kopinews.com/' + pick(['music', 'feels', 'live']) + '/' + slug(line.text);
+      const pg = el('div', 'page art', site);
+      pg.style.transform = 'none';
+      el('div', 'crumb', pg, `${pick(NAV.slice(1))} › ${line.isChorus ? 'Breaking' : 'Latest'}`);
+      const ahl = el('div', 'ahl', pg);
+      const by = el('div', 'by', pg);
+      el('i', '', by);
+      el('span', '', by, `By ${pick(['Staff Reporter', 'Mei Tan', 'Our Music Desk', 'J. Lim'])} · ${randi(2, 6)} min read`);
+      const acts = el('div', 'acts', by);
+      const heart = el('b', '', acts, '♥'); el('b', '', acts, '↗'); el('b', '', acts, '…');
+      const hero = el('div', 'hero', pg);
+      artIn(el('div', 'pic', hero), { scale: 1.15 });
+      if (!still) anim(pg, [{ transform: 'translateX(100%)' }, { transform: 'translateX(0)' }], { duration: 420, easing: 'cubic-bezier(.6,0,.2,1)' });
+      lyr = lyric(ahl, line, { family: HEAD, weight: 800, lineHeight: 1.02, maxSize: clamp(root.clientHeight * 0.1, 20, 90), gap: 0.24, fill: 0.97, entrance: false });
+      if (said >= 0) lyr.light(said);
+      after(Math.max(0.5, dur * 0.4), () => {
+        const pt = centre(heart);
+        glide(pt, 500);
+        after(0.55, () => { click(pt); heart.classList.add('on'); });
+      });
+    });
+  }
+
+  function buildSocial(line) {
+    const e = newSeg('social');
+    artIn(el('div', 'bgpic', e), { scale: 1.3 });
+    const feed = el('div', 'feed', e);
+    const main = el('div', 'post main', feed);
+    const official = line.isChorus || chance(0.3);
+    const [h, c] = official ? ['kopinews', '#d6202a'] : pick(HANDLES);
+    const av = el('div', 'av', main, official ? 'KN' : h[0].toUpperCase());
+    av.style.background = c;
+    const who = el('div', 'who', main, official ? 'Kopi News 24' : h);
+    if (official) el('i', 'tick', who, '✓');
+    el('span', '', who, `@${h} · now`);
+    const txt = el('div', 'txt', main);
+    const meta = el('div', 'stats', main);
+    const rp = el('span', '', meta); el('b', '', rp, String(randi(10, 90))); rp.append(' reposts');
+    const hr = el('span', 'hrt', meta); const hN = el('b', '', hr, String(randi(100, 900))); hr.append(' ♥');
+    likes = { n: +hN.textContent, e: hN, rate: line.isChorus ? 500 : 80 };
+    // the replies are laid out from the start (hidden), so the main post's text keeps its size
+    const nR = tallNow() ? 2 : 2;
+    const rx = Array.from({ length: nR }, () => {
+      const [hh, cc] = pick(HANDLES);
+      const p = el('div', 'post rx', feed);
+      p.style.opacity = '0';
+      const a = el('div', 'av', p, hh[0].toUpperCase()); a.style.background = cc;
+      const w = el('div', 'who', p, hh); el('span', '', w, '· replying');
+      el('div', '', p, pick(REACTS)).style.gridColumn = '2';
+      return p;
+    });
+    const face = pick([[HEAD, 700], [HEAD, 500], [SERIF, 700]]);
+    lyr = lyric(txt, line, { family: face[0], weight: face[1], lineHeight: 1.1, maxSize: clamp(root.clientHeight * 0.085, 18, 76), gap: 0.24, fill: 0.95 });
+    const dur = clamp((line.duration || 3000) / 1000, 1.5, 6);
+    rx.forEach((p, i) => after(dur * (0.3 + i * 0.25), () => { p.style.opacity = '1'; if (!still) anim(p, [{ transform: 'translateY(30%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 320, easing: 'cubic-bezier(.2,.9,.3,1)' }); }));
+    after(dur * 0.6, () => { hr.classList.add('on'); anim(hr, [{ transform: 'scale(1)' }, { transform: 'scale(1.35)' }, { transform: 'scale(1)' }], 300); likes && (likes.rate *= 3); });
+  }
+
+  // ---- a lower third, in one of several house styles
+  async function makeThird(line, kind, o = {}) {
+    const tall = tallNow();
+    const st = o.style ?? pick(STYLES);
+    const pos = o.pos ?? (kind === 'graphic' && chance(0.6) ? 'up' : kind !== 'graphic' && !tall ? 'left' : '');
+    const t = el('div', `third ${pos} ${st}${o.quote ? ' quote' : ''}`, root);
+    const row = el('div', 'tagrow', t);
+    const tagText = o.tag ?? (line.isChorus ? 'BREAKING' : line.isLast ? 'JUST IN' : pick(TAGS));
+    el('span', 'tag' + (line.isChorus ? '' : ' blue'), row, tagText);
+    if (o.name) el('span', 'name', row, o.name);
+    else el('span', 'loc', row, o.loc ?? pick(['LIVE', 'KOPITIAM SQ.', 'DOWNTOWN', 'STUDIO 4', 'HARBOUR RD.']));
+    const hd = el('div', 'head ' + (st ? '' : line.isChorus ? pick(['red', '', 'red']) : pick(['', '', 'navy', 'gold'])), t);
+    hd.style.setProperty('--hero', hd.classList.contains('red') || hd.classList.contains('navy') ? '#ffcf2e' : '#d6202a');
+    hd.style.setProperty('--hh', Math.round(clamp(root.clientHeight * (tall ? 0.2 : 0.17), 70, 200)) + 'px');
+    const sub = el('div', 'sub', t);
+    el('b', '', sub, new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+    el('span', '', sub, o.sub ?? (line.isChorus ? 'Reports say it’s happening again' : pick(SUBS)));
+    third = t;
+    const face = st === 's-slant' || st === 's-tab' ? [STRAP, 700, true, false]
+      : st === 's-glass' ? [COND, 700, false, false]
+        : st === 's-serif' ? [SERIF, 700, false, true]
+          : pick([[HEAD, 800, false, false], [HEAD, 800, false, false], [STRAP, 700, true, false], [SERIF, 900, false, false]]);
+    await fontReady(face[0], face[1]);
+    if (third !== t) { t.remove(); return; }
+    lyr = lyric(hd, line, { family: face[0], weight: face[1], upper: face[2], lineHeight: 1.04, maxSize: clamp(root.clientHeight * 0.09, 24, 86) * rand(0.85, 1.05), gap: 0.24, fill: 0.92 });
+    if (face[3]) hd.style.fontStyle = 'italic';
+    if (said >= 0) lyr.light(said);
+    anim(hd, [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 420, delay: 120, easing: 'cubic-bezier(.6,0,.2,1)', fill: 'backwards' });
+    anim(row, [{ transform: 'translateX(-120%)' }, { transform: 'translateX(0)' }], { duration: 300, easing: 'cubic-bezier(.2,.9,.3,1)' });
+    anim(sub, [{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 450, fill: 'backwards' });
+  }
+
+  function pickSeg(line, chorusStart) {
+    if (window.__kkSeg) return window.__kkSeg; // TEMP
+    if (chorusStart) { segLeft = randi(0, 1); return 'studio'; }
+    if (segLeft > 0 && !(line.isChorus && segKind === 'field')) { segLeft--; return segKind; }
+    let k;
+    if (line.isChorus) k = pick(['studio', 'studio', 'social', 'split', 'paper', 'wxmap']);
+    else {
+      if (!segDeck.length) segDeck = shuffle([...SEGS, 'studio', 'studio']);
+      k = segDeck.pop();
+      if (k === segKind && segDeck.length) k = segDeck.pop();
+    }
+    segLeft = k === 'field' || k === 'split' ? randi(1, 2) : k === 'studio' ? randi(0, 2) : randi(0, 1);
+    return k;
   }
 
   async function onLine(line) {
     pics.line(line);
     const alive = seq.next();
+    tq = tq.filter((q) => q.keep);
     clock();
-    if (third) { const t = third; anim(t, [{ transform: 'translateY(0)', opacity: 1 }, { transform: 'translateY(30%)', opacity: 0 }], 260).finished.then(() => t.remove(), () => t.remove()); third = null; lyr = null; }
+    if (third) { const t = third; anim(t, [{ transform: 'translateY(0)', opacity: 1 }, { transform: 'translateY(30%)', opacity: 0 }], 260).finished.then(() => t.remove(), () => t.remove()); third = null; }
+    lyr = null;
     if (map) { const m = map; anim(m, [{ opacity: 1 }, { opacity: 0 }], 300).finished.then(() => m.remove(), () => m.remove()); map = null; }
     const pl = line.prevLine;
     if (pl && !pl.isGap && !past.includes(pl.text)) { past.push(pl.text); refreshBelt(); }
     if (line.isGap) {
+      dropSeg(); segKind = 'studio'; segLeft = 0;
       map = el('div', 'map', root);
       map.innerHTML = LAND;
       el('div', 'ttl', map, 'WEATHER TONIGHT');
@@ -398,39 +660,38 @@ export default function ticker(root, ctx) {
     }
     const chorusStart = line.isChorus && !pl?.isChorus;
     if (chorusStart && !still) sting();
-    const kind = line.isChorus ? (chorusStart ? 'wide' : pick(['close', 'graphic'])) : SHOTS[shotI++ % SHOTS.length];
-    setTimeout(() => alive() && cut(kind), chorusStart ? 700 : 0);
-    const tagText = line.isChorus ? 'BREAKING' : line.isLast ? 'JUST IN' : pick(TAGS);
-    otsCap.textContent = tagText;
-    if (kind === 'graphic' || line.isChorus) {
-      fullBig.textContent = '';
-      el('small', '', fullBig, line.isChorus ? 'BREAKING NEWS' : 'SPECIAL REPORT');
-      fullBig.append(ctx.track?.name || 'Tonight');
-    }
-    await fontsIn;
-    await Promise.all([fontReady(HEAD, 800), fontReady(STRAP, 700)]);
+    const kind = pickSeg(line, chorusStart);
+    await fontsIn; await fontsX;
+    await Promise.all([fontReady(HEAD, 800), fontReady(STRAP, 700), fontReady(COND, 700), fontReady(SERIF, 900), fontReady(BLACK)]);
     if (!alive()) return;
-    const tall = root.clientWidth < root.clientHeight;
-    const t = el('div', 'third' + (kind === 'graphic' && chance(0.6) ? ' up' : kind !== 'graphic' && !tall ? ' left' : ''), root);
-    const row = el('div', 'tagrow', t);
-    el('span', 'tag' + (line.isChorus ? '' : ' blue'), row, tagText);
-    el('span', 'loc', row, pick(['LIVE', 'KOPITIAM SQ.', 'DOWNTOWN', 'STUDIO 4', 'HARBOUR RD.']));
-    const hd = el('div', 'head ' + (line.isChorus ? pick(['red', '', 'red']) : pick(['', '', 'navy', 'gold'])), t);
-    hd.style.setProperty('--hero', hd.classList.contains('red') || hd.classList.contains('navy') ? '#ffcf2e' : '#d6202a');
-    hd.style.setProperty('--hh', Math.round(clamp(root.clientHeight * (tall ? 0.2 : 0.17), 70, 200)) + 'px');
-    const sub = el('div', 'sub', t);
-    el('b', '', sub, new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
-    el('span', '', sub, line.isChorus ? 'Reports say it’s happening again' : pick(SUBS));
-    third = t;
-    const face = pick([[HEAD, 800, false], [HEAD, 800, false], [STRAP, 700, true], ["'Inter Tight', sans-serif", 800, false]]);
-    if (face[0] !== HEAD) await fontReady(face[0], face[1]);
-    if (!alive()) { t.remove(); return; }
-    if (face[0].includes('Inter')) hd.style.fontStyle = 'italic';
-    lyr = lyric(hd, line, { family: face[0], weight: face[1], upper: face[2], lineHeight: 1.04, maxSize: clamp(root.clientHeight * 0.09, 24, 86) * rand(0.85, 1.05), gap: 0.24, fill: 0.92 });
-    if (said >= 0) lyr.light(said);
-    anim(hd, [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 420, delay: 120, easing: 'cubic-bezier(.6,0,.2,1)', fill: 'backwards' });
-    anim(row, [{ transform: 'translateX(-120%)' }, { transform: 'translateX(0)' }], { duration: 300, easing: 'cubic-bezier(.2,.9,.3,1)' });
-    anim(sub, [{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 450, fill: 'backwards' });
+
+    if (kind === 'studio') {
+      dropSeg(); segKind = 'studio';
+      const shot = line.isChorus ? (chorusStart ? 'wide' : pick(['close', 'graphic'])) : SHOTS[shotI++ % SHOTS.length];
+      if (chorusStart) after(0.7, () => alive() && cut(shot)); else cut(shot);
+      const tagText = line.isChorus ? 'BREAKING' : line.isLast ? 'JUST IN' : pick(TAGS);
+      otsCap.textContent = tagText;
+      if (shot === 'graphic' || line.isChorus) {
+        fullBig.textContent = '';
+        el('small', '', fullBig, line.isChorus ? 'BREAKING NEWS' : 'SPECIAL REPORT');
+        fullBig.append(ctx.track?.name || 'Tonight');
+      }
+      return makeThird(line, shot, { tag: tagText });
+    }
+    if (kind === 'field') {
+      if (segKind !== 'field' || !seg) buildField();
+      return makeThird(line, 'field', { style: pick(['s-slant', 's-glass', '']), tag: pick(['ON THE GROUND', 'LIVE', 'DEVELOPING']), loc: pick(['REPORTING LIVE', 'IN THE RAIN', 'OUTSIDE NOW']), pos: '' });
+    }
+    if (kind === 'split') {
+      if (segKind !== 'split' || !seg) buildSplit();
+      const who = turn++ % 2;
+      seg.panes?.forEach((p, i) => p.classList.toggle('talk', i === who));
+      return makeThird(line, 'split', { style: pick(['s-glass', 's-serif', '']), quote: true, tag: who ? 'INTERVIEW' : 'Q', name: who ? (ctx.track?.artists || 'Our guest') : 'Anchor', sub: who ? 'Speaking to Kopi News' : 'Asked tonight', pos: '' });
+    }
+    if (kind === 'wxmap') return buildMap(line);
+    if (kind === 'paper') { buildPaper(line); if (said >= 0) lyr.light(said); return; }
+    if (kind === 'web') return buildWeb(line);
+    if (kind === 'social') { buildSocial(line); if (said >= 0) lyr.light(said); }
   }
 
   return {
@@ -440,6 +701,8 @@ export default function ticker(root, ctx) {
     onBeat(b) { if (b.bar === 0) anim(live, [{ filter: 'brightness(1.6)' }, { filter: 'brightness(1)' }], 300); },
     onTick({ dt }) {
       if (!dt) return;
+      sc += dt;
+      if (tq.length) { const due = tq.filter((q) => q.t <= sc); if (due.length) { tq = tq.filter((q) => q.t > sc); due.forEach((q) => { try { q.fn(); } catch (e) { console.error(e); } }); } }
       camT += dt;
       nod *= Math.pow(0.05, dt);
       head.style.transform = `rotate(${(Math.sin(camT * 1.7) * 2 + nod * 3).toFixed(2)}deg)`;
@@ -449,10 +712,17 @@ export default function ticker(root, ctx) {
         const s = camFrom.s + (camTo.s - camFrom.s) * e, x = camFrom.x + (camTo.x - camFrom.x) * e, y = camFrom.y;
         set.style.transform = `scale(${s.toFixed(4)}) translate(${x.toFixed(2)}%, ${y.toFixed(2)}%)`;
       }
-      void urlNow; void lookNow; void logoTv;
+      // the field camera is handheld
+      if (seg?.inner && !still) seg.inner.style.transform = `translate(${(Math.sin(sc * 1.3) * 0.5 + Math.sin(sc * 3.1) * 0.25).toFixed(2)}%, ${(Math.sin(sc * 1.7) * 0.4 + Math.cos(sc * 2.6) * 0.2).toFixed(2)}%) rotate(${(Math.sin(sc * 0.9) * 0.4).toFixed(2)}deg)`;
+      if (likes) { likes.n += likes.rate * dt * rand(0.5, 1.5); likes.e.textContent = likes.n >= 1000 ? (likes.n / 1000).toFixed(1) + 'K' : String(Math.round(likes.n)); }
+      void logoTv;
     },
-    onTrack() { setTrack(); past.length = 0; refreshBelt(); },
+    onPause(p) {
+      if (p) root.getAnimations({ subtree: true }).forEach((a) => { if (a.playState === 'running') { a.pause(); held.add(a); } });
+      else { held.forEach((a) => { try { a.play(); } catch {} }); held.clear(); }
+    },
+    onTrack() { setTrack(); past.length = 0; refreshBelt(); dropSeg(); segKind = 'studio'; segLeft = 0; segDeck = []; },
     onColors() { chanEl.textContent = ctx.track ? `${ctx.track.artists} · ${ctx.track.name}` : 'KOPI NEWS'; },
-    destroy() { seq.cancel(); beltAnim?.cancel(); mkAnim?.cancel(); ro.disconnect(); },
+    destroy() { seq.cancel(); beltAnim?.cancel(); mkAnim?.cancel(); ro.disconnect(); tq = []; held.clear(); },
   };
 }
