@@ -91,9 +91,9 @@ css('sticky', `
 .sc-sticky .strings path { fill: none; stroke-linecap: round; }
 .sc-sticky .strings .s { stroke: #c4161c; stroke-width: 4; }
 .sc-sticky .strings .sh { stroke: rgba(0,0,0,.35); stroke-width: 5; filter: blur(3px); }
-.sc-sticky .under { position: absolute; left: 6%; width: 84%; height: 24px; bottom: 9%; pointer-events: none; overflow: visible; }
-.sc-sticky .under path { fill: none; stroke: #1d1b2b; stroke-width: 6; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; opacity: 0; }
-.sc-sticky .under.go path { transition: stroke-dashoffset .5s ease-out; stroke-dashoffset: 0; opacity: 1; }
+.sc-sticky .under { position: absolute; left: 7%; width: 80%; height: 5px; bottom: 9%; pointer-events: none; border-radius: 4px 6px 3px 5px; background: #1d1b2b; opacity: .88;
+  transform-origin: 0 50%; transform: rotate(-1.6deg) scaleX(0); clip-path: polygon(0 20%, 100% 0, 100% 100%, 0 80%); }
+.sc-sticky .under.go { transition: transform .5s ease-out; transform: rotate(-1.6deg) scaleX(1); }
 .sc-sticky .clip .face { background: #ece6d4; clip-path: polygon(0 2%, 6% 0, 21% 1.5%, 38% 0, 55% 2%, 73% .5%, 100% 1.5%, 99% 30%, 100% 62%, 98.5% 100%, 70% 98.5%, 44% 100%, 18% 98%, 0 100%, 1.5% 66%, 0 33%);
   background-image: radial-gradient(rgba(0,0,0,.07) 1px, transparent 1.3px), linear-gradient(175deg, rgba(255,255,255,.35), transparent 40%, rgba(120,90,40,.12)); background-size: 4px 4px, 100% 100%; }
 .sc-sticky .clip .mast { position: absolute; left: 6%; right: 6%; top: 5%; display: flex; justify-content: space-between; border-bottom: 3px double #2a2620; padding-bottom: 6px; font: 700 22px/1 'Old Standard TT', serif; letter-spacing: .12em; color: #2a2620; text-transform: uppercase; }
@@ -123,13 +123,13 @@ css('sticky', `
 .sc-sticky .map svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .sc-sticky .map .mt { position: absolute; left: 22px; bottom: 18px; padding: 6px 10px; background: #f6f1df; border: 2px solid #6d6450; font: 700 18px/1 'Special Elite', monospace; letter-spacing: .14em; color: #3a3326; }
 .sc-sticky .map .mp { position: absolute; width: 18px; height: 18px; border-radius: 50%; translate: -50% -50%; background: radial-gradient(circle at 35% 30%, #fff8, var(--pc) 50%); box-shadow: 2px 5px 4px rgba(0,0,0,.4); }
-.sc-sticky .stamp { position: absolute; right: 6%; bottom: 10%; padding: 8px 14px; border: 5px solid currentColor; border-radius: 6px; color: #b3201c; font: 400 46px/1 'Black Ops One', sans-serif; letter-spacing: .08em;
+.sc-sticky .stamp { position: absolute; right: 5%; top: 9%; padding: 6px 12px; border: 4px solid currentColor; border-radius: 6px; color: #b3201c; font: 400 34px/1 'Black Ops One', sans-serif; letter-spacing: .08em;
   mix-blend-mode: multiply; opacity: .82; rotate: var(--sr, -12deg); z-index: 4; pointer-events: none;
   -webkit-mask: radial-gradient(circle at 30% 40%, #000 60%, transparent 61%) 0 0 / 9px 9px, linear-gradient(#000, #000); -webkit-mask-composite: source-over; }
-.sc-sticky .lens { position: absolute; left: 0; top: 0; width: 230px; height: 230px; translate: -50% -50%; border-radius: 50%; z-index: 1003; pointer-events: none; opacity: 0; transition: opacity .5s;
+.sc-sticky .lens { position: absolute; left: 0; top: 0; width: 190px; height: 190px; translate: -50% -50%; border-radius: 50%; z-index: 1003; pointer-events: none; opacity: 0; transition: opacity .5s;
   box-shadow: 0 0 0 16px #1d1b1a, 0 0 0 19px #6b655c, 22px 46px 38px rgba(0,0,0,.45); backdrop-filter: contrast(1.18) brightness(1.12) saturate(1.25);
   background: radial-gradient(circle at 32% 28%, rgba(255,255,255,.4), rgba(255,255,255,0) 30%), radial-gradient(circle, transparent 62%, rgba(140,180,200,.22)); }
-.sc-sticky .lens::after { content: ''; position: absolute; left: 88%; top: 88%; width: 52px; height: 190px; border-radius: 22px; background: linear-gradient(90deg, #2a1810, #6b3b22 45%, #2a1810); rotate: -45deg; transform-origin: 50% 0; box-shadow: 10px 30px 24px rgba(0,0,0,.4); }
+.sc-sticky .lens::after { content: ''; position: absolute; left: -2%; top: 92%; width: 46px; height: 170px; border-radius: 20px; background: linear-gradient(90deg, #2a1810, #6b3b22 45%, #2a1810); rotate: 40deg; transform-origin: 50% 0; box-shadow: 10px 30px 24px rgba(0,0,0,.4); }
 .sc-sticky .lens.on { opacity: 1; }
 .sc-sticky .hand { position: absolute; left: 0; top: 0; width: 330px; height: 420px; z-index: 1004; pointer-events: none; opacity: 0; filter: blur(14px); transform-origin: 30% 10%; }
 .sc-sticky .hand path { fill: rgba(10,6,3,.42); }
@@ -145,7 +145,7 @@ css('sticky', `
 .sc-sticky .desk.open .drawer .box { clip-path: inset(0 0 0 0); }
 .sc-sticky .drawer .folder { position: absolute; left: 6%; right: 6%; height: 74%; bottom: 0; background: linear-gradient(#e9cf8f, #d6b56b); border-radius: 4px 4px 0 0; box-shadow: 0 -3px 8px rgba(0,0,0,.4); transition: translate .5s cubic-bezier(.3,.9,.3,1.2); }
 .sc-sticky .drawer .folder i { position: absolute; top: -26px; height: 28px; padding: 0 12px; max-width: 46%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; background: inherit; border-radius: 6px 6px 0 0;
-  font: 400 clamp(10px, 1.6vmin, 15px)/28px 'Special Elite', monospace; color: #3a2a12; font-style: normal; }
+  font: 400 clamp(11px, 2vmin, 17px)/28px 'Special Elite', monospace; color: #3a2a12; font-style: normal; }
 .sc-sticky .drawer .folder.up { translate: 0 -38%; }
 .sc-sticky .drawer .face2 { position: absolute; left: 0; right: 0; bottom: 0; height: 32%; background: linear-gradient(#6b3d1d, #4b2a12); border-radius: 4px; box-shadow: 0 10px 24px rgba(0,0,0,.6), inset 0 2px 0 rgba(255,255,255,.12); }
 .sc-sticky .drawer .face2::after { content: ''; position: absolute; left: 50%; top: 40%; width: 22%; height: 16%; translate: -50% 0; border-radius: 10px; background: linear-gradient(#f0d48a, #9c7424); box-shadow: 0 3px 4px rgba(0,0,0,.5); }
@@ -367,13 +367,16 @@ export default function sticky(root, ctx) {
       f.style.bottom = -i * 2 + '%';
       f.style.zIndex = String(i);
       f.style.filter = `brightness(${0.78 + (i / tabs.length) * 0.24})`;
+      f.style.background = pick(['linear-gradient(#e9cf8f, #d6b56b)', 'linear-gradient(#e9cf8f, #d6b56b)', 'linear-gradient(#c9a77a, #a9845a)', 'linear-gradient(#d98c7a, #b9634f)', 'linear-gradient(#8fb0c9, #6b8fab)']);
+      f.style.height = 74 - i * 7 + '%';
       const tab = el('i', null, f, txt);
       tab.style.left = ((i * 17) % 54) + 2 + '%';
     });
     caseNo.textContent = `CASE NO. ${String(++cases).padStart(3, '0')}`;
     desk.classList.add('open');
     const folders = [...dbox.children];
-    const up = folders[Math.max(0, folders.length - 1 - Math.floor(rand(0, Math.min(3, folders.length))))];
+    // a file is pulled up from among the others, so the ones in front still show their tabs
+    const up = folders.length > 1 ? folders[Math.floor(rand(0, folders.length - 1))] : folders[0];
     later(1.1, () => { if (desk.classList.contains('open')) up?.classList.add('up'); });
   }
   function closeDrawer() { desk.classList.remove('open'); dbox.querySelectorAll('.up').forEach((f) => f.classList.remove('up')); }
@@ -540,11 +543,7 @@ export default function sticky(root, ctx) {
     if (!alive()) return;
     it.lyr = lyric(it.txt, line, { family: it.hand.fam, weight: it.hand.w, lineHeight: it.hand.lh, upper: !!it.hand.upper, maxSize: it.lensy ? 120 : 150, fill: rand(0.84, 0.94) });
     if (line.isChorus && !it.el.classList.contains('pol')) {
-      const u = document.createElementNS(SVGNS, 'svg');
-      u.setAttribute('class', 'under');
-      u.setAttribute('viewBox', '0 0 300 20');
-      u.setAttribute('preserveAspectRatio', 'none');
-      u.innerHTML = '<path pathLength="100" d="M4 12 C 60 4, 120 18, 180 9 S 270 6, 296 11" />';
+      const u = el('div', 'under', null);
       it.el.appendChild(u);
       it.under = u;
     }

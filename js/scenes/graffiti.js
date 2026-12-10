@@ -148,7 +148,9 @@ css('graffiti', `
 .sc-graffiti .booth { position: absolute; z-index: 3; background: linear-gradient(90deg, #6b1414, #b52020 12%, #b52020 88%, #6b1414); border-radius: .8vmin .8vmin 0 0; box-shadow: 1vmin 1.6vmin 2.4vmin rgba(0,0,0,.6); }
 .sc-graffiti .booth .hd { position: absolute; left: 8%; right: 8%; top: 2%; height: 9%; display: grid; place-items: center; background: #111; color: #fff4d6; font: 400 calc(var(--bw) * .14)/1 'Bebas Neue', sans-serif; letter-spacing: .14em; }
 .sc-graffiti .booth .gl { position: absolute; left: 12%; right: 12%; top: 15%; bottom: 8%; background: repeating-linear-gradient(transparent 0 18%, #8f1717 18% 19.5%), radial-gradient(ellipse at 50% 30%, rgba(255,236,180,var(--lit, .55)), rgba(255,220,150,.08) 70%), #1c1410; }
-.sc-graffiti .booth .rx { position: absolute; left: 45%; top: 34%; width: 16%; height: 22%; border-radius: 30%; background: #111; transform-origin: 50% 0; }
+.sc-graffiti .booth .rx { position: absolute; left: 58%; top: 38%; width: 9%; height: 17%; border-radius: 40% 40% 30% 30%; background: linear-gradient(90deg, #050505, #333 50%, #050505); transform-origin: 50% 0; }
+.sc-graffiti .booth .cb { position: absolute; left: 30%; top: 34%; width: 24%; height: 22%; border-radius: .4vmin; background: linear-gradient(#5c5f66, #2c2e33); box-shadow: inset 0 0 0 .3vmin #1a1b1e; }
+.sc-graffiti .booth .cb::after { content: ''; position: absolute; left: 20%; right: 20%; top: 18%; height: 30%; background: repeating-linear-gradient(90deg, #ccc 0 22%, transparent 22% 33%); opacity: .7; }
 .sc-graffiti .ring { position: absolute; z-index: 6; font: 400 calc(var(--bw) * .22)/1 'Permanent Marker', cursive; color: #fff3c8; text-shadow: 0 0 .3em rgba(255,220,120,.7); pointer-events: none; }
 .sc-graffiti .cat { position: absolute; z-index: 5; pointer-events: none; overflow: visible; }
 .sc-graffiti .cat .bd { fill: #0b0909; }
@@ -163,7 +165,7 @@ css('graffiti', `
 .sc-graffiti .piece.marker .lw { text-shadow: 0 0 .03em var(--col); filter: none; }
 .sc-graffiti .piece.sticker { padding: 1.55em .45em .35em; border-radius: .22em; background: linear-gradient(#d6202a 0 1.25em, #fbfbf7 1.25em); box-shadow: .03em .06em .15em rgba(0,0,0,.45); }
 .sc-graffiti .piece.sticker::before { content: 'HELLO'; position: absolute; left: 0; right: 0; top: .1em; text-align: center; font: 400 .62em/1 'Anton', sans-serif; letter-spacing: .14em; color: #fff; }
-.sc-graffiti .piece.sticker::after { content: 'my name is'; position: absolute; left: 0; right: 0; top: .78em; text-align: center; font: 700 .3em/1 'Arial', sans-serif; color: #fff; letter-spacing: .04em; }
+.sc-graffiti .piece.sticker::after { content: 'my name is'; position: absolute; left: 0; right: 0; top: 2.5em; text-align: center; font: 700 .3em/1 'Arial', sans-serif; color: #fff; letter-spacing: .04em; }
 .sc-graffiti .piece.sticker .lw { color: #141414; filter: none; }
 .sc-graffiti .piece.sticker .lw.kw, .sc-graffiti .piece.sticker .lw:nth-child(4n+2) { color: var(--col2); }
 .sc-graffiti .piece.gig { padding: .32em .42em 1.25em; background: var(--pc); box-shadow: .04em .08em .2em rgba(0,0,0,.5); background-image: linear-gradient(170deg, rgba(255,255,255,.3), transparent 35%), repeating-linear-gradient(95deg, rgba(0,0,0,.04) 0 1px, transparent 1px 6px); }
@@ -215,6 +217,7 @@ export default function graffiti(root, ctx) {
   const booth = el('div', 'booth', world);
   el('div', 'hd', booth, 'TELEPHONE');
   el('div', 'gl', booth);
+  el('div', 'cb', booth);
   const rx = el('div', 'rx', booth);
   const can = el('div', 'can', world);
   can.style.opacity = 0;
@@ -398,6 +401,7 @@ export default function graffiti(root, ctx) {
     Object.assign(p.style, { left: pos.x + 'px', top: pos.y + 'px', width: maxW + 'px', height: hgt * 1.1 + 'px', font: `${S.w} ${size}px / ${S.lh} ${S.fam}`, overflow: 'visible', alignContent: 'center' });
     p.style.setProperty('--col', col);
     p.style.setProperty('--col2', pick(COLORS.filter((x) => x !== col)));
+    if (style === 'sticker') p.style.setProperty('--col2', pick(['#d6202a', '#1d3fd6', '#0a8a4a', '#7a1fd1', '#e0115f']));
     p.style.setProperty('--ljust', big ? 'center' : pick(['flex-start', 'center', 'flex-end']));
     p.style.rotate = (big ? rand(-4, 4) : boxed ? rand(-4, 4) : rand(-9, 7)).toFixed(1) + 'deg';
     if (!big && !boxed && chance(0.35)) p.style.opacity = rand(0.78, 0.92).toFixed(2);
