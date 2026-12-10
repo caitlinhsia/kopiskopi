@@ -8,9 +8,15 @@
 //   spread a magazine spread: the cover printed on one side (or across the
 //          whole page), the line flowed beside it, each word its own size,
 //          thin and faint until sung, then heavy. A new spread turns the page.
+//   paste  wheat-pasted on a wall: each line is a new bill slapped up and
+//          brushed flat over the last ones, which stay, layered, and now and
+//          then get a strip torn off
+//   zine   a photocopied zine: typed strips cut out and glued down, a marker
+//          scrawl, staples; each line turns the page
+//   stub   a gig ticket with the line as the act; the stub tears off
 // Words not sung yet wait in a faint ghost and print solid as they're sung.
 // Gaps set the song title instead.
-import { el, css, anim, sequencer, measure, fontReady, useFonts, chance, pick, palette, rand } from './lib.js';
+import { el, css, anim, sequencer, measure, fontReady, useFonts, chance, pick, palette, rand, lyric } from './lib.js';
 import { artCycler } from './art.js';
 
 const FAM = "'Inter Tight', 'Schibsted Grotesk', system-ui, sans-serif";
@@ -20,6 +26,14 @@ const SLAB = "'Alfa Slab One', serif";
 const FAT = "'Abril Fatface', serif";
 const PLAY = "'Playfair Display', serif";
 const ARCH = "'Archivo Black', 'Inter Tight', sans-serif";
+const BUNGEE = "'Bungee', 'Archivo Black', sans-serif";
+const SHRIK = "'Shrikhand', 'Abril Fatface', serif";
+const RUBIK = "'Rubik Mono One', 'Archivo Black', sans-serif";
+const UNB = "'Unbounded', 'Archivo Black', sans-serif";
+const TYPED = "'Special Elite', 'Courier Prime', monospace";
+const MARKER = "'Permanent Marker', cursive";
+const EXTRA_FONTS = { paste: [[BUNGEE, 400], [SHRIK, 400], [RUBIK, 400], [UNB, 800]], zine: [[TYPED, 400], [MARKER, 400]], stub: [[RUBIK, 400], [BUNGEE, 400], [TYPED, 400]] };
+const BRICK = `repeating-linear-gradient(0deg, transparent 0 46px, rgba(0,0,0,.28) 46px 50px), repeating-linear-gradient(90deg, transparent 0 96px, rgba(0,0,0,.22) 96px 100px)`;
 const BH = 1.14; // bar height in em: room for descenders
 const GRAIN = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .6 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")`;
 // each spread layout has its own face: a grotesque, a fat italic serif, a soft serif
@@ -60,14 +74,55 @@ css('poster', `
   color: rgba(255,255,255,.17); transition: color .22s ease-out, font-weight .45s cubic-bezier(.2,.8,.2,1), transform .3s cubic-bezier(.2,.8,.2,1); transform-origin: 0 80%; }
 .sc-poster .wall .lw:not(.wait) { color: var(--lit); font-weight: var(--hi, 800); }
 .sc-poster .wall.over .lw:not(.wait) { text-shadow: 0 .04em .3em rgba(0,0,0,.55); }
+
+/* the paste-up wall */
+.sc-poster .pwall { position: absolute; inset: 0; overflow: hidden; background: #6e655c; }
+.sc-poster .pwall::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 30% 20%, rgba(255,240,215,.22), transparent 60%), linear-gradient(170deg, #7d7268, #4a433c); }
+.sc-poster .pwall::after { content: ''; position: absolute; inset: 0; background-image: ${GRAIN}; opacity: .5; mix-blend-mode: multiply; }
+.sc-poster .bill { position: absolute; transform-origin: 50% 0; overflow: hidden; box-shadow: 0 2px 6px rgba(0,0,0,.35); }
+.sc-poster .bill::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(112deg, rgba(255,255,255,0) 0 22px, rgba(255,255,255,.07) 26px, rgba(0,0,0,.06) 30px, rgba(255,255,255,0) 34px), ${GRAIN}; mix-blend-mode: multiply; opacity: .55; }
+.sc-poster .bill.old { filter: saturate(.75) brightness(.9); }
+.sc-poster .bill .wet { position: absolute; inset: 0; background: rgba(40,30,20,.28); pointer-events: none; }
+.sc-poster .bill .sheen { position: absolute; left: -10%; right: -10%; height: 30%; background: linear-gradient(transparent, rgba(255,255,255,.45), transparent); mix-blend-mode: screen; pointer-events: none; }
+.sc-poster .bill .bt { position: absolute; left: 7%; right: 7%; --ljust: center; --lalign: center; }
+.sc-poster .bill .bm { position: absolute; left: 7%; right: 7%; display: flex; justify-content: space-between; font: 700 clamp(9px, 1.5vmin, 15px) / 1.2 ${FAM}; letter-spacing: .14em; text-transform: uppercase; }
+.sc-poster .bill .bp { position: absolute; left: 0; right: 0; background: center / cover no-repeat; filter: grayscale(1) contrast(1.5); mix-blend-mode: multiply; }
+.sc-poster .scrap { position: absolute; pointer-events: none; }
+/* the zine */
+.sc-poster .zpage { position: absolute; background: #f4f2ec; box-shadow: 0 1.4vmin 4vmin rgba(0,0,0,.5); transform-origin: 0 50%; overflow: hidden; }
+.sc-poster .zpage::after { content: ''; position: absolute; inset: 0; pointer-events: none; background-image: ${GRAIN}; opacity: .55; mix-blend-mode: multiply; }
+.sc-poster .zpage .zpic { position: absolute; background: center / cover no-repeat; filter: grayscale(1) contrast(2.2) brightness(1.1); mix-blend-mode: multiply; }
+.sc-poster .zpage .zdots { position: absolute; background: radial-gradient(circle, #111 34%, transparent 36%) 0 0 / 7px 7px; mix-blend-mode: multiply; opacity: .5; }
+.sc-poster .zpage .strip { position: absolute; padding: .12em .4em .16em; background: #fbfaf6; color: #151515; box-shadow: 1px 2px 3px rgba(0,0,0,.28); white-space: nowrap; line-height: 1.1;
+  clip-path: polygon(0 4%, 3% 0, 97% 3%, 100% 0, 99% 96%, 96% 100%, 2% 97%, 0 100%); }
+.sc-poster .zpage .strip.ink { background: #151515; color: #fbfaf6; }
+.sc-poster .zpage .scrawl { position: absolute; font-family: ${MARKER}; color: #c4251d; white-space: nowrap; }
+.sc-poster .zpage .staple { position: absolute; width: 3.4vmin; height: .7vmin; background: linear-gradient(#ddd, #888); border-radius: 1px; box-shadow: 0 1px 1px rgba(0,0,0,.4); }
+.sc-poster .zpage .pg { position: absolute; bottom: 3%; font: 400 clamp(9px, 1.4vmin, 13px) / 1 ${TYPED}; color: #444; }
+.sc-poster .zbg { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 40%, #3b3631, #191613 80%); }
+/* the gig ticket */
+.sc-poster .tix { position: absolute; display: flex; border-radius: 1.2vmin; filter: drop-shadow(0 1.6vmin 2.4vmin rgba(0,0,0,.5)); }
+.sc-poster .tix .main, .sc-poster .tix .stub { position: relative; background: var(--tp); color: var(--ti); overflow: hidden; }
+.sc-poster .tix .main { flex: 1; border-radius: 1.2vmin 0 0 1.2vmin; }
+.sc-poster .tix .stub { width: 24%; border-radius: 0 1.2vmin 1.2vmin 0; border-left: 3px dashed rgba(0,0,0,.28); }
+.sc-poster .tix .main::after, .sc-poster .tix .stub::after { content: ''; position: absolute; inset: 0; background-image: ${GRAIN}; opacity: .4; mix-blend-mode: multiply; pointer-events: none; }
+.sc-poster .tix .hd { position: absolute; left: 6%; right: 6%; top: 7%; display: flex; justify-content: space-between; font: 400 clamp(10px, 1.9vmin, 20px) / 1 ${RUBIK}; letter-spacing: .06em; }
+.sc-poster .tix .band { position: absolute; left: 0; right: 0; top: 21%; height: 3%; background: var(--ti); opacity: .85; }
+.sc-poster .tix .act { position: absolute; left: 6%; right: 6%; top: 28%; bottom: 27%; --ljust: flex-start; --lalign: left; }
+.sc-poster .tix .ft { position: absolute; left: 6%; right: 6%; bottom: 8%; display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 1em; font: 400 clamp(9px, 1.5vmin, 15px) / 1.25 ${TYPED}; text-transform: uppercase; }
+.sc-poster .tix .ft b { display: block; font: 400 .75em/1 ${RUBIK}; opacity: .65; margin-bottom: .3em; }
+.sc-poster .tix .stub .v { position: absolute; left: 50%; top: 50%; translate: -50% -50%; rotate: -90deg; white-space: nowrap; font: 400 clamp(10px, 2.2vmin, 22px) / 1 ${RUBIK}; letter-spacing: .1em; }
+.sc-poster .tix .stub .no { position: absolute; left: 0; right: 0; top: 7%; text-align: center; font: 400 clamp(9px, 1.5vmin, 15px) / 1 ${TYPED}; }
+.sc-poster .tix .stub .bc { position: absolute; left: 18%; right: 18%; bottom: 7%; height: 14%; background: repeating-linear-gradient(90deg, var(--ti) 0 2px, transparent 2px 4px, var(--ti) 4px 5px, transparent 5px 8px, var(--ti) 8px 11px, transparent 11px 13px); }
+.sc-poster .tix .hole { position: absolute; width: 4.5%; aspect-ratio: 1; border-radius: 50%; background: var(--bg); right: -2.25%; }
 `);
 
-const STYLES = ['bars', 'swiss', 'gig', 'riso', 'press', 'spread'];
+const STYLES = ['bars', 'swiss', 'gig', 'riso', 'press', 'spread', 'paste', 'zine', 'stub', 'paste'];
 
 export default function poster(root, ctx) {
   root.classList.add('sc-poster');
   const seq = sequencer();
-  useFonts('Anton', 'Alfa+Slab+One', 'Abril+Fatface', 'Archivo+Black', 'Fraunces:ital,opsz,wght@0,9..144,100..900;1,9..144,100..900');
+  const fontsIn = useFonts('Anton', 'Alfa+Slab+One', 'Abril+Fatface', 'Archivo+Black', 'Fraunces:ital,opsz,wght@0,9..144,100..900;1,9..144,100..900', 'Bungee', 'Shrikhand', 'Rubik+Mono+One', 'Unbounded:wght@800', 'Special+Elite', 'Permanent+Marker');
   let pal = palette(ctx);
   let sheet = null, spans = [], said = -1, line = null, n = 0;
   let style = pick(['bars', 'swiss', 'gig', 'spread']), since = 0, lastChorus = null, riso = 0;
@@ -489,7 +544,190 @@ export default function poster(root, ctx) {
   }
   let spreadFresh = false, sbgTurned = false;
 
-  const PRESS = { bars, swiss, gig, riso: risoPrint, press, spread };
+
+  /* ---------- the paste-up wall ---------- */
+
+  let pwall = null, bills = [];
+  const BILLS = [
+    { bg: (p) => p.accent, ink: (p) => p.ink, fam: BUNGEE, w: 400, up: true, meta: ['live tonight', 'doors 8pm'] },
+    { bg: () => '#f1ead8', ink: () => '#141210', fam: RUBIK, w: 400, up: true, hero: '#d2301f', meta: ['one night only', 'free entry'] },
+    { bg: (p) => p.ink, ink: (p) => p.soft, fam: SHRIK, w: 400, up: false, photo: true, meta: ['new album', 'out now'] },
+    { bg: () => '#ffd23f', ink: () => '#111', fam: UNB, w: 800, up: false, meta: ['all ages', 'kopi hall'] },
+    { bg: () => '#ff5fa2', ink: () => '#1d0b14', fam: ANTON, w: 400, up: true, photo: true, meta: ['sold out', 'thank you'] },
+    { bg: () => '#1d4e89', ink: () => '#f4e9d0', fam: SLAB, w: 400, up: false, meta: ['tour 26', 'support tba'] },
+  ];
+  function wallUp() {
+    if (pwall) return;
+    pwall = el('div', 'pwall');
+    pwall.style.backgroundImage = BRICK;
+    root.prepend(pwall);
+    bills = [];
+    // the wall is already covered in old bills when we get there
+    for (let i = 0; i < 3; i++) addBill(null, true);
+  }
+  function wallDown() {
+    if (!pwall) return;
+    const w = pwall; pwall = null; bills = [];
+    anim(w, [{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: 'forwards' }).finished.then(() => w.remove(), () => w.remove());
+  }
+  /** One bill on the wall; returns its lyric spans (or none, for the old ones). */
+  function addBill(words, old) {
+    const { W, H, m, bottom, tall } = safe();
+    const d = pick(BILLS);
+    const bw = tall ? W * rand(0.74, 0.88) : W * rand(0.38, 0.52);
+    const bh = Math.min(H - m - bottom, bw * rand(1.15, 1.42));
+    const x = old ? rand(-0.2, 0.85) * W : m + rand(0, Math.max(0, W - 2 * m - bw));
+    const y = old ? rand(-0.2, 0.6) * H : m * 0.6 + rand(0, Math.max(0, H - bottom - m * 0.6 - bh));
+    const b = el('div', 'bill' + (old ? ' old' : ''), pwall);
+    b.style.cssText = `left:${x}px; top:${y}px; width:${bw}px; height:${bh}px; background:${d.bg(pal)}; color:${d.ink(pal)}; rotate:${rand(-4, 4).toFixed(1)}deg;`;
+    if (d.photo && pic) { const ph = el('div', 'bp', b); ph.style.cssText = `top:0; height:46%; background-image:url("${pic.url}");`; }
+    const top = d.photo ? 0.5 : 0.12;
+    const bt = el('div', 'bt', b);
+    bt.style.cssText = `top:${top * 100}%; bottom:16%; color:${d.ink(pal)}; --hero:${d.hero || 'inherit'};`;
+    const bm = el('div', 'bm', b);
+    bm.style.bottom = '5%';
+    d.meta.forEach((t) => el('span', '', bm, t));
+    let list = [];
+    const text = words ? words.join(' ') : pick(['last night', 'lost cat', 'band wanted', 'free gig', 'kopi hall', 'open mic', 'b-sides']);
+    const ly = lyric(bt, words ? { ...line, text } : { text }, { family: d.fam, weight: d.w, upper: d.up, lineHeight: d.fam === SHRIK ? 1.05 : 0.98, maxSize: 260, gap: 0.24, fill: 0.96, entrance: false, hero: !!words });
+    if (!words || !line?.wordTimes?.length) ly.spans.forEach((sp) => sp.classList.remove('wait'));
+    list = ly.spans.map((sp) => [sp]);
+    // the oldest ones get covered and some get a strip torn off
+    if (old && chance(0.5)) tear(b, false);
+    bills.push(b);
+    while (bills.length > 7) bills.shift().remove();
+    return { b, list };
+  }
+  /** Rips a jagged strip off a bill; the strip falls. */
+  function tear(b, fall) {
+    const side = pick(['top', 'bottom', 'right', 'left']);
+    const jag = Array.from({ length: 9 }, (_, i) => [i / 8, rand(0.18, 0.42)]);
+    // keep the part away from the torn side
+    const edge = jag.map(([t, d]) => (side === 'bottom' ? `${(100 - t * 100).toFixed(1)}% ${(100 - d * 100).toFixed(1)}%` : side === 'top' ? `${(t * 100).toFixed(1)}% ${(d * 100).toFixed(1)}%` : side === 'right' ? `${(100 - d * 100).toFixed(1)}% ${(t * 100).toFixed(1)}%` : `${(d * 100).toFixed(1)}% ${(100 - t * 100).toFixed(1)}%`));
+    const keep = side === 'bottom' ? ['0 0', '100% 0', ...edge] : side === 'top' ? [...edge, '100% 100%', '0 100%'] : side === 'right' ? ['0 0', ...edge, '0 100%'] : [...edge, '100% 0', '100% 100%'];
+    const beyond = `polygon(${edge.join(',')}, ${side === 'bottom' ? '0 100%, 100% 100%' : side === 'top' ? '100% 0, 0 0' : side === 'right' ? '100% 100%, 100% 0' : '0 0, 0 100%'})`;
+    if (fall && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const f = b.cloneNode(true);
+      f.classList.add('scrap');
+      f.style.clipPath = '';
+      b.parentNode.insertBefore(f, b.nextSibling);
+      anim(f, [{ transform: 'none', opacity: 1, clipPath: beyond },
+        { transform: `translate(${rand(-30, 30).toFixed(0)}px, ${(rand(0.5, 0.9) * root.clientHeight).toFixed(0)}px) rotate(${rand(-50, 50).toFixed(0)}deg)`, opacity: 0, clipPath: beyond }],
+        { duration: 1100, easing: 'cubic-bezier(.4,0,.8,.6)', fill: 'forwards' }).finished.then(() => f.remove(), () => f.remove());
+    }
+    b.style.clipPath = `polygon(${keep.join(',')})`;
+  }
+  function paste(words) {
+    paint('#4a433c');
+    wallUp();
+    const prev = bills[bills.length - 1];
+    if (prev) { prev.classList.add('old'); if (chance(0.35)) tear(prev, true); }
+    const s = el('div', 'sheet', root);
+    const { b, list } = addBill(words, false);
+    // slapped up from the top edge and brushed flat; the paste dries
+    const wet = el('div', 'wet', b), sheen = el('div', 'sheen', b);
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      anim(b, [{ transform: 'perspective(900px) rotateX(-75deg) scaleY(.6)', opacity: 0 }, { transform: 'perspective(900px) rotateX(10deg) scaleY(1.02)', opacity: 1, offset: 0.55 }, { transform: 'none', opacity: 1 }], { duration: 620, easing: 'cubic-bezier(.3,.9,.4,1)' });
+      anim(sheen, [{ top: '-30%' }, { top: '110%' }], { duration: 700, delay: 380, easing: 'ease-in-out' });
+    }
+    anim(wet, [{ opacity: 1 }, { opacity: 0 }], { duration: 2600, delay: 300, easing: 'ease-out' });
+    return { s, list, parts: [], out: () => {} };
+  }
+
+  /* ---------- the zine ---------- */
+
+  function zine(words, ghost) {
+    const { W, H, m, bottom, tall } = safe();
+    paint('#191613');
+    const s = el('div', 'sheet', root);
+    el('div', 'zbg', s);
+    const pw = tall ? W * 0.86 : Math.min(W * 0.46, (H - bottom - m) * 0.78);
+    const ph = Math.min(H - bottom - m * 1.2, pw * 1.36);
+    const pg = el('div', 'zpage', s);
+    const px = tall ? (W - pw) / 2 : W * 0.5 - pw * rand(0.15, 0.85), py = m * 0.6 + Math.max(0, (H - bottom - m * 0.6 - ph) * 0.5);
+    pg.style.cssText = `left:${px}px; top:${py}px; width:${pw}px; height:${ph}px; rotate:${rand(-2.5, 2.5).toFixed(1)}deg;`;
+    // a photocopied cover in one corner, halftone dots across it
+    if (pic) {
+      const zp = el('div', 'zpic', pg);
+      const big = chance(0.5);
+      zp.style.cssText = big ? `left:0; right:0; top:0; height:42%; background-image:url("${pic.url}");` : `${pick(['left', 'right'])}:6%; bottom:9%; width:38%; height:30%; rotate:${rand(-6, 6).toFixed(0)}deg; background-image:url("${pic.url}");`;
+      const dots = el('div', 'zdots', pg);
+      dots.style.cssText = zp.style.cssText.replace(/background-image[^;]*;/, '');
+    }
+    [0.2, 0.8].forEach((t) => { const st = el('div', 'staple', pg); st.style.cssText = `left:-1vmin; top:${t * 100}%; rotate:90deg;`; });
+    el('div', 'pg', pg, String(n % 40 + 1)).style.right = '5%';
+    // the line, typed in strips, cut out and glued down
+    const k = Math.min(5, Math.max(1, Math.ceil(words.length / 3)));
+    const rs = rows(words, k);
+    const area = { x: pw * 0.08, y: ph * 0.1, w: pw * 0.84, h: ph * 0.6 };
+    if (pic && pg.querySelector('.zpic')?.style.top === '0px') area.y = ph * 0.47, area.h = ph * 0.43;
+    let fs = Math.min(...rs.map((r) => (area.w * 0.86 * 100) / Math.max(1, measure(r.join(' '), `400 100px ${TYPED}`))), area.h / (rs.length * 1.55), pw * 0.16);
+    const list = [];
+    let idx = 0, y = area.y + Math.max(0, area.h - rs.length * fs * 1.55) * rand(0, 0.5);
+    const hero = words.reduce((h, w, i) => (w.length > (words[h] || '').length ? i : h), 0);
+    rs.forEach((r, i) => {
+      const st = el('div', 'strip' + (chance(0.2) ? ' ink' : ''), pg);
+      const x = area.x + rand(0, Math.max(0, area.w - measure(r.join(' '), `400 ${fs}px ${TYPED}`) * 1.12));
+      st.style.cssText = `left:${x}px; top:${y}px; font:400 ${fs}px ${TYPED}; rotate:${rand(-3, 3).toFixed(1)}deg;`;
+      st.classList.add('kk-lyric');
+      st.style.display = 'block';
+      r.forEach((w, j) => {
+        if (j) st.append(' ');
+        const kk = line?.kw?.[idx + j];
+        const sp = el('span', 'lw' + (ghost ? ' wait' : '') + (kk ? ` kw kw-${kk}` : ''), st, w);
+        list[idx + j] = [sp];
+      });
+      anim(st, [{ opacity: 0, transform: 'translateY(-18px) scale(1.08)' }, { opacity: 1, transform: 'none' }], { duration: 300, delay: 260 + i * 140, easing: 'cubic-bezier(.2,1.3,.4,1)', fill: 'backwards' });
+      idx += r.length;
+      y += fs * 1.55;
+    });
+    // the longest word scrawled again in marker, underlined
+    const sc = el('div', 'scrawl', pg, words[hero] + (chance(0.5) ? '!!' : ''));
+    const sfs = Math.min(pw * 0.2, (pw * 0.7 * 100) / Math.max(1, measure(sc.textContent, `400 100px ${MARKER}`)));
+    sc.style.cssText = `font-size:${sfs}px; ${pick(['left', 'right'])}:7%; top:${Math.min(ph * 0.86 - sfs, y + fs * 0.2)}px; rotate:${rand(-9, 5).toFixed(0)}deg; text-decoration: underline wavy;`;
+    anim(sc, [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 600, delay: 400 + rs.length * 140, easing: 'steps(12)', fill: 'backwards' });
+    // the page turns in from the spine
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) anim(pg, [{ transform: 'perspective(1200px) rotateY(80deg)', filter: 'brightness(.5)' }, { transform: 'none', filter: 'brightness(1)' }], { duration: 560, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    return { s, list, parts: [pg], out: (p) => anim(p, [{ transform: 'none', opacity: 1 }, { transform: 'perspective(1200px) rotateY(-85deg)', opacity: 0.6 }], { duration: 380, easing: 'cubic-bezier(.5,0,.75,0)', fill: 'forwards' }) };
+  }
+
+  /* ---------- the gig ticket ---------- */
+
+  const PAPERS = [['#f7d6e0', '#3a0f22'], ['#fbe7a1', '#2b1d05'], ['#cdeee0', '#0c3324'], ['#e9e3d4', '#1b1a17'], ['#cfe0ff', '#0e1f45']];
+  function stub(words) {
+    const { W, H, m, bottom, tall } = safe();
+    paint(pal.ink);
+    const s = el('div', 'sheet', root);
+    const tw = tall ? W * 0.92 : Math.min(W * 0.72, (H - bottom) * 1.9);
+    const th = tall ? Math.min((H - bottom) * 0.5, tw * 0.9) : tw / 2.3;
+    const t = el('div', 'tix', s);
+    const [tp, ti] = pick(PAPERS);
+    t.style.cssText = `--tp:${tp}; --ti:${ti}; --bg:${pal.ink}; left:${(W - tw) / 2}px; top:${Math.max(m, (H - bottom - th) / 2)}px; width:${tw}px; height:${th}px; rotate:${rand(-5, 5).toFixed(1)}deg;`;
+    const main = el('div', 'main', t), st = el('div', 'stub', t);
+    const hd = el('div', 'hd', main); el('span', '', hd, 'ADMIT ONE'); el('span', '', hd, '№ ' + String(Math.floor(rand(1000, 9999))));
+    el('div', 'band', main);
+    const act = el('div', 'act', main);
+    const ft = el('div', 'ft', main);
+    const d = new Date();
+    [['venue', pick(['kopi hall', 'the roundhouse', 'warehouse 9', 'the basement'])], ['date', d.toLocaleDateString(undefined, { day: '2-digit', month: 'short' })], ['doors', pick(['7:30pm', '8pm', '9pm'])], ['row / seat', `${pick(['A', 'C', 'F', 'K'])} ${Math.floor(rand(1, 40))}`]].forEach(([k, v2]) => { const c = el('div', '', ft); el('b', '', c, k); c.append(v2); });
+    el('div', 'no', st, '№ ' + String(Math.floor(rand(1000, 9999))));
+    el('div', 'v', st, ctx.track?.name ? ctx.track.name.slice(0, 18) : 'ADMIT ONE');
+    el('div', 'bc', st);
+    [0.3, 0.7].forEach((y) => { const h = el('div', 'hole', main); h.style.top = `calc(${y * 100}% - 2%)`; });
+    const fam = pick([RUBIK, BUNGEE, ANTON, SHRIK]);
+    const ly = lyric(act, { ...line, text: words.join(' ') }, { family: fam, weight: 400, upper: fam !== SHRIK, lineHeight: 1, maxSize: 200, gap: 0.24, fill: 0.95 });
+    if (!line?.wordTimes?.length) ly.spans.forEach((sp) => sp.classList.remove('wait'));
+    act.style.setProperty('--hero', pal.accent);
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) anim(t, [{ transform: `translateY(60%) rotate(${rand(-14, 14).toFixed(0)}deg)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 560, easing: 'cubic-bezier(.2,1.2,.4,1)' });
+    // on the way out, the stub tears off and drops
+    return { s, list: ly.spans.map((sp) => [sp]), parts: [t], out: (p) => {
+      const stubEl = p.querySelector('.stub'), mainEl = p.querySelector('.main');
+      anim(stubEl, [{ transform: 'none' }, { transform: `translate(${rand(10, 40).toFixed(0)}px, 120%) rotate(${rand(20, 50).toFixed(0)}deg)`, opacity: 0 }], { duration: 400, easing: 'cubic-bezier(.5,0,.8,.5)', fill: 'forwards' });
+      anim(mainEl, [{ transform: 'none', opacity: 1 }, { transform: 'translateX(-20%)', opacity: 0 }], { duration: 380, delay: 60, easing: 'ease-in', fill: 'forwards' });
+    } };
+  }
+
+  const PRESS = { bars, swiss, gig, riso: risoPrint, press, spread, paste, zine, stub };
 
   function clear() {
     if (!sheet) return;
@@ -508,7 +746,7 @@ export default function poster(root, ctx) {
     if (!l.isGap) lastChorus = chorus;
     if (!(turn || since >= 4 || (l.isGap && since > 1))) return;
     since = 0;
-    const pool = (chorus ? ['bars', 'gig', 'riso', 'press'] : STYLES).filter((x) => x !== style);
+    const pool = (chorus ? ['bars', 'gig', 'riso', 'press', 'paste', 'stub'] : STYLES).filter((x) => x !== style);
     style = pick(pool);
   }
 
@@ -517,22 +755,26 @@ export default function poster(root, ctx) {
     const was = style;
     if (!again) {
       pics.line(l); nextStyle(l); n++;
+      const F = new URLSearchParams(location.search).get('pstyle'); if (F) style = F;
       if (style === 'riso') riso += 1;
-      const tilt = { bars: 1.6, swiss: 3, gig: 4, riso: 3.5, press: 2.5, spread: 3 }[style];
+      const tilt = { bars: 1.6, swiss: 3, gig: 4, riso: 3.5, press: 2.5, spread: 3, paste: 0.6, zine: 1, stub: 1 }[style];
       v = { k: rand(0.74, 1), ay: pick([0, 0.2, 0.5, 0.8, 1]), flip: chance(0.5), alt: chance(0.4), ang: rand(-tilt, tilt), dx: rand(-4, 4), dy: rand(-3, 3), sc: 1 + Math.abs(rand(-tilt, tilt)) * 0.012, blur: pick([0, 0, 4, 10]), t0: clock };
     }
     line = l; said = -1;
     clear();
-    await Promise.all([fontReady(FAM, 900), fontReady(ANTON), fontReady(SLAB), fontReady(FAT), fontReady(ARCH), fontReady(BEBAS), fontReady(PLAY, 900)]);
+    await fontsIn;
+    await Promise.all([fontReady(FAM, 900), fontReady(ANTON), fontReady(SLAB), fontReady(FAT), fontReady(ARCH), fontReady(BEBAS), fontReady(PLAY, 900), ...(EXTRA_FONTS[style] || []).map(([f, w]) => fontReady(f, w))]);
     if (!alive()) return;
     let words = l.words, ghost = !!l.wordTimes?.length;
     if (l.isGap) { words = (ctx.track?.name || '♪').split(/\s+/); ghost = false; }
     if (!words.length) return;
     if (style !== 'spread') dropSpread();
+    if (style !== 'paste') wallDown();
     spreadFresh = !again && was !== 'spread';
     quiet = again;
     const before = sbgKey;
     if (style === 'spread') { sbgTurned = false; }
+    if (style === 'paste' && again) { wallDown(); }
     sheet = PRESS[style](words, ghost);
     if (style === 'spread' && !again && before && before !== sbgKey) sbgTurned = true;
     spans = l.isGap ? [] : sheet.list;
@@ -564,6 +806,6 @@ export default function poster(root, ctx) {
     },
     onTick({ dt }) { if (dt > 0) hold(dt); },
     onTrack() { pics.track(); sbgKey = ''; if (line?.isGap) show(line, true); },
-    destroy() { seq.cancel(); ro.disconnect(); sbg?.remove(); },
+    destroy() { seq.cancel(); ro.disconnect(); sbg?.remove(); pwall?.remove(); },
   };
 }

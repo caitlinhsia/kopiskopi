@@ -1,17 +1,29 @@
-// Fridge Magnets: a fridge in the kitchen at night. On the verses each word
-// is a magnet snapping onto the door: word tiles, plastic alphabet letters,
-// label-maker tape or black poetry tiles, a different spot on the door every
-// line. When the chorus lands the door swings open: the light flicks on, cold
-// air spills out and the food floats up off the shelves, each thing with a
-// word of the line on its label, spinning round as its word is sung. When the
-// chorus is over the door thunks shut again.
-import { el, css, anim, rand, pick, sequencer, fontReady, useFonts, measure, clamp, lyric } from './lib.js';
+// Fridge Magnets: a fridge in the kitchen at night, and everything stuck to
+// it. The camera moves round the fridge from line to line:
+//   the door: each word a magnet snapping on (word tiles, plastic alphabet,
+//     label-maker tape, black poetry tiles), a different patch every line
+//   the shopping list on the freezer: the line added as an item, older
+//     items ticked and crossed off
+//   a kid's crayon drawing held on with a magnet, the line written across it
+//   the takeaway menu: the line as tonight's order, circled in pen
+//   the freezer: it swings open on frost, the line on the ice-cream tub
+//   the leftovers: the fridge opens and a hand pulls out the tub with the
+//     line on its masking tape
+// A hand reaches in to pull old drawings and menus off and to open the
+// doors. When the chorus lands the main door swings open: the light flicks
+// on, cold air spills out and the food floats up off the shelves, each thing
+// with a word of the line on its label, spinning as its word is sung. When
+// the chorus is over the door thunks shut. Door moves, the camera and the
+// hand all run on the song clock, so pausing freezes them.
+import { el, css, anim, rand, randi, pick, sequencer, fontReady, useFonts, measure, clamp, lyric, chance } from './lib.js';
 import { artCycler, applyLook } from './art.js';
 
 const SERIF = "'Playfair Display', Georgia, serif";
 const TOY = "'Fredoka', 'Inter Tight', sans-serif";
 const DYMO = "'Courier Prime', monospace";
 const SANS = "'Inter Tight', sans-serif";
+const HANDS = ["'Gochi Hand', cursive", "'Reenie Beanie', cursive", "'Caveat', cursive", "'Patrick Hand', cursive"];
+const CRAYON = ["'Schoolbell', cursive", "'Gloria Hallelujah', cursive", "'Patrick Hand', cursive"];
 const TOYS = ['#e63a2e', '#f5b400', '#1f7ae0', '#22a356', '#9b3fd1', '#ff7a1a'];
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -27,30 +39,56 @@ const FOOD = {
   egg:    { fam: "'Caveat', cursive", w: 0.8, h: 1.05, max: 3 },
   cheese: { fam: "'Playfair Display', serif", w: 1.25, h: 1.5, min: 2, max: 6 },
 };
+const SHOPS = [['GOLDEN WOK', '6123 8888'], ['LUCKY STAR', '6789 2020'], ['NONNA’S PIZZA', '6222 1010'], ['MR. KATSU', '6550 7171']];
+const DISHES = ['Hor Fun', 'Char Siew Rice', 'Mee Goreng', 'Spring Rolls (4)', 'Laksa', 'Sweet & Sour Pork', 'Fried Rice', 'Wonton Soup', 'Kung Pao Chicken', 'Chilli Crab', 'Egg Tart (2)'];
+const TUBS = [['#ffd6e0', '#c2185b', 'STRAWBERRY'], ['#d9f2e6', '#1b7a4c', 'MINT CHOC CHIP'], ['#fff1c9', '#9a6a00', 'VANILLA BEAN'], ['#e3dcff', '#5b3fc4', 'UBE SWIRL'], ['#f6e0cf', '#7a3b12', 'COOKIE DOUGH']];
+
+const HAND = `<svg viewBox="0 0 100 190" aria-hidden="true">
+  <g fill="#c58c6a"><rect x="14" y="4" width="15" height="62" rx="7.5"/><rect x="31" y="0" width="15" height="66" rx="7.5"/><rect x="48" y="2" width="15" height="64" rx="7.5"/><rect x="65" y="10" width="14" height="56" rx="7"/>
+  <path d="M80 70 Q98 52 96 42 Q90 36 82 44 L72 60 Z"/><rect x="12" y="44" width="70" height="78" rx="24"/></g>
+  <g fill="#a8724f" opacity=".55"><rect x="14" y="40" width="65" height="6" rx="3"/></g>
+  <rect x="8" y="112" width="80" height="78" rx="8" fill="#2f4a6b"/><path d="M8 122 H88 M8 132 H88" stroke="#3c5c84" stroke-width="4"/></svg>`;
 
 css('magnets', `
 .sc-magnets { background: #1a1512; overflow: hidden; }
-.sc-magnets .kitchen { position: absolute; inset: 0; perspective: 2600px; perspective-origin: 50% 40%;
+.sc-magnets .cam { position: absolute; inset: 0; transform-origin: 0 0; perspective: 2600px; perspective-origin: 50% 40%;
   background: radial-gradient(ellipse 60% 50% at 50% 0%, rgba(255,226,180,.28), transparent 70%),
     repeating-linear-gradient(0deg, transparent 0 calc(var(--tile) - 2px), rgba(0,0,0,.28) calc(var(--tile) - 2px) var(--tile)),
     repeating-linear-gradient(90deg, transparent 0 calc(var(--tile) * 2 - 2px), rgba(0,0,0,.22) calc(var(--tile) * 2 - 2px) calc(var(--tile) * 2)),
     linear-gradient(#5b4c40, #3a2f27); }
 .sc-magnets .spill { position: absolute; inset: 0; pointer-events: none; opacity: 0; mix-blend-mode: screen;
-  background: radial-gradient(ellipse 40% 60% at var(--sx, 50%) 60%, rgba(200,230,255,.55), transparent 70%); }
+  background: radial-gradient(ellipse 40% 60% at 50% 60%, rgba(200,230,255,.55), transparent 70%); }
 .sc-magnets .floor { position: absolute; left: 0; right: 0; bottom: 0; height: 9%; background: linear-gradient(#2a211b, #15100d); box-shadow: 0 -1px 0 rgba(255,255,255,.06); }
-.sc-magnets .fridge { position: absolute; left: var(--fx); top: var(--fy); width: var(--fw); height: var(--fh); transform-style: preserve-3d; }
+.sc-magnets .clock { position: absolute; width: 7%; aspect-ratio: 1; border-radius: 50%; background: #f4efe4; box-shadow: 0 0 0 .5vmin #2b2420, 0 .8vmin 1.4vmin rgba(0,0,0,.5); }
+.sc-magnets .clock i { position: absolute; left: 50%; bottom: 50%; width: 6%; background: #222; transform-origin: 50% 100%; border-radius: 2px; }
+.sc-magnets .counter { position: absolute; bottom: 9%; height: 30%; background: linear-gradient(#3d3129, #2a211b); box-shadow: inset 0 1.4vmin 0 #6f5a49, 0 -.4vmin 1vmin rgba(0,0,0,.3); }
+.sc-magnets .kettle { position: absolute; bottom: 100%; width: 32%; aspect-ratio: 1; border-radius: 40% 40% 12% 12%; background: linear-gradient(90deg, #7f8b91, #e6ecef 40%, #8b979d); }
+.sc-magnets .kettle::after { content: ''; position: absolute; right: -24%; top: 30%; width: 34%; height: 14%; background: #7f8b91; border-radius: 0 40% 40% 0; rotate: -24deg; }
+.sc-magnets .mug { position: absolute; bottom: 100%; width: 16%; aspect-ratio: .9; border-radius: 0 0 26% 26%; background: #c4161c; }
+.sc-magnets .fridge { position: absolute; transform-style: preserve-3d; }
 .sc-magnets .shadow { position: absolute; left: -4%; right: -4%; bottom: -2%; height: 6%; background: radial-gradient(ellipse at 50% 50%, rgba(0,0,0,.6), transparent 70%); filter: blur(6px); }
 .sc-magnets .body { position: absolute; inset: 0; border-radius: calc(var(--fw) * .03); background: linear-gradient(90deg, #aab3b6, #e3e8e9 8%, #eef1f1 50%, #d3d9db 92%, #9da7aa);
   box-shadow: 0 30px 60px -20px rgba(0,0,0,.7), inset 0 0 0 1px rgba(0,0,0,.15); }
-/* the inside of the fridge, behind the main door */
-.sc-magnets .inside { position: absolute; left: 3.5%; right: 3.5%; top: 29.5%; bottom: 2.5%; overflow: hidden; border-radius: 6px;
+.sc-magnets .inside, .sc-magnets .fin { position: absolute; left: 3.5%; right: 3.5%; overflow: hidden; border-radius: 6px; }
+.sc-magnets .inside { top: 29.5%; bottom: 2.5%;
   background: radial-gradient(ellipse 70% 40% at 50% 0%, #ffffff, #e6f1f7 50%, #c5d8e2), #dfe9ee;
   box-shadow: inset 0 0 0 calc(var(--fw) * .012) #e9eef0, inset 0 20px 50px rgba(60,90,110,.35), inset 0 -30px 40px rgba(40,60,80,.25); }
 .sc-magnets .inside::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 8%; background: linear-gradient(#fff, rgba(255,255,255,0)); }
-.sc-magnets .inside .lamp { position: absolute; left: 50%; top: 2%; width: 22%; height: 3%; translate: -50% 0; border-radius: 99px; background: #fffbe8; box-shadow: 0 0 30px 10px rgba(255,250,220,.7); opacity: 0; }
+.sc-magnets .lamp { position: absolute; left: 50%; top: 2%; width: 22%; height: 3%; translate: -50% 0; border-radius: 99px; background: #fffbe8; box-shadow: 0 0 30px 10px rgba(255,250,220,.7); opacity: 0; }
 .sc-magnets .shelf { position: absolute; left: 0; right: 0; height: 1.6%; background: linear-gradient(rgba(255,255,255,.8), rgba(170,205,220,.6)); box-shadow: 0 10px 18px -6px rgba(40,70,90,.45); }
 .sc-magnets .crisper { position: absolute; left: 4%; right: 4%; bottom: 3%; height: 15%; border-radius: 4px; background: linear-gradient(rgba(220,240,250,.55), rgba(180,210,225,.75)); box-shadow: inset 0 2px 0 rgba(255,255,255,.8); }
 .sc-magnets .mist { position: absolute; width: 40%; aspect-ratio: 2; border-radius: 50%; background: radial-gradient(rgba(255,255,255,.75), transparent 70%); filter: blur(10px); pointer-events: none; }
+/* the freezer's inside: frost, ice trays, the tub */
+.sc-magnets .fin { top: 2%; height: 25%; background: radial-gradient(ellipse 80% 60% at 50% 20%, #ffffff, #dcecf5 60%, #b7d0de);
+  box-shadow: inset 0 0 0 calc(var(--fw) * .012) #eef4f7, inset 0 14px 30px rgba(60,90,110,.35); }
+.sc-magnets .fin::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 20% 30%, rgba(255,255,255,.9) 0 1px, transparent 2px) 0 0 / 14px 14px, radial-gradient(circle at 70% 60%, rgba(255,255,255,.7) 0 1px, transparent 2px) 0 0 / 22px 22px; opacity: .7; }
+.sc-magnets .tray { position: absolute; left: 6%; bottom: 10%; width: 30%; height: 18%; border-radius: 4px; background: repeating-linear-gradient(90deg, rgba(120,170,200,.55) 0 2px, rgba(230,245,255,.9) 2px 18%); box-shadow: 0 4px 8px rgba(40,70,90,.3); }
+.sc-magnets .peas { position: absolute; left: 8%; top: 18%; width: 24%; height: 44%; border-radius: 10% 10% 16% 16%; background: linear-gradient(160deg, #3aa356, #1f7a3a); rotate: -8deg; box-shadow: 0 4px 10px rgba(0,0,0,.25); }
+.sc-magnets .peas::after { content: 'PEAS'; position: absolute; left: 0; right: 0; top: 34%; text-align: center; font: 400 calc(var(--fw) * .03)/1 'Archivo Black', sans-serif; color: #fff; }
+.sc-magnets .tub { position: absolute; right: 7%; bottom: 8%; width: 54%; height: 76%; border-radius: 6% 6% 14% 14% / 10% 10% 18% 18%; background: var(--tub); box-shadow: inset -10px 0 20px rgba(0,0,0,.12), 0 8px 14px rgba(40,70,90,.35); display: grid; place-items: center; }
+.sc-magnets .tub::before { content: ''; position: absolute; left: -3%; right: -3%; top: -8%; height: 16%; border-radius: 8px; background: color-mix(in srgb, var(--tub) 70%, #fff); box-shadow: 0 3px 0 color-mix(in srgb, var(--tubink) 40%, transparent); }
+.sc-magnets .tub small { position: absolute; left: 0; right: 0; bottom: 8%; text-align: center; font: 400 calc(var(--fw) * .022)/1 'Archivo Black', sans-serif; letter-spacing: .12em; color: var(--tubink); opacity: .8; }
+.sc-magnets .tub .lbl { position: absolute; left: 8%; right: 8%; top: 14%; bottom: 24%; color: var(--tubink); display: flex; flex-wrap: wrap; align-content: center; justify-content: center; text-align: center; }
 /* freezer door on top, main door below */
 .sc-magnets .freezer, .sc-magnets .door { position: absolute; left: 1.5%; right: 1.5%; border-radius: calc(var(--fw) * .025); transform-style: preserve-3d; transform-origin: 0 50%; }
 .sc-magnets .freezer { top: 1%; height: 27%; }
@@ -72,9 +110,47 @@ css('magnets', `
 .sc-magnets .menu { position: absolute; left: 6%; top: 12%; width: 24%; max-width: 160px; padding: 3% 3% 9%; background: #fbfbf7; rotate: -4deg; box-shadow: 0 6px 14px rgba(0,0,0,.28); transform: translateZ(2px); }
 .sc-magnets .menu .ph { overflow: hidden; }
 .sc-magnets .menu img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
-.sc-magnets .menu i { position: absolute; left: 50%; top: -6%; width: 18%; aspect-ratio: 1; translate: -50% 0; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffd166, #e09a00 60%, #9a6500); box-shadow: 0 3px 5px rgba(0,0,0,.35); }
-.sc-magnets .deco { position: absolute; transform: translateZ(2px); box-shadow: 0 4px 8px rgba(0,0,0,.25); }
-.sc-magnets .note { padding: 2% 3%; background: #fff7b8; font: 600 calc(var(--fw) * .03) / 1.1 'Caveat', cursive; color: #3a3a7a; rotate: 5deg; }
+.sc-magnets .pin { position: absolute; left: 50%; top: -6%; width: 18%; aspect-ratio: 1; translate: -50% 0; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffd166, #e09a00 60%, #9a6500); box-shadow: 0 3px 5px rgba(0,0,0,.35); z-index: 2; }
+.sc-magnets .pin.red { background: radial-gradient(circle at 35% 30%, #ff8a7a, #d3262b 60%, #7d0c10); }
+.sc-magnets .pin.blue { background: radial-gradient(circle at 35% 30%, #8ac4ff, #1f6fd1 60%, #0b3a7a); }
+/* the shopping list pad */
+.sc-magnets .pad { position: absolute; right: 7%; top: 9%; width: 42%; height: 82%; transform: translateZ(2px); rotate: 2deg; padding: 9% 7% 4%;
+  background: repeating-linear-gradient(180deg, transparent 0 calc(var(--rule) - 1px), rgba(70,110,170,.28) calc(var(--rule) - 1px) var(--rule)), #fff8c4;
+  box-shadow: 0 6px 14px rgba(0,0,0,.28); display: flex; flex-direction: column; gap: 3%; }
+.sc-magnets .pad h6 { margin: 0 0 2%; font: 400 calc(var(--fw) * .034)/1 'Reenie Beanie', cursive; color: #c4161c; letter-spacing: .02em; }
+.sc-magnets .item-l { position: relative; display: flex; gap: .4em; align-items: center; flex: 0 0 auto; color: #23306a; transition: opacity .4s, color .4s; }
+.sc-magnets .item-l .bx { flex: 0 0 auto; width: .8em; height: .8em; border: 2px solid currentColor; border-radius: 2px; position: relative; }
+.sc-magnets .item-l.done .bx::after { content: ''; position: absolute; left: .12em; top: -.25em; width: .35em; height: .7em; border: solid #c4161c; border-width: 0 .14em .14em 0; rotate: 40deg; }
+.sc-magnets .item-l .tx { flex: 1; min-width: 0; height: 100%; display: flex; flex-wrap: wrap; align-content: center; }
+.sc-magnets .item-l.done { opacity: .5; }
+.sc-magnets .item-l .strike { position: absolute; left: 1.2em; right: 0; top: 52%; height: .12em; background: #c4161c; border-radius: 9px; transform-origin: 0 50%; scale: 0 1; transition: scale .5s ease .1s; }
+.sc-magnets .item-l.done .strike { scale: 1 1; }
+/* paper stuck on the door: a kid's drawing, a takeaway menu */
+.sc-magnets .paper { position: absolute; transform: translateZ(2px); box-shadow: 0 8px 16px rgba(0,0,0,.3); }
+.sc-magnets .drawing { background: #fdfcf7; }
+.sc-magnets .drawing svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sc-magnets .drawing .lbl { position: absolute; left: 6%; right: 6%; top: 8%; height: 44%; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; text-align: center; }
+.sc-magnets .drawing .sig { position: absolute; right: 6%; bottom: 4%; font: 400 calc(var(--fw) * .026)/1 'Schoolbell', cursive; color: #1f6fd1; }
+.sc-magnets .take { background: #fffdf6; padding: 0; overflow: hidden; }
+.sc-magnets .take header { background: #c4161c; color: #fff4d6; padding: 4% 6% 3%; font: 400 calc(var(--fw) * .04)/1 'Alfa Slab One', serif; letter-spacing: .02em; }
+.sc-magnets .take header small { display: block; margin-top: 2%; font: 500 calc(var(--fw) * .017)/1 'Oswald', sans-serif; letter-spacing: .14em; color: #ffd166; }
+.sc-magnets .take .rows { padding: 2% 6%; font: 500 calc(var(--fw) * .019)/1.55 'Oswald', sans-serif; color: #4a3a2a; }
+.sc-magnets .take .rows div { display: flex; gap: .3em; white-space: nowrap; }
+.sc-magnets .take .rows div::after { content: ''; order: 2; flex: 1; border-bottom: 1px dotted rgba(74,58,42,.5); margin-bottom: .35em; }
+.sc-magnets .take .rows b { order: 3; font-weight: 500; }
+.sc-magnets .take .order { position: relative; margin: 1% 4%; height: 38%; color: #121212; display: flex; flex-wrap: wrap; align-content: center; padding: 0 3%; }
+.sc-magnets .take .order em { position: absolute; left: 3%; top: -12%; font: 500 calc(var(--fw) * .018)/1 'Oswald', sans-serif; color: #c4161c; font-style: normal; letter-spacing: .12em; }
+.sc-magnets .take svg.ring { position: absolute; left: -2%; top: -14%; width: 104%; height: 128%; overflow: visible; pointer-events: none; }
+.sc-magnets .take svg.ring path { fill: none; stroke: #1f4fd1; stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: 400; stroke-dashoffset: 400; }
+/* the leftovers tub inside the fridge */
+.sc-magnets .left { position: absolute; left: 50%; width: 46%; height: 21%; translate: -50% 0; border-radius: 8% 8% 14% 14%; transform-origin: 50% 100%;
+  background: linear-gradient(90deg, rgba(220,232,240,.92), rgba(255,255,255,.96) 45%, rgba(210,224,234,.92)); box-shadow: 0 10px 18px rgba(40,70,90,.35); }
+.sc-magnets .left::before { content: ''; position: absolute; left: -3%; right: -3%; top: -10%; height: 16%; border-radius: 6px; background: var(--lid, #e84a4a); }
+.sc-magnets .left::after { content: ''; position: absolute; left: 6%; right: 6%; top: 18%; bottom: 10%; border-radius: 8%; background: var(--food, #d88a3a); opacity: .45; }
+.sc-magnets .left .tape { position: absolute; z-index: 2; left: 6%; right: 6%; top: 26%; height: 50%; background: #efe2b8; rotate: -2deg; box-shadow: 0 2px 4px rgba(0,0,0,.18);
+  display: flex; flex-wrap: wrap; align-content: center; justify-content: center; text-align: center; color: #1a1a1a; padding: 0 3%; }
+.sc-magnets .hand { position: absolute; left: 0; top: 0; z-index: 9; pointer-events: none; opacity: 0; filter: drop-shadow(0 1.2vmin 1.4vmin rgba(0,0,0,.35)); }
+.sc-magnets .hand svg { display: block; width: 100%; height: 100%; }
 /* the verse: magnets on the door */
 .sc-magnets .txt { position: absolute; --ghost: 0; transform: translateZ(3px); }
 .sc-magnets .txt .lw { color: #121212; }
@@ -88,6 +164,7 @@ css('magnets', `
 .sc-magnets .txt.toy .lw { padding: 0 .05em; letter-spacing: .02em; }
 .sc-magnets .txt.toy .lw b { display: inline-block; font-weight: 700; color: var(--c); rotate: var(--lr, 0deg);
   text-shadow: 0 .045em 0 color-mix(in srgb, var(--c) 55%, #000), 0 .12em .14em rgba(0,0,0,.3); }
+.sc-magnets .crayon .lw:not(.wait) { color: var(--c); }
 /* the chorus: food floating in the open fridge */
 .sc-magnets .float { position: absolute; inset: 0; transform-style: preserve-3d; perspective: 900px; }
 .sc-magnets .item { position: absolute; transform-style: preserve-3d; will-change: transform; }
@@ -122,14 +199,40 @@ css('magnets', `
 .sc-magnets .cheese .bd::before { content: ''; position: absolute; inset: 0; clip-path: polygon(0 100%, 100% 100%, 100% 30%, 0 0);
   background: radial-gradient(circle at 18% 78%, #d99a1e 5%, transparent 6%), radial-gradient(circle at 88% 50%, #d99a1e 4%, transparent 5%), radial-gradient(circle at 92% 88%, #d99a1e 3%, transparent 4%), linear-gradient(160deg, #ffe07a, #f2b632); }
 .sc-magnets .cheese .lw { margin-top: 30%; color: #6a3b00; font-style: italic; }
+.sc-magnets .paper .pin { width: 9%; top: -3.5%; left: 50%; }
+.sc-magnets .pad .pin { width: 11%; top: -3%; left: 82%; }
+.sc-magnets .take .lw.hero:not(.wait) { scale: 1; color: #c4161c; }
+@media (prefers-reduced-motion: reduce) { .sc-magnets .item-l .strike { transition: none; } }
 `);
+
+// a kid's crayon picture: a sun, a house, a rainbow or people, a flower
+function crayonArt() {
+  const c = () => pick(['#e63a2e', '#f5b400', '#1f7ae0', '#22a356', '#9b3fd1', '#ff7a1a', '#ff5fa2']);
+  const sw = 'stroke-linecap="round" stroke-linejoin="round" fill="none"';
+  const bits = [`<path d="M0 92 Q25 86 50 91 T100 89" stroke="#22a356" stroke-width="3.5" ${sw}/>`];
+  const sx = rand(10, 22), sy = rand(62, 70);
+  bits.push(`<circle cx="${sx}" cy="${sy}" r="7" stroke="#f5b400" stroke-width="2.5" ${sw}/>` + Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * 6.28; return `<path d="M${sx + Math.cos(a) * 10} ${sy + Math.sin(a) * 10} L${sx + Math.cos(a) * 14} ${sy + Math.sin(a) * 14}" stroke="#f5b400" stroke-width="2" ${sw}/>`; }).join(''));
+  const kind = pick(['house', 'rainbow', 'people', 'cat']);
+  if (kind === 'house') bits.push(`<path d="M52 90 V72 H76 V90 M49 74 L64 60 L79 74" stroke="${c()}" stroke-width="2.6" ${sw}/><path d="M60 90 V81 H66 V90" stroke="${c()}" stroke-width="2.2" ${sw}/>`);
+  if (kind === 'rainbow') ['#e63a2e', '#f5b400', '#22a356', '#1f7ae0'].forEach((col, i) => bits.push(`<path d="M${44 + i * 3} 90 A${22 - i * 3} ${20 - i * 3} 0 0 1 ${88 - i * 3} 90" stroke="${col}" stroke-width="2.4" ${sw}/>`));
+  if (kind === 'people') [52, 66, 80].forEach((x, i) => bits.push(`<circle cx="${x}" cy="${70 + (i === 1 ? 3 : 0)}" r="3.5" stroke="${c()}" stroke-width="2" ${sw}/><path d="M${x} ${74 + (i === 1 ? 3 : 0)} V84 M${x - 4} 78 H${x + 4} M${x} 84 L${x - 3} 90 M${x} 84 L${x + 3} 90" stroke="${c()}" stroke-width="2" ${sw}/>`));
+  if (kind === 'cat') bits.push(`<path d="M56 90 Q54 76 64 74 Q74 76 72 90 Z M58 76 L57 68 L62 73 M70 76 L71 68 L66 73 M72 86 Q84 84 80 74" stroke="${c()}" stroke-width="2.4" ${sw}/>`);
+  bits.push(`<path d="M86 90 V80 M86 78 m-3 0 a3 3 0 1 0 6 0 a3 3 0 1 0 -6 0" stroke="${c()}" stroke-width="2" ${sw}/>`);
+  return `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${bits.join('')}</svg>`;
+}
 
 export default function magnets(root, ctx) {
   root.classList.add('sc-magnets');
-  const kitchen = el('div', 'kitchen', root);
-  const spill = el('div', 'spill', kitchen);
-  el('div', 'floor', kitchen);
-  const fridge = el('div', 'fridge', kitchen);
+  useFonts('Gochi+Hand', 'Reenie+Beanie', 'Patrick+Hand', 'Schoolbell', 'Gloria+Hallelujah', 'Alfa+Slab+One', 'Oswald:wght@500;700');
+  const cam = el('div', 'cam', root);
+  const clock = el('div', 'clock', cam);
+  const hourH = el('i', null, clock), minH = el('i', null, clock);
+  const counter = el('div', 'counter', cam);
+  const kettle = el('div', 'kettle', counter); kettle.style.left = '14%';
+  const mug = el('div', 'mug', counter); mug.style.left = '60%';
+  el('div', 'floor', cam);
+  const spill = el('div', 'spill', cam);
+  const fridge = el('div', 'fridge', cam);
   el('div', 'shadow', fridge);
   el('div', 'body', fridge);
   const inside = el('div', 'inside', fridge);
@@ -137,6 +240,8 @@ export default function magnets(root, ctx) {
   [0.33, 0.62].forEach((y) => { el('div', 'shelf', inside).style.top = y * 100 + '%'; });
   el('div', 'crisper', inside);
   const float = el('div', 'float', inside);
+  const fin = el('div', 'fin', fridge);
+  el('div', 'tray', fin); el('div', 'peas', fin);
   const freezer = el('div', 'freezer', fridge);
   const fface = el('div', 'face', freezer);
   el('div', 'handle', fface);
@@ -144,7 +249,6 @@ export default function magnets(root, ctx) {
   const face = el('div', 'face', door);
   const back = el('div', 'back', door);
   el('div', 'handle', face);
-  // the inside of the door: racks of bottles and jars
   [0.08, 0.38, 0.68].forEach((y, r) => {
     const rack = el('div', 'rack', back);
     rack.style.top = y * 100 + '%';
@@ -156,80 +260,137 @@ export default function magnets(root, ctx) {
       if (r === 2) b.style.borderRadius = '6px';
     }
   });
-  // on the freezer: the cover pinned like a takeout menu, and a shopping list
+  // on the freezer: the cover pinned like a photo, and the shopping list pad
   const menu = el('div', 'menu', fface);
   const art = el('img', null, el('div', 'ph', menu));
   art.alt = '';
-  el('i', null, menu);
-  const note = el('div', 'deco note', fface, pick(['milk!!', 'eggs, bread, kopi', 'call mum', 'dont eat my cake']));
-  note.style.right = '14%'; note.style.top = '22%';
+  el('i', 'pin', menu);
+  const pad = el('div', 'pad', fface);
+  el('i', 'pin red', pad);
+  el('h6', null, pad, pick(['to get:', 'shopping', 'don’t forget', 'list!!']));
+  const hand = el('div', 'hand', cam);
+  hand.innerHTML = HAND;
+
+  // song-clock timers: they stand still while the song is paused
+  let now = 0, timers = [];
+  const later = (s, fn) => timers.push({ at: now + s, fn });
+  const wait = (s) => new Promise((ok) => later(s, ok));
+
   const pics = artCycler(ctx, (url, look, info) => {
     const swap = () => { art.src = url; applyLook(art, look); };
     if (info.first) return swap();
     menu.animate([{ transform: 'translateZ(2px)' }, { transform: 'translateZ(2px) translateY(-8%) rotate(4deg)', opacity: 0.4 }, { transform: 'translateZ(2px)' }], { duration: 700, easing: 'ease-in-out' });
-    setTimeout(() => { swap(); menu.style.rotate = rand(-7, 4).toFixed(1) + 'deg'; }, 350);
+    later(0.35, () => { swap(); menu.style.rotate = rand(-7, 4).toFixed(1) + 'deg'; });
   }, { tilt: 3, every: 4 });
 
-  let txt = null, lyr = null, items = [], mists = [];
+  let txt = null, lyr = null, items = [], drawing = null, take = null, tub = null, leftover = null, listItems = [];
   const seq = sequencer();
-  let said = -1, isOpen = false, since = 0, t = 0, W = 1, H = 1, lastStyle = '';
-  // a few verses in with no chorus yet? open it anyway now and then
-  let untilPeek = 7;
+  let said = -1, t = 0, W = 1, H = 1, fw = 1, fh = 1, fx = 0, fy = 0, lastStyle = '', lastMode = '';
+  let untilPeek = randi(6, 9);
+  // the doors and the camera spring toward where they're wanted, on the song clock
+  const doorS = { a: 0, v: 0, to: 0 }, frzS = { a: 0, v: 0, to: 0 };
+  const camS = { s: 1, x: 0, y: 0, ts: 1, tx: 0, ty: 0 };
+  let handJob = null, wasClosing = false;
 
   function size() {
     W = root.clientWidth; H = root.clientHeight;
     const tall = W < H;
-    const fw = tall ? W * 0.9 : Math.min(W * 0.7, H * 1.25);
-    const fh = H * 1.06;
-    kitchen.style.setProperty('--tile', Math.round(Math.max(18, W * 0.035)) + 'px');
-    fridge.style.setProperty('--fx', (W - fw) / 2 + 'px');
-    fridge.style.setProperty('--fy', -H * 0.04 + 'px');
+    fw = tall ? W * 0.9 : Math.min(W * 0.62, H * 1.15);
+    fh = H * 1.06;
+    fx = (W - fw) / 2; fy = -H * 0.04;
+    cam.style.setProperty('--tile', Math.round(Math.max(18, W * 0.035)) + 'px');
     fridge.style.setProperty('--fw', fw + 'px');
-    fridge.style.setProperty('--fh', fh + 'px');
-    fridge.style.width = fw + 'px'; fridge.style.height = fh + 'px';
-    fridge.style.left = (W - fw) / 2 + 'px'; fridge.style.top = -H * 0.04 + 'px';
-    spill.style.setProperty('--sx', '50%');
+    Object.assign(fridge.style, { width: fw + 'px', height: fh + 'px', left: fx + 'px', top: fy + 'px' });
+    pad.style.setProperty('--rule', Math.max(10, fh * 0.27 * 0.82 * 0.12) + 'px');
+    const side = fx;
+    clock.style.display = counter.style.display = side > W * 0.12 ? '' : 'none';
+    clock.style.left = side * 0.3 + 'px'; clock.style.top = H * 0.16 + 'px'; clock.style.width = side * 0.42 + 'px';
+    Object.assign(counter.style, { left: fx + fw + side * 0.04 + 'px', width: side * 1.2 + 'px' });
+    hand.style.width = fw * 0.2 + 'px'; hand.style.height = fw * 0.2 * 1.9 + 'px';
+    camS.ts = 1; camS.tx = 0; camS.ty = 0;
   }
   size();
-  const ro = new ResizeObserver(() => { size(); });
+  const ro = new ResizeObserver(() => size());
   ro.observe(root);
 
   const cover = () => { menu.style.display = ctx.track?.artUrl ? '' : 'none'; pics.track(); };
   cover();
 
-  /* ---------- the door ---------- */
-  function setOpen(open) {
-    if (open === isOpen) return;
-    isOpen = open;
-    const ms = still.matches ? 1 : open ? 1100 : 800;
-    const from = open ? 0 : -96, to = open ? -96 : 0;
-    anim(door, [{ transform: `rotateY(${from}deg)` }, ...(open ? [{ transform: `rotateY(${to + 6}deg)`, offset: 0.8 }] : []), { transform: `rotateY(${to}deg)` }],
-      { duration: ms, easing: open ? 'cubic-bezier(.3,.7,.3,1)' : 'cubic-bezier(.6,0,.9,.6)' });
-    if (open) {
-      anim(lamp, [{ opacity: 0 }, { opacity: 1, offset: 0.1 }, { opacity: 0.3, offset: 0.16 }, { opacity: 1 }], { duration: 500, delay: 200 });
-      anim(spill, [{ opacity: 0 }, { opacity: 1 }], { duration: 700, delay: 150 });
-      puff();
-    } else {
-      anim(lamp, [{ opacity: 1 }, { opacity: 0 }], { duration: 200, delay: ms - 150 });
-      anim(spill, [{ opacity: 1 }, { opacity: 0 }], { duration: 300, delay: ms - 250 });
-      // the thunk: the whole fridge jolts when the door hits
-      setTimeout(() => !still.matches && anim(fridge, [{ transform: 'none' }, { transform: 'translateX(-0.4%) rotate(-0.2deg)' }, { transform: 'translateX(0.3%)' }, { transform: 'none' }], { duration: 260, fill: 'none' }), ms - 40);
-      items.forEach((it) => drop(it));
-      items = [];
-    }
+  /* ---------- camera ---------- */
+  // where an element sits in the camera's own space (layout boxes ignore transforms)
+  function rectOf(e) {
+    let x = 0, y = 0, n = e;
+    while (n && n !== cam) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; }
+    return { x, y, w: e.offsetWidth, h: e.offsetHeight };
+  }
+  function look(r, pad = 0.2, max = 2.4) {
+    if (!r) { camS.ts = 1; camS.tx = 0; camS.ty = 0; return; }
+    const s = clamp(Math.min(W / (r.w * (1 + pad * 2)), H / (r.h * (1 + pad * 2))), 1, max);
+    camS.ts = s;
+    camS.tx = clamp(W / 2 - s * (r.x + r.w / 2), W - s * W, 0);
+    camS.ty = clamp(H / 2 - s * (r.y + r.h / 2), H - s * H, 0);
   }
 
-  function puff() {
+  /* ---------- the hand ---------- */
+  // reach in from the bottom edge to a point, hold, and go; `drag` comes away with it
+  function reach(r, { hold = 0.25, drag = null, onGrab } = {}) {
+    if (still.matches) { onGrab?.(); if (drag) drag.remove(); return wait(0); }
+    const hw = fw * 0.2;
+    return new Promise((done) => {
+      handJob = { t: 0, x: r.x + r.w * 0.5 - hw * 0.45, y: r.y + r.h * 0.4, from: H + hw * 0.4, hold, drag, onGrab, grabbed: false, done, rot: rand(-16, 10) };
+    });
+  }
+  function moveHand(dt) {
+    if (!handJob) { hand.style.opacity = 0; return; }
+    const j = handJob, IN = 0.38, OUT = 0.42;
+    j.t += dt;
+    let y, a = 1;
+    // coordinates are in camera space; screen bottom in camera space:
+    const bottom = (H - camS.y) / camS.s + fw * 0.1;
+    if (j.t < IN) { const k = 1 - Math.pow(1 - j.t / IN, 3); y = bottom + (j.y - bottom) * k; }
+    else if (j.t < IN + j.hold) { y = j.y; if (!j.grabbed) { j.grabbed = true; j.onGrab?.(); } }
+    else {
+      const k = Math.min(1, (j.t - IN - j.hold) / OUT), e = k * k;
+      y = j.y + (bottom + fh * 0.1 - j.y) * e;
+      if (j.drag) j.drag.style.translate = `0 ${(y - j.y).toFixed(1)}px`;
+      if (k >= 1) { a = 0; j.drag?.remove(); handJob = null; j.done(); }
+    }
+    hand.style.opacity = a;
+    hand.style.transform = `translate(${j.x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${j.rot.toFixed(1)}deg)`;
+  }
+
+  /* ---------- the doors ---------- */
+  function spring(st, dt, k = 38, c = 9.5) {
+    if (still.matches) { st.a = st.to; st.v = 0; return; }
+    const steps = Math.ceil(dt / 0.016);
+    const h = dt / steps;
+    for (let i = 0; i < steps; i++) { st.v += ((st.to - st.a) * k - st.v * c) * h; st.a += st.v * h; }
+  }
+  function puff(box, n = 6) {
     if (still.matches) return;
-    for (let i = 0; i < 6; i++) {
-      const m = el('div', 'mist', inside);
+    for (let i = 0; i < n; i++) {
+      const m = el('div', 'mist', box);
       m.style.left = rand(-10, 70) + '%'; m.style.top = rand(10, 80) + '%';
       anim(m, [{ opacity: 0, transform: 'scale(.6)' }, { opacity: 0.9, offset: 0.3 }, { opacity: 0, transform: `translate(${rand(-30, 10)}%, ${rand(30, 80)}%) scale(1.6)` }], { duration: rand(2200, 3600), delay: i * 120, easing: 'ease-out' })
         .finished.then(() => m.remove(), () => m.remove());
     }
   }
+  const isOpen = () => doorS.to < -1;
+  function setOpen(open) {
+    if (open === isOpen()) return;
+    doorS.to = open ? -100 : 0;
+    if (open) puff(inside);
+    else { items.forEach((it) => drop(it)); items = []; wasClosing = true; }
+  }
+  function setFreezer(open) {
+    const was = frzS.to < -1;
+    if (open === was) return;
+    frzS.to = open ? -104 : 0;
+    if (open) puff(fin, 4);
+    else wasClosing = true;
+  }
 
-  /* ---------- verses: magnets ---------- */
+  /* ---------- verses: magnets on the door ---------- */
   async function magnetsFor(l) {
     const styles = ['tiles', 'tiles', 'poetry', 'dymo', 'toy'].filter((s) => s !== lastStyle);
     const style = l.words.join(' ').length > 46 ? pick(['tiles', 'poetry']) : pick(styles);
@@ -238,20 +399,23 @@ export default function magnets(root, ctx) {
     await fontReady(fam, 700);
     return { style, fam };
   }
+  function clearTxt() {
+    if (!txt) return;
+    const o = txt; txt = null;
+    anim(o, [{ opacity: 1 }, { opacity: 0, transform: 'translateZ(3px) translateY(4%)' }], 260).finished.then(() => o.remove(), () => o.remove());
+  }
 
-  async function verse(l, alive) {
+  async function onDoor(l, alive) {
     const { style, fam } = await magnetsFor(l);
     if (!alive()) return;
-    if (txt) { const o = txt; anim(o, [{ opacity: 1 }, { opacity: 0, transform: 'translateZ(3px) translateY(4%)' }], 260).finished.then(() => o.remove(), () => o.remove()); }
+    clearTxt();
     txt = el('div', 'txt ' + style, face);
-    // a different patch of the door every line
-    const wPct = rand(70, 88), hPct = rand(36, 52);
+    const wPct = rand(66, 86), hPct = rand(34, 50);
     txt.style.left = rand(6, 94 - wPct - 6) + '%';
     txt.style.width = wPct + '%';
     txt.style.top = rand(8, 92 - hPct - 6) + '%';
     txt.style.height = hPct + '%';
     txt.style.rotate = rand(-3, 3).toFixed(1) + 'deg';
-    txt.style.setProperty('--ljust', pick(['flex-start', 'center', 'flex-start', 'flex-end']));
     if (style === 'dymo') txt.style.setProperty('--tape', pick(['#c4161c', '#1b1b1b', '#1d4fa8', '#1e7a3c']));
     txt.style.setProperty('--hero', pick(['#c4161c', '#1d4fa8', '#121212']));
     lyr = lyric(txt, l, { entrance: false, family: fam, weight: 700, lineHeight: 1.35, maxSize: 140, gap: style === 'toy' ? 0.5 : 0.34, fill: 0.9, upper: style === 'dymo' });
@@ -264,6 +428,115 @@ export default function magnets(root, ctx) {
       }
     });
     if (said >= 0) lyr.light(said);
+    // sometimes the wide kitchen, sometimes right up on the words
+    look(chance(0.55) ? rectOf(txt) : null, 0.18, 1.8);
+  }
+
+  /* ---------- the shopping list ---------- */
+  async function onList(l, alive) {
+    const fam = pick(HANDS);
+    await fontReady(fam.split(',')[0].replace(/'/g, ''), 400);
+    if (!alive()) return;
+    // earlier items get ticked and crossed off; only the last few stay
+    listItems.forEach((it) => { it.classList.add('done'); it.style.height = '17%'; });
+    while (listItems.length > 2) listItems.shift().remove();
+    const it = el('div', 'item-l', pad);
+    el('i', 'bx', it);
+    const tx = el('div', 'tx', it);
+    el('i', 'strike', it);
+    it.style.height = (listItems.length ? 44 : 64) + '%';
+    listItems.push(it);
+    it.style.color = pick(['#23306a', '#1a1a1a', '#6a1d6e', '#1d5a2e']);
+    lyr = lyric(tx, l, { entrance: 'blur', family: fam, weight: 400, lineHeight: 1.05, maxSize: 90, gap: 0.24, fill: 0.96, hero: false });
+    if (said >= 0) lyr.light(said);
+    look(rectOf(pad), 0.12, 2.6);
+  }
+
+  /* ---------- a kid's drawing ---------- */
+  async function onDrawing(l, alive) {
+    const fam = pick(CRAYON);
+    await fontReady(fam.split(',')[0].replace(/'/g, ''), 400);
+    if (!alive()) return;
+    if (drawing) { const old = drawing; drawing = null; look(rectOf(old), 0.3, 2); await reach(rectOf(old), { drag: old }); if (!alive()) return; }
+    const p = el('div', 'paper drawing', face);
+    const w = rand(54, 66), h = rand(36, 44);
+    Object.assign(p.style, { width: w + '%', height: h + '%', left: rand(6, 94 - w - 8) + '%', top: rand(12, 92 - h - 4) + '%', rotate: rand(-6, 6).toFixed(1) + 'deg' });
+    p.innerHTML = crayonArt();
+    el('i', 'pin ' + pick(['', 'red', 'blue']), p);
+    const lbl = el('div', 'lbl crayon', p);
+    el('div', 'sig', p, pick(['by Mia, 6', 'Ethan', 'love Zoe xx', 'by Lila', 'Jun Jie']));
+    drawing = p;
+    lyr = lyric(lbl, l, { entrance: 'pop', family: fam, weight: 400, lineHeight: 1.1, maxSize: 110, gap: 0.28, fill: 0.94 });
+    lyr.spans.forEach((s) => s.style.setProperty('--c', pick(TOYS)));
+    if (said >= 0) lyr.light(said);
+    if (!still.matches) anim(p, [{ transform: 'translateZ(40px) scale(1.12)', opacity: 0 }, { transform: 'translateZ(2px) scale(1)', opacity: 1, offset: 0.6 }, { transform: 'translateZ(2px) scale(1.02)' }, { transform: 'translateZ(2px) scale(1)' }], { duration: 420, easing: 'cubic-bezier(.3,1.4,.5,1)', fill: 'none' });
+    look(rectOf(p), 0.16, 2.2);
+  }
+
+  /* ---------- the takeaway menu ---------- */
+  async function onTake(l, alive) {
+    await Promise.all([fontReady('Alfa Slab One', 400), fontReady('Oswald', 500)]);
+    if (!alive()) return;
+    if (take) { const old = take; take = null; look(rectOf(old), 0.3, 2); await reach(rectOf(old), { drag: old }); if (!alive()) return; }
+    const p = el('div', 'paper take', face);
+    const w = rand(62, 74), h = rand(48, 56);
+    Object.assign(p.style, { width: w + '%', height: h + '%', left: rand(5, 95 - w - 6) + '%', top: rand(8, 92 - h - 4) + '%', rotate: rand(-4, 4).toFixed(1) + 'deg' });
+    const [shop, tel] = pick(SHOPS);
+    const hd = el('header', null, p, shop);
+    el('small', null, hd, `FREE DELIVERY · ${tel}`);
+    const rows = el('div', 'rows', p);
+    [...DISHES].sort(() => Math.random() - 0.5).slice(0, 3).forEach((d, i) => { const r = el('div', null, rows, `${randi(10, 40)}. ${d}`); el('b', null, r, '$' + (rand(4.5, 14).toFixed(2))); r.style.order = i; });
+    const order = el('div', 'order', p);
+    el('em', null, order, `NO. ${randi(41, 88)} · TONIGHT`);
+    const ring = el('div', null, order);
+    ring.innerHTML = '<svg class="ring" viewBox="0 0 100 40" preserveAspectRatio="none"><path pathLength="400" d="M8 20 C6 6 40 2 60 4 C86 6 98 12 96 22 C94 34 60 39 36 37 C14 35 4 28 10 14"/></svg>';
+    const box = el('div', null, order);
+    Object.assign(box.style, { position: 'absolute', inset: '0 3%', display: 'flex', flexWrap: 'wrap', alignContent: 'center' });
+    take = p;
+    lyr = lyric(box, l, { entrance: 'slide', family: pick(["'Alfa Slab One', serif", "'Oswald', sans-serif"]), weight: 500, lineHeight: 1.05, maxSize: 90, gap: 0.34, fill: 0.86, upper: chance(0.4) });
+    if (said >= 0) lyr.light(said);
+    const path = ring.querySelector('path');
+    if (still.matches) path.style.strokeDashoffset = 0;
+    else anim(path, [{ strokeDashoffset: 400 }, { strokeDashoffset: 0 }], { duration: 900, delay: 500, easing: 'ease-in-out' });
+    look(rectOf(p), 0.12, 2.2);
+  }
+
+  /* ---------- the freezer ---------- */
+  async function onFreezer(l, alive) {
+    const fam = pick(["'Pacifico', cursive", "'Fredoka', sans-serif", "'Gloria Hallelujah', cursive"]);
+    await fontReady(fam.split(',')[0].replace(/'/g, ''), fam.includes('Fredoka') ? 700 : 400);
+    if (!alive()) return;
+    look(rectOf(freezer), 0.06, 2.2);
+    if (frzS.to > -1) { await reach(rectOf(freezer.querySelector('.handle')), { hold: 0.1, onGrab: () => setFreezer(true) }); if (!alive()) return; }
+    tub?.remove();
+    const [bg, ink, flavour] = pick(TUBS);
+    tub = el('div', 'tub', fin);
+    tub.style.setProperty('--tub', bg); tub.style.setProperty('--tubink', ink);
+    el('small', null, tub, flavour);
+    const lbl = el('div', 'lbl', tub);
+    lyr = lyric(lbl, l, { entrance: 'rise', family: fam, weight: fam.includes('Fredoka') ? 700 : 400, lineHeight: 1.05, maxSize: 70, gap: 0.24, fill: 0.95, hero: false });
+    if (said >= 0) lyr.light(said);
+  }
+
+  /* ---------- the leftovers ---------- */
+  async function onLeftovers(l, alive) {
+    await fontReady('Permanent Marker', 400);
+    if (!alive()) return;
+    look(rectOf(inside), 0.04, 1.6);
+    if (!isOpen()) { await reach(rectOf(door.querySelector('.handle')), { hold: 0.1, onGrab: () => setOpen(true) }); if (!alive()) return; }
+    leftover?.remove();
+    const tb = el('div', 'left', inside);
+    tb.style.top = pick([12, 41]) + '%';
+    tb.style.setProperty('--lid', pick(['#e84a4a', '#3a7bd5', '#2f9a4a', '#f5b400']));
+    tb.style.setProperty('--food', pick(['#d88a3a', '#c4422a', '#e8c25a', '#7aa84a']));
+    const tape = el('div', 'tape', tb);
+    leftover = tb;
+    lyr = lyric(tape, l, { entrance: false, family: "'Permanent Marker', cursive", weight: 400, lineHeight: 1.05, maxSize: 70, gap: 0.24, fill: 0.92, upper: chance(0.5), hero: false });
+    if (said >= 0) lyr.light(said);
+    if (!still.matches) {
+      // the hand pulls the tub forward off the shelf
+      later(0.5, () => reach(rectOf(tb), { hold: 0.2, onGrab: () => anim(tb, [{ scale: '1' }, { scale: '1.22' }], { duration: 500, easing: 'cubic-bezier(.3,1.3,.5,1)' }) }));
+    }
   }
 
   /* ---------- chorus: things floating in the fridge ---------- */
@@ -272,7 +545,6 @@ export default function magnets(root, ctx) {
     const ok = Object.entries(FOOD).filter(([, f]) => (f.min ? n >= f.min : true) && (f.max ? n <= f.max : true)).map(([k]) => k);
     return pick(ok);
   }
-
   function drop(it) {
     const e = it.e;
     anim(e, [{ opacity: 1 }, { opacity: 0, transform: `${e.style.transform} translateY(40%) scale(.8)` }], { duration: 400, easing: 'ease-in' }).finished.then(() => e.remove(), () => e.remove());
@@ -283,11 +555,11 @@ export default function magnets(root, ctx) {
     const fams = [...new Set(Object.values(FOOD).map((f) => f.fam))];
     await Promise.all(fams.map((f) => fontReady(f, 700)));
     if (!alive()) return;
+    leftover?.remove(); leftover = null;
     items.forEach((it) => drop(it));
     items = [];
     const IW = inside.clientWidth, IH = inside.clientHeight;
     const kinds = words.map(kindFor);
-    // three shelves; find the biggest label size that fits the words in three rows
     const shelves = [0.33, 0.62, 0.95];
     const dims = (i, fs) => {
       const f = FOOD[kinds[i]];
@@ -297,20 +569,20 @@ export default function magnets(root, ctx) {
     let fs = IH * 0.2, rows;
     for (let tries = 0; tries < 40; tries++) {
       rows = [[]]; let x = 0;
-      const pad = fs * 0.35;
+      const pd = fs * 0.35;
       words.forEach((w, i) => {
         const { iw } = dims(i, fs);
         if (x + iw > IW * 0.94 && rows[rows.length - 1].length) { rows.push([]); x = 0; }
         rows[rows.length - 1].push({ i, iw });
-        x += iw + pad;
+        x += iw + pd;
       });
       const tallest = Math.max(...words.map((w, i) => dims(i, fs).ih));
       if (rows.length <= 3 && tallest < IH * 0.27) break;
       fs *= 0.94;
     }
-    const pad = fs * 0.35;
+    const pd = fs * 0.35;
     rows.forEach((row, r) => {
-      const total = row.reduce((a, b) => a + b.iw, 0) + pad * (row.length - 1);
+      const total = row.reduce((a, b) => a + b.iw, 0) + pd * (row.length - 1);
       let x = (IW - total) / 2;
       const base = shelves[r + (rows.length < 3 ? 1 : 0)] ?? shelves[r];
       row.forEach(({ i, iw }) => {
@@ -326,9 +598,8 @@ export default function magnets(root, ctx) {
         const kw = l.kw?.[i];
         const lab = el('span', 'lw' + (kw ? ` kw kw-${kw}` : ''), bd, words[i]);
         lab.style.font = `700 ${fs}px/1 ${f.fam}`;
-        const it = { e, i, x, phase: rand(0, 6.28), spin: 0, lift: 0, lit: false, born: t };
-        items.push(it);
-        x += iw + pad;
+        items.push({ e, i, x, phase: rand(0, 6.28), spin: 0, lift: 0, lit: false, born: t });
+        x += iw + pd;
       });
     });
     float.classList.add('kk-lyric');
@@ -346,41 +617,89 @@ export default function magnets(root, ctx) {
     it.e.querySelector('.lw')?.classList.remove('wait');
   }
 
+  function pickMode(l) {
+    if (untilPeek <= 0) { untilPeek = randi(6, 9); return 'leftovers'; }
+    const long = l.text.length > 46;
+    if (lastMode === 'list' && !long && chance(0.4)) return 'list';
+    const w = long ? { door: 3, take: 1.5, drawing: 1.2 } : { door: 3, list: 2, drawing: 2, take: 1.4, freezer: 1.3 };
+    delete w[lastMode];
+    const total = Object.values(w).reduce((a, b) => a + b, 0);
+    let r = Math.random() * total;
+    for (const [k, v] of Object.entries(w)) { r -= v; if (r <= 0) return k; }
+    return 'door';
+  }
+
   async function onLine(l) {
     const alive = seq.next();
     if (l.isGap) {
-      setOpen(false);
+      setOpen(false); setFreezer(false);
+      look(null);
       if (!still.matches) anim(fridge, [{ transform: 'none' }, { transform: 'translateX(-.3%)' }, { transform: 'translateX(.3%)' }, { transform: 'none' }], { duration: 240, iterations: 2, fill: 'none' });
       return;
     }
-    since += 1; untilPeek -= 1;
-    const open = !!l.isChorus || (untilPeek <= 0 && untilPeek > -3);
-    if (untilPeek <= -3) untilPeek = 8;
-    if (l.isChorus) untilPeek = 8;
-    if (open) {
-      setOpen(true);
-      lyr = null;
-      if (txt) { const o = txt; anim(o, [{ opacity: 1 }, { opacity: 0 }], 300).finished.then(() => o.remove(), () => o.remove()); txt = null; }
+    untilPeek -= 1;
+    lyr = null;
+    if (l.isChorus) {
+      setFreezer(false);
+      clearTxt();
+      look(null);
+      if (!isOpen()) { setOpen(true); lamp.style.opacity = 1; }
+      lastMode = 'chorus';
       await chorus(l, alive);
-    } else {
-      setOpen(false);
-      await verse(l, alive);
+      return;
     }
+    const mode = pickMode(l);
+    lastMode = mode;
+    if (mode !== 'leftovers') setOpen(false);
+    if (mode !== 'freezer') setFreezer(false);
+    if (mode !== 'door') clearTxt();
+    if (mode === 'door') await onDoor(l, alive);
+    else if (mode === 'list') await onList(l, alive);
+    else if (mode === 'drawing') await onDrawing(l, alive);
+    else if (mode === 'take') await onTake(l, alive);
+    else if (mode === 'freezer') await onFreezer(l, alive);
+    else await onLeftovers(l, alive);
   }
+
+  function tickClock() {
+    const d = new Date();
+    hourH.style.cssText = `height:26%;rotate:${(d.getHours() % 12) * 30 + d.getMinutes() * 0.5}deg`;
+    minH.style.cssText = `height:38%;rotate:${d.getMinutes() * 6}deg`;
+  }
+  tickClock();
 
   return {
     meta: 'dark',
     onLine(l) { said = -1; pics.line(l); return onLine(l); },
-    onWord({ index }) { said = index; lyr?.light(index); if (isOpen) for (let k = 0; k <= index; k++) light(k); },
+    onWord({ index }) { said = index; lyr?.light(index); if (isOpen()) for (let k = 0; k <= index; k++) light(k); },
     onBeat(b) {
-      if (!isOpen || still.matches) return;
+      if (!isOpen() || still.matches) return;
       items.forEach((it) => { if (it.lit) it.kick = b.bar === 0 ? 1 : 0.5; });
     },
     onTick({ dt }) {
-      t += dt;
-      if (!items.length) return;
+      if (!dt) return;
+      t += dt; now += dt;
+      if (timers.length) { const due = timers.filter((x) => x.at <= now); timers = timers.filter((x) => x.at > now); due.forEach((x) => x.fn()); }
+      // doors
+      spring(doorS, dt); spring(frzS, dt);
+      door.style.transform = `rotateY(${doorS.a.toFixed(2)}deg)`;
+      freezer.style.transform = `rotateY(${frzS.a.toFixed(2)}deg)`;
+      const lit = clamp(-doorS.a / 40, 0, 1);
+      lamp.style.opacity = lit.toFixed(2);
+      spill.style.opacity = (lit * 0.9).toFixed(2);
+      fin.style.visibility = frzS.a < -0.5 ? 'visible' : 'hidden';
+      // the thunk: the whole fridge jolts when a door hits home
+      if (wasClosing && doorS.to === 0 && frzS.to === 0 && doorS.a > -1.5 && frzS.a > -1.5) {
+        wasClosing = false;
+        if (!still.matches) anim(fridge, [{ transform: 'none' }, { transform: 'translateX(-0.4%) rotate(-0.2deg)' }, { transform: 'translateX(0.3%)' }, { transform: 'none' }], { duration: 260, fill: 'none' });
+      }
+      // camera
+      const k = still.matches ? 1 : 1 - Math.exp(-dt * 2.4);
+      camS.s += (camS.ts - camS.s) * k; camS.x += (camS.tx - camS.x) * k; camS.y += (camS.ty - camS.y) * k;
+      cam.style.transform = `translate(${camS.x.toFixed(1)}px, ${camS.y.toFixed(1)}px) scale(${camS.s.toFixed(4)})`;
+      moveHand(dt);
+      if (Math.floor(t) !== Math.floor(t - dt) && Math.floor(t) % 30 === 0) tickClock();
       for (const it of items) {
-        // drift up off the shelf, bob, turn a little; a sung word spins right round
         it.lift = Math.min(1, it.lift + dt * 1.4);
         it.spin = Math.max(0, it.spin - dt * 2.2);
         it.kick = Math.max(0, (it.kick || 0) - dt * 4);
@@ -396,7 +715,14 @@ export default function magnets(root, ctx) {
       }
     },
     onTrack: cover,
-    onReset() { if (txt) txt.remove(); txt = null; lyr = null; items.forEach((it) => it.e.remove()); items = []; setOpen(false); },
-    destroy() { seq.cancel(); ro.disconnect(); },
+    onReset() {
+      txt?.remove(); txt = null; lyr = null;
+      items.forEach((it) => it.e.remove()); items = [];
+      drawing?.remove(); take?.remove(); tub?.remove(); leftover?.remove(); drawing = take = tub = leftover = null;
+      listItems.forEach((x) => x.remove()); listItems = [];
+      timers = []; handJob = null;
+      setOpen(false); setFreezer(false); look(null);
+    },
+    destroy() { seq.cancel(); ro.disconnect(); timers = []; handJob?.done(); handJob = null; },
   };
 }

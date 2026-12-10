@@ -91,9 +91,9 @@ css('sticky', `
 .sc-sticky .strings path { fill: none; stroke-linecap: round; }
 .sc-sticky .strings .s { stroke: #c4161c; stroke-width: 4; }
 .sc-sticky .strings .sh { stroke: rgba(0,0,0,.35); stroke-width: 5; filter: blur(3px); }
-.sc-sticky .under { position: absolute; left: 7%; width: 80%; height: 7px; bottom: 9%; pointer-events: none; border-radius: 4px 6px 3px 5px; background: #1d1b2b; opacity: .88;
-  transform-origin: 0 50%; transform: rotate(-1.6deg) scaleX(0); clip-path: polygon(0 20%, 100% 0, 100% 100%, 0 80%); }
-.sc-sticky .under.go { transition: transform .5s ease-out; transform: rotate(-1.6deg) scaleX(1); }
+.sc-sticky .under { position: absolute; left: 6%; width: 84%; height: 24px; bottom: 9%; pointer-events: none; overflow: visible; }
+.sc-sticky .under path { fill: none; stroke: #1d1b2b; stroke-width: 6; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; opacity: 0; }
+.sc-sticky .under.go path { transition: stroke-dashoffset .5s ease-out; stroke-dashoffset: 0; opacity: 1; }
 .sc-sticky .clip .face { background: #ece6d4; clip-path: polygon(0 2%, 6% 0, 21% 1.5%, 38% 0, 55% 2%, 73% .5%, 100% 1.5%, 99% 30%, 100% 62%, 98.5% 100%, 70% 98.5%, 44% 100%, 18% 98%, 0 100%, 1.5% 66%, 0 33%);
   background-image: radial-gradient(rgba(0,0,0,.07) 1px, transparent 1.3px), linear-gradient(175deg, rgba(255,255,255,.35), transparent 40%, rgba(120,90,40,.12)); background-size: 4px 4px, 100% 100%; }
 .sc-sticky .clip .mast { position: absolute; left: 6%; right: 6%; top: 5%; display: flex; justify-content: space-between; border-bottom: 3px double #2a2620; padding-bottom: 6px; font: 700 22px/1 'Old Standard TT', serif; letter-spacing: .12em; color: #2a2620; text-transform: uppercase; }
@@ -123,13 +123,13 @@ css('sticky', `
 .sc-sticky .map svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .sc-sticky .map .mt { position: absolute; left: 22px; bottom: 18px; padding: 6px 10px; background: #f6f1df; border: 2px solid #6d6450; font: 700 18px/1 'Special Elite', monospace; letter-spacing: .14em; color: #3a3326; }
 .sc-sticky .map .mp { position: absolute; width: 18px; height: 18px; border-radius: 50%; translate: -50% -50%; background: radial-gradient(circle at 35% 30%, #fff8, var(--pc) 50%); box-shadow: 2px 5px 4px rgba(0,0,0,.4); }
-.sc-sticky .stamp { position: absolute; right: 5%; top: 9%; padding: 6px 12px; border: 4px solid currentColor; border-radius: 6px; color: #b3201c; font: 400 34px/1 'Black Ops One', sans-serif; letter-spacing: .08em;
+.sc-sticky .stamp { position: absolute; right: 6%; bottom: 10%; padding: 8px 14px; border: 5px solid currentColor; border-radius: 6px; color: #b3201c; font: 400 46px/1 'Black Ops One', sans-serif; letter-spacing: .08em;
   mix-blend-mode: multiply; opacity: .82; rotate: var(--sr, -12deg); z-index: 4; pointer-events: none;
   -webkit-mask: radial-gradient(circle at 30% 40%, #000 60%, transparent 61%) 0 0 / 9px 9px, linear-gradient(#000, #000); -webkit-mask-composite: source-over; }
-.sc-sticky .lens { position: absolute; left: 0; top: 0; width: 190px; height: 190px; translate: -50% -50%; border-radius: 50%; z-index: 1003; pointer-events: none; opacity: 0; transition: opacity .5s;
+.sc-sticky .lens { position: absolute; left: 0; top: 0; width: 230px; height: 230px; translate: -50% -50%; border-radius: 50%; z-index: 1003; pointer-events: none; opacity: 0; transition: opacity .5s;
   box-shadow: 0 0 0 16px #1d1b1a, 0 0 0 19px #6b655c, 22px 46px 38px rgba(0,0,0,.45); backdrop-filter: contrast(1.18) brightness(1.12) saturate(1.25);
   background: radial-gradient(circle at 32% 28%, rgba(255,255,255,.4), rgba(255,255,255,0) 30%), radial-gradient(circle, transparent 62%, rgba(140,180,200,.22)); }
-.sc-sticky .lens::after { content: ''; position: absolute; left: -2%; top: 92%; width: 46px; height: 170px; border-radius: 20px; background: linear-gradient(90deg, #2a1810, #6b3b22 45%, #2a1810); rotate: 40deg; transform-origin: 50% 0; box-shadow: 10px 30px 24px rgba(0,0,0,.4); }
+.sc-sticky .lens::after { content: ''; position: absolute; left: 88%; top: 88%; width: 52px; height: 190px; border-radius: 22px; background: linear-gradient(90deg, #2a1810, #6b3b22 45%, #2a1810); rotate: -45deg; transform-origin: 50% 0; box-shadow: 10px 30px 24px rgba(0,0,0,.4); }
 .sc-sticky .lens.on { opacity: 1; }
 .sc-sticky .hand { position: absolute; left: 0; top: 0; width: 330px; height: 420px; z-index: 1004; pointer-events: none; opacity: 0; filter: blur(14px); transform-origin: 30% 10%; }
 .sc-sticky .hand path { fill: rgba(10,6,3,.42); }
@@ -513,6 +513,7 @@ export default function sticky(root, ctx) {
     const alive = seq.next();
     said = -1;
     if (line.isGap) { cur = null; wide = 1; inChorus = false; lensOn = false; lens.classList.remove('on'); lampLow(); openDrawer(); return; }
+    if (desk.classList.contains('open')) { closeDrawer(); lampOn(); }
     wide = 0;
     if (!items.length) newCase();
     const starts = !!line.isChorus && !inChorus;
@@ -539,7 +540,11 @@ export default function sticky(root, ctx) {
     if (!alive()) return;
     it.lyr = lyric(it.txt, line, { family: it.hand.fam, weight: it.hand.w, lineHeight: it.hand.lh, upper: !!it.hand.upper, maxSize: it.lensy ? 120 : 150, fill: rand(0.84, 0.94) });
     if (line.isChorus && !it.el.classList.contains('pol')) {
-      const u = el('div', 'under', null);
+      const u = document.createElementNS(SVGNS, 'svg');
+      u.setAttribute('class', 'under');
+      u.setAttribute('viewBox', '0 0 300 20');
+      u.setAttribute('preserveAspectRatio', 'none');
+      u.innerHTML = '<path pathLength="100" d="M4 12 C 60 4, 120 18, 180 9 S 270 6, 296 11" />';
       it.el.appendChild(u);
       it.under = u;
     }
@@ -583,7 +588,6 @@ export default function sticky(root, ctx) {
   ro.observe(root);
   newCase();
   frame(null);
-  setTimeout(() => { history=['oh one night i was bored in bed','and i know that','you were there','it\'s feminine intuition']; openDrawer(); lampLow(); }, 2500);
 
   return {
     meta: 'light',
