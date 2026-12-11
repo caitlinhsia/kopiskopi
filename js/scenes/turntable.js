@@ -86,6 +86,7 @@ css('turntable', `
 .sc-turntable .dk .liner { transition: opacity .5s, filter .5s; }
 .sc-turntable .dk .liner.quiet .txt { opacity: .28; filter: blur(1px); }
 .sc-turntable .dk .liner.hush .txt { opacity: .06; filter: blur(2px); }
+.sc-turntable .dk .liner { transition: opacity .35s; } .sc-turntable .dk .liner.leaning { opacity: 0; }
 .sc-turntable .dk .liner .txt { transition: opacity .5s, filter .5s; }
 .sc-turntable .dk .liner .txt { padding: 0 4%; --hero-scale: 1.06; will-change: transform; } /* it drifts every frame: its own layer, so nothing behind it repaints */
 .sc-turntable .dk .col { position: relative; flex: none; width: var(--dw); display: flex; flex-direction: column; gap: calc(var(--dw) * .035); }
@@ -1009,7 +1010,7 @@ export default function turntable(root, ctx) {
     // and the stereo slides to the middle as the camera leans in
     leanOff = [dk.clientWidth / 2 - x, dk.clientHeight * 0.46 - y];
   }
-  let leanOff = null, leanBox = [0, 0, 0, 0];
+  let leanOff = null, leanBox = [0, 0, 0, 0], linerLean = false;
   function go(to) {
     if (to === station) return;
     station = to; sinceStn = 0; stay = 4 + Math.floor(Math.random() * 3);
@@ -1070,7 +1071,10 @@ export default function turntable(root, ctx) {
       cam.style.transform = `translateX(${(-camX * 50).toFixed(3)}%)`;
       const sp = Math.abs(camV);
       void sp;
-      if (dt > 0) dkZoom += (dkZoomT - dkZoom) * Math.min(1, dt * 2.2);
+      if (dt > 0) dkZoom += (dkZoomT - dkZoom) * Math.min(1, dt * (dkZoomT < dkZoom ? 4 : 2.2));
+      // leaned in on the stereo, the notes are pushed off the edge: they step back until the camera returns
+      const leaning = dkZoom > 1.08; // above the small punch-in when the camera comes back to the deck
+      if (leaning !== linerLean) { linerLean = leaning; liner.classList.toggle('leaning', leaning); }
       dk.style.scale = (dkZoom * (1 - 0.1 * dip)).toFixed(4);
       if (leanOff) {
         const k = dkZoomT > 1 || dkZoom > 1.01 ? clamp((dkZoom - 1) / 0.25, 0, 1) : 0;

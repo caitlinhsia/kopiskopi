@@ -447,8 +447,8 @@ export default function graffiti(root, ctx) {
     const glass = line.isChorus ? chance(0.4) : chance(0.24);
     if (glass) return glassLine(line, alive);
     if (seam && chance(0.7)) changeSurface();
-    fadeOld();
-    go(0, pane || cracking ? 0.5 : 0);
+    // back to the wall straight away: the shards can finish falling off to the side
+    go(0, pane || cracking ? 0.12 : 0);
     const big = !!line.isChorus;
     const short = line.words.length <= 5;
     const opts = ['tag', 'spray', 'drip', 'stencil', 'paste', 'ransom', 'tag', 'bubble', 'marker', 'gig', 'dymo', ...(short ? ['sticker', 'ransom'] : [])];
@@ -458,6 +458,8 @@ export default function graffiti(root, ctx) {
     if (style === 'gig') { const g = pick(GIGS); S.fam = g[0]; S.w = g[1]; S.lh = g[2]; }
     await Promise.race([fontReady(S.fam, S.w), sleep(1500)]);
     if (!alive()) return;
+    // the old lines fade only once the new one is ready to go up, so the wall never shows just a faded line
+    fadeOld();
     const col = pick(INKS[surfKind]);
     const words = S.upper ? line.words.map((w) => w.toUpperCase()) : line.words;
     const tall = W < H;
@@ -1050,7 +1052,7 @@ export default function graffiti(root, ctx) {
         const tx = cam.panel ? W * 1.5 : W * 0.5;
         const drift = still.matches ? 0 : Math.sin(t * 0.09) * W * 0.012;
         const ts = still.matches ? 1.04 : (cam.chorus ? 1.09 : 1.05) + Math.sin(t * 0.13) * 0.008;
-        const k = still.matches ? 1 : Math.min(1, dt * 2.4);
+        const k = still.matches ? 1 : Math.min(1, dt * 3.4);
         cam.cx += (tx + drift - cam.cx) * k;
         cam.s += (ts - cam.s) * Math.min(1, dt * 1.5);
         cam.cy = H / 2 + (still.matches ? 0 : Math.sin(t * 0.07) * H * 0.008);

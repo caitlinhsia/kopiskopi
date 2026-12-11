@@ -89,6 +89,8 @@ css('sticky', `
 .sc-sticky .item.far { filter: brightness(.82); }
 .sc-sticky .item.farther { filter: brightness(.7); opacity: .9; }
 .sc-sticky .note .txt { --hero: #c4161c; }
+/* the highlighted word grows (bigger and bolder) after the fit: keep a clear space either side of it */
+.sc-sticky .kk-lyric .lw.hero { padding: 0 .16em; }
 .sc-sticky .strings path { fill: none; stroke-linecap: round; }
 .sc-sticky .strings .s { stroke: #c4161c; stroke-width: 4; }
 .sc-sticky .strings .sh { stroke: rgba(0,0,0,.18); stroke-width: 6; }
@@ -674,7 +676,8 @@ export default function sticky(root, ctx) {
     if (kick > 0 && dt) { kick = Math.max(0, kick - dt); target.x += rand(-1, 1) * kick * 40; target.y += rand(-1, 1) * kick * 30; }
     if (!cam || dt == null) cam = target;
     else {
-      const k = 1 - Math.exp(-dt * 2.2);
+      // quick enough that a new clue is fully in frame within about half a second
+      const k = 1 - Math.exp(-dt * 3.6);
       for (const key of ['x', 'y', 's', 'r']) cam[key] += (target[key] - cam[key]) * k;
     }
     if (lensAt && lensTo) {

@@ -683,7 +683,9 @@ export default function magnets(root, ctx) {
     items = [];
     const IW = inside.clientWidth, IH = inside.clientHeight;
     const kinds = words.map(kindFor);
-    const shelves = [0.33, 0.62, 0.95];
+    const tallIn = IH > IW * 1.2;
+    const shelves = tallIn ? [0.27, 0.5, 0.73, 0.96] : [0.33, 0.62, 0.95];
+    const maxRows = shelves.length;
     const dims = (i, fs) => {
       const f = FOOD[kinds[i]];
       const lw = measure(words[i], `700 ${fs}px ${f.fam}`) + fs * 0.9;
@@ -700,14 +702,14 @@ export default function magnets(root, ctx) {
         x += iw + pd;
       });
       const tallest = Math.max(...words.map((w, i) => dims(i, fs).ih));
-      if (rows.length <= 3 && tallest < IH * 0.27) break;
+      if (rows.length <= maxRows && tallest < IH * (tallIn ? 0.21 : 0.27)) break;
       fs *= 0.94;
     }
     const pd = fs * 0.35;
     rows.forEach((row, r) => {
       const total = row.reduce((a, b) => a + b.iw, 0) + pd * (row.length - 1);
       let x = (IW - total) / 2;
-      const base = shelves[r + (rows.length < 3 ? 1 : 0)] ?? shelves[r];
+      const base = shelves[r + (rows.length < maxRows ? 1 : 0)] ?? shelves[r];
       row.forEach(({ i, iw }) => {
         const k = kinds[i], f = FOOD[k];
         const { ih } = dims(i, fs);
@@ -767,7 +769,8 @@ export default function magnets(root, ctx) {
     if (l.isChorus) {
       setFreezer(false);
       clearTxt();
-      look(null);
+      // close in on the shelves so the floating words read big
+      look(rectOf(inside), 0.03, 2.2);
       if (!isOpen()) { setOpen(true); lamp.style.opacity = 1; }
       lastMode = 'chorus';
       await chorus(l, alive);
@@ -832,10 +835,11 @@ export default function magnets(root, ctx) {
         it.kick = Math.max(0, (it.kick || 0) - dt * 4);
         const ease = 1 - Math.pow(1 - it.lift, 3);
         const bob = Math.sin(t * 1.6 + it.phase) * 6 * ease;
-        const yaw = Math.sin(t * 0.9 + it.phase) * 12 + (1 - Math.pow(it.spin, 0.6)) * (it.spin > 0 ? 360 : 0);
+        // a lit word wobbles and pops toward you; it never turns far enough to read backwards
+        const yaw = Math.sin(t * 0.9 + it.phase) * 10 + Math.sin(it.spin * Math.PI * 3) * it.spin * 22;
         const roll = Math.sin(t * 0.7 + it.phase * 2) * 5 * ease;
         const z = it.lit ? 40 + (it.kick || 0) * 30 : 0;
-        const sc = 1 + (it.spin > 0 ? Math.sin(it.spin * Math.PI) * 0.12 : 0);
+        const sc = 1 + (it.spin > 0 ? Math.sin(it.spin * Math.PI) * 0.18 : 0);
         it.e.style.transform = `translate3d(0, ${(-ease * 14 + bob).toFixed(1)}px, ${z.toFixed(1)}px) rotateY(${yaw.toFixed(1)}deg) rotateZ(${roll.toFixed(1)}deg) scale(${sc.toFixed(3)})`;
         const sh = it.e.firstChild;
         if (sh) sh.style.opacity = (0.9 - ease * 0.5).toFixed(2);

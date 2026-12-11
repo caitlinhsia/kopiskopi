@@ -23,8 +23,6 @@ function grainTile() {
   return (grainTileC = c);
 }
 /** paper grain over everything drawn so far on this canvas */
-const grainPat = new WeakMap();
-function grainOver(g, W, H, a = 0.3) { if (!grainPat.has(g)) grainPat.set(g, g.createPattern(grainTile(), 'repeat')); g.save(); g.globalAlpha = a * 0.45; g.fillStyle = grainPat.get(g); g.fillRect(0, 0, W, H); g.restore(); }
 /** a soft cut-paper shadow under the next fills (offset + blur, never a glow) */
 // a hard offset shadow: same cut-paper read, and far cheaper than a blurred one when redrawn every frame
 function lift(g, k = 1) { g.shadowColor = 'rgba(10,6,3,.36)'; g.shadowBlur = 0; g.shadowOffsetX = 0.6 * k; g.shadowOffsetY = 1.8 * k; }
@@ -62,6 +60,7 @@ const TINTS = [['#eef0ff', '150,170,255'], ['#fff6ea', '255,210,160'], ['#ffe9f1
 css('stars', `
 .sc-stars { background: #04050c; overflow: hidden; }
 .sc-stars canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sc-stars .sgrain { position: absolute; inset: 0; pointer-events: none; opacity: .12; }
 .sc-stars .skyl { position: absolute; left: 0; top: 0; width: 0; height: 0; will-change: transform; }
 .sc-stars .cons { position: absolute; color: #eef0ff; text-shadow: 0 0 .06em #fff, 0 0 .4em rgba(150,170,255,.55); --ghost: .5; --gblur: 0px; transition: opacity .25s ease; animation: kk-cons-in .35s .28s ease-out backwards; }
 @keyframes kk-cons-in { from { opacity: 0; } }
@@ -127,6 +126,8 @@ export default function stars(root, ctx) {
   root.classList.add('sc-stars');
   useFonts('Cormorant+Garamond:ital,wght@1,400;1,500', 'Cinzel:wght@500;700', 'Josefin+Sans:wght@300', 'Italiana', 'Caveat:wght@700', 'IBM+Plex+Mono:wght@400;500');
   const sky = canvas(root, 'sky-c');
+  // paper grain over the sky as a still layer, instead of a full-screen pattern fill every frame
+  el('div', 'sgrain', root).style.backgroundImage = `url(${grainTile().toDataURL()})`;
   const skyl = el('div', 'skyl', root);
   const fg = canvas(root, 'ground');
   const etched = el('div', 'etched', root);
@@ -195,9 +196,13 @@ export default function stars(root, ctx) {
   // the northern lights as long strips of tissue paper: green, sea-blue and
   // violet, torn along the top, overlapping where the colours mix
   const RIBBONS = [['80,224,160', 0.0, 0.3], ['70,190,235', 1.7, 0.24], ['168,120,250', 3.1, 0.2], ['80,224,160', 4.6, 0.16]];
+  let auF = 0;
   function drawAurora() {
     const w = sky.w, h = sky.h;
-    if (aur.width !== w || aur.height !== h) { aur.width = w; aur.height = h; }
+    // soft anyway, so it's drawn at half size and only every other frame
+    if (aur.width !== Math.ceil(w / 2) || aur.height !== Math.ceil(h / 2)) { aur.width = Math.ceil(w / 2); aur.height = Math.ceil(h / 2); auF = 0; }
+    if (auF++ % 2) return;
+    ag.setTransform(0.5, 0, 0, 0.5, 0, 0);
     ag.clearRect(0, 0, w, h);
     if (!w) return;
     const step = Math.max(10, w / 46);
@@ -550,6 +555,40 @@ export default function stars(root, ctx) {
     owlLook += ((Math.sin(t * 0.4) > 0.6 ? 1 : Math.sin(t * 0.4) < -0.6 ? -1 : 0) - owlLook) * Math.min(1, dt * 4);
   }
 
+  const strips = new Map();
+  function pineStrip(list, fill, snowC, shadow, W, H) {
+    const key = fill + W + 'x' + H + sky.dpr;
+    const have = strips.get(list);
+    if (have?.key === key) return have;
+    const SW = TILE * 2, dpr = sky.dpr;
+    const top = Math.max(...list.map((p) => p.h)) * H * 1.1 + 8, below = H * 0.02 + 8;
+    const c = document.createElement('canvas');
+    c.width = Math.ceil(SW * dpr); c.height = Math.ceil((top + below) * dpr);
+    const g = c.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (shadow) lift(g, shadow);
+    for (const p of list) for (const off of [-SW, 0, SW]) {
+      const x = (p.x % SW) + off;
+      if (x < -300 || x > SW + 300) continue;
+      const th = p.h * H;
+      pineOn(g, x, top, th, th * p.w * 2, p.tiers, fill, snowC, Math.round(p.x));
+    }
+    const st = { key, c, top, below, SW };
+    strips.set(list, st);
+    return st;
+  }
+  function pineOn(f, x, base, th, tw, tiers, fill, snowC, seed = 0) {
+    f.fillStyle = fill;
+    f.fillRect(x - tw * 0.06, base - th * 0.12, tw * 0.12, th * 0.14);
+    const amp = Math.max(1, th * 0.025);
+    for (let k = 0; k < tiers; k++) {
+      const t0 = k / tiers, top = base - th + th * t0 * 0.85, bot = top + th * 0.34, ww = tw * (0.35 + t0 * 0.75) / 2;
+      const lean = (phash(seed + k) - 0.5) * ww * 0.3;
+      f.fillStyle = fill; tornPoly(f, [[x + lean * 0.4, top], [x + ww + lean, bot], [x - ww + lean, bot + amp * (phash(seed + k * 3) - 0.5)]], amp, seed + k * 13); f.fill();
+      f.fillStyle = snowC; tornPoly(f, [[x + lean * 0.4, top], [x + ww * 0.72 + lean, top + (bot - top) * 0.72], [x - ww * 0.5 + lean, top + (bot - top) * 0.66]], amp * 0.7, seed + k * 7 + 5); f.fill();
+    }
+  }
+
   function draw(dt) {
     const { g, w: W, h: H } = sky;
     if (!W) return;
@@ -631,29 +670,17 @@ export default function stars(root, ctx) {
     }
     shoot = shoot.filter((s) => s.a < 1);
 
-    g.globalCompositeOperation = 'source-over'; grainOver(g, W, H, 0.25);
+    g.globalCompositeOperation = 'source-over'; // (paper grain sits over the sky as a still layer: see .sgrain)
     // the shore and the frozen lake, on their own canvas so they sit over the words
     const f = fg.g, hz = HZ() * H;
     f.clearRect(0, 0, W, H);
-    const tree = (x, base, th, tw, tiers, fill, snowC, seed = 0) => {
-      f.fillStyle = fill;
-      f.fillRect(x - tw * 0.06, base - th * 0.12, tw * 0.12, th * 0.14);
-      const amp = Math.max(1, th * 0.025);
-      for (let k = 0; k < tiers; k++) {
-        const t0 = k / tiers, top = base - th + th * t0 * 0.85, bot = top + th * 0.34, ww = tw * (0.35 + t0 * 0.75) / 2;
-        const lean = (phash(seed + k) - 0.5) * ww * 0.3;
-        f.fillStyle = fill; tornPoly(f, [[x + lean * 0.4, top], [x + ww + lean, bot], [x - ww + lean, bot + amp * (phash(seed + k * 3) - 0.5)]], amp, seed + k * 13); f.fill();
-        f.fillStyle = snowC; tornPoly(f, [[x + lean * 0.4, top], [x + ww * 0.72 + lean, top + (bot - top) * 0.72], [x - ww * 0.5 + lean, top + (bot - top) * 0.66]], amp * 0.7, seed + k * 7 + 5); f.fill();
-      }
-    };
+    // each row of pines is drawn once into a strip that repeats, then slid along: redrawing
+    // ~140 torn-paper trees every frame was most of this scene's cost
     const rowOf = (list, par, fill, snowC, rise, shadow = 0) => {
-      if (shadow) lift(f, shadow); else flat(f);
-      for (const p of list) {
-        const x = ((p.x - cam.x * par) % (TILE * 2) + TILE * 2) % (TILE * 2);
-        if (x > W + 60) continue;
-        const th = p.h * H;
-        tree(x, hz - rise, th, th * p.w * 2, p.tiers, fill, snowC, Math.round(p.x));
-      }
+      const st = pineStrip(list, fill, snowC, shadow, W, H);
+      const o = ((-cam.x * par) % st.SW + st.SW) % st.SW;
+      flat(f);
+      for (let x = o - st.SW; x < W; x += st.SW) f.drawImage(st.c, x, hz - rise - st.top, st.SW, st.top + st.below);
     };
     f.fillStyle = '#1a3550'; f.fillRect(0, hz - H * 0.012, W, H * 0.02);
     rowOf(farPines, 0.4, '#1d3a57', '#7b9cb8', H * 0.008);

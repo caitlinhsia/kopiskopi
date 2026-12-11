@@ -676,7 +676,7 @@ export default function chat(root, ctx) {
       if (!reduce) A(app, [{ transform: 'translateY(6%) scale(.96)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' });
     } else if (was === 'app') {
       if (reduce) app.style.display = 'none';
-      else A(app, [{ transform: 'none', opacity: 1 }, { transform: 'scale(.94)', opacity: 0 }], { duration: 380, easing: 'cubic-bezier(.4,0,.2,1)' }).finished.then(() => { if (view !== 'app') app.style.display = 'none'; }, () => {});
+      else A(app, [{ transform: 'none', opacity: 1 }, { transform: 'scale(.94)', opacity: 0 }], { duration: 220, easing: 'cubic-bezier(.4,0,.2,1)' }).finished.then(() => { if (view !== 'app') app.style.display = 'none'; }, () => {});
     }
     if (v === 'home') {
       hs.style.display = '';
@@ -684,14 +684,15 @@ export default function chat(root, ctx) {
     } else if (was === 'home') {
       // an app opening: the home screen pushes past the camera
       if (reduce) hs.style.display = 'none';
-      else A(hs, [{ transform: 'none', opacity: 1 }, { transform: 'scale(1.25)', opacity: 0 }], { duration: 380, easing: 'cubic-bezier(.4,0,.2,1)' }).finished.then(() => { if (view !== 'home') hs.style.display = 'none'; }, () => {});
+      else A(hs, [{ transform: 'none', opacity: 1 }, { transform: 'scale(1.25)', opacity: 0 }], { duration: 220, easing: 'cubic-bezier(.4,0,.2,1)' }).finished.then(() => { if (view !== 'home') hs.style.display = 'none'; }, () => {});
     }
     if (v === 'inbox') {
       ib.style.display = '';
-      if (!reduce && was === 'thread') A(ib, [{ transform: 'translateX(-30%)', opacity: 0.6 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' });
+      // opaque almost at once, then the slide: two screens never read through each other for long
+      if (!reduce && was === 'thread') A(ib, [{ transform: 'translateX(-30%)', opacity: 0 }, { transform: 'translateX(-22%)', opacity: 1, offset: 0.25 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' });
     } else if (was === 'inbox') {
       if (reduce) ib.style.display = 'none';
-      else A(ib, [{ transform: 'none', opacity: 1 }, { transform: 'translateX(-30%)', opacity: 0.4 }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' }).finished.then(() => { if (view !== 'inbox') ib.style.display = 'none'; }, () => {});
+      else A(ib, [{ transform: 'none', opacity: 1 }, { transform: 'translateX(-12%)', opacity: 0 }], { duration: 200, easing: 'cubic-bezier(.4,0,.6,1)' }).finished.then(() => { if (view !== 'inbox') ib.style.display = 'none'; }, () => {});
     }
   }
   ib.style.display = 'none';

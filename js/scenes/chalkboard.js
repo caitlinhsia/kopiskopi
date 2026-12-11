@@ -127,8 +127,10 @@ css('chalkboard', `
   background: linear-gradient(#8a5c30 0 48%, #ddd5c6 48% 80%, #bfb6a6); box-shadow: 0 6px 12px rgba(0,0,0,.5); transform: rotate(-4deg); }
 .sc-chalkboard .ln { position: absolute; --ghost: 1; z-index: 2; }
 .sc-chalkboard .ln .lw { color: var(--c, ${WHITE}); text-shadow: 0 0 1.5px var(--c, ${WHITE}), 0 0 6px color-mix(in srgb, var(--c, ${WHITE}) 30%, transparent); filter: url(#chalk-rough); }
-.sc-chalkboard .ln .lw.wait { clip-path: inset(-20% 100% -20% 0); opacity: 1; transform: none; }
-.sc-chalkboard .ln .lw.on { clip-path: inset(-20% 0 -20% 0); transition: clip-path var(--wd, .35s) linear; }
+/* the whole line is up from the start as faint ghost chalk, so a sung line is never missing; each word is chalked over it as it's sung */
+.sc-chalkboard .ln .lw.wait { clip-path: none; opacity: .24; transform: none; }
+.sc-chalkboard .ln .lw.on { animation: cb-wipe var(--wd, .35s) linear both; }
+@keyframes cb-wipe { from { clip-path: inset(-20% 100% -20% 0); } to { clip-path: inset(-20% 0 -20% 0); } }
 .sc-chalkboard .ln.caps { text-transform: uppercase; letter-spacing: .04em; }
 .sc-chalkboard .ln .tag { position: absolute; left: 0; bottom: 100%; font: 400 .42em/1 'Kalam', cursive; color: var(--c, ${WHITE}); opacity: .85; white-space: nowrap; filter: url(#chalk-rough); text-transform: none; letter-spacing: 0; }
 .sc-chalkboard .ln .therefore { position: absolute; right: 100%; top: 0; margin-right: .2em; font: 700 1em/1 'Cabin Sketch', cursive; color: var(--c, ${WHITE}); filter: url(#chalk-rough); }
@@ -660,7 +662,8 @@ export default function chalkboard(root, ctx) {
     let live = lines.filter((x) => x.isConnected && !x.classList.contains('gone') && x.tagName === 'DIV');
     // what has to go comes off when the new line's first word goes up, so the board is never bare
     if (doomed.length) { erase(doomed); doomed = []; }
-    if (big && live.length) { doomed = live; live = []; }
+    // the new line shows at once as ghost chalk, so whatever it would sit on comes off now
+    if (big && live.length) { erase(live); live = []; }
     else if (live.length >= 3) { erase([live[0]]); live = live.slice(1); await wait(0.3); }
     if (!alive()) return;
     // how this line goes up: plain, block capitals, a numbered question, therefore, or framed
@@ -681,7 +684,7 @@ export default function chalkboard(root, ctx) {
     if (big) pos = { x: (BW - maxW) / 2, y: (BH - hgt) / 2 };
     else {
       pos = spot(BW, BH, maxW, hgt);
-      if (pos.overlap > 0 && live.length) { const old = live[0]; const r = rel(old); doomed.push(old); pos = { x: clamp(r.x, BW * 0.06, BW * 0.95 - maxW), y: clamp(r.y, BH * 0.1, BH * 0.9 - hgt) }; }
+      if (pos.overlap > 0 && live.length) { const old = live[0]; const r = rel(old); erase([old]); pos = { x: clamp(r.x, BW * 0.06, BW * 0.95 - maxW), y: clamp(r.y, BH * 0.1, BH * 0.9 - hgt) }; }
     }
     const holder = el('div', 'ln' + (style === 'caps' ? ' caps' : '') + (style === 'giant' || style === 'tiny' ? ' ' + style : ''), board);
     Object.assign(holder.style, { left: pos.x + 'px', top: pos.y + 'px', width: maxW + 'px', height: hgt * 1.12 + 'px' });
