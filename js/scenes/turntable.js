@@ -88,6 +88,8 @@ css('turntable', `
 .sc-turntable .dk .liner.hush .txt { opacity: .06; filter: blur(2px); }
 /* words still to be sung sit in their rows: no entrance offset nudging them into the row above */
 .sc-turntable .dk .liner .txt .lw.wait { transform: none !important; }
+/* the hero word is bold from the start, so the fit measures the width it will have when lit (no re-wrap past the edge) */
+.sc-turntable .dk .liner .txt .lw.hero { font-weight: bolder; }
 .sc-turntable .dk .liner { transition: opacity .35s; } .sc-turntable .dk .liner.leaning { opacity: 0; }
 .sc-turntable .dk .liner .txt { transition: opacity .5s, filter .5s; }
 .sc-turntable .dk .liner .txt { padding: 0 4%; --hero-scale: 1.06; will-change: transform; } /* it drifts every frame: its own layer, so nothing behind it repaints */
