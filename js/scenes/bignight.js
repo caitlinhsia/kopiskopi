@@ -19,6 +19,7 @@ css('bignight', `
 .sc-bignight { background: #050409; overflow: hidden; }
 .sc-bignight > .stop { position: absolute; inset: 0; overflow: hidden; visibility: hidden; z-index: 0; }
 .sc-bignight > .stop.on { visibility: visible; }
+.sc-bignight > .stop:not(.on) { content-visibility: hidden; } /* stops we're not at skip style and paint entirely */
 .sc-bignight .car { position: absolute; inset: 0; z-index: 5; pointer-events: none; transition: opacity 1.2s ease; }
 .sc-bignight .car.off { opacity: 0; }
 .sc-bignight .car canvas { position: absolute; inset: 0; }
@@ -52,6 +53,9 @@ css('bignight', `
 .sc-bignight .mount { position: absolute; right: 8%; bottom: 2%; width: min(16vw, 26vh); transition: translate .5s cubic-bezier(.2,.8,.2,1); translate: 0 115%; aspect-ratio: .5; border-radius: 1.6vmin; background: #0b0b0f; box-shadow: 0 0 0 .35vmin #26252c, 0 1.4vmin 3vmin rgba(0,0,0,.7); z-index: 3;
   padding: 7% 6%; display: flex; flex-direction: column; gap: .5em; transform-origin: 50% 100%; rotate: -4deg; overflow: hidden; }
 .sc-bignight .mount.lit { translate: 0 0; }
+.sc-bignight .dim { position: absolute; inset: 0; background: rgba(4,3,8,.72); opacity: 0; transition: opacity .45s ease; z-index: 3; pointer-events: none; }
+.sc-bignight .dim.on { opacity: 1; }
+.sc-bignight .mount.lit { width: min(25vw, 42vh); right: 50%; bottom: 3%; translate: 50% 0; rotate: -2deg; z-index: 4; }
 .sc-bignight .mount .scr { position: absolute; inset: 3%; border-radius: 1.2vmin; background: linear-gradient(160deg, #233a5c, #4b2a55 55%, #13101e); opacity: 0; transition: opacity .4s; }
 .sc-bignight .mount.lit .scr { opacity: 1; }
 .sc-bignight .mount .clock { position: relative; font: 600 clamp(14px, 3.6vmin, 34px) / 1 'Inter Tight', sans-serif; color: #fff; text-align: center; margin-top: 6%; opacity: 0; transition: opacity .4s; }
@@ -61,6 +65,7 @@ css('bignight', `
 .sc-bignight .mount .note .lw.wait { opacity: .28; }
 .sc-bignight .mount .clip { position: absolute; left: 50%; bottom: -14%; width: 30%; height: 16%; translate: -50% 0; background: #1a1a20; border-radius: .4vmin; }
 .sc-bignight.tall .mount { right: 6%; width: 46vw; bottom: 8%; aspect-ratio: .62; }
+.sc-bignight.tall .mount.lit { width: 62vw; right: 50%; bottom: 14%; translate: 50% 0; }
 /* driving through a tunnel: sodium lamps rush overhead */
 .sc-bignight .tunnel { position: absolute; inset: 0; z-index: 4; pointer-events: none; background: radial-gradient(ellipse at 50% 55%, rgba(255,150,60,.1), rgba(10,5,0,.75) 75%); }
 .sc-bignight .tunnel i { position: absolute; left: 50%; top: 32%; width: 2vmin; height: .6vmin; border-radius: 99px; background: #ffb347; box-shadow: 0 0 2vmin 1vmin rgba(255,170,70,.6); animation: kk-bn-lamp .55s cubic-bezier(.5,0,1,.6) infinite; }
@@ -127,6 +132,7 @@ export default function bignight(root, ctx) {
   const rds = el('span', 'rds', el('div', '', radio));
   const FM = pick(['98.7 KOPI FM', '101.3 NITE', '94.1 THE CITY', '88.8 LATE']);
   rst.innerHTML = `<span>${FM}</span><span>ST ▮▮▮▯</span>`;
+  const dim = el('div', 'dim', car); // darkens the road while the phone has the line (an overlay, not a filter on the whole stop)
   const mount = el('div', 'mount', car);
   el('div', 'scr', mount);
   const clock = el('div', 'clock', mount);
@@ -220,7 +226,7 @@ export default function bignight(root, ctx) {
     const want = !line.isGap && !line.isChorus && cur !== 'arena' && sinceText >= 3 && line.words.length <= 12 && chance(0.33);
     mount.classList.toggle('lit', want);
     phoneLine = want;
-    stops.city.layer.style.filter = stops.road.layer.style.filter = want ? 'brightness(.45)' : '';
+    dim.classList.toggle('on', want);
     if (!want) return;
     sinceText = 0;
     const d = new Date();
@@ -229,7 +235,7 @@ export default function bignight(root, ctx) {
     const sm = el('small', '', note); sm.append(pick(PEOPLE)); el('span', '', sm, 'now');
     const body = el('div', '', note);
     const mw = mount.clientWidth * 0.72;
-    const { size } = fitRows(line.text, { family: "'Inter Tight', sans-serif", weight: 400, maxWidth: mw, maxHeight: mount.clientHeight * 0.42, maxSize: mw * 0.13, lineHeight: 1.2 });
+    const { size } = fitRows(line.text, { family: "'Inter Tight', sans-serif", weight: 400, maxWidth: mw, maxHeight: mount.clientHeight * 0.5, maxSize: mw * 0.2, lineHeight: 1.2 });
     note.style.setProperty('--pf', size + 'px');
     line.words.forEach((w, i) => { if (i) body.append(' '); el('span', 'lw' + (line.wordTimes?.length ? ' wait' : ''), body, w); });
     // visible by default, so a cancelled entrance never leaves the phone blank

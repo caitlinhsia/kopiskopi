@@ -101,7 +101,7 @@ css('neonsign', `
 .sc-neonsign .bb-board.s-neon .bb-tag { color: #6ff4ff; text-shadow: 0 0 6px #3ef2ff; }
 .sc-neonsign .bb-slats { position: absolute; inset: 0; display: flex; z-index: 4; pointer-events: none; }
 .sc-neonsign .bb-slats i { flex: 1; background: linear-gradient(90deg, #2a2d36, #6b6f7a 45%, #2a2d36); transform: scaleX(0); }
-.sc-neonsign .bb-glow { position: absolute; left: 50%; top: 4%; width: var(--bw); height: 30%; translate: -50% 0; background: var(--acc); opacity: .28; filter: blur(18px) url(#kk-neon-ripple); }
+.sc-neonsign .bb-glow { position: absolute; left: 50%; top: 4%; width: var(--bw); height: 30%; translate: -50% 0; background: var(--acc); opacity: .28; filter: blur(18px); }
 .sc-neonsign .wall { position: absolute; left: 12%; right: 12%; top: 16%; bottom: 0; background-color: #2a1714;
   background-image: linear-gradient(rgba(0,0,0,.4) 2px, transparent 2px), linear-gradient(90deg, rgba(0,0,0,.4) 2px, transparent 2px), linear-gradient(90deg, rgba(0,0,0,.4) 2px, transparent 2px), radial-gradient(ellipse at 50% 30%, rgba(255,255,255,.04), rgba(0,0,0,.55) 80%);
   background-size: 100% 26px, 64px 52px, 64px 52px, 100% 100%; background-position: 0 0, 0 0, 32px 26px, 0 0;
@@ -119,6 +119,8 @@ css('neonsign', `
 .sc-neonsign .deco { position: absolute; font: 400 var(--ds, 22px) / 1 'Tilt Neon', sans-serif; color: #fff; white-space: nowrap; }
 .sc-neonsign .deco.on { text-shadow: 0 0 .05em #fff, 0 0 .2em var(--c), 0 0 .5em var(--c), 0 0 1em var(--c); }
 .sc-neonsign .deco:not(.on) { color: #3a2b30; }
+.sc-neonsign .deco { transition: opacity .3s; }
+.sc-neonsign .deco.hush { opacity: 0; }
 .sc-neonsign .deco svg { display: block; width: var(--ds); height: var(--ds); overflow: visible; }
 .sc-neonsign .deco svg path, .sc-neonsign .deco svg rect { fill: none; stroke: #4a3a3e; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .sc-neonsign .deco.on svg path, .sc-neonsign .deco.on svg rect { stroke: #fff; filter: drop-shadow(0 0 2px var(--c)) drop-shadow(0 0 6px var(--c)) drop-shadow(0 0 14px var(--c)); }
@@ -152,8 +154,10 @@ css('neonsign', `
 @keyframes kk-neon-chase { 50% { background-position: calc(var(--fs) * .16) calc(var(--fs) * .16); } }
 .sc-neonsign .heart { position: absolute; width: calc(var(--fs) * 1.1); aspect-ratio: 1; }
 .sc-neonsign .heart path { fill: none; stroke: #ff3d8b; stroke-width: 3; stroke-linecap: round; filter: drop-shadow(0 0 6px #ff3d8b) drop-shadow(0 0 16px #ff3d8b); }
-.sc-neonsign .refl { position: absolute; left: 0; right: 0; top: 0; height: 70%; transform-origin: 50% 100%; transform: scaleY(-1); pointer-events: none; opacity: .8; filter: blur(2px) url(#kk-neon-ripple);
-  -webkit-mask: linear-gradient(0deg, rgba(0,0,0,.9) 55%, transparent 100%); mask: linear-gradient(0deg, rgba(0,0,0,.9) 55%, transparent 100%); }
+.sc-neonsign .refl { position: absolute; left: 0; right: 0; top: 0; height: 70%; transform-origin: 50% 100%; transform: scaleY(-1); pointer-events: none; opacity: .8; filter: blur(1.5px);
+  /* ripples from a striped mask rather than a displacement filter: the filter re-ran over the whole mirrored street whenever a letter lit */
+  -webkit-mask: linear-gradient(0deg, rgba(0,0,0,.9) 55%, transparent 100%), repeating-linear-gradient(0deg, #000 0 .5vmin, rgba(0,0,0,.45) .5vmin .8vmin); -webkit-mask-composite: source-in;
+  mask: linear-gradient(0deg, rgba(0,0,0,.9) 55%, transparent 100%), repeating-linear-gradient(0deg, #000 0 .5vmin, rgba(0,0,0,.45) .5vmin .8vmin); mask-composite: intersect; }
 .sc-neonsign .refl .bld, .sc-neonsign .refl .sky { display: none; }
 .sc-neonsign .street { position: absolute; left: 0; right: 0; top: 70%; bottom: 0; background: linear-gradient(rgba(10,8,12,.55), rgba(5,4,6,.85)); }
 .sc-neonsign .street::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 4%; background: linear-gradient(#3a3036, #19141a); }
@@ -241,6 +245,7 @@ export default function neonsign(root, ctx) {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const drops = Array.from({ length: 160 }, () => ({ x: Math.random(), y: Math.random(), v: rand(0.6, 1.3), z: rand(0.3, 1) }));
   const splashes = [];
+  let glowT = 0, glowSet = -1;
   let sign = null, glow = 1, kick = 0, camX = 0, camTo = 0, camT = 0, push = 0, pushTo = 0, ti = 0, rippleT = 0;
   let decos = [];
   // where the words are: 'neon' (the shopfront) or 'bb' (the billboard down the street)
@@ -407,8 +412,28 @@ export default function neonsign(root, ctx) {
       return p;
     };
     const a = make(real.wall), b = make(ghost.wall);
+    // keep the sign inside the frame (where the camera will settle) and below the sat-nav up top,
+    // and switch off any little window sign it would sit on
+    {
+      const rr = root.getBoundingClientRect(), br = a.board.getBoundingClientRect(), wall = real.wall;
+      const settle = (pan - panTo) * 0.5 * world.offsetWidth;
+      const L = br.left - rr.left + settle, R = L + br.width, T = br.top - rr.top, B = T + br.height;
+      const top = rr.height * (tall ? 0.15 : 0.17), pad = rr.width * 0.03;
+      let dx = 0, dy = 0;
+      if (L < pad) dx = pad - L; else if (R > rr.width - pad) dx = rr.width - pad - R;
+      if (T < top) dy = top - T; else if (B > rr.height * 0.66) dy = Math.max(top - T, rr.height * 0.66 - B);
+      if (dx || dy) for (const p of [a, b]) Object.assign(p.board.style, { left: x + dx / wall.clientWidth * 100 + '%', top: y + dy / wall.clientHeight * 100 + '%' });
+      const nb = a.board.getBoundingClientRect();
+      for (const pair of decos) {
+        const d = pair[0].getBoundingClientRect();
+        const hit = d.right > nb.left - 12 && d.left < nb.right + 12 && d.bottom > nb.top - 12 && d.top < nb.bottom + 12;
+        pair.forEach((e) => e.classList.toggle('hush', hit));
+      }
+    }
     if (a.s.classList.contains('two')) b.s.classList.add('two'); else b.s.classList.remove('two');
     sign = { a, b, id: Math.random(), chorus, box: st.box || st.marquee, col, tilt, sw: rand(0.4, 1.4), ph: rand(6) };
+    glowSet = -1;
+    b.board.style.rotate = tilt.toFixed(2) + 'deg'; // the reflection holds still: moving it re-filtered the whole puddle every frame
     // some signs come into focus, as if the camera pulled focus onto them
     if (!still && chance(0.35)) [a, b].forEach((p) => anim(p.board, [{ filter: 'blur(8px)', opacity: 0.4 }, { filter: 'blur(0)', opacity: 1 }], { duration: 700, easing: 'cubic-bezier(.2,.8,.2,1)' }));
     real.spill.style.background = ghost.spill.style.background = `radial-gradient(ellipse ${wPct * 0.9}% 40% at ${x}% ${y}%, color-mix(in srgb, ${col} 30%, transparent), transparent 70%)`;
@@ -440,7 +465,11 @@ export default function neonsign(root, ctx) {
       camT += dt;
       kick *= Math.pow(0.03, dt);
       glow += ((0.85 + beat.energy * 0.3 + kick * 0.25 * beat.level) - glow) * Math.min(1, ms / 60);
-      root.style.setProperty('--glow', glow.toFixed(3));
+      // the glow only steps a few times a second, and only on the sign itself: setting it on the
+      // whole street every frame restyled and repainted everything (the reflection too)
+      glowT += dt;
+      const gq = Math.round(glow * 12) / 12;
+      if (sign && glowT > 0.15 && gq !== glowSet) { glowT = 0; glowSet = gq; sign.a.board.style.setProperty('--glow', gq.toFixed(3)); sign.b.board.style.setProperty('--glow', gq.toFixed(3)); }
       camX += (camTo - camX) * Math.min(1, dt * 0.6);
       // tracking shot along the street, eased so it starts and lands gently
       const dp = panTo - pan;
@@ -449,7 +478,7 @@ export default function neonsign(root, ctx) {
       if (!still && sign) {
         // hanging signs sway a little on their wires
         const sw = Math.sin(camT * 0.9 * sign.sw + sign.ph) * 0.8 * sign.sw;
-        sign.a.board.style.rotate = sign.b.board.style.rotate = (sign.tilt + sw).toFixed(2) + 'deg';
+        sign.a.board.style.rotate = (sign.tilt + sw).toFixed(2) + 'deg';
       }
       if (!still) {
         world.style.transformOrigin = `${(25 + pan * 50).toFixed(2)}% 60%`;
@@ -466,8 +495,7 @@ export default function neonsign(root, ctx) {
         pair.forEach((d) => d.classList.remove('on'));
         setTimeout(() => pair.forEach((d) => d.classList.add('on')), rand(60, 400));
       }
-      rippleT += dt;
-      if (rippleT > 0.12 && !still) { rippleT = 0; turb.setAttribute('seed', String(Math.floor(rand(1, 99)))); }
+      // the puddle ripple stays put: re-seeding it re-filtered the whole mirrored street every 0.12s
       const { g, w, h } = rain;
       g.clearRect(0, 0, w, h);
       g.lineWidth = 1;

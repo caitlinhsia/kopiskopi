@@ -735,7 +735,8 @@ export default function ticker(root, ctx) {
           : pick([[HEAD, 800, false, false], [HEAD, 800, false, false], [STRAP, 700, true, false], [SERIF, 900, false, false]]);
     await fontReady(face[0], face[1]);
     if (third !== t) { t.remove(); return; }
-    lyr = lyric(hd, line, { family: face[0], weight: face[1], upper: face[2], lineHeight: 1.04, maxSize: clamp(root.clientHeight * 0.09, 24, 86) * rand(0.85, 1.05), gap: 0.24, fill: 0.92 });
+    // fill leaves room for the sung keyword's pop, so the line never runs past the bar
+    lyr = lyric(hd, line, { family: face[0], weight: face[1], upper: face[2], lineHeight: 1.04, maxSize: clamp(root.clientHeight * 0.09, 24, 86) * rand(0.85, 1), gap: 0.28, fill: 0.82 });
     if (face[3]) hd.style.fontStyle = 'italic';
     if (st === 's-cut') hd.querySelectorAll('.lw').forEach((w) => {
       const slip = pick(SLIPS), dark = ['#14a3a0', '#ff2e88', '#e0242e', '#1d4fd8'].includes(slip);

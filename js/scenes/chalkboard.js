@@ -115,8 +115,8 @@ css('chalkboard', `
   box-shadow: inset 0 0 60px rgba(0,0,0,.7), inset 0 0 0 1px rgba(0,0,0,.5); }
 .sc-chalkboard .board::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .55;
   background: radial-gradient(rgba(255,255,255,.05) 1px, transparent 1.5px) 0 0 / 3px 3px; }
-.sc-chalkboard .lampcone { position: absolute; inset: -10%; pointer-events: none; z-index: 6;
-  background: radial-gradient(ellipse 48% 62% at var(--lx, 50%) 0%, rgba(255,214,150,.12), rgba(255,214,150,.05) 55%, transparent 75%); }
+.sc-chalkboard .lampcone { position: absolute; inset: -10%; pointer-events: none; z-index: 6; will-change: transform;
+  background: radial-gradient(ellipse 48% 62% at 50% 0%, rgba(255,214,150,.12), rgba(255,214,150,.05) 55%, transparent 75%); }
 .sc-chalkboard .shade { position: absolute; inset: 0; pointer-events: none; z-index: 6; background: radial-gradient(ellipse 80% 70% at 50% 35%, transparent 55%, rgba(0,0,0,.45)); }
 .sc-chalkboard .pendant { position: absolute; top: 0; width: 9vmin; height: 5vmin; translate: -50% 0; z-index: 9; transform-origin: 50% -30vmin; }
 .sc-chalkboard .pendant::before { content: ''; position: absolute; left: 50%; bottom: 100%; width: 2px; height: 30vmin; background: #111; translate: -50% 0; }
@@ -286,7 +286,21 @@ css('chalkboard', `
 // Collage skin: cut card and paper, flat colour with grain, soft cut-paper
 // shadows; no glossy gradients or glows.
 
-const PG = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="3" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .3  0 0 0 0 .25  0 0 0 0 .2  0 0 0 .5 0"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>')}")`;
+// paper grain as a bitmap drawn once: an SVG noise filter is recomputed every
+// time a moving or zooming element is redrawn, a bitmap is just scaled
+function grainPNG(k) {
+  try {
+    const c = document.createElement('canvas'); c.width = c.height = 200;
+    const g = c.getContext('2d'), d = g.createImageData(200, 200), px = d.data;
+    for (let i = 0; i < px.length; i += 4) {
+      px[i] = 77; px[i + 1] = 64; px[i + 2] = 51;
+      px[i + 3] = Math.round(255 * k * (0.22 + Math.random() * 0.56));
+    }
+    g.putImageData(d, 0, 0);
+    return `url("${c.toDataURL('image/png')}")`;
+  } catch { return 'none'; }
+}
+const PG = grainPNG(.5);
 const SIDE = 'linear-gradient(90deg, transparent 84%, rgba(30,20,10,.16) 84%)';
 const CUT = 'polygon(.6% 1%, 50% 0, 99.4% .8%, 100% 50%, 99.2% 99.4%, 50% 100%, .4% 99%, 0 50%)';
 const TORN = 'polygon(0 2%, 6% 0, 13% 1.6%, 21% .2%, 30% 1.8%, 39% 0, 48% 1.4%, 57% .2%, 66% 1.8%, 75% 0, 84% 1.5%, 92% .3%, 100% 1.6%, 99% 100%, 1% 99%)';
@@ -452,7 +466,7 @@ export default function chalkboard(root, ctx) {
   const seq = sequencer();
   let lines = [], cur = null, said = -1, t = 0, handIdx = 0, qn = randi(1, 4);
   let mode = 'board', inMode = 0, stay = randi(3, 5), lastChorus = null, gapSeam = false, moving = false;
-  let front = null, fire = null, embers = [], smoke = [], ash = [], tongues = [], heat = 0;
+  let front = null, fire = null, embers = [], smoke = [], ash = [], tongues = [], heat = 0, fxClear = false;
   let W = 1, H = 1, paused = false, lastPen = -1, lastPaper = '', liveLyr = null, rang = false;
   const held = new Set();
   const GW = 200;
@@ -1333,7 +1347,8 @@ export default function chalkboard(root, ctx) {
       // the lamp sways a touch on its cord, and its light swings with it
       const sway = still.matches ? 0 : Math.sin(t * 0.7) * 2.2;
       pendant.style.transform = `rotate(${sway.toFixed(2)}deg)`;
-      cone.style.setProperty('--lx', 50 - sway * 2.5 + '%');
+      // the light swings by moving its layer, so the room is never repainted for it
+      cone.style.transform = `translateX(${(-sway * 2.1).toFixed(2)}%)`;
       // out of the window a swing still going; the globe turning on the sill
       if (!still.matches) swing.setAttribute('transform', `rotate(${(Math.sin(t * 1.5) * 18).toFixed(1)} 148 105)`);
       globeSpin = Math.max(0.03, globeSpin - dt * 0.12);
@@ -1344,6 +1359,9 @@ export default function chalkboard(root, ctx) {
       heat = Math.max(0, heat - dt / 14);
       if (heat > 0 && dt > 0 && !still.matches && Math.random() < heat * 0.5) embers.push({ x: rand(W), y: H + 6, vx: rand(-25, 25), vy: rand(-90, -40), life: 0, max: rand(3, 6), s: rand(0.8, 2.2) });
       const g = fx.g;
+      // nothing burning or drifting: leave the effects layer alone once it is clear
+      if (!smoke.length && !ash.length && !tongues.length && !embers.length) { if (!fxClear) { g.clearRect(0, 0, fx.w, fx.h); fxClear = true; } return; }
+      fxClear = false;
       g.clearRect(0, 0, fx.w, fx.h);
       if (!dt && paused) { drawParticles(g, 0); return; }
       drawParticles(g, dt);

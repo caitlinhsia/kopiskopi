@@ -184,7 +184,21 @@ css('graffiti', `
 
 // Collage skin: every object in the alley is cut or torn from paper, photocopied
 // card and tape, with soft cut-paper shadows; no glossy gradients or glows.
-const PG = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="3" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .3  0 0 0 0 .25  0 0 0 0 .2  0 0 0 .6 0"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>')}")`;
+// paper grain as a bitmap drawn once: an SVG noise filter is recomputed every
+// time a moving or zooming element is redrawn, a bitmap is just scaled
+function grainPNG(k) {
+  try {
+    const c = document.createElement('canvas'); c.width = c.height = 200;
+    const g = c.getContext('2d'), d = g.createImageData(200, 200), px = d.data;
+    for (let i = 0; i < px.length; i += 4) {
+      px[i] = 77; px[i + 1] = 64; px[i + 2] = 51;
+      px[i + 3] = Math.round(255 * k * (0.22 + Math.random() * 0.56));
+    }
+    g.putImageData(d, 0, 0);
+    return `url("${c.toDataURL('image/png')}")`;
+  } catch { return 'none'; }
+}
+const PG = grainPNG(.6);
 const DOT = 'radial-gradient(circle, rgba(0,0,0,.5) 0 30%, transparent 34%) 0 0 / 4px 4px';
 const CUT = 'polygon(1% 2%, 49% 0, 99% 1.5%, 100% 50%, 98.5% 99%, 50% 100%, 0 98%, .8% 50%)';
 const SH = 'drop-shadow(0 .5vmin .7vmin rgba(15,8,4,.32))';
@@ -920,8 +934,13 @@ export default function graffiti(root, ctx) {
   function flashHit(o) { if (!still.matches) anim(flash, [{ opacity: o }, { opacity: 0 }], { duration: 260, easing: 'ease-out' }); }
 
   let paused = false;
+  let canvasClear = false;
   function draw(dt) {
     const g = c.g;
+    // nothing on the glass layer: clear it once, then leave it alone
+    const busy = remnants.length || pane || cracking || shards.length || sparkles.length;
+    if (!busy) { if (!canvasClear) { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.cv.width, c.cv.height); canvasClear = true; } return; }
+    canvasClear = false;
     g.setTransform(c.dpr, 0, 0, c.dpr, 0, 0);
     g.clearRect(0, 0, c.w, c.h);
     g.setTransform(c.dpr * cam.s, 0, 0, c.dpr * cam.s, c.dpr * cam.tx, c.dpr * cam.ty);
@@ -1009,8 +1028,7 @@ export default function graffiti(root, ctx) {
     meta: 'light',
     onTick({ dt, beat }) {
       t += dt;
-      const flick = !paused && Math.random() < 0.004 ? 0.55 : 1;
-      lamps.forEach(([, cone]) => cone.style.setProperty('--glow', ((0.8 + (beat?.energy || 0) * 0.3) * flick).toFixed(3)));
+      // (the lamp cones are a fixed cut-paper wash now: no per-frame glow to restyle)
       if (!paused) open.style.opacity = Math.random() < 0.01 ? 0.3 : 1;
       if (dt > 0) {
         if (timers.length) { const due = timers.filter((x) => x.at <= t); timers = timers.filter((x) => x.at > t); due.forEach((x) => x.fn()); }

@@ -57,8 +57,8 @@ css('magnets', `
     repeating-linear-gradient(0deg, transparent 0 calc(var(--tile) - 2px), rgba(0,0,0,.28) calc(var(--tile) - 2px) var(--tile)),
     repeating-linear-gradient(90deg, transparent 0 calc(var(--tile) * 2 - 2px), rgba(0,0,0,.22) calc(var(--tile) * 2 - 2px) calc(var(--tile) * 2)),
     linear-gradient(#5b4c40, #3a2f27); }
-.sc-magnets .spill { position: absolute; inset: 0; pointer-events: none; opacity: 0; mix-blend-mode: screen;
-  background: radial-gradient(ellipse 40% 60% at 50% 60%, rgba(200,230,255,.55), transparent 70%); }
+.sc-magnets .spill { position: absolute; inset: 0; pointer-events: none; opacity: 0;
+  background: radial-gradient(ellipse 40% 60% at 50% 60%, rgba(200,230,255,.32), transparent 70%); }
 .sc-magnets .floor { position: absolute; left: 0; right: 0; bottom: 0; height: 9%; background: linear-gradient(#2a211b, #15100d); box-shadow: 0 -1px 0 rgba(255,255,255,.06); }
 .sc-magnets .clock { position: absolute; width: 7%; aspect-ratio: 1; border-radius: 50%; background: #f4efe4; box-shadow: 0 0 0 .5vmin #2b2420, 0 .8vmin 1.4vmin rgba(0,0,0,.5); }
 .sc-magnets .clock i { position: absolute; left: 50%; bottom: 50%; width: 6%; background: #222; transform-origin: 50% 100%; border-radius: 2px; }
@@ -67,7 +67,7 @@ css('magnets', `
 .sc-magnets .kettle::after { content: ''; position: absolute; right: -24%; top: 30%; width: 34%; height: 14%; background: #7f8b91; border-radius: 0 40% 40% 0; rotate: -24deg; }
 .sc-magnets .mug { position: absolute; bottom: 100%; width: 16%; aspect-ratio: .9; border-radius: 0 0 26% 26%; background: #c4161c; }
 .sc-magnets .fridge { position: absolute; transform-style: preserve-3d; }
-.sc-magnets .shadow { position: absolute; left: -4%; right: -4%; bottom: -2%; height: 6%; background: radial-gradient(ellipse at 50% 50%, rgba(0,0,0,.6), transparent 70%); filter: blur(6px); }
+.sc-magnets .shadow { position: absolute; left: -4%; right: -4%; bottom: -2%; height: 6%; background: radial-gradient(ellipse at 50% 50%, rgba(0,0,0,.55), transparent 72%); }
 .sc-magnets .body { position: absolute; inset: 0; border-radius: calc(var(--fw) * .03); background: linear-gradient(90deg, #aab3b6, #e3e8e9 8%, #eef1f1 50%, #d3d9db 92%, #9da7aa);
   box-shadow: 0 30px 60px -20px rgba(0,0,0,.7), inset 0 0 0 1px rgba(0,0,0,.15); }
 .sc-magnets .inside, .sc-magnets .fin { position: absolute; left: 3.5%; right: 3.5%; overflow: hidden; border-radius: 6px; }
@@ -152,7 +152,7 @@ css('magnets', `
 .sc-magnets .left::after { content: ''; position: absolute; left: 6%; right: 6%; top: 18%; bottom: 10%; border-radius: 8%; background: var(--food, #d88a3a); opacity: .45; }
 .sc-magnets .left .tape { position: absolute; z-index: 2; left: 6%; right: 6%; top: 26%; height: 50%; background: #efe2b8; rotate: -2deg; box-shadow: 0 2px 4px rgba(0,0,0,.18);
   display: flex; flex-wrap: wrap; align-content: center; justify-content: center; text-align: center; color: #1a1a1a; padding: 0 3%; }
-.sc-magnets .hand { position: absolute; left: 0; top: 0; z-index: 9; pointer-events: none; opacity: 0; filter: drop-shadow(0 1.2vmin 1.4vmin rgba(0,0,0,.35)); }
+.sc-magnets .hand { position: absolute; left: 0; top: 0; z-index: 9; pointer-events: none; opacity: 0; will-change: transform; filter: drop-shadow(0 1.2vmin 1.4vmin rgba(0,0,0,.35)); }
 .sc-magnets .hand svg { display: block; width: 100%; height: 100%; }
 /* the verse: magnets on the door */
 .sc-magnets .txt { position: absolute; --ghost: 0; transform: translateZ(3px); }
@@ -171,7 +171,7 @@ css('magnets', `
 /* the chorus: food floating in the open fridge */
 .sc-magnets .float { position: absolute; inset: 0; transform-style: preserve-3d; perspective: 900px; }
 .sc-magnets .item { position: absolute; transform-style: preserve-3d; will-change: transform; }
-.sc-magnets .item .sh { position: absolute; left: 10%; right: 10%; bottom: -10%; height: 14%; border-radius: 50%; background: rgba(30,60,80,.35); filter: blur(4px); }
+.sc-magnets .item .sh { position: absolute; left: 4%; right: 4%; bottom: -14%; height: 22%; border-radius: 50%; background: radial-gradient(closest-side, rgba(30,60,80,.42), rgba(30,60,80,0)); }
 .sc-magnets .item .bd { position: absolute; inset: 0; display: grid; place-items: center; }
 .sc-magnets .item .lw { position: relative; z-index: 2; white-space: nowrap; transition: transform .25s, filter .25s, opacity .2s; }
 .sc-magnets .item.wait { filter: saturate(.6) brightness(.92); }
@@ -211,7 +211,21 @@ css('magnets', `
 // Collage skin: the kitchen is cut card and paper. Flat colour with grain,
 // a darker paper strip for the shaded side, soft cut-paper shadows; no chrome
 // gradients, no glossy highlights.
-const PG = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="3" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .3  0 0 0 0 .25  0 0 0 0 .2  0 0 0 .5 0"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>')}")`;
+// paper grain as a bitmap drawn once: an SVG noise filter is recomputed every
+// time a moving or zooming element is redrawn, a bitmap is just scaled
+function grainPNG(k) {
+  try {
+    const c = document.createElement('canvas'); c.width = c.height = 200;
+    const g = c.getContext('2d'), d = g.createImageData(200, 200), px = d.data;
+    for (let i = 0; i < px.length; i += 4) {
+      px[i] = 77; px[i + 1] = 64; px[i + 2] = 51;
+      px[i + 3] = Math.round(255 * k * (0.22 + Math.random() * 0.56));
+    }
+    g.putImageData(d, 0, 0);
+    return `url("${c.toDataURL('image/png')}")`;
+  } catch { return 'none'; }
+}
+const PG = grainPNG(.5);
 const SIDE = 'linear-gradient(90deg, transparent 84%, rgba(30,20,10,.16) 84%)';
 const CUT = 'polygon(.6% 1%, 50% 0, 99.4% .8%, 100% 50%, 99.2% 99.4%, 50% 100%, .4% 99%, 0 50%)';
 const SH = 'drop-shadow(0 .5vmin .7vmin rgba(15,8,4,.32))';
@@ -795,6 +809,8 @@ export default function magnets(root, ctx) {
       // camera
       const k = still.matches ? 1 : 1 - Math.exp(-dt * 2.4);
       camS.s += (camS.ts - camS.s) * k; camS.x += (camS.tx - camS.x) * k; camS.y += (camS.ty - camS.y) * k;
+      // settle exactly once close, so a resting camera stops forcing a redraw of the whole kitchen
+      if (Math.abs(camS.ts - camS.s) < 0.003 && Math.abs(camS.tx - camS.x) < 0.6 && Math.abs(camS.ty - camS.y) < 0.6) { camS.s = camS.ts; camS.x = camS.tx; camS.y = camS.ty; }
       cam.style.transform = `translate(${camS.x.toFixed(1)}px, ${camS.y.toFixed(1)}px) scale(${camS.s.toFixed(4)})`;
       moveHand(dt);
       if (Math.floor(t) !== Math.floor(t - dt) && Math.floor(t) % 30 === 0) tickClock();

@@ -65,6 +65,8 @@ css('turntable', `
   background: repeating-linear-gradient(90deg, #b9b6b0 0 1px, #c9c6c0 1px 3px), #c3c0ba;
   box-shadow: inset 0 0 0 1px rgba(0,0,0,.3), inset 0 10px 30px rgba(255,255,255,.3); overflow: hidden; }
 .sc-turntable .dk svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sc-turntable .dk svg.front, .sc-turntable .dk svg.spin { will-change: transform; }
+.sc-turntable .dk .door .sp, .sc-turntable .dk .vu, .sc-turntable .dk .scene-canvas { will-change: transform; } /* redrawn every frame: kept on their own layers */
 .sc-turntable .dk .lyr { font-family: 'Playfair Display', serif; font-style: italic; font-weight: 700; }
 .sc-turntable .dk .lyr tspan { fill: #5d4e40; transition: fill .15s; }
 .sc-turntable .dk .lyr tspan.on { fill: #fff3dc; }
@@ -85,7 +87,7 @@ css('turntable', `
 .sc-turntable .dk .liner.quiet .txt { opacity: .28; filter: blur(1px); }
 .sc-turntable .dk .liner.hush .txt { opacity: .06; filter: blur(2px); }
 .sc-turntable .dk .liner .txt { transition: opacity .5s, filter .5s; }
-.sc-turntable .dk .liner .txt { padding: 0 4%; --hero-scale: 1.06; }
+.sc-turntable .dk .liner .txt { padding: 0 4%; --hero-scale: 1.06; will-change: transform; } /* it drifts every frame: its own layer, so nothing behind it repaints */
 .sc-turntable .dk .col { position: relative; flex: none; width: var(--dw); display: flex; flex-direction: column; gap: calc(var(--dw) * .035); }
 .sc-turntable .dk .hifi { position: relative; z-index: 1; width: 100%; border-radius: calc(var(--dw) * .02); padding: calc(var(--dw) * .025) calc(var(--dw) * .03);
   background: linear-gradient(#3d4046, #26282c 60%, #1d1f22); display: grid; grid-template-columns: 1fr 3.4fr 1fr; gap: calc(var(--dw) * .018) calc(var(--dw) * .025); align-items: center;
@@ -444,7 +446,7 @@ export default function turntable(root, ctx) {
   const deck = el('div', 'deck', rig);
   useFonts('Permanent+Marker', 'Special+Elite', 'Archivo+Black', 'Stardos+Stencil:wght@700', 'Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..900', 'Shrikhand', 'Rubik+Mono+One', 'Black+Ops+One', 'Abril+Fatface', 'Syne:wght@800', 'Unbounded:wght@800');
   // dust turning in the lamp light
-  for (let i = 0; i < 18; i++) {
+  for (let i = 0; i < 0; i++) { // motes are hidden in the paper look: none made
     const m = el('div', 'mote', dk);
     Object.assign(m.style, { left: `${rand(40, 98)}%`, top: `${rand(2, 60)}%`, animationDuration: `${rand(9, 20)}s`, animationDelay: `${-rand(0, 20)}s` });
     m.style.setProperty('--mx', `${rand(-80, 40)}px`); m.style.setProperty('--my', `${rand(40, 160)}px`);
@@ -546,7 +548,7 @@ export default function turntable(root, ctx) {
     root.style.setProperty('--dw', Math.round(tall ? Math.min(W * 0.86, (H * 0.6) / K) : Math.min((H * 0.78) / K, W * 0.44)) + 'px');
   };
   size();
-  const ro = new ResizeObserver(() => { size(); sleeves.forEach(fitSleeve); });
+  const ro = new ResizeObserver(() => { size(); sleeves.forEach(fitSleeve); spinOrigin(); });
   ro.observe(root);
   document.fonts?.ready.then(() => sleeves.forEach(fitSleeve));
   // the liner notes change hands each section: italic serif, condensed caps,
@@ -614,7 +616,7 @@ export default function turntable(root, ctx) {
   let held = { ang: 0, dx: 0, dy: 0, t0: 0 }, clock = 0;
   function breathe(dt) {
     clock += dt;
-    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const still = reduce.matches;
     const e = still ? 0 : Math.min(clock - held.t0, 8);
     txt.style.translate = `${(held.dx * e).toFixed(1)}px ${(held.dy * e).toFixed(1)}px`;
     txt.style.rotate = `${(held.ang + (still ? 0 : Math.sin(clock * 0.8) * 0.3)).toFixed(2)}deg`;
@@ -629,23 +631,32 @@ export default function turntable(root, ctx) {
     <linearGradient id="tt-arm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f4f4"/><stop offset="1" stop-color="#8d8d8d"/></linearGradient>
     <clipPath id="tt-label"><circle r="138"/></clipPath>
     <filter id="tt-glow"><feGaussianBlur stdDeviation="6"/></filter>`;
-  const world = svg('g', { transform: 'translate(-70 0)' }, s);
+  // two stacked layers: the still parts (platter, vinyl, grooves) are drawn
+  // once at the back; only the front layer, with what turns, repaints
+  const back = svg('g', { transform: 'translate(-70 0)' }, s);
+  // what spins (strobe dots, the label) sits on its own layer, turned as a whole by CSS
+  const sSpin = svg('svg', { viewBox: '-560 -500 1120 1000', class: 'spin' }, plate);
+  const spinG = svg('g', { transform: 'translate(-70 0)' }, sSpin);
+  const s2 = svg('svg', { viewBox: '-560 -500 1120 1000', class: 'front' }, plate);
+  const world = svg('g', { transform: 'translate(-70 0)' }, s2);
+  // spin about the record's centre, wherever the viewBox lands in the box
+  const spinOrigin = () => { const m = back.getCTM(); if (m) sSpin.style.transformOrigin = `${m.e.toFixed(1)}px ${m.f.toFixed(1)}px`; };
 
   // platter + strobe dots
-  svg('circle', { r: 446, fill: '#2b2b2b' }, world);
-  const platter = svg('g', {}, world);
-  svg('circle', { r: 440, fill: '#9a9a9a' }, platter);
+  svg('circle', { r: 446, fill: '#2b2b2b' }, back);
+  svg('circle', { r: 440, fill: '#9a9a9a' }, back);
+  const platter = svg('g', {}, spinG);
   for (let i = 0; i < 120; i++) {
     const a = (i / 120) * Math.PI * 2;
     svg('rect', { x: Math.cos(a) * 428 - 2, y: Math.sin(a) * 428 - 4, width: 4, height: 8, fill: '#444', transform: `rotate(${(a * 180) / Math.PI} ${Math.cos(a) * 428} ${Math.sin(a) * 428})` }, platter);
   }
   // record
-  svg('circle', { r: 412, fill: 'url(#tt-vinyl)' }, world);
-  for (let r = 160; r < 405; r += 4) svg('circle', { r, fill: 'none', stroke: r % 12 ? '#1b1b1b' : '#0b0b0b', 'stroke-width': 1.2 }, world);
-  const glowRing = svg('circle', { r: 300, fill: 'none', stroke: 'var(--accent)', 'stroke-width': 30, opacity: 0, filter: 'url(#tt-glow)' }, world);
+  svg('circle', { r: 412, fill: 'url(#tt-vinyl)' }, back);
+  for (let r = 160; r < 405; r += 4) svg('circle', { r, fill: 'none', stroke: r % 12 ? '#1b1b1b' : '#0b0b0b', 'stroke-width': 1.2 }, back);
+  const glowRing = svg('circle', { r: 300, fill: 'none', stroke: 'var(--accent)', 'stroke-width': 30, opacity: 0 }, world);
   const rings = svg('g', {}, world);
   // label
-  const label = svg('g', {}, world);
+  const label = svg('g', {}, spinG);
   svg('circle', { r: 142, fill: 'var(--accent)' }, label);
   const art = svg('image', { x: -138, y: -138, width: 276, height: 276, 'clip-path': 'url(#tt-label)', preserveAspectRatio: 'xMidYMid slice' }, label);
   svg('circle', { r: 138, fill: 'none', stroke: 'rgba(0,0,0,.35)', 'stroke-width': 3 }, label);
@@ -673,7 +684,7 @@ export default function turntable(root, ctx) {
   svg('circle', { cx: PIVOT.x, cy: PIVOT.y, r: 62, fill: '#2a2a2a' }, world);
   svg('circle', { cx: PIVOT.x, cy: PIVOT.y, r: 44, fill: '#bdbdbd', stroke: '#777', 'stroke-width': 3 }, world);
   svg('defs', {}, s).innerHTML = '<filter id="tt-ashadow" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="7"/></filter>';
-  const armShadow = svg('g', { opacity: 0.45, filter: 'url(#tt-ashadow)' }, world);
+  const armShadow = svg('g', { opacity: 0.32 }, world); // a hard cut-paper shadow: no blur to re-run as the record turns
   svg('rect', { x: -95, y: -22, width: 60, height: 44, rx: 8, fill: '#000' }, armShadow);
   const Lsh = Math.hypot(Math.cos((REF.deg * Math.PI) / 180) * REF.r - PIVOT.x, Math.sin((REF.deg * Math.PI) / 180) * REF.r - PIVOT.y);
   svg('rect', { x: -10, y: -7, width: Lsh - 50, height: 14, rx: 7, fill: '#000' }, armShadow);
@@ -695,7 +706,7 @@ export default function turntable(root, ctx) {
     <rect x="455" y="-450" width="18" height="300" rx="9" fill="#999"/><rect class="pitch" x="440" y="-320" width="48" height="26" rx="4" fill="#eee" stroke="#666"/>`;
   const power = svg('circle', { cx: -500, cy: -440, r: 12, fill: '#550' }, ui);
 
-  for (let i = 0; i < 14; i++) {
+  for (let i = 0; i < 6; i++) {
     const sp = el('div', 'speck', plate);
     Object.assign(sp.style, { left: `${rand(5, 90)}%`, top: `${rand(30, 100)}%`, animationDuration: `${rand(6, 14)}s`, animationDelay: `${-rand(0, 14)}s` });
   }
@@ -841,11 +852,16 @@ export default function turntable(root, ctx) {
         g.fillStyle = colr;
         g.globalAlpha = isGhost ? 0.5 * (1 - ghostAge / 0.45) : lit && !isLit ? eqLook.dim : 1;
         const flashK = eqLook.inn === 'flash' ? 1 + (1 - re) * 3 : 1;
-        if (isLit) { g.shadowColor = eqLook.lit; g.shadowBlur = cw * eqLook.glow * flashK; } else g.shadowBlur = 0;
+        if (isLit) {
+          // a halo drawn as a bigger, faint rect: same glow, none of the per-cell blur cost
+          const gr = cw * 0.35 * eqLook.glow * flashK, a0 = g.globalAlpha;
+          g.globalAlpha = a0 * 0.22; g.fillRect(c * cw - gr * 0.5, r * rh - gr * 0.5, cw + gr, rh + gr);
+          g.globalAlpha = a0;
+        }
         g.fillRect(c * cw + cw * 0.1, r * rh + rh * 0.14, cw * 0.8, rh * 0.72);
       }
     }
-    g.shadowBlur = 0; g.globalAlpha = 1;
+    g.globalAlpha = 1;
     if (!dt) return;
     [sumL / (COLS / 2), sumR / (COLS / 2)].forEach((lv, i) => {
       const m = vus[i];
@@ -942,14 +958,14 @@ export default function turntable(root, ctx) {
     }
   }
 
+  let armLast = '';
   function deckTick({ dt, pos, p, beat, playing: on }) {
     if (dt > 0) breathe(dt);
     drawEq(dt, beat, on ?? playing);
     songP = ctx.track ? clamp(pos / ctx.track.durationMs, 0, 1) : 0;
     omega += ((playing ? 200 : 0) - omega) * Math.min(1, dt * (playing ? 2.5 : 1.4));
     spin = (spin + omega * dt) % 360;
-    label.setAttribute('transform', `rotate(${spin})`);
-    platter.setAttribute('transform', `rotate(${spin})`);
+    sSpin.style.transform = `rotate(${spin.toFixed(2)}deg)`;
 
     const r = current ? current.r : clamp(385 - 190 * songP, 190, 385);
     const target = playing ? armAngleFor(r) : armAngleFor(REF.r) - 24;
@@ -959,9 +975,14 @@ export default function turntable(root, ctx) {
     const moving = Math.abs(target - armDeg) > 0.8 || (dt > 0 && Math.abs(armDeg - prev) / dt > 2);
     if (dt > 0) lift += ((moving || !playing ? 1 : 0) - lift) * Math.min(1, dt * (moving ? 6 : 3.5));
     const sc = 1 + lift * 0.035;
-    arm.setAttribute('transform', `translate(${PIVOT.x} ${PIVOT.y}) rotate(${armDeg}) scale(${sc})`);
-    armShadow.setAttribute('transform', `translate(${PIVOT.x + 6 + lift * 26} ${PIVOT.y + 10 + lift * 34}) rotate(${armDeg})`);
-    armShadow.setAttribute('opacity', (0.5 - lift * 0.22).toFixed(3));
+    // only touch the arm when it has actually moved: a resting arm costs no repaint
+    const armT = `translate(${PIVOT.x} ${PIVOT.y}) rotate(${armDeg.toFixed(2)}) scale(${sc.toFixed(4)})`;
+    if (armT !== armLast) {
+      armLast = armT;
+      arm.setAttribute('transform', armT);
+      armShadow.setAttribute('transform', `translate(${(PIVOT.x + 6 + lift * 26).toFixed(1)} ${(PIVOT.y + 10 + lift * 34).toFixed(1)}) rotate(${armDeg.toFixed(2)})`);
+      armShadow.setAttribute('opacity', (0.34 - lift * 0.14).toFixed(3));
+    }
 
     if (current) {
       const phi = needleAngle(current.r);
@@ -971,7 +992,7 @@ export default function turntable(root, ctx) {
       current.spans.forEach((sp, k) => sp.classList.toggle('on', current.offsets[k] <= sNow));
     }
     spools.forEach((s, k) => { s.style.rotate = `${(-spin * (k % 2 ? 1.3 : 0.8)).toFixed(1)}deg`; });
-    if (dt > 0 && playing) { ctrN += dt * 1.6; ctrEl.textContent = String(Math.floor(ctrN) % 1000).padStart(3, '0'); }
+    if (dt > 0 && playing) { ctrN += dt * 1.6; const c = String(Math.floor(ctrN) % 1000).padStart(3, '0'); if (ctrEl.textContent !== c) ctrEl.textContent = c; }
   }
 
   // ---- the second station: the Walkman on the bed, and the phone by the stereo
@@ -982,10 +1003,11 @@ export default function turntable(root, ctx) {
   function originAtHifi() {
     const x = col.offsetLeft + hifi.offsetLeft + hifi.offsetWidth / 2, y = col.offsetTop + hifi.offsetTop + hifi.offsetHeight / 2;
     dk.style.transformOrigin = `${x}px ${y}px`;
+    leanBox = [dk.clientWidth, dk.clientHeight, x, y];
     // and the stereo slides to the middle as the camera leans in
     leanOff = [dk.clientWidth / 2 - x, dk.clientHeight * 0.46 - y];
   }
-  let leanOff = null;
+  let leanOff = null, leanBox = [0, 0, 0, 0];
   function go(to) {
     if (to === station) return;
     station = to; sinceStn = 0; stay = 4 + Math.floor(Math.random() * 3);
@@ -1036,22 +1058,23 @@ export default function turntable(root, ctx) {
     onTick(t) {
       const { dt } = t;
       runTimers(dt);
-      deckTick(t);
-      wkApi.onTick(t);
+      // only the station in view (or both while the camera crosses) is animated
+      if (camX < 0.98) deckTick(t);
+      if (camX > 0.02 || station === 'wk') wkApi.onTick(t);
       const target = station === 'wk' ? 1 : 0;
       if (reduce.matches) { camX = target; camV = 0; }
       else if (dt > 0) { const prev = camX; camX += (target - camX) * Math.min(1, dt * 2.6); camV = (camX - prev) / dt; }
       const dip = Math.sin(Math.PI * clamp(camX, 0, 1));
       cam.style.transform = `translateX(${(-camX * 50).toFixed(3)}%)`;
       const sp = Math.abs(camV);
-      cam.style.filter = sp > 0.08 ? `blur(${Math.min(5, sp * 2.4).toFixed(1)}px)` : '';
+      void sp;
       if (dt > 0) dkZoom += (dkZoomT - dkZoom) * Math.min(1, dt * 2.2);
       dk.style.scale = (dkZoom * (1 - 0.1 * dip)).toFixed(4);
       if (leanOff) {
         const k = dkZoomT > 1 || dkZoom > 1.01 ? clamp((dkZoom - 1) / 0.25, 0, 1) : 0;
         // slide toward the middle, but never so far that an edge of the room shows
-        const sc = dkZoom * (1 - 0.1 * dip), Wd = dk.clientWidth, Hd = dk.clientHeight;
-        const [ox, oy] = dk.style.transformOrigin.split(' ').map(parseFloat);
+        const sc = dkZoom * (1 - 0.1 * dip), Wd = leanBox[0], Hd = leanBox[1];
+        const [ox, oy] = leanBox.slice(2);
         const tx = clamp(leanOff[0] * k, Wd - ox - (Wd - ox) * sc, ox * (sc - 1));
         const ty = clamp(leanOff[1] * k, Hd - oy - (Hd - oy) * sc, oy * (sc - 1));
         dk.style.translate = k ? `${tx.toFixed(1)}px ${ty.toFixed(1)}px` : '';
@@ -1113,7 +1136,7 @@ function makeWalkman(wk, ctx, kit) {
   const pen = el('div', 'pen', label);
   const win = el('div', 'window', tape);
   const reelL = el('div', 'reel', win), reelR = el('div', 'reel', win);
-  reelL.style.left = '22%'; reelR.style.left = '78%';
+  reelL.style.left = '22%'; reelR.style.left = '78%'; reelL.style.height = reelR.style.height = '90%';
   const hubs = [22, 78].map((x) => {
     const h = el('div', 'hub', win);
     h.style.left = x + '%';
@@ -1355,7 +1378,7 @@ function makeWalkman(wk, ctx, kit) {
     onTick({ dt, pos, beat }) {
       songP = ctx.track ? clamp(pos / ctx.track.durationMs, 0, 1) : 0;
       const rL = 34 + 56 * (1 - songP), rR = 34 + 56 * songP;
-      reelL.style.height = rL + '%'; reelR.style.height = rR + '%';
+      reelL.style.scale = (rL / 90).toFixed(3); reelR.style.scale = (rR / 90).toFixed(3); // sized once at 90%, scaled: no layout per frame
       kick *= Math.pow(0.02, dt);
       if (playing) angle += dt * 200 * speed * (1 + kick * 0.9);
       hubs[0].style.transform = `rotate(${-angle * (60 / rL)}deg)`;

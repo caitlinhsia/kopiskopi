@@ -513,10 +513,11 @@ export default function nightdrive(root, ctx) {
     const s = makeSign(l);
     signs.push(s);
     const { d, y } = restFor(s);
-    s.group.position.set(0, y, -170);
+    // it starts close enough to read (about 40% of its resting size) and pulls up in well under a second
+    s.group.position.set(0, y, -d * 2.6);
     const dur = Math.max(1.2, (l.duration || 3000) / 1000);
     s.tl = timeline()
-      .to(s.group.position, { z: -d * 1.14, duration: 1.0, ease: 'power3.out' }, 0.15)
+      .to(s.group.position, { z: -d * 1.14, duration: 0.7, ease: 'power3.out' }, 0.05)
       .to(s.group.position, { z: -d * 1.04, duration: dur, ease: 'none' });
     if (said >= 0) drawSign(s, said);
   }

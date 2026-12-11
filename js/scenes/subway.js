@@ -82,10 +82,10 @@ css('subway', `
 .sc-subway .win { position: absolute; left: 5%; right: 5%; top: 9%; height: 70%; border-radius: calc(var(--u) * 3); overflow: hidden; background: #04050a;
   box-shadow: inset 0 0 0 calc(var(--u) * 1) #50555c, inset 0 0 0 calc(var(--u) * 1.4) #2c2f33, inset 0 0 calc(var(--u) * 8) rgba(0,0,0,.9); }
 .sc-subway .ghost { position: absolute; pointer-events: none; }
-.sc-subway .win canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sc-subway .win canvas { position: absolute; inset: 0; width: 100%; height: 100%; will-change: transform; }
 .sc-subway .win::after { content: ''; position: absolute; inset: 0; background: linear-gradient(115deg, rgba(255,255,255,.1), transparent 30%, transparent 70%, rgba(255,255,255,.05)); pointer-events: none; }
 .sc-subway .mullion { position: absolute; top: 0; bottom: 0; left: 50%; width: calc(var(--u) * 1.4); translate: -50% 0; background: linear-gradient(90deg, #2c2f33, #5b6067, #2c2f33); z-index: 3; }
-.sc-subway .refl { position: absolute; inset: 8% 6%; z-index: 2; color: rgba(235,240,255,.82); --ghost: .0; --gblur: 6px; text-shadow: 0 0 .3em rgba(160,190,255,.4); mix-blend-mode: screen; filter: blur(.4px); }
+.sc-subway .refl { position: absolute; inset: 8% 6%; z-index: 2; color: rgba(235,240,255,.82); --ghost: .0; --gblur: 6px; text-shadow: 0 0 .3em rgba(160,190,255,.4); mix-blend-mode: screen; }
 .sc-subway .refl .lw { transition: opacity .5s ease-out, filter .6s ease-out; }
 .sc-subway .station { position: absolute; inset: 0; z-index: 1; opacity: 0;
   background: repeating-linear-gradient(90deg, rgba(0,0,0,.18) 0 1px, transparent 1px 7%), repeating-linear-gradient(rgba(0,0,0,.18) 0 1px, transparent 1px 12%), linear-gradient(#e9e4d6, #cfc8b6 70%, #6b6458 70.5%, #3a352d); }
@@ -154,7 +154,7 @@ css('subway', `
 .sc-subway .pv .state { display: flex; gap: calc(var(--cell) * .4); align-items: center; margin-top: calc(var(--cell) * .35); color: #8b9099; font: 500 calc(var(--cell) * .34) ${MONO}; letter-spacing: .14em; text-transform: uppercase; }
 .sc-subway .pv .lamp { width: calc(var(--cell) * .3); height: calc(var(--cell) * .3); border-radius: 50%; background: #3a2c10; }
 .sc-subway .pv .lamp.on { background: #ffb21e; box-shadow: 0 0 calc(var(--cell) * .3) #ffb21e; }
-.sc-subway .pv canvas.crowd { position: absolute; inset: 0; z-index: 6; pointer-events: none; }
+.sc-subway .pv canvas.crowd { position: absolute; inset: 0; z-index: 6; pointer-events: none; will-change: transform; }
 .sc-subway.tall .pv .trow { grid-template-columns: 4.5em 1fr 2.4em; } .sc-subway.tall .pv .trow .rem { display: none; }
 `);
 
@@ -244,7 +244,7 @@ css('subway-x', `
 .sc-subway .drip { position: absolute; width: .35vmin; border-radius: 0 0 99px 99px; background: var(--spray); opacity: .85; transform-origin: 50% 0; }
 
 /* the announcement, captioned */
-.sc-subway .cap { position: absolute; left: 50%; bottom: 7%; translate: -50% 0; z-index: 9; display: flex; align-items: center; gap: .7em; max-width: 86%; padding: .6em 1em; border-radius: .5em;
+.sc-subway .cap { position: absolute; left: 50%; bottom: 16%; translate: -50% 0; z-index: 9; display: flex; align-items: center; gap: .7em; max-width: 86%; padding: .6em 1em; border-radius: .5em;
   background: rgba(10,10,14,.86); color: #fff; font: 500 clamp(12px, calc(var(--u) * 1.9), 22px) / 1.25 ${SANS}; box-shadow: 0 1vmin 3vmin rgba(0,0,0,.5); }
 .sc-subway .cap svg { flex: none; width: 1.4em; height: 1.4em; fill: none; stroke: #ffd23f; stroke-width: 2; }
 .sc-subway .cap.big { width: 80%; height: 26%; bottom: 10%; align-items: center; }
@@ -340,6 +340,7 @@ export default function subway(root, ctx) {
   el('div', 'band', station);
   const sName = el('div', 'name', station);
   const cv = canvas(win);
+  let lastSec = -1;
   const refl = el('div', 'refl', win);
   el('div', 'mullion', win);
   el('div', 'seat', lower);
@@ -570,12 +571,15 @@ export default function subway(root, ctx) {
     const [a, b] = TILES[i % TILES.length];
     pv.style.setProperty('--tile', a); pv.style.setProperty('--tile2', b);
   }
-  function clearOver() {
+  // now = true when another phone/paper/map is about to take its place: the old one goes at once,
+  // so two never sit on top of each other
+  function clearOver(now = false) {
     car.classList.remove('dim');
     progress = null;
     if (!over) return;
     const o = over; over = null;
-    anim(o, [{ opacity: 1 }, { opacity: 0 }], 260).finished.then(() => o.remove(), () => o.remove());
+    if (now || still) { o.remove(); return; }
+    anim(o, [{ opacity: 1 }, { opacity: 0 }], 200).finished.then(() => o.remove(), () => o.remove());
   }
   function clearCap(all = true) {
     if (!cap || (!all && !cap.classList.contains('big'))) return;
@@ -629,14 +633,10 @@ export default function subway(root, ctx) {
     btns.style.setProperty('--bs', clamp(Math.min(bh * 0.45, (bw * 0.8) / (longest * 0.6 + 2.4)), 11, 48).toFixed(1) + 'px');
     const hero = heroOf(words);
     const bEls = words.map((w, i) => { const b = el('div', 'btn' + (i === hero ? ' hero' : ''), btns); el('span', '', b, w); el('small', '', b, '$' + rand(1.2, 4.8).toFixed(2)); return b; });
-    const hand = el('div', 'hand', t);
-    Object.assign(hand.style, { left: '70%', top: '110%' });
     if (!still) anim(t, [{ transform: 'translateY(8%) scale(.96)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.2,.9,.3,1)' });
     const tapAt = (b) => {
       const r = b.getBoundingClientRect(), o = t.getBoundingClientRect();
       const x = r.left - o.left + r.width * 0.5, y = r.top - o.top + r.height * 0.55;
-      hand.style.left = (x - hand.offsetWidth / 2) + 'px';
-      hand.style.top = (y + hand.offsetHeight * 0.45) + 'px';
       if (still) return;
       const tp = el('div', 'tap', t);
       Object.assign(tp.style, { left: x + 'px', top: y + 'px' });
@@ -711,8 +711,6 @@ export default function subway(root, ctx) {
     const box = el('div', 'box', scr);
     if (kind === 'music') { const b = el('div', 'bar2', scr); progress = el('i', '', b); }
     if (kind === 'msg') el('small', '', scr, 'Delivered').style.cssText = 'align-self:flex-end;color:#999;font-size:.8em';
-    const th = el('div', 'thumb', o);
-    Object.assign(th.style, { left: '-9%', bottom: '22%', rotate: '24deg' });
     nWords = Math.max(1, wordsOf(l).length);
     if (!still) anim(o, [{ transform: 'translateY(45%) rotate(6deg)' }, { transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.2,.9,.3,1)' });
     return lyric(box, l, { family: face[0], weight: face[1], lineHeight: 1.12, maxSize: clamp(root.clientHeight * 0.07, 16, 60), gap: 0.26, fill: 0.95 });
@@ -819,8 +817,8 @@ export default function subway(root, ctx) {
     box.parentNode.insertBefore(g, box);
     const frames = kind === 'sign'
       ? pick([[{ transform: 'none' }, { transform: 'translateY(-100%)' }], [{ clipPath: 'inset(0 0 0 0)' }, { clipPath: 'inset(0 0 0 100%)' }], [{ opacity: 1 }, { opacity: 0 }]])
-      : [{ opacity: 1, filter: 'blur(0)' }, { opacity: 0, filter: 'blur(8px)', transform: 'translateX(-3%)' }];
-    anim(g, frames, { duration: kind === 'sign' ? 320 : 700, easing: kind === 'sign' ? 'steps(5)' : 'ease-out', fill: 'forwards' }).finished.then(() => g.remove(), () => g.remove());
+      : [{ opacity: 1 }, { opacity: 0, transform: 'translateX(-3%)' }];
+    anim(g, frames, { duration: kind === 'sign' ? 320 : 300, easing: kind === 'sign' ? 'steps(5)' : 'ease-out', fill: 'forwards' }).finished.then(() => g.remove(), () => g.remove());
   }
   const LEDS = [['#ffa53a', '#ff8a00', 'rgba(255,120,0,.6)'], ['#7dff8a', '#2bff5a', 'rgba(40,255,90,.5)'], ['#ff5a3a', '#ff2a00', 'rgba(255,60,0,.55)'], ['#ffd56a', '#ffb000', 'rgba(255,180,0,.55)']];
   let ledI = 0, lastPlat = '', lastLed = -1;
@@ -913,7 +911,7 @@ export default function subway(root, ctx) {
     clearCap(false);
     await Promise.all([fontReady(FAM), fontReady("'Press Start 2P'"), fontsIn.then(() => fontReady(GLASS, 300)), fontsX.then(() => Promise.all([fontReady(SANS, 700), fontReady(MARKER), fontReady(SERIF, 900)]))]);
     if (!alive()) return;
-    clearOver();
+    clearOver(true);
     if (mode !== 'sign' && mode !== 'glass') {
       refl.textContent = '';
       lyric(txt, { text: inStation ? `This is ${STOPS[si % STOPS.length]}` : `Next: ${STOPS[si % STOPS.length]}` }, { family: FAM, lineHeight: 0.95, maxSize: 160, gap: 0.32, fill: 0.86, upper: true, timed: false, hero: false, entrance: false });
@@ -1016,7 +1014,7 @@ export default function subway(root, ctx) {
     },
     onTick({ dt, pos }) {
       const sec = Math.max(0, Math.floor((pos || 0) / 1000));
-      bclk.textContent = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+      if (sec !== lastSec) { lastSec = sec; bclk.textContent = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`; }
       if (!dt) return;
       stepFlaps(dt);
       if (tq.length) { const due = tq.filter((q) => q.t <= flipClock); if (due.length) { tq = tq.filter((q) => q.t > flipClock); due.forEach((q) => { try { q.fn(); } catch (e) { console.error(e); } }); } }

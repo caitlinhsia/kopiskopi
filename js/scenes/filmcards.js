@@ -46,7 +46,7 @@ const VINE = `<svg viewBox="0 0 120 40" fill="none" stroke="currentColor" stroke
   <path d="M74 26 c 6 8 14 6 16 2 c -6 -4 -12 -4 -16 -2z" fill="currentColor"/><circle cx="56" cy="8" r="2.4" fill="currentColor"/></svg>`;
 
 css('filmcards', `
-.sc-filmcards .hall { position: absolute; inset: 0; transform-origin: 50% 42%; }
+.sc-filmcards .hall { position: absolute; inset: 0; transform-origin: 50% 42%; will-change: transform; }
 .sc-filmcards .proscen { position: absolute; left: 50%; top: 42%; width: calc(var(--sw) * 1.16); aspect-ratio: 1.26; translate: -50% -50%; border-radius: 48% 48% 0 0 / 22% 22% 0 0;
   background: linear-gradient(#2a1a10, #120b07); box-shadow: inset 0 0 0 calc(var(--sw) * .008) ${GILT}, inset 0 0 0 calc(var(--sw) * .016) #3a2614, inset 0 0 0 calc(var(--sw) * .02) rgba(216,180,106,.5), 0 2vmin 6vmin rgba(0,0,0,.6); }
 .sc-filmcards .curtain { position: absolute; top: 0; bottom: 16%; width: 18%; z-index: 2;
@@ -64,7 +64,8 @@ css('filmcards', `
 .sc-filmcards .fringe { position: absolute; left: 0; right: 0; top: 9.2%; height: 1.2vmin; z-index: 3; background: repeating-linear-gradient(90deg, ${GILT} 0 2px, transparent 2px 5px); opacity: .7; }
 .sc-filmcards .screen { position: absolute; left: 50%; top: 42%; width: var(--sw); aspect-ratio: 1.37; translate: -50% -50%; background: #0c0b09; overflow: hidden;
   box-shadow: 0 0 0 calc(var(--sw) * .006) #050403, 0 0 calc(var(--sw) * .3) rgba(255,240,200,.16); }
-.sc-filmcards .film { position: absolute; inset: -1.5%; will-change: transform, filter; }
+.sc-filmcards .film { position: absolute; inset: -1.5%; will-change: transform; }
+.sc-filmcards .film > .flk { position: absolute; inset: 0; z-index: 9; background: #000; opacity: 0; pointer-events: none; will-change: opacity; }
 .sc-filmcards .reel { position: absolute; inset: 0; overflow: hidden; z-index: 0; }
 .sc-filmcards .reel .kk-art { filter: grayscale(1) contrast(1.25) brightness(.9) !important; }
 .sc-filmcards .shot { position: absolute; inset: 0; z-index: 1; }
@@ -85,7 +86,7 @@ css('filmcards', `
 .sc-filmcards .burst { position: absolute; inset: -40%; background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(242,234,214,.11) 0 6deg, transparent 6deg 12deg); }
 .sc-filmcards .tint { position: absolute; inset: 0; mix-blend-mode: multiply; opacity: .62; transition: background-color 1.2s; pointer-events: none; }
 .sc-filmcards .glow { position: absolute; inset: 0; opacity: .14; background: radial-gradient(ellipse at 50% 40%, rgba(255,250,235,.7), transparent 65%); pointer-events: none; }
-.sc-filmcards canvas.dust { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.sc-filmcards canvas.dust { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; will-change: transform; }
 .sc-filmcards .vig { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 50%, transparent 50%, rgba(0,0,0,.75)); pointer-events: none; }
 .sc-filmcards .burn { position: absolute; width: 40%; aspect-ratio: 1; border-radius: 50%; pointer-events: none; mix-blend-mode: screen;
   background: radial-gradient(circle, #fff 0 10%, #ffe2a0 22%, #ff8a2a 40%, rgba(160,40,0,.6) 58%, transparent 70%); }
@@ -99,7 +100,7 @@ css('filmcards', `
 .sc-filmcards .leader b { position: relative; font-weight: 400; z-index: 1; }
 .sc-filmcards .beam { position: absolute; left: 50%; bottom: -4%; width: calc(var(--sw) * 1.05); height: 68%; translate: -50% 0; pointer-events: none; z-index: 4;
   background: linear-gradient(0deg, rgba(255,240,200,.15), rgba(255,240,200,.05) 40%, transparent 62%); clip-path: polygon(48.5% 100%, 51.5% 100%, 100% 0, 0 0); mix-blend-mode: screen; }
-.sc-filmcards canvas.motes { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 4; }
+.sc-filmcards canvas.motes { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 4; will-change: transform; }
 .sc-filmcards .seats { position: absolute; left: -4%; right: -4%; bottom: -1%; height: 22%; z-index: 5; pointer-events: none; }
 .sc-filmcards .row { position: absolute; left: 0; right: 0; bottom: 0; height: 100%; }
 .sc-filmcards .head { position: absolute; bottom: 0; background: #040303; border-radius: 48% 48% 10% 10% / 60% 60% 10% 10%; }
@@ -152,7 +153,7 @@ css('filmcards', `
 .sc-filmcards .pit .pianist::before { content: ''; position: absolute; left: 22%; top: 0; width: 46%; aspect-ratio: 1; border-radius: 50%; background: #050403; }
 .sc-filmcards .pit .pianist::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 64%; border-radius: 45% 45% 0 0; background: #050403; }
 .sc-filmcards .pit .note { position: absolute; left: 30%; top: 10%; font: 400 calc(var(--pw, 100px) * .15) / 1 Georgia, serif; color: rgba(255,220,160,.85); text-shadow: 0 0 8px rgba(255,190,90,.6); }
-.sc-filmcards .torch { position: absolute; z-index: 6; bottom: -2%; width: calc(var(--sw) * .55); height: 46%; translate: -50% 0; transform-origin: 50% 100%; pointer-events: none; opacity: 0; mix-blend-mode: screen;
+.sc-filmcards .torch { position: absolute; z-index: 6; bottom: -2%; width: calc(var(--sw) * .55); height: 46%; translate: -50% 0; transform-origin: 50% 100%; pointer-events: none; opacity: 0; mix-blend-mode: screen; will-change: transform, opacity;
   background: linear-gradient(0deg, rgba(255,246,210,.6), rgba(255,246,210,.12) 60%, transparent); clip-path: polygon(47% 100%, 53% 100%, 78% 0, 22% 0); filter: blur(6px); }
 `);
 
@@ -224,6 +225,8 @@ export default function filmcards(root, ctx) {
   const reel = el('div', 'reel', film);
   const showArt = artFrame(reel, { ms: 300 });
   const shot = el('div', 'shot', film);
+  // the lamp's flicker: a dark sheet over the film whose opacity changes (cheap), not a brightness filter (repaints the frame)
+  const flk = el('div', 'flk', film);
   const tint = el('div', 'tint', screen);
   el('div', 'glow', screen);
   const dust = canvas(screen, 'dust');
@@ -245,6 +248,10 @@ export default function filmcards(root, ctx) {
   el('div', 'fringe', hall);
   el('div', 'beam', hall);
   const motes = canvas(hall, 'motes');
+  // the screen's size, read only on resize (reading it every frame forced a layout)
+  let scrW = 0, scrH = 0;
+  motes.onResize = () => { scrW = screen.offsetWidth; scrH = screen.offsetHeight; };
+  motes.onResize();
   const seats = el('div', 'seats', root);
   const heads = [];
   for (const cls of ['row back', 'row']) {
@@ -274,7 +281,7 @@ export default function filmcards(root, ctx) {
   const pHead = pianist.querySelector('.hd'), pArm = pianist.querySelector('.ar');
   // the usher's torch, now and then sweeping the stalls
   const torch = el('div', 'torch', root);
-  let torchT = -1, torchDur = 4, torchX = 50, torchDir = 1;
+  let torchT = -1, torchDur = 4, torchX = 50, torchDir = 1, torchW = 1000;
 
   // song-clock timers: they stop when the song is paused
   let timers = [];
@@ -340,7 +347,7 @@ export default function filmcards(root, ctx) {
   }
   function torchSweep() {
     if (still || torchT >= 0) return;
-    torchT = 0; torchDur = rand(3.5, 5.5); torchDir = chance(0.5) ? 1 : -1; torchX = rand(25, 75);
+    torchT = 0; torchDur = rand(3.5, 5.5); torchDir = chance(0.5) ? 1 : -1; torchX = rand(25, 75); torchW = root.clientWidth || 1000; torch.style.left = torchX + '%';
   }
   // the audience reacts: a nod, a lean to the neighbour, a jump
   function react(kind) {
@@ -380,7 +387,8 @@ export default function filmcards(root, ctx) {
   const LAYOUTS = {
     deco(c) { const k = el('div', 'card', c); el('div', 'frame', k); corners(k); const r = el('div', 'rule', k); r.style.bottom = '11%'; return { t: box(k, 14, 15, 72, 66), fam: pick([DECO, PLAY]), w: 400 }; },
     dialogue(c) { const k = el('div', 'card', c); const q1 = el('div', 'quote', k, '“'); Object.assign(q1.style, { left: '5%', top: '-2%' }); const q2 = el('div', 'quote', k, '”'); Object.assign(q2.style, { right: '6%', bottom: '-18%' }); el('div', 'frame', k).style.inset = '9% 10%'; const sh = rand(-5, 5); return { t: box(k, 16 + sh, 17, 68, 64), fam: pick([FAT, PLAY]), w: pick([400, 700]), left: chance(0.7) }; },
-    caption(c) { const up = chance(0.35); const b = el('div', 'band', c); if (up) { b.style.top = '0'; b.style.bottom = 'auto'; b.style.background = 'linear-gradient(rgba(5,4,3,.92) 70%, transparent)'; } return { t: box(c, 8, up ? 6 : 70, 84, 24), fam: pick([CINZEL, PLAY]), w: 700, pic: true }; },
+    caption(c) { const up = chance(0.35); const b = el('div', 'band', c); if (up) { b.style.top = '0'; b.style.bottom = 'auto'; b.style.background = 'linear-gradient(rgba(5,4,3,.92) 70%, transparent)'; } // on a phone the screen is small, so the caption gets a deeper band
+      const tl = root.clientWidth < root.clientHeight; if (tl) b.style.height = '48%'; return { t: tl ? box(c, 4, up ? 3 : 58, 92, 38) : box(c, 8, up ? 6 : 70, 84, 24), fam: pick([CINZEL, PLAY]), w: 700, pic: true }; },
     portrait(c) { const k = el('div', 'card', c); const side = chance(0.5) ? 'left' : 'right'; irisPic(k, side); const r = el('div', 'rule', k); r.style.bottom = '12%'; r.style.left = side === 'left' ? '75%' : '25%'; r.style.width = '18%'; return { t: box(k, side === 'left' ? 56 : 6, 16, 38, 66), fam: pick([CINZEL, PLAY]), w: 700 }; },
     gatsby(c) { const k = el('div', 'gatsby', c); el('div', 'arch', k); el('div', 'fan', k); el('div', 'steps', k); return { t: box(k, 15, 24, 70, 54), fam: pick([POIRET, POIRET, CDECO]), w: 400, upper: true, track: 0.08 }; },
     nouveau(c) {
@@ -536,8 +544,9 @@ export default function filmcards(root, ctx) {
   function drawMotes(dt) {
     const { g, w, h } = motes;
     g.clearRect(0, 0, w, h);
-    const r = { width: screen.offsetWidth };
-    const top = h * 0.42 + screen.offsetHeight / 2, cx = w / 2;
+    if (!scrW) motes.onResize();
+    const r = { width: scrW };
+    const top = h * 0.42 + scrH / 2, cx = w / 2;
     for (const s of specks) {
       s.y -= s.v * dt * 0.6; s.p += dt;
       if (s.y < 0) { s.y = 1; s.x = rand(); }
@@ -579,7 +588,7 @@ export default function filmcards(root, ctx) {
       // the filmstrip runs through
       if (strips.length) {
         stripX -= dt * (still ? 0 : 40);
-        strips.forEach((f) => { const w = f.firstElementChild?.offsetWidth || 100; if (stripX < -(w * 1.15)) stripX += w * 1.15; f.style.transform = `translateX(${stripX.toFixed(1)}px)`; });
+        strips.forEach((f) => { const w = f._w || (f._w = f.firstElementChild?.offsetWidth || 100); if (stripX < -(w * 1.15)) stripX += w * 1.15; f.style.transform = `translateX(${stripX.toFixed(1)}px)`; });
       }
       // the usher's torch sweeps along the rows
       if (torchT >= 0) {
@@ -587,7 +596,8 @@ export default function filmcards(root, ctx) {
         const k = torchT / torchDur;
         if (k >= 1) { torchT = -1; torch.style.opacity = '0'; }
         else {
-          torch.style.left = (torchX + torchDir * (k - 0.5) * 30).toFixed(1) + '%';
+          // moved with translate, not left, so the sweep never triggers layout
+          torch.style.translate = `calc(-50% + ${(torchDir * (k - 0.5) * 0.3 * torchW).toFixed(1)}px) 0`;
           torch.style.rotate = (torchDir * (Math.sin(k * Math.PI * 2) * 22)).toFixed(1) + 'deg';
           torch.style.opacity = (Math.sin(k * Math.PI) * 0.9).toFixed(2);
         }
@@ -603,7 +613,7 @@ export default function filmcards(root, ctx) {
         const b = (rand(0.9, 1.04) * flick).toFixed(3);
         const jy = still ? 0 : rand(-0.25, 0.25) - roll * 100 * (roll > 0.02 ? 1 : 0);
         film.style.transform = `translate(${still ? 0 : rand(-0.15, 0.15).toFixed(2)}%, ${jy.toFixed(2)}%)`;
-        film.style.filter = `brightness(${b})`;
+        flk.style.opacity = Math.max(0, 1 - b).toFixed(3);
         shutter.style.opacity = rand(0.2, 1).toFixed(2);
         drawDust(dt);
       }

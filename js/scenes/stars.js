@@ -63,7 +63,7 @@ css('stars', `
 .sc-stars { background: #04050c; overflow: hidden; }
 .sc-stars canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .sc-stars .skyl { position: absolute; left: 0; top: 0; width: 0; height: 0; will-change: transform; }
-.sc-stars .cons { position: absolute; color: #eef0ff; text-shadow: 0 0 .06em #fff, 0 0 .4em rgba(150,170,255,.55); --ghost: .32; --gblur: 0px; transition: opacity .25s ease; animation: kk-cons-in .35s .28s ease-out backwards; }
+.sc-stars .cons { position: absolute; color: #eef0ff; text-shadow: 0 0 .06em #fff, 0 0 .4em rgba(150,170,255,.55); --ghost: .5; --gblur: 0px; transition: opacity .25s ease; animation: kk-cons-in .35s .28s ease-out backwards; }
 @keyframes kk-cons-in { from { opacity: 0; } }
 .sc-stars .cons.it { font-style: italic; }
 .sc-stars .cons .lw:not(.wait) { animation: kk-star-in 1.1s cubic-bezier(.2,.8,.2,1); }
@@ -79,9 +79,9 @@ css('stars', `
 .sc-stars .crack { position: absolute; pointer-events: none; overflow: visible; }
 .sc-stars .crack path { fill: none; stroke: rgba(235,248,255,.95); stroke-width: 2; stroke-linecap: round; filter: drop-shadow(0 0 3px rgba(170,220,255,.9)); }
 /* cut-paper treatments for sky lines */
-.sc-stars .cons.t-paper { color: #f3efe6 !important; text-shadow: .03em .08em .1em rgba(0,0,0,.6) !important; }
-.sc-stars .cons.t-mag { color: #ff6aa8 !important; text-shadow: .03em .07em .1em rgba(0,0,0,.65) !important; }
-.sc-stars .cons.t-teal { color: #4fdcd6 !important; text-shadow: .03em .07em .1em rgba(0,0,0,.65) !important; }
+.sc-stars .cons.t-paper { color: #f6f2e9 !important; text-shadow: .03em .08em 0 rgba(10,8,20,.75), .04em .1em .16em rgba(0,0,0,.6) !important; }
+.sc-stars .cons.t-mag { color: #ff9cc8 !important; -webkit-text-stroke: .02em #2a0a1c; paint-order: stroke fill; text-shadow: .03em .07em 0 #2a0a1c, .04em .1em .14em rgba(0,0,0,.75) !important; }
+.sc-stars .cons.t-teal { color: #8ff3ee !important; -webkit-text-stroke: .02em #06222a; paint-order: stroke fill; text-shadow: .03em .07em 0 #06222a, .04em .1em .14em rgba(0,0,0,.75) !important; }
 .sc-stars .cons.t-label { text-shadow: none !important; }
 .sc-stars .cons.t-label .lw { color: #1b1a2e !important; background: #f3efe6; padding: .02em .16em .06em; margin: .04em; box-shadow: .05em .12em .14em rgba(0,0,0,.55);
   clip-path: polygon(0 6%, 12% 0, 30% 5%, 52% 0, 74% 4%, 100% 0, 98% 40%, 100% 94%, 80% 100%, 58% 95%, 36% 100%, 14% 96%, 0 100%, 2% 50%); }
