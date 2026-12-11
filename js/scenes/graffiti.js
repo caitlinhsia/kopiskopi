@@ -26,11 +26,15 @@ const STYLES = {
   bubble:  { fam: "'Rubik Bubbles'", w: 400, lh: 1.0 },
   marker:  { fam: "'Permanent Marker'", w: 400, lh: 1.05 },
   sticker: { fam: "'Permanent Marker'", w: 400, lh: 1.0 },
+  ransom:  { fam: "'Anton'", w: 400, lh: 1.15 },
+  dymo:    { fam: "'Rubik Mono One'", w: 400, lh: 1.4, upper: true },
   gig:     { fam: "'Bungee'", w: 400, lh: 0.95, upper: true },
 };
 const GIGS = [["'Bungee'", 400, 0.95], ["'Rubik Mono One'", 400, 1.0], ["'Alfa Slab One'", 400, 1.0]];
 const POSTER = [['#f2d230', '#141414'], ['#e8412c', '#fff6e6'], ['#1c2b6b', '#ffd94a'], ['#f0e9d8', '#c2122f'], ['#11a37f', '#101010'], ['#ff7eb6', '#1a1033']];
 const SURF = ['brick', 'shutter', 'tiles', 'train'];
+// cut-out words for the ransom paste-up: face, weight, paper, ink
+const RANSOM = [["'Anton'", 400, '#f2d230', '#141414'], ["'Playfair Display'", 900, '#f6f1e4', '#c2122f'], ["'Bungee'", 400, '#141414', '#f6f1e4'], ["'Special Elite'", 400, '#e9e2cf', '#1b1b1b'], ["'Alfa Slab One'", 400, '#ff2e88', '#fff'], ["'Abril Fatface'", 400, '#14a3a0', '#fff6e6'], ["'Rubik Mono One'", 400, '#f0e9d8', '#1d3fd6'], ["'Bebas Neue'", 400, '#e8412c', '#fff6e6']];
 const INKS = {
   brick: COLORS,
   shutter: COLORS,
@@ -178,10 +182,62 @@ css('graffiti', `
 .sc-graffiti .sheet { position: absolute; pointer-events: none; overflow: visible; filter: drop-shadow(.4vmin .8vmin .6vmin rgba(0,0,0,.45)); z-index: 3; }
 `);
 
+// Collage skin: every object in the alley is cut or torn from paper, photocopied
+// card and tape, with soft cut-paper shadows; no glossy gradients or glows.
+const PG = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="3" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .3  0 0 0 0 .25  0 0 0 0 .2  0 0 0 .6 0"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>')}")`;
+const DOT = 'radial-gradient(circle, rgba(0,0,0,.5) 0 30%, transparent 34%) 0 0 / 4px 4px';
+const CUT = 'polygon(1% 2%, 49% 0, 99% 1.5%, 100% 50%, 98.5% 99%, 50% 100%, 0 98%, .8% 50%)';
+const SH = 'drop-shadow(0 .3vmin .4vmin rgba(15,8,4,.45)) drop-shadow(0 1.2vmin 1.8vmin rgba(15,8,4,.3))';
+css('graffiti-paper', `
+.sc-graffiti .wall::after { background: ${PG}, ${DOT}, linear-gradient(transparent 70%, rgba(20,8,4,.35)); background-blend-mode: multiply; opacity: .55; mix-blend-mode: multiply; }
+.sc-graffiti .surf::after { content: ''; position: absolute; inset: 0; background: ${PG}; mix-blend-mode: multiply; opacity: .5; pointer-events: none; }
+.sc-graffiti .surf.s-shutter::after { content: ''; inset: auto; }
+.sc-graffiti .ground { background: #1a1512; background-image: ${PG}; box-shadow: none; clip-path: polygon(0 6%, 4% 2%, 9% 7%, 15% 1%, 22% 6%, 30% 2%, 37% 8%, 45% 3%, 52% 7%, 60% 1%, 68% 6%, 75% 2%, 83% 8%, 90% 3%, 96% 7%, 100% 2%, 100% 100%, 0 100%); }
+.sc-graffiti .pipe { background: #5c5e63; background-image: ${PG}, linear-gradient(90deg, transparent 62%, rgba(0,0,0,.28) 62%); box-shadow: none; filter: ${SH}; clip-path: polygon(8% 0, 92% 0, 100% 100%, 0 100%); }
+.sc-graffiti .pipe::before, .sc-graffiti .pipe::after { background: #3d3f43; border-radius: 0; clip-path: ${CUT}; }
+.sc-graffiti .lamp { background: #151312; background-image: ${PG}; filter: ${SH}; }
+.sc-graffiti .lamp::after { background: #fff1c4; background-image: ${PG}; box-shadow: none; border-radius: 45% 55% 50% 50%; }
+.sc-graffiti .cone { opacity: .5; }
+.sc-graffiti .shop .sign { background: #141518; background-image: ${PG}; border: 0; filter: ${SH}; clip-path: ${CUT}; }
+.sc-graffiti .shop .awning { filter: ${SH}; }
+.sc-graffiti .shop .awning::after { background: ${PG}; mix-blend-mode: multiply; opacity: .7; }
+.sc-graffiti .shop .open { color: #ff2e88; text-shadow: .03em .05em .04em rgba(0,0,0,.55); opacity: 1; }
+.sc-graffiti .shop .kick { background: #24201e; background-image: ${PG}; }
+.sc-graffiti .shop .frame::after { content: ''; position: absolute; inset: 0; background: ${PG}, ${DOT}; mix-blend-mode: multiply; opacity: .55; pointer-events: none; z-index: 1; }
+.sc-graffiti .bottle { background: var(--bc); background-image: ${PG}, linear-gradient(90deg, transparent 58%, rgba(0,0,0,.3) 58%); border-radius: 0; filter: ${SH}; opacity: 1; }
+.sc-graffiti .crate { background: #6a4a2c; background-image: ${PG}, repeating-linear-gradient(transparent 0 23%, #2a1c10 23% 26%); border: 0; box-shadow: none; filter: ${SH}; clip-path: ${CUT}; }
+.sc-graffiti .dump .body { background: #2a6a43; background-image: ${PG}, repeating-linear-gradient(90deg, transparent 0 18%, rgba(0,0,0,.22) 18% 19.5%); box-shadow: none; filter: ${SH}; border-radius: 0; }
+.sc-graffiti .dump .lid { background: #1c4a2e; background-image: ${PG}; border-radius: 0; box-shadow: none; clip-path: ${CUT}; }
+.sc-graffiti .dump .wh { background: #111; background-image: ${PG}; }
+.sc-graffiti .booth { background: #b8231f; background-image: ${PG}, linear-gradient(90deg, transparent 88%, rgba(0,0,0,.25) 88%); border-radius: 0; box-shadow: none; filter: ${SH}; clip-path: ${CUT}; }
+.sc-graffiti .booth .rx, .sc-graffiti .booth .cb { background: #1d1e21; background-image: ${PG}; }
+.sc-graffiti .blade { background: #121216; background-image: ${PG}; filter: ${SH}; }
+.sc-graffiti .blade span { color: #2ee6d6; text-shadow: .03em .05em .03em rgba(0,0,0,.7); }
+.sc-graffiti .blade span.off { color: #3a4a4a; opacity: .7; }
+.sc-graffiti .ring { text-shadow: .04em .06em .05em rgba(0,0,0,.6); }
+.sc-graffiti .spark { filter: none; }
+.sc-graffiti .surf.s-train .tw { background: #22303f; background-image: ${PG}; box-shadow: inset 0 0 0 .5vmin #2a2d33; border-radius: 0; }
+.sc-graffiti .surf.s-train .tw::after { background: #f2c76b; opacity: .35; inset: 30% 18% 34%; clip-path: ${CUT}; }
+.sc-graffiti .surf.s-train .td { background: #b9bdc4; background-image: ${PG}, linear-gradient(90deg, transparent 48%, #2a2d33 48% 52%, transparent 52%); }
+.sc-graffiti .piece.paste { background: #efe7d2; background-image: ${PG}; box-shadow: none; filter: ${SH}; clip-path: polygon(0 3%, 6% 0, 14% 2%, 24% 0, 40% 1.5%, 58% 0, 72% 2%, 86% 0, 100% 1%, 99% 30%, 100% 62%, 98.5% 100%, 80% 98%, 60% 100%, 38% 98.5%, 18% 100%, 2% 98%, 0 70%, 1% 36%); }
+.sc-graffiti .piece.throw .lw { text-shadow: .05em .05em 0 #111, .09em .09em 0 #111, .12em .12em 0 var(--col2); }
+.sc-graffiti .piece.spray .lw { text-shadow: 0 0 .06em var(--col); }
+/* ransom: each word cut from a different magazine and pasted up */
+.sc-graffiti .piece.ransom { display: flex; flex-wrap: wrap; justify-content: var(--ljust, center); align-content: center; gap: .18em .14em; }
+.sc-graffiti .piece.ransom .lw { color: var(--rc); background: var(--rb); background-image: ${PG}; padding: .04em .16em .02em; filter: drop-shadow(0 .05em .06em rgba(0,0,0,.45)); margin: 0 !important; }
+.sc-graffiti .piece.ransom .lw.wait { clip-path: none; opacity: 0; transform: translateY(-.25em) rotate(-8deg) scale(1.2); }
+.sc-graffiti .piece.ransom .lw.on { opacity: 1; transition: opacity .12s, transform .28s cubic-bezier(.2,1.6,.4,1); }
+/* label maker: white letters pressed into strips of coloured tape */
+.sc-graffiti .piece.dymo { display: flex; flex-direction: column; align-items: var(--ljust, center); justify-content: center; gap: .25em; }
+.sc-graffiti .piece.dymo .row { background: var(--col2); background-image: ${PG}, linear-gradient(transparent 46%, rgba(255,255,255,.08) 50%, transparent 54%); padding: .12em .45em .08em; filter: ${SH}; clip-path: polygon(0 0, 100% 0, 98% 50%, 100% 100%, 0 100%, 2% 50%); white-space: nowrap; }
+.sc-graffiti .piece.dymo .lw { color: #f6f3ea; text-shadow: 0 .04em 0 rgba(0,0,0,.35), 0 -.03em 0 rgba(255,255,255,.35); filter: none; letter-spacing: .08em; }
+.sc-graffiti .piece.dymo .lw.wait { clip-path: inset(0 100% 0 0); }
+`);
+
 export default function graffiti(root, ctx) {
   root.classList.add('sc-graffiti');
   useFonts('Sedgwick+Ave+Display', 'Rubik+Spray+Paint', 'Rubik+Wet+Paint', 'Stardos+Stencil:wght@700', 'Anton', 'Knewave', 'Unbounded:wght@800', 'Bebas+Neue', 'Monoton',
-    'Rubik+Bubbles', 'Permanent+Marker', 'Bungee', 'Rubik+Mono+One', 'Alfa+Slab+One');
+    'Rubik+Bubbles', 'Permanent+Marker', 'Bungee', 'Rubik+Mono+One', 'Alfa+Slab+One', 'Special+Elite', 'Abril+Fatface', 'Playfair+Display:wght@900');
   Object.values(GLASS).forEach(([f, w, st]) => fontReady(f, `${st}${w}`));
 
   // the world is two screens wide: the wall, then the shopfront
@@ -381,7 +437,7 @@ export default function graffiti(root, ctx) {
     go(0, pane || cracking ? 0.5 : 0);
     const big = !!line.isChorus;
     const short = line.words.length <= 5;
-    const opts = ['tag', 'spray', 'drip', 'stencil', 'paste', 'spray', 'tag', 'bubble', 'marker', 'gig', ...(short ? ['sticker', 'sticker'] : [])];
+    const opts = ['tag', 'spray', 'drip', 'stencil', 'paste', 'ransom', 'tag', 'bubble', 'marker', 'gig', 'dymo', ...(short ? ['sticker', 'ransom'] : [])];
     const style = big ? pick(['throw', 'throw', 'bubble']) : pick(opts.filter((s) => s !== lastStyle));
     lastStyle = style;
     const S = { ...STYLES[style] };
@@ -391,7 +447,7 @@ export default function graffiti(root, ctx) {
     const col = pick(INKS[surfKind]);
     const words = S.upper ? line.words.map((w) => w.toUpperCase()) : line.words;
     const tall = W < H;
-    const boxed = style === 'paste' || style === 'gig' || style === 'sticker';
+    const boxed = style === 'paste' || style === 'gig' || style === 'sticker' || style === 'ransom' || style === 'dymo';
     const maxW = W * (tall ? (style === 'sticker' ? 0.7 : 0.82) : big ? 0.8 : style === 'sticker' ? rand(0.3, 0.38) : boxed ? rand(0.36, 0.5) : rand(0.4, 0.68));
     const maxH = H * (big ? 0.44 : style === 'sticker' ? 0.2 : rand(0.22, 0.32));
     const { size, rows } = fitRows(words.join(' '), { family: S.fam, weight: S.w, maxWidth: maxW * (boxed ? 0.85 : 1), maxHeight: maxH, maxSize: H * (big ? 0.2 : rand(0.1, 0.15)), lineHeight: S.lh });
@@ -428,6 +484,23 @@ export default function graffiti(root, ctx) {
       return s;
     });
     if (style === 'gig') p.appendChild(p.querySelector('.foot'));
+    if (style === 'ransom') {
+      spans.forEach((s) => {
+        const [f, w, bg, fg] = pick(RANSOM);
+        s.style.cssText += `;font-family:${f};font-weight:${w};--rb:${bg};--rc:${fg};rotate:${rand(-7, 7).toFixed(1)}deg;font-size:${rand(0.82, 1.18).toFixed(2)}em`;
+        if (chance(0.3)) s.style.textTransform = 'uppercase';
+      });
+    }
+    if (style === 'dymo') {
+      // one strip of tape per row the text fits into
+      let row = null, rw = 0;
+      const cap = maxW * 0.9;
+      spans.forEach((s) => {
+        const w = s.textContent.length * size * 0.82;
+        if (!row || rw + w > cap) { row = el('div', 'row', p); row.style.rotate = rand(-3, 3).toFixed(1) + 'deg'; rw = 0; }
+        row.appendChild(s); rw += w + size * 0.5;
+      });
+    }
     let f = size;
     for (let i = 0; i < 12 && (p.scrollHeight > p.clientHeight + 2 || p.scrollWidth > p.clientWidth + 2); i++) { f *= 0.92; p.style.fontSize = f + 'px'; }
     pieces.push(p);

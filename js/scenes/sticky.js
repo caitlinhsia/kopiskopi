@@ -153,6 +153,37 @@ css('sticky', `
 @media (prefers-reduced-motion: reduce) { .sc-sticky .desk, .sc-sticky .drawer .box, .sc-sticky .drawer .folder { transition: none; } }
 `);
 
+// Collage skin: cut card and paper, flat colour with grain, soft cut-paper
+// shadows; no glossy gradients or glows.
+
+const PG = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="3" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .3  0 0 0 0 .25  0 0 0 0 .2  0 0 0 .5 0"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>')}")`;
+const SIDE = 'linear-gradient(90deg, transparent 84%, rgba(30,20,10,.16) 84%)';
+const CUT = 'polygon(.6% 1%, 50% 0, 99.4% .8%, 100% 50%, 99.2% 99.4%, 50% 100%, .4% 99%, 0 50%)';
+const TORN = 'polygon(0 2%, 6% 0, 13% 1.6%, 21% .2%, 30% 1.8%, 39% 0, 48% 1.4%, 57% .2%, 66% 1.8%, 75% 0, 84% 1.5%, 92% .3%, 100% 1.6%, 99% 100%, 1% 99%)';
+const SH = 'drop-shadow(0 .3vmin .4vmin rgba(15,8,4,.35)) drop-shadow(0 1.2vmin 1.8vmin rgba(15,8,4,.25))';
+css('sticky-paper', `
+.sc-sticky .square .face { background: var(--c); background-image: ${PG}; clip-path: ${CUT}; }
+.sc-sticky .square .face::before { background: rgba(0,0,0,.07); height: 13%; }
+.sc-sticky .torn .face { clip-path: ${TORN}; }
+.sc-sticky .card .face, .sc-sticky .typed .face { background-image: repeating-linear-gradient(transparent 0 34px, rgba(70,120,190,.3) 34px 36px), ${PG}; background-position: 0 64px, 0 0; background-size: 100% calc(100% - 64px), auto; background-repeat: no-repeat, repeat; }
+.sc-sticky .tape .face { background: #e8dcb8; background-image: ${PG}; clip-path: polygon(0 6%, 3% 0, 100% 2%, 98% 50%, 100% 96%, 4% 100%, 0 94%, 2% 50%); }
+.sc-sticky .photo::before { background: #f6f3ea; background-image: ${PG}; }
+.sc-sticky .pol .face { background: #fbfaf4; background-image: ${PG}; }
+.sc-sticky .pol.f-black .face { background: #1c1c1c; background-image: ${PG}; }
+.sc-sticky .pol.f-cream .face { background: #efe2c2; background-image: ${PG}; }
+.sc-sticky .pol .gloss { display: none; }
+.sc-sticky .pol .img img, .sc-sticky .photo img { filter: contrast(1.12) saturate(.9); }
+.sc-sticky .bag .face { background: rgba(232,240,244,.55); background-image: ${PG}; }
+.sc-sticky .bag .label { background-image: ${PG}; box-shadow: none; filter: ${SH}; clip-path: ${CUT}; }
+.sc-sticky .bag .tape2 { background: #1d1d20; background-image: ${PG}; }
+.sc-sticky .desk .top { background: #4a2a12; background-image: ${PG}; }
+.sc-sticky .desk .front { background-color: #3a210e; background-image: ${PG}; }
+.sc-sticky .drawer .box { background: #1e1208; background-image: ${PG}; }
+.sc-sticky .drawer .folder { background-color: #e0c27c; background-image: ${PG} !important; clip-path: polygon(0 4%, 30% 4%, 34% 0, 60% 0, 64% 4%, 100% 4%, 100% 100%, 0 100%); }
+.sc-sticky .drawer .face2 { background: #5b331a; background-image: ${PG}, ${SIDE}; }
+.sc-sticky .cord { background: #999; }
+`);
+
 export default function sticky(root, ctx) {
   root.classList.add('sc-sticky');
   const board = el('div', 'board', root);

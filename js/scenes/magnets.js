@@ -207,6 +207,64 @@ css('magnets', `
 @media (prefers-reduced-motion: reduce) { .sc-magnets .item-l .strike { transition: none; } }
 `);
 
+// Collage skin: the kitchen is cut card and paper. Flat colour with grain,
+// a darker paper strip for the shaded side, soft cut-paper shadows; no chrome
+// gradients, no glossy highlights.
+const PG = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="3" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .3  0 0 0 0 .25  0 0 0 0 .2  0 0 0 .5 0"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>')}")`;
+const SIDE = 'linear-gradient(90deg, transparent 84%, rgba(30,20,10,.16) 84%)';
+const CUT = 'polygon(.6% 1%, 50% 0, 99.4% .8%, 100% 50%, 99.2% 99.4%, 50% 100%, .4% 99%, 0 50%)';
+const SH = 'drop-shadow(0 .3vmin .4vmin rgba(15,8,4,.35)) drop-shadow(0 1.2vmin 1.8vmin rgba(15,8,4,.25))';
+css('magnets-paper', `
+.sc-magnets .cam { background: ${PG}, repeating-linear-gradient(0deg, transparent 0 calc(var(--tile) - 2px), rgba(0,0,0,.2) calc(var(--tile) - 2px) var(--tile)),
+    repeating-linear-gradient(90deg, transparent 0 calc(var(--tile) * 2 - 2px), rgba(0,0,0,.16) calc(var(--tile) * 2 - 2px) calc(var(--tile) * 2)), #4e4036; }
+.sc-magnets .floor { background: #221a15; background-image: ${PG}; box-shadow: none; }
+.sc-magnets .clock { background: #f4efe4; background-image: ${PG}; box-shadow: 0 0 0 .5vmin #2b2420; filter: ${SH}; }
+.sc-magnets .counter { background: #33281f; background-image: ${PG}, linear-gradient(#6f5a49 0 1.4vmin, transparent 1.4vmin); box-shadow: none; filter: ${SH}; }
+.sc-magnets .kettle { background: #b9c2c6; background-image: ${PG}, ${SIDE}; filter: ${SH}; border-radius: 38% 42% 10% 12%; }
+.sc-magnets .kettle::after { background: #9aa4a9; }
+.sc-magnets .mug { background: #ff2e88; background-image: ${PG}; filter: ${SH}; }
+.sc-magnets .body { background: #e9ebe6; background-image: ${PG}, ${SIDE}; box-shadow: none; filter: ${SH}; border-radius: calc(var(--fw) * .02); }
+.sc-magnets .inside { background: #dbe8ee; background-image: ${PG}, linear-gradient(rgba(255,255,255,.7), transparent 30%); box-shadow: inset 0 0 0 calc(var(--fw) * .012) #eef1ee; }
+.sc-magnets .inside::before { display: none; }
+.sc-magnets .shelf { background: #f4f7f6; background-image: ${PG}; box-shadow: 0 .6vmin .8vmin -.2vmin rgba(40,70,90,.35); clip-path: ${CUT}; }
+.sc-magnets .crisper { background: rgba(214,232,240,.8); background-image: ${PG}; box-shadow: none; }
+.sc-magnets .lamp { box-shadow: none; background: #fff6cf; background-image: ${PG}; }
+.sc-magnets .fin { background: #e4eff4; background-image: ${PG}; box-shadow: inset 0 0 0 calc(var(--fw) * .012) #f2f5f2; }
+.sc-magnets .tray { background: #b8d6e6; background-image: ${PG}, repeating-linear-gradient(90deg, rgba(90,140,170,.45) 0 2px, transparent 2px 18%); box-shadow: none; filter: ${SH}; }
+.sc-magnets .peas { background: #2f9a4c; background-image: ${PG}; box-shadow: none; filter: ${SH}; border-radius: 4% 6% 10% 8%; }
+.sc-magnets .tub { background: var(--tub); background-image: ${PG}, ${SIDE}; box-shadow: none; filter: ${SH}; }
+.sc-magnets .face { background: #eef0eb; background-image: ${PG}, ${SIDE}; box-shadow: none; }
+.sc-magnets .back { background: #dfe5e3; background-image: ${PG}; box-shadow: inset 0 0 0 calc(var(--fw) * .02) #eceeea; }
+.sc-magnets .back .rack { background: none; border-bottom-color: #f4f6f2; }
+.sc-magnets .handle { background: #9aa4a9; background-image: ${PG}, linear-gradient(90deg, transparent 55%, rgba(0,0,0,.2) 55%); box-shadow: none; filter: ${SH}; border-radius: 2px; }
+.sc-magnets .menu { background: #fbfbf7; background-image: ${PG}; box-shadow: none; filter: ${SH}; }
+.sc-magnets .menu img { filter: contrast(1.15) saturate(.85); }
+.sc-magnets .pin { background: #e0a400; background-image: ${PG}; box-shadow: 0 .25vmin .35vmin rgba(0,0,0,.4); }
+.sc-magnets .pin.red { background: #ff2e88; background-image: ${PG}; }
+.sc-magnets .pin.blue { background: #14a3a0; background-image: ${PG}; }
+.sc-magnets .pad { background: repeating-linear-gradient(180deg, transparent 0 calc(var(--rule) - 1px), rgba(70,110,170,.28) calc(var(--rule) - 1px) var(--rule)), ${PG}, #fff8c4; box-shadow: none; filter: ${SH};
+  clip-path: polygon(0 1.5%, 5% 0, 11% 1.4%, 18% 0, 26% 1.2%, 35% 0, 44% 1.5%, 53% 0, 62% 1.2%, 71% 0, 80% 1.5%, 89% 0, 100% 1%, 100% 100%, 0 100%); }
+.sc-magnets .paper { box-shadow: none; filter: ${SH}; }
+.sc-magnets .drawing { background: #fdfcf7; background-image: ${PG}; }
+.sc-magnets .take { background: #fffdf6; background-image: ${PG}; }
+.sc-magnets .take header { background: #c4161c; background-image: ${PG}; }
+.sc-magnets .left { background: rgba(236,242,244,.95); background-image: ${PG}, ${SIDE}; box-shadow: none; filter: ${SH}; }
+.sc-magnets .left .tape { background: #efe2b8; background-image: ${PG}; box-shadow: none; clip-path: polygon(0 6%, 3% 0, 100% 2%, 98% 50%, 100% 96%, 4% 100%, 0 94%, 2% 50%); }
+.sc-magnets .txt.tiles .lw { background: #fbfaf5; background-image: ${PG}; box-shadow: none; filter: drop-shadow(0 .05em .06em rgba(0,0,0,.35)); clip-path: ${CUT}; }
+.sc-magnets .txt.poetry .lw { background: #181818; background-image: ${PG}; box-shadow: none; filter: drop-shadow(0 .05em .07em rgba(0,0,0,.4)); }
+.sc-magnets .txt.dymo .lw { background: var(--tape, #c4161c); background-image: ${PG}; border-radius: 0; box-shadow: none; filter: drop-shadow(0 .05em .07em rgba(0,0,0,.35)); clip-path: polygon(0 0, 100% 0, 97% 50%, 100% 100%, 0 100%, 3% 50%); }
+.sc-magnets .txt.toy .lw b { text-shadow: 0 .05em .05em rgba(0,0,0,.35); }
+.sc-magnets .milk .bd, .sc-magnets .juice .bd { background: #f6f7f4; background-image: ${PG}, ${SIDE}; box-shadow: none; }
+.sc-magnets .juice .bd { background-color: #f28f1c; }
+.sc-magnets .jar .bd { background: #b8243a; background-image: ${PG}, ${SIDE}; box-shadow: none; }
+.sc-magnets .can .bd { background: #d8262b; background-image: ${PG}, ${SIDE}; }
+.sc-magnets .can .bd::before { background: #b9c0c4; }
+.sc-magnets .bottle .bd::before { background: #1f8a4c; background-image: ${PG}, ${SIDE}; }
+.sc-magnets .box .bd::before { background: #f4eee2; background-image: ${PG}, ${SIDE}; }
+.sc-magnets .apple .bd { background: #d8262b; background-image: ${PG}; border-radius: 46% 50% 44% 48% / 50% 52% 44% 46%; }
+.sc-magnets .egg .bd { background: #f6ecd8; background-image: ${PG}; }
+`);
+
 // a kid's crayon picture: a sun, a house, a rainbow or people, a flower
 function crayonArt() {
   const c = () => pick(['#e63a2e', '#f5b400', '#1f7ae0', '#22a356', '#9b3fd1', '#ff7a1a', '#ff5fa2']);

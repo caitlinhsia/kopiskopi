@@ -282,6 +282,50 @@ css('chalkboard', `
 .sc-chalkboard canvas.fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 20; }
 `);
 
+// Collage skin: cut card and paper, flat colour with grain, soft cut-paper
+// shadows; no glossy gradients or glows.
+
+const PG = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="3" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .3  0 0 0 0 .25  0 0 0 0 .2  0 0 0 .5 0"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>')}")`;
+const SIDE = 'linear-gradient(90deg, transparent 84%, rgba(30,20,10,.16) 84%)';
+const CUT = 'polygon(.6% 1%, 50% 0, 99.4% .8%, 100% 50%, 99.2% 99.4%, 50% 100%, .4% 99%, 0 50%)';
+const TORN = 'polygon(0 2%, 6% 0, 13% 1.6%, 21% .2%, 30% 1.8%, 39% 0, 48% 1.4%, 57% .2%, 66% 1.8%, 75% 0, 84% 1.5%, 92% .3%, 100% 1.6%, 99% 100%, 1% 99%)';
+const SH = 'drop-shadow(0 .3vmin .4vmin rgba(15,8,4,.35)) drop-shadow(0 1.2vmin 1.8vmin rgba(15,8,4,.25))';
+css('chalkboard-paper', `
+.sc-chalkboard .wall { background: #3f3e33; background-image: ${PG}; }
+.sc-chalkboard .wall::after, .sc-chalkboard .rwall::after { background: #3a2a1c; background-image: ${PG}; clip-path: polygon(0 6%, 8% 0, 17% 5%, 26% 1%, 38% 6%, 50% 0, 61% 5%, 73% 1%, 85% 6%, 94% 1%, 100% 4%, 100% 100%, 0 100%); }
+.sc-chalkboard .clock { background: #ece5d6; background-image: ${PG}; filter: ${SH}; }
+.sc-chalkboard .frame { background: #5a3a22; background-image: ${PG}, ${SIDE}; }
+.sc-chalkboard .pendant::after { background: #1d1d1a; background-image: ${PG}; }
+.sc-chalkboard .tray { background: #5e4128; background-image: ${PG}; }
+.sc-chalkboard .eraser { background: linear-gradient(#8a5c30 0 48%, #ddd5c6 48%), ${PG}; background-blend-mode: multiply; box-shadow: none; filter: ${SH}; }
+.sc-chalkboard .chalk::before, .sc-chalkboard .bit { background: #f2f0ea; background-image: ${PG}; box-shadow: none; filter: ${SH}; }
+.sc-chalkboard .desk { background: #553a23; background-image: ${PG}, repeating-linear-gradient(88deg, rgba(0,0,0,.14) 0 2px, transparent 2px 19px); }
+.sc-chalkboard .desk::before { background: #120d09; }
+.sc-chalkboard .pencil { background: #f2bf2f; background-image: ${PG}, linear-gradient(transparent 55%, rgba(0,0,0,.14) 55%); box-shadow: none; filter: ${SH}; }
+.sc-chalkboard .rubber { background: #ef97a6; background-image: ${PG}; box-shadow: none; filter: ${SH}; clip-path: ${CUT}; }
+.sc-chalkboard .ruler { filter: ${SH}; box-shadow: none; }
+.sc-chalkboard .rwall { background: #3e4847; background-image: ${PG}; }
+.sc-chalkboard .win { background: #3b2f63; background-image: ${PG}, linear-gradient(#2a2452 0 22%, #6b3a6c 22% 44%, #c45d62 44% 64%, #ee8a58 64% 82%, #f9c17a 82%); }
+.sc-chalkboard .win::after { display: none; }
+.sc-chalkboard .sill { background: #ddd4bf; background-image: ${PG}; box-shadow: none; filter: ${SH}; }
+.sc-chalkboard .cork { background-color: #b98a57; background-image: ${PG}, radial-gradient(rgba(70,40,10,.2) 1px, transparent 1.6px); background-size: auto, 5px 5px; }
+.sc-chalkboard .tt, .sc-chalkboard .flyer, .sc-chalkboard .notice { background-image: ${PG}; box-shadow: none; filter: ${SH}; }
+.sc-chalkboard .flyer { clip-path: ${TORN}; }
+.sc-chalkboard .pin { background: #e0262f; background-image: ${PG}; }
+.sc-chalkboard .locker { background: #34688a; background-image: ${PG}, ${SIDE}; box-shadow: inset 0 0 0 .3vmin rgba(0,0,0,.25); filter: ${SH}; }
+.sc-chalkboard .locker:nth-child(2) { background: #933838; background-image: ${PG}, ${SIDE}; }
+.sc-chalkboard .locker .handle { background: #b9c0c4; background-image: ${PG}; }
+.sc-chalkboard .slip { background: #fbf6e0; background-image: ${PG}; box-shadow: none; filter: ${SH}; }
+.sc-chalkboard .lnote { box-shadow: none; filter: ${SH}; }
+.sc-chalkboard .tdesk { background: #553a23; background-image: ${PG}, repeating-linear-gradient(88deg, rgba(0,0,0,.14) 0 2px, transparent 2px 19px); }
+.sc-chalkboard .blotter { background: #24493a; background-image: ${PG}; }
+.sc-chalkboard .apple { background: #d32d2d; background-image: ${PG}; box-shadow: none; filter: ${SH}; border-radius: 46% 50% 44% 48% / 50% 52% 44% 46%; }
+.sc-chalkboard .mug { background: radial-gradient(circle, #3b2210 52%, #f2efe6 54%); box-shadow: none; filter: ${SH}; }
+.sc-chalkboard .pile { background-image: ${PG}; box-shadow: .4vmin .4vmin 0 #e3ddcb, .8vmin .8vmin 0 #d9d2bd; filter: ${SH}; }
+.sc-chalkboard .test { background-image: ${PG}; box-shadow: none; filter: ${SH}; }
+.sc-chalkboard .bell::before { background: #d9a520; background-image: ${PG}; }
+`);
+
 export default function chalkboard(root, ctx) {
   root.classList.add('sc-chalkboard');
   useFonts('Kalam:wght@400;700', 'Gochi+Hand', 'Schoolbell', 'Cabin+Sketch:wght@700', 'Patrick+Hand', 'Caveat:wght@700', 'Rock+Salt', 'Special+Elite', 'Courier+Prime:wght@400;700', 'Indie+Flower', 'Architects+Daughter', 'Fredericka+the+Great', 'Nanum+Pen+Script', 'Reenie+Beanie', 'Permanent+Marker');
