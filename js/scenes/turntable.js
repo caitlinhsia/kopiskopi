@@ -610,7 +610,7 @@ export default function turntable(root, ctx) {
     lyr = lyric(txt, line, { family: f.family, weight, lineHeight: f.lh, maxSize: f.max * rand(1, 1.35), gap: f.gap, upper: f.upper, fill: rand(0.86, 0.97) });
     txt.style.fontStyle = style;
     txt.style.alignContent = vAlign;
-    held = { ang: rand(-3.5, 3.5), dx: rand(-4, 4), dy: rand(-3, 3), t0: clock };
+    held = { ang: rand(-3.5, 3.5), dx: rand(-2, 2), dy: rand(-1.5, 1.5), t0: clock };
     const from = face === 'caps' ? { opacity: 0, transform: 'scaleY(1.4)', filter: 'blur(6px)' } : face === 'mono' ? { opacity: 0, clipPath: 'inset(0 100% 0 0)' } : { opacity: 0, transform: 'translateY(.4em)' };
     // land at the liner's own resting opacity: under the phone or the bars it stays faded, not full for the length of the entrance
     const rest = liner.classList.contains('hush') ? 0.06 : liner.classList.contains('quiet') ? 0.28 : 1;
@@ -622,7 +622,7 @@ export default function turntable(root, ctx) {
   function breathe(dt) {
     clock += dt;
     const still = reduce.matches;
-    const e = still ? 0 : Math.min(clock - held.t0, 8);
+    const e = still ? 0 : Math.min(clock - held.t0, 4); // a few px of drift at most: the rows never slide past the notes' edge
     txt.style.translate = `${(held.dx * e).toFixed(1)}px ${(held.dy * e).toFixed(1)}px`;
     txt.style.rotate = `${(held.ang + (still ? 0 : Math.sin(clock * 0.8) * 0.3)).toFixed(2)}deg`;
     txt.style.scale = String((1 + (still ? 0 : Math.sin(clock * 1.3) * 0.007)).toFixed(4));

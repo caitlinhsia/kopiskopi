@@ -198,7 +198,7 @@ export default function rain(root, ctx) {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   let place = pick(['bedroom', 'bedroom', 'bus', 'car', 'cafe']), P = PLACES[place];
-  let bg = null, fogTex = null, cur = null, runs = [], t = 0, kick = 0, sweep = -1, flash = 0, bolt = null, filled = false, refog = 0, lastSlot = -1;
+  let bg = null, fogTex = null, cur = null, runs = [], t = 0, kick = 0, sweep = -1, flash = 0, bolt = null, filled = false, refog = 0, lastSlot = -1, pendingFog = false;
   let cars = [], beads = [], walkers = [], said = -1, fogAcc = 0, here = 0, stayFor = randi(4, 6), lastChorus = false;
   let note = null, noteLyr = null, sinceNote = 1;
   let scroll = 0, speed = 1, wiper = null, nextWipe = 2, curtainT = -1, handA = 0, catEl = null, stopEl = null, dialEl = null;
@@ -461,8 +461,9 @@ export default function rain(root, ctx) {
   async function onLine(l) {
     const alive = seq.next();
     cur = null; said = -1;
-    refog = 1.6;
-    if (fogTex) fillFog(0.55); // the last line mists over at once, so two lines never read on top of each other
+    // the last line mists over only once the new one has started writing (in a spot clear of it),
+    // so the glass is never left empty between lines
+    pendingFog = true;
     // move to another window at a seam, or when this one has had its turn
     const turn = !l.isGap && !!l.isChorus !== lastChorus;
     if (!l.isGap) lastChorus = !!l.isChorus;
@@ -616,6 +617,7 @@ export default function rain(root, ctx) {
     g.globalCompositeOperation = 'destination-out';
     g.strokeStyle = '#000'; g.fillStyle = '#000'; g.lineCap = 'round'; g.lineJoin = 'round';
     if (c.heart) {
+      c.started = true;
       g.lineWidth = c.s * 0.14;
       heartPath(g, c.x, c.y, c.s, clamp(c.age / c.span, 0, 1));
       g.restore();
@@ -631,6 +633,7 @@ export default function rain(root, ctx) {
       const shown = c.shown[i];
       if (shown < c.rw[i] - 1) done = false;
       if (shown <= 0) return;
+      c.started = true;
       const rw = c.rw[i], x0 = rowX(c, i), y = c.y + c.size * 1.08 * (i + 0.5);
       if (shown < tg[i] || shown < rw - 1) tip = { x: x0 + shown * Math.cos(c.tilt), y: y + shown * Math.sin(c.tilt) };
       g.save();
@@ -868,6 +871,7 @@ export default function rain(root, ctx) {
         if (fogAcc > 0.05) { fillFog(fogAcc); fogAcc = 0; }
       }
       let tip = null;
+      if (pendingFog && cur?.started && fogTex) { pendingFog = false; refog = 1.6; fillFog(0.55); }
       if (cur) { cur.age += dt; tip = wipe(cur, dt); }
       placeHand(tip, dt);
       {

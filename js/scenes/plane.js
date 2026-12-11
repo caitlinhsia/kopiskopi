@@ -179,7 +179,7 @@ css('plane', `
   border-radius: 0 0 50% 50% / 0 0 18% 18%; }
 
 /* chorus: the flock writes it across the sky */
-.sc-plane .skyline { position: absolute; z-index: 4; display: flex; color: #fff; --ghost: 0; --ljust: center; --lalign: center;
+.sc-plane .skyline { position: absolute; z-index: 7; display: flex; color: #fff; --ghost: 0; --ljust: center; --lalign: center;
   text-shadow: 0 0 .18em rgba(255,255,255,.9), 0 0 .5em rgba(255,255,255,.5), 0 .04em .06em rgba(20,30,70,.45); }
 .sc-plane .skyline .lw:not(.wait) { animation: pl-smoke .6s ease-out; }
 @keyframes pl-smoke { from { clip-path: inset(-30% 100% -30% -12%); } to { clip-path: inset(-30% -12% -30% -12%); } }
@@ -696,9 +696,9 @@ export default function plane(root, ctx) {
     return fontReady(F.family, F.weight).then(() => {
       const tall = W < H;
       const box = el('div', 'skyline', root);
-      Object.assign(box.style, tall ? { left: '5%', width: '90%', top: '8%', height: '40%' } : { left: '6%', width: '88%', top: '7%', height: '42%' });
+      Object.assign(box.style, tall ? { left: '8%', width: '84%', top: '8%', height: '40%' } : { left: '7%', width: '86%', top: '7%', height: '42%' });
       const txt = el('div', 'txt', box);
-      const lyr = lyric(txt, l, { family: F.family, weight: F.weight, lineHeight: 1.05, maxSize: H * 0.2, gap: 0.3, fill: 0.92, entrance: false });
+      const lyr = lyric(txt, l, { family: F.family, weight: F.weight, lineHeight: 1.05, maxSize: H * 0.2, gap: 0.3, fill: 0.84, entrance: false }); // marker glyphs overhang their boxes: leave room
       return {
         lyr, el: box, sky: true,
         retire() {
@@ -917,7 +917,7 @@ export default function plane(root, ctx) {
       : (id === 'fields' || id === 'rail') && chance(0.55) ? 'kite'
       : 'sheet';
     if (moving && !still) await new Promise((ok) => later(0.7, ok)); // come out of the cloud first
-    else if (wasSky && kind === 'sky' && !still) { retirePrev(); await new Promise((ok) => later(0.35, ok)); } // let the old smoke clear first
+    else if (wasSky && !still) { retirePrev(); await new Promise((ok) => later(0.42, ok)); } // old smoke clears fully before anything new shows
     if (!alive()) { retirePrev(); return; }
     const make = kind === 'sky' ? skyLine(l) : kind === 'bottle' ? bottleLine(l, chorus) : kind === 'sand' ? sandLine(l)
       : kind === 'balloon' ? balloonLine(l) : kind === 'kite' ? kiteLine(l) : sheetLine(l, chorus);
