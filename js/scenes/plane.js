@@ -655,7 +655,7 @@ export default function plane(root, ctx) {
       return {
         lyr, el: box, sky: true,
         retire() {
-          anim(box, [{ opacity: 1, filter: 'blur(0)', transform: 'none' }, { opacity: 0, filter: 'blur(10px)', transform: 'translate(-4%, -6%) scale(1.06)' }], { duration: still ? 10 : 1200, easing: 'ease-out', fill: 'forwards' }).finished.then(() => box.remove(), () => box.remove());
+          anim(box, [{ opacity: 1, filter: 'blur(0)', transform: 'none' }, { opacity: 0, filter: 'blur(10px)', transform: 'translate(-4%, -6%) scale(1.06)' }], { duration: still ? 10 : 420, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards' }).finished.then(() => box.remove(), () => box.remove());
         },
       };
     });
@@ -845,6 +845,7 @@ export default function plane(root, ctx) {
     const moving = turn || since > 5;
     if (moving) { since = 0; travel(); }
     if (chorus && turn) flock(10); else if (chorus && chance(0.5)) flock(4);
+    const wasSky = !!cur?.sky;
     if (cur) { cur.retire(); cur = null; }
     zipped = -1;
     // the next place's kind decides how the line arrives (we may still be in the cloud)
@@ -864,6 +865,7 @@ export default function plane(root, ctx) {
       : (id === 'fields' || id === 'rail') && chance(0.55) ? 'kite'
       : 'sheet';
     if (moving && !still) await new Promise((ok) => later(0.7, ok)); // come out of the cloud first
+    else if (wasSky && kind === 'sky' && !still) await new Promise((ok) => later(0.35, ok)); // let the old smoke clear first
     if (!alive()) return;
     const make = kind === 'sky' ? skyLine(l) : kind === 'bottle' ? bottleLine(l, chorus) : kind === 'sand' ? sandLine(l)
       : kind === 'balloon' ? balloonLine(l) : kind === 'kite' ? kiteLine(l) : sheetLine(l, chorus);
@@ -888,7 +890,7 @@ export default function plane(root, ctx) {
       cur.lyr.light(index);
       if (cur.sky && index > zipped) { zip(cur.lyr.spans[index]); zipped = index; }
     },
-    onPause(p) { root.getAnimations({ subtree: true }).forEach((a) => (p ? a.pause() : a.play())); },
+    onPause(p) { root.getAnimations({ subtree: true }).forEach((a) => { if (p && a.playState === 'running') a.pause(); else if (!p && a.playState === 'paused') a.play(); }); },
     onTick({ dt }) {
       if (!dt) return;
       t += dt;

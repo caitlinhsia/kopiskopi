@@ -91,7 +91,9 @@ export default function mashup(root, ctx) {
     const layer = el('div', 'layer', root);
     if (hidden) layer.style.visibility = 'hidden';
     let inst;
-    try { inst = factory(layer, ctx) || {}; } catch (e) { console.error('[mashup]', e); inst = {}; }
+    // scenes see ctx.mashup, so their first line can open on something big and readable
+    const sctx = Object.create(ctx, { mashup: { value: true } });
+    try { inst = factory(layer, sctx) || {}; } catch (e) { console.error('[mashup]', e); inst = {}; }
     if (ctx.track) safe(inst, 'onTrack', ctx.track);
     safe(inst, 'onColors', ctx);
     if (paused) safe(inst, 'onPause', true);

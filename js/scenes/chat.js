@@ -1005,6 +1005,7 @@ export default function chat(root, ctx) {
     if (!line.isGap) lastChorus = chorus;
     if (seam) {
       modeLines = 0;
+      if (mode === null && ctx.mashup) return chorus ? 'group' : 'thread'; // in a mashup, open straight on a chat
       if (chorus) return chance(0.3) ? 'lock' : 'group';
       return mode === null ? pick(['thread', 'inbox', 'lock', 'app']) : pick(['inbox', 'inbox', 'thread', 'lock', 'app', 'app']);
     }

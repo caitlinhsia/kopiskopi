@@ -619,7 +619,9 @@ export default function magnets(root, ctx) {
     it.e.querySelector('.lw')?.classList.remove('wait');
   }
 
+  let mashFirst = !!ctx.mashup; // in a mashup the first line goes big on the door
   function pickMode(l) {
+    if (mashFirst) { mashFirst = false; return 'door'; }
     if (untilPeek <= 0) { untilPeek = randi(6, 9); return 'leftovers'; }
     const long = l.text.length > 46;
     if (lastMode === 'list' && !long && chance(0.4)) return 'list';

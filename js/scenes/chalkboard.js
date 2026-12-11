@@ -943,7 +943,8 @@ export default function chalkboard(root, ctx) {
   /* ---------- the teacher's desk: a test, marked in red ---------- */
   function newTest() {
     const tall = W < H;
-    const w = tall ? W * 0.88 : Math.min(W * 0.56, H * 0.92 * 0.8), h = tall ? Math.min(H * 0.8, w * 1.4) : H * 0.9;
+    // on wide screens the sheet leaves room above it, so leaning in on a lower answer never crops the title
+    const w = tall ? W * 0.88 : Math.min(W * 0.56, H * 0.82 * 0.8), h = tall ? Math.min(H * 0.8, w * 1.4) : H * 0.82;
     const x = (W - w) / 2 + (tall ? 0 : W * 0.03), y = (H - h) / 2;
     const e = el('div', 'test', tshot);
     const rot = rand(-2.5, 2.5);
@@ -977,7 +978,7 @@ export default function chalkboard(root, ctx) {
     box.style.setProperty('--ljust', 'flex-start');
     const lyr = lyric(box, line, { entrance: false, family: hand.fam, weight: hand.w, lineHeight: hand.lh, maxSize: tst.h * 0.085 * (hand.max || 1), gap: 0.3, fill: 0.95 });
     const r = inT(tst.el);
-    frameOn(r.x + r.w / 2, r.y + r.h * (top + 0.18), W < H ? 1.04 : 1.06);
+    frameOn(r.x + r.w / 2, r.y + r.h * (top + 0.18), W < H ? 1.04 : 1.05);
     const fn = follow(lyr, line, alive, () => later(0.35, () => alive() && tst.el.isConnected && mark(tst, box)));
     liveLyr = (k) => {
       fn(k);

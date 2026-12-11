@@ -723,8 +723,11 @@ export default function subway(root, ctx) {
     if (!boarding && (platLines >= platGoal || (l.isChorus && platLines >= 2))) { boarding = true; trainIn(); }
   }
 
+  let signNext = false;
+  let mashFirst = !!ctx.mashup; // in a mashup the first line goes straight on the big sign in the carriage
   async function onLine(l) {
     const alive = seq.next();
+    if (mashFirst && !l.isGap) { mashFirst = false; signNext = true; if (view === 'platform') boarding = true; }
     if (view === 'platform') {
       logLine(l.prevLine);
       if (!boarding) return platformLine(l);
@@ -779,6 +782,7 @@ export default function subway(root, ctx) {
     if (l.isChorus) mode = r < 0.25 ? 'tag' : 'sign';
     else if (inStation) mode = r < 0.4 ? 'announce' : 'sign';
     else mode = r < 0.28 ? 'sign' : r < 0.4 ? 'glass' : r < 0.54 ? 'route' : r < 0.68 ? 'phone' : r < 0.8 ? 'news' : 'tag';
+    if (signNext) { mode = 'sign'; signNext = false; }
     if (mode === lastMode && mode !== 'sign') mode = 'sign';
     lastMode = mode;
     clearCap(false);

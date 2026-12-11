@@ -477,6 +477,7 @@ css('popups', `
 .sc-popups .dragico { position: absolute; z-index: 33; opacity: .7; color: #fff; text-align: center; font: 400 var(--u) / 1.1 ${UI}; width: calc(var(--mw) * .075); }
 .sc-popups .dragico svg { display: block; width: calc(var(--mw) * .042); margin: 0 auto 4px; }
 .sc-popups .saver { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 37; background: #000; }
+.sc-popups .saver-txt { position: absolute; left: 0; top: 0; z-index: 38; max-width: 82%; padding: .15em .4em; font: 700 var(--fs, 24px) / 1.1 'Comic Neue', 'Comic Sans MS', cursive; color: #fff; text-shadow: 0 0 .3em rgba(0,0,0,.9), 2px 2px 0 #000; pointer-events: none; will-change: transform; }
 /* an online quiz */
 .sc-popups .pg.quiz { background: #fff0fa; color: #4b0a5a; font-family: ${VERDANA}; font-size: calc(var(--u) * .9); }
 .sc-popups .x-qz { position: absolute; left: 0; right: 0; top: 0; height: 13%; display: grid; place-items: center; padding: 0 3%; background: linear-gradient(90deg, #ff5fc8, #9b5cff); color: #fff; font: 700 1.35em/1.05 ${COMIC}; text-align: center; text-shadow: 2px 2px 0 #6a0dad; white-space: nowrap; overflow: hidden; }
@@ -1139,9 +1140,16 @@ export default function popups(root, ctx) {
     g.fillStyle = '#000'; g.fillRect(0, 0, cv.width, cv.height);
     sav = { cv, g, kind, text, t: 0, acc: 0, mx: cv.width, my: 0.5, col: pick(['#ff4040', '#40ff70', '#40a0ff', '#ffd400', '#ff60e0']), segs: 0, pipes: 0, p: null,
       stars: Array.from({ length: 170 }, () => ({ x: rand(-1, 1), y: rand(-1, 1), z: rand(0.1, 1) })) };
+    // the pipes paint over themselves, so their line bounces round on top like an old logo saver
+    if (kind === 'pipes' && text) {
+      const lb = el('div', 'saver-txt', desk);
+      lb.textContent = text;
+      lb.style.setProperty('--fs', Math.max(18, Math.min(cv.height * 0.11, cv.width * 0.08)).toFixed(0) + 'px');
+      sav.label = { e: lb, x: rand(0.05, 0.3) * cv.width, y: rand(0.1, 0.5) * cv.height, vx: cv.width * 0.12, vy: cv.height * 0.1 };
+    }
     if (!reduce) anim(cv, [{ opacity: 0 }, { opacity: 1 }], { duration: 400 });
   }
-  function saverStop() { sav?.cv.remove(); sav = null; }
+  function saverStop() { sav?.cv.remove(); sav?.label?.e.remove(); sav = null; }
   function saverStep(dt) {
     const s2 = sav;
     if (!s2 || !dt) return;
@@ -1168,6 +1176,14 @@ export default function popups(root, ctx) {
         g.restore();
       }
     } else if (s2.kind === 'pipes') {
+      const lb = s2.label;
+      if (lb) {
+        const bw = lb.e.offsetWidth, bh = lb.e.offsetHeight;
+        if (!reduce) { lb.x += lb.vx * dt; lb.y += lb.vy * dt; }
+        if (lb.x < 0 || lb.x + bw > W) { lb.vx = -lb.vx; lb.x = clamp(lb.x, 0, Math.max(0, W - bw)); lb.e.style.color = pick(['#fff', '#ffd400', '#7df', '#f9c', '#9f9']); }
+        if (lb.y < 0 || lb.y + bh > H) { lb.vy = -lb.vy; lb.y = clamp(lb.y, 0, Math.max(0, H - bh)); lb.e.style.color = pick(['#fff', '#ffd400', '#7df', '#f9c', '#9f9']); }
+        lb.e.style.transform = `translate(${lb.x.toFixed(1)}px, ${lb.y.toFixed(1)}px)`;
+      }
       const cell = Math.max(8, W / 20);
       s2.acc += dt;
       while (s2.acc > 0.045) {
