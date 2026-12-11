@@ -980,7 +980,7 @@ export default function graffiti(root, ctx) {
       reveal(index, next && now ? (next - now) * 0.8 : 280);
       if (LOUD.has(line?.kw?.[index])) { smashBottle(); if (cam.panel === 0) bang(); }
     },
-    onPause(p) { paused = p; root.getAnimations({ subtree: true }).forEach((a) => (p ? a.pause() : a.play())); },
+    onPause(p) { paused = p; root.getAnimations({ subtree: true }).forEach((a) => (p ? a.playState === 'running' && a.pause() : a.playState === 'paused' && a.play())); },
     onTrack() {
       clearAll(); sign.textContent = pick(SHOPS); setBlade(pick(BLADES));
       if (surfEl) { surfEl.remove(); surfEl = null; surfKind = 'brick'; [fire, blade, pipe].forEach((e) => { e.style.opacity = ''; }); }

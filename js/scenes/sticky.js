@@ -608,7 +608,7 @@ export default function sticky(root, ctx) {
       if (timers.length) { const due = timers.filter((x) => x.at <= t); timers = timers.filter((x) => x.at > t); due.forEach((x) => x.fn()); }
       frame(dt);
     },
-    onPause(p) { root.getAnimations({ subtree: true }).forEach((a) => (p ? a.pause() : a.play())); },
+    onPause(p) { root.getAnimations({ subtree: true }).forEach((a) => (p ? a.playState === 'running' && a.pause() : a.playState === 'paused' && a.play())); },
     onReset() { cur = null; closeDrawer(); },
     destroy() { seq.cancel(); ro.disconnect(); timers = []; },
   };
