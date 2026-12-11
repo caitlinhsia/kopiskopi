@@ -23,9 +23,11 @@ function grainTile() {
   return (grainTileC = c);
 }
 /** paper grain over everything drawn so far on this canvas */
-function grainOver(g, W, H, a = 0.3) { g.save(); g.globalCompositeOperation = 'multiply'; g.globalAlpha = a; g.fillStyle = g.createPattern(grainTile(), 'repeat'); g.fillRect(0, 0, W, H); g.restore(); }
+const grainPat = new WeakMap();
+function grainOver(g, W, H, a = 0.3) { if (!grainPat.has(g)) grainPat.set(g, g.createPattern(grainTile(), 'repeat')); g.save(); g.globalAlpha = a * 0.45; g.fillStyle = grainPat.get(g); g.fillRect(0, 0, W, H); g.restore(); }
 /** a soft cut-paper shadow under the next fills (offset + blur, never a glow) */
-function lift(g, k = 1) { g.shadowColor = 'rgba(10,6,3,.42)'; g.shadowBlur = 1.6 * k; g.shadowOffsetX = 0.5 * k; g.shadowOffsetY = 2 * k; }
+// a hard offset shadow: same cut-paper read, and far cheaper than a blurred one when redrawn every frame
+function lift(g, k = 1) { g.shadowColor = 'rgba(10,6,3,.36)'; g.shadowBlur = 0; g.shadowOffsetX = 0.6 * k; g.shadowOffsetY = 1.8 * k; }
 function flat(g) { g.shadowColor = 'transparent'; g.shadowBlur = 0; g.shadowOffsetX = 0; g.shadowOffsetY = 0; }
 /** lineTo along a torn edge from (x0, y0) to (x1, y1); the same seed tears the same way every frame */
 function torn(g, x0, y0, x1, y1, amp, seed) {

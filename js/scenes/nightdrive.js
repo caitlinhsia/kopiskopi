@@ -24,7 +24,7 @@ function grainTile() {
 /** paper grain over everything drawn so far on this canvas */
 function grainOver(g, W, H, a = 0.3) { g.save(); g.globalCompositeOperation = 'multiply'; g.globalAlpha = a; g.fillStyle = g.createPattern(grainTile(), 'repeat'); g.fillRect(0, 0, W, H); g.restore(); }
 /** a soft cut-paper shadow under the next fills (offset + blur, never a glow) */
-function lift(g, k = 1) { g.shadowColor = 'rgba(10,6,3,.45)'; g.shadowBlur = 5 * k; g.shadowOffsetX = 0.6 * k; g.shadowOffsetY = 2.4 * k; }
+function lift(g, k = 1) { g.shadowColor = 'rgba(10,6,3,.38)'; g.shadowBlur = 0; g.shadowOffsetX = 0.7 * k; g.shadowOffsetY = 2 * k; }
 function flat(g) { g.shadowColor = 'transparent'; g.shadowBlur = 0; g.shadowOffsetX = 0; g.shadowOffsetY = 0; }
 /** lineTo along a torn edge from (x0, y0) to (x1, y1); the same seed tears the same way every frame */
 function torn(g, x0, y0, x1, y1, amp, seed) {

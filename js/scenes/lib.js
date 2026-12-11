@@ -208,7 +208,8 @@ export function canvas(parent, cls = '') {
   const g = cv.getContext('2d');
   const s = { cv, g, w: 0, h: 0, dpr: 1, onResize: null };
   const resize = () => {
-    s.dpr = Math.min(2, window.devicePixelRatio || 1);
+    // full-screen canvases are redrawn every frame: past 1.5x the extra pixels cost far more than they show
+    s.dpr = Math.min(1.5, window.devicePixelRatio || 1);
     s.w = parent.clientWidth;
     s.h = parent.clientHeight;
     cv.width = s.w * s.dpr;
