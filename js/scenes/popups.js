@@ -637,6 +637,7 @@ export default function popups(root, ctx) {
 
   const seq = sequencer();
   let wins = [], minis = [], lyr = null, said = -1, line = null, bsod = null, lastChorus = false, covers = [], br = null;
+  let pagerMeasure = null;
   let pcard = null, last = null, litT = 0, snake = null, tall = false, cols = 16, drift = 0, pages = 0;
   let L = {}, camWhere = 'desk';
   let ampS = null, solS = null, sav = null, wallIdx = 0, lastApp = '', frozenS = [];
@@ -685,9 +686,13 @@ export default function popups(root, ctx) {
       lcd.style.setProperty('--fs', clamp(lcd.clientWidth / 9.5, 9, 64) + 'px');
       keys.style.setProperty('--kw', keys.clientWidth / 3 + 'px');
       const w = plcd.clientWidth, h = plcd.clientHeight;
-      const fs = Math.min(h * 0.3, (w * 0.94) / ((tall ? 13 : 16) * 0.55));
+      // the real advance of the pager's font (plus its letter-spacing), so rows never run past the glass
+      const mg = (pagerMeasure ??= document.createElement('canvas').getContext('2d'));
+      mg.font = "100px 'VT323', monospace";
+      const adv = mg.measureText('MMMMMMMMMM').width / 1000 + 0.04;
+      const fs = Math.min(h * 0.32, (w * 0.92) / ((tall ? 11 : 15) * adv));
       plcd.style.setProperty('--pfs', fs + 'px');
-      cols = Math.max(9, Math.floor((w * 0.94) / (fs * 0.52)));
+      cols = Math.max(8, Math.floor((w * 0.92) / (fs * adv)));
     });
   };
 
@@ -1664,7 +1669,7 @@ export default function popups(root, ctx) {
     if (n > 60) incoming = true;
     const who = pick(CONTACTS);
     let delay = 0;
-    if (incoming) { delay = Math.min(950, l.duration * 0.3); buzz(who, delay); }
+    if (incoming) { delay = Math.min(320, l.duration * 0.12); buzz(who, delay); } // the envelope only for a beat, then the message is open
     later(() => {
       if (!alive()) return;
       // each message its own look; the phone at a new angle
@@ -1818,12 +1823,12 @@ export default function popups(root, ctx) {
     camera('desk', { ms: 500, tilt: rand(-1, 1) });
     if (!reduce) pile(Math.round(rand(3, 4)));
     if (l.text.length > 60) {
-      later(() => { if (alive()) camDev('phone'); }, 650);
+      camDev('phone'); // straight to the phone: its message is the only place the line is
       pbuzz(true);
       toPhone(l, alive, true);
     } else {
-      buzz(pick(CONTACTS));
-      later(() => { if (alive()) camDev('pager'); }, 650);
+      // straight to the pager: the line is on its glass while it's sung, no envelope on the phone first
+      camDev('pager');
       toPager(l, alive);
     }
   }

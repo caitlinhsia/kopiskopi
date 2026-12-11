@@ -666,7 +666,7 @@ export default function chat(root, ctx) {
     if (v === 'lock') {
       lock.style.display = '';
       lock.classList.remove('dark');
-      if (!reduce) A(lock, [{ opacity: 0, transform: 'scale(1.06)' }, { opacity: 1, transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.2,.8,.2,1)' });
+      if (!reduce) A(lock, [{ opacity: 0, transform: 'scale(1.06)' }, { opacity: 1, transform: 'scale(1.04)', offset: 0.3 }, { opacity: 1, transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.2,.8,.2,1)' });
     } else if (was === 'lock') {
       if (reduce) lock.style.display = 'none';
       else A(lock, [{ transform: 'none' }, { transform: 'translateY(-105%)' }], { duration: 520, easing: 'cubic-bezier(.6,0,.3,1)' }).finished.then(() => { if (view !== 'lock') lock.style.display = 'none'; }, () => {});

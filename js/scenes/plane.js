@@ -145,7 +145,7 @@ css('plane', `
 .sc-plane .sheet.kraft { padding-left: 7%; background: radial-gradient(rgba(60,30,10,.12) 1px, transparent 1.5px) 0 0 / 7px 9px, linear-gradient(170deg, #d2ad7c, #bf9663); }
 .sc-plane .sheet.air { padding: 9% 9%; background: linear-gradient(#fbf8ef, #fbf8ef) padding-box,
   repeating-linear-gradient(-45deg, #c8283c 0 14px, #fbf8ef 14px 24px, #234a9a 24px 38px, #fbf8ef 38px 48px) border-box; border: 1.4vmin solid transparent; }
-.sc-plane .txt { flex: 1; --ghost: .1; --ljust: flex-start; --lalign: left; }
+.sc-plane .txt { flex: 1; --ghost: .36; --ljust: flex-start; --lalign: left; }
 .sc-plane .sheet.air .txt { --ljust: center; --lalign: center; }
 .sc-plane .sheet .txt .lw:not(.wait), .sc-plane .sand .lw:not(.wait) { animation: pl-ink .3s ease-out; }
 @keyframes pl-ink { from { clip-path: inset(-20% 100% -20% 0); } to { clip-path: inset(-20% -6% -20% 0); } }
@@ -158,7 +158,7 @@ css('plane', `
 .sc-plane .note { position: absolute; z-index: 4; display: grid; grid-template-rows: auto 1fr auto; }
 .sc-plane .note .roll { height: calc(var(--nh) * .07); border-radius: 50% / 50%; margin: 0 -2%; position: relative; z-index: 1; }
 .sc-plane .note .pg { position: relative; padding: 5% 8%; display: flex; box-shadow: 0 1.4vmin 1.6vmin rgba(0,0,0,.4); }
-.sc-plane .note .txt { --ghost: .14; --ljust: center; --lalign: center; }
+.sc-plane .note .txt { --ghost: .38; --ljust: center; --lalign: center; }
 .sc-plane .note .txt .lw:not(.wait) { animation: pl-wet .5s ease-out; }
 @keyframes pl-wet { from { opacity: .2; } to { opacity: 1; } }
 .sc-plane .note.parch .pg { background: radial-gradient(ellipse at 50% 40%, #f1dfb4, #e2c38a 70%, #b98a4e); box-shadow: inset 0 0 3vmin rgba(110,60,20,.55); }
@@ -172,7 +172,7 @@ css('plane', `
 .sc-plane .splash { position: absolute; left: 0; top: 0; width: 3px; height: 3px; border-radius: 50%; background: rgba(255,255,255,.9); pointer-events: none; z-index: 3; }
 
 /* beach: written in the wet sand */
-.sc-plane .sand { position: absolute; z-index: 3; display: flex; transform-origin: 50% 100%; color: #5b4127; --ghost: 0; --ljust: center; --lalign: center;
+.sc-plane .sand { position: absolute; z-index: 3; display: flex; transform-origin: 50% 100%; color: #3f2810; --ghost: .45; --ljust: center; --lalign: center;
   text-shadow: 0 .06em 0 rgba(255,238,205,.55), 0 -.04em .04em rgba(40,24,8,.55); }
 .sc-plane .wave { position: absolute; left: -10%; right: -10%; z-index: 3; pointer-events: none;
   background: linear-gradient(rgba(70,140,175,.0), rgba(120,180,205,.75) 30%, rgba(235,248,252,.95) 88%, rgba(255,255,255,0));
@@ -205,7 +205,8 @@ css('plane', `
 .sc-plane .banner.silk { background: linear-gradient(100deg, #ffe9ef, #fff8f1 45%, #f1e5ff); }
 .sc-plane .banner.canvas { background: radial-gradient(rgba(60,40,20,.1) 1px, transparent 1.4px) 0 0 / 5px 5px, linear-gradient(#ece1c8, #dccdab); }
 .sc-plane .banner.ribbon { border-radius: .6vmin; background: linear-gradient(#fffaf0, #f6ecd8); border-top: .9vmin solid var(--rb); border-bottom: .9vmin solid var(--rb); }
-.sc-plane .banner .txt { --ljust: center; --lalign: center; --ghost: .12; }
+.sc-plane .banner .txt { --ljust: center; --lalign: center; --ghost: .36; }
+.sc-plane .sand .txt { --ghost: .45; }
 .sc-plane .kline { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; overflow: visible; }
 
 /* the rest of the journey */
@@ -503,10 +504,11 @@ export default function plane(root, ctx) {
   function travel() {
     placeI += 1;
     if (still) { setPlace(placeI); return; }
-    anim(fog, [{ opacity: 0, transform: 'scale(1.3)' }, { opacity: 1, transform: 'scale(1)', offset: 0.42 }, { opacity: 1, offset: 0.55 }, { opacity: 0, transform: 'scale(.8)' }], { duration: 1500, easing: 'ease-in-out' });
-    anim(world, [{ scale: 1 }, { scale: 1.12, offset: 0.45 }, { scale: 0.96, offset: 0.55 }, { scale: 1 }], { duration: 1500, easing: 'ease-in-out', composite: 'add' });
+    // a quick pass, never a full white-out: the place change hides under 80% cloud
+    anim(fog, [{ opacity: 0, transform: 'scale(1.3)' }, { opacity: 0.8, transform: 'scale(1)', offset: 0.45 }, { opacity: 0.8, offset: 0.55 }, { opacity: 0, transform: 'scale(.8)' }], { duration: 1200, easing: 'ease-in-out' });
+    anim(world, [{ scale: 1 }, { scale: 1.12, offset: 0.45 }, { scale: 0.96, offset: 0.55 }, { scale: 1 }], { duration: 1200, easing: 'ease-in-out', composite: 'add' });
     const next = placeI;
-    later(0.68, () => setPlace(next));
+    later(0.6, () => setPlace(next));
   }
 
   // ---- what each line arrives as ----

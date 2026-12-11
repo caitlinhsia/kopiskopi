@@ -62,13 +62,14 @@ css('stars', `
 .sc-stars canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .sc-stars .sgrain { position: absolute; inset: 0; pointer-events: none; opacity: .12; }
 .sc-stars .skyl { position: absolute; left: 0; top: 0; width: 0; height: 0; will-change: transform; }
-.sc-stars .cons { position: absolute; color: #eef0ff; text-shadow: 0 0 .06em #fff, 0 0 .4em rgba(150,170,255,.55); --ghost: .5; --gblur: 0px; transition: opacity .25s ease; animation: kk-cons-in .35s .28s ease-out backwards; }
+.sc-stars .cons { position: absolute; color: #eef0ff; text-shadow: 0 .03em .08em rgba(4,5,18,.95), 0 0 .06em #fff, 0 0 .4em rgba(150,170,255,.55); --ghost: .5; --gblur: 0px; transition: opacity .25s ease; animation: kk-cons-in .35s .28s ease-out backwards; }
 @keyframes kk-cons-in { from { opacity: 0; } }
 .sc-stars .cons.it { font-style: italic; }
 .sc-stars .cons .lw:not(.wait) { animation: kk-star-in 1.1s cubic-bezier(.2,.8,.2,1); }
 @keyframes kk-star-in { 0% { opacity: 0; letter-spacing: .25em; } 45% { opacity: 1; } 100% { filter: none; letter-spacing: normal; } }
-.sc-stars .cons.chorus { color: #fff1cf; text-shadow: 0 0 .06em #fff, 0 0 .45em rgba(255,196,90,.7); }
+.sc-stars .cons.chorus { color: #fff1cf; text-shadow: 0 .03em .08em rgba(4,5,18,.95), 0 0 .06em #fff, 0 0 .45em rgba(255,196,90,.7); }
 .sc-stars .cons.gone { opacity: 0; }
+@media (max-aspect-ratio: 1/1) { .sc-stars .cons { --ghost: .62; } }
 .sc-stars .etched { position: absolute; left: 7%; right: 7%; transform: perspective(60vh) rotateX(40deg); transform-origin: 50% 100%; pointer-events: none; }
 .sc-stars .frost { position: absolute; inset: 0; --ghost: .08; --gblur: 2px; color: rgba(225,242,255,.94);
   text-shadow: 0 -.03em 0 rgba(0,15,35,.75), 0 .03em 0 rgba(255,255,255,.55), 0 0 .3em rgba(160,215,255,.45); }
@@ -377,11 +378,11 @@ export default function stars(root, ctx) {
     if (tr === lastTreat) tr = TREAT[(TREAT.indexOf(tr) + 1) % TREAT.length];
     lastTreat = tr;
     if (tr !== 'glow') box.classList.add(tr);
-    if (!l.isChorus && tr === 'glow') { box.style.color = tint[0]; box.style.textShadow = `0 0 .06em #fff, 0 0 .4em rgba(${tint[1]},${glow})`; }
+    if (!l.isChorus && tr === 'glow') { box.style.color = tint[0]; box.style.textShadow = `0 .03em .08em rgba(4,5,18,.95), 0 0 .06em #fff, 0 0 .4em rgba(${tint[1]},${glow})`; }
     box.style.setProperty('--hero', tr === 't-mag' ? '#ffffff' : tr === 't-label' ? '#ff2e88' : tr === 't-cutout' ? '#14a3a0' : l.isChorus ? '#ffd27a' : '#ffffff');
     await Promise.all([fontReady(face.fam, face.w)]);
     if (!alive()) { box.remove(); return; }
-    const lyr = lyric(box, l, { family: face.fam, weight: face.w, lineHeight: 1.12, maxSize: (tall ? 56 : 92) * k, gap: 0.26, upper: face.upper, fill: face.upper ? 0.8 : 0.92 });
+    const lyr = lyric(box, l, { family: face.fam, weight: face.w, lineHeight: 1.12, maxSize: tall ? 84 : 92 * k, gap: 0.26, upper: face.upper, fill: face.upper ? 0.8 : 0.92 });
     if (face.upper) box.style.letterSpacing = '.08em';
     // each word gets 2-4 stars around it; lines join word to word
     const b0 = box.getBoundingClientRect();

@@ -636,6 +636,10 @@ export default function rain(root, ctx) {
       g.save();
       g.translate(x0, y); g.rotate(c.tilt);
       g.beginPath(); g.rect(-c.size * 0.3, -c.size, shown + c.size * 0.3, c.size * 2); g.clip();
+      // a bright wet rim on the fog round each letter, so the writing reads sharp whatever is outside
+      g.globalCompositeOperation = 'source-over'; g.globalAlpha = 0.22 * c.clarity; g.strokeStyle = '#fffaf2';
+      g.lineWidth = c.size * (c.face.stroke + 0.08); g.strokeText(r, 0, 0);
+      g.globalCompositeOperation = 'destination-out'; g.globalAlpha = c.clarity; g.strokeStyle = '#000'; g.lineWidth = c.size * c.face.stroke;
       g.fillText(r, 0, 0); g.strokeText(r, 0, 0);
       g.globalCompositeOperation = 'source-over'; g.globalAlpha = 0.07; g.fillStyle = `rgb(${c.tint})`; g.fillText(r, 0, 0);
       g.restore();

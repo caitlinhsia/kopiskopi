@@ -171,7 +171,7 @@ export default function stadium(root, ctx) {
     if (!ws.length) return;
     const long = ws.slice().sort((a, b) => b.length - a.length);
     const texts = [long[0].toUpperCase(), (long[1] || long[0]).toUpperCase(), `I ♥ ${(ctx.track?.artists || 'YOU').split(/[,&]/)[0].trim().toUpperCase().slice(0, 12)}`, long[0].toLowerCase() + '!!'];
-    const cands = people.filter((p) => p.row >= 2 && p.row <= 3 && p.x > 0.06 && p.x < 0.94);
+    const cands = people.filter((p) => p.row >= 2 && p.row <= 3 && p.x > 0.24 && p.x < 0.92); // clear of the song card bottom left
     const n = l.isChorus ? 5 : 3;
     for (let i = 0; i < n && cands.length; i++) {
       const p = cands.splice(Math.floor(Math.random() * cands.length), 1)[0];
@@ -198,7 +198,7 @@ export default function stadium(root, ctx) {
       close: tall ? [1.08, 0, 2] : [1.32, 0, 7],
       crowd: [1.5, rand(-8, 8), -30],
       kiss: tall ? [1.08, 0, 2] : [1.25, 0, 6],
-      sky: tall ? [1, 0, 58] : [0.94, 0, 56],
+      sky: tall ? [1, 0, 28] : [0.94, 0, 56], // on phones the crane stops short so the whole screen (and its line) stays in shot
       setlist: [1, 0, 0],
     }[next];
     world.classList.remove('push');
