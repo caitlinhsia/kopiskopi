@@ -1,13 +1,12 @@
 # kopiskopi ☕
 
 Synced lyrics for whatever you're playing on Spotify, acted out as little
-animated scenes instead of scrolling text: texts arriving in a group chat,
-a voicemail transcribing itself, words circling a record, a pane of glass
-breaking, fireworks spelling the line.
+animated scenes instead of scrolling text: a group chat where the contact
+names are the lyrics, an old desktop browsing page to page, a corkboard of
+clues and red string, a night out that ends in a stadium with fireworks.
 
-There are 49 scenes in the jukebox, in groups A to H, plus **Mashup**,
-which moves through the scenes as the song goes, changing at each new
-section (into and out of the chorus, at instrumental breaks).
+There are 16 scenes in the jukebox, in groups A to D, plus **Mashup**,
+which jumps to a new scene every line or two.
 
 Colours come from the current album cover. Spotify's API gives no tempo
 or loudness, so the beat is inferred from the lyric timings and the words
