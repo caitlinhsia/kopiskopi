@@ -130,6 +130,7 @@ css('chalkboard', `
 /* the whole line is up from the start as faint ghost chalk, so a sung line is never missing; each word is chalked over it as it's sung */
 .sc-chalkboard .ln .lw.wait { clip-path: none; opacity: .24; transform: none; }
 .sc-chalkboard .ln .lw.on { animation: cb-wipe var(--wd, .35s) linear both; }
+.sc-chalkboard .lw.inst { animation: none !important; transition: none !important; clip-path: none !important; }
 @keyframes cb-wipe { from { clip-path: inset(-20% 100% -20% -10%); } to { clip-path: inset(-20% -25% -20% -10%); } }
 .sc-chalkboard .ln.caps { text-transform: uppercase; letter-spacing: .04em; }
 .sc-chalkboard .ln .tag { position: absolute; left: 0; bottom: 100%; font: 400 .42em/1 'Kalam', cursive; color: var(--c, ${WHITE}); opacity: .85; white-space: nowrap; filter: url(#chalk-rough); text-transform: none; letter-spacing: 0; }
@@ -725,7 +726,7 @@ export default function chalkboard(root, ctx) {
     if (!line.wordTimes?.length) {
       const per = clamp((line.duration * 0.6) / Math.max(1, words.length), 90, 500);
       for (let i = 0; i < words.length; i++) { if (!alive()) return; reveal(i, per); await wait(per / 1000); }
-    } else if (said >= 0) for (let i = 0; i <= said; i++) reveal(i, 120);
+    } else if (said >= 0) reveal(said, 120);
   }
 
   function reveal(i, ms = 300) {
@@ -736,6 +737,8 @@ export default function chalkboard(root, ctx) {
       if (!s) continue;
       s.style.setProperty('--wd', clamp(ms, 80, 600) + 'ms');
       s.classList.remove('wait');
+      // words skipped over in one go (a late start, a slow frame) are written at once; only the newest is wiped on
+      if (k < i || i - cur.lit > 1) s.classList.add('inst');
       s.classList.add('on');
       const r = rel(s);
       chalk.style.left = r.x + r.w + 'px';
@@ -947,7 +950,8 @@ export default function chalkboard(root, ctx) {
     const fin = () => { if (!done) { done = true; onDone?.(); } };
     const fn = (k) => { lyr.light(k); if (k >= lyr.spans.length - 1) fin(); };
     if (!line.wordTimes?.length) later(0.8, () => alive() && fin());
-    else if (said >= 0) fn(said);
+    // words already sung when the line goes up are just there: no wipe that a slow first frame could catch at zero
+    else if (said >= 0) { lyr.spans.slice(0, said + 1).forEach((sp) => sp.classList.add('inst')); fn(said); }
     return fn;
   }
 

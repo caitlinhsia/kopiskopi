@@ -459,10 +459,6 @@ export default function magnets(root, ctx) {
       handJob = { t: 0, x: r.x + r.w * 0.5 - hw * 0.45, y: r.y + r.h * 0.4, from: H + hw * 0.4, hold, drag, onGrab, grabbed: false, done, rot: rand(-16, 10) };
     });
   }
-  // reach for a handle; resolves the moment it is grabbed so the line can go up while the hand leaves
-  function grab(r, onGrab) {
-    return new Promise((res) => { reach(r, { hold: 0.1, onGrab: () => { onGrab(); res(); } }); });
-  }
   function moveHand(dt) {
     if (!handJob) { hand.style.opacity = 0; return; }
     const j = handJob, IN = 0.38, OUT = 0.42;
@@ -636,7 +632,8 @@ export default function magnets(root, ctx) {
     await fontReady(fam.split(',')[0].replace(/'/g, ''), fam.includes('Fredoka') ? 700 : 400);
     if (!alive()) return;
     look(rectOf(freezer), 0.06, 2.2);
-    if (frzS.to > -1) { await grab(rectOf(freezer.querySelector('.handle')), () => setFreezer(true)); if (!alive()) return; }
+    // the door swings open at once: the line can't wait for a hand to find the handle
+    setFreezer(true);
     tub?.remove();
     const [bg, ink, flavour] = pick(TUBS);
     tub = el('div', 'tub', fin);
@@ -654,7 +651,7 @@ export default function magnets(root, ctx) {
     await fontReady('Permanent Marker', 400);
     if (!alive()) return;
     look(rectOf(inside), 0.04, 1.6);
-    if (!isOpen()) { await grab(rectOf(door.querySelector('.handle')), () => setOpen(true)); if (!alive()) return; }
+    if (!isOpen()) setOpen(true);
     leftover?.remove();
     const tb = el('div', 'left', inside);
     tb.style.top = pick([12, 41]) + '%';
