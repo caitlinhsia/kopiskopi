@@ -32,6 +32,8 @@ const REMARKS = ['ON TIME', 'BOARDING', 'DEPARTED', 'DELAYED', 'LAST CALL'];
 const SANS = "'Space Grotesk', 'Overpass', system-ui, sans-serif";
 const MARKER = "'Permanent Marker', cursive";
 const SERIF = "'Playfair Display', Georgia, serif";
+const CHALK = "'Caveat', 'Permanent Marker', cursive";
+const LEDS = [['#ffa53a', '#ff7a00'], ['#7dff8a', '#21c23a'], ['#ff5a4a', '#e0141c'], ['#e8f4ff', '#8fc7ff'], ['#ffd84a', '#f2a900']];
 const SPRAY = ['#ff3d7f', '#2ee6a8', '#ffd23f', '#58b6ff', '#ff7a2e', '#c77dff'];
 const CONTACTS = ['mum', 'him', 'Lou', 'work (ignore)', 'Mei', 'little sis', 'the group chat'];
 // a different city out of the window at each stop
@@ -304,6 +306,17 @@ css('subway-collage', `
 .sc-subway .tvm .btn.on { background-image: var(--gr); filter: drop-shadow(0 .3vmin .3vmin rgba(0,0,0,.4)); }
 .sc-subway .tvm .tix { border-radius: 0; background: #fdfbf3 var(--gr); clip-path: ${tornPath('b', 18)}; }
 .sc-subway .tvm .slot { border-radius: 0; }
+.sc-subway .notice { position: absolute; z-index: 5; background: #f5f0e2 var(--gr); color: #15130f; filter: drop-shadow(.3vmin .6vmin .8vmin rgba(0,0,0,.4)); --ghost: .2; --hero: #c2125f; }
+.sc-subway .notice .nt-head { position: absolute; left: 0; right: 0; top: 0; padding: .45em .8em; background: #15130f; color: #f5f0e2; font: 700 clamp(10px, 2vmin, 20px) / 1 ${SANS}; letter-spacing: .16em; }
+.sc-subway .notice .nt-txt { position: absolute; left: 6%; right: 6%; top: 20%; bottom: 15%; }
+.sc-subway .notice .nt-foot { position: absolute; left: 6%; right: 6%; bottom: 4%; font: 500 clamp(8px, 1.3vmin, 13px) / 1.2 ${SANS}; color: #6a6355; }
+.sc-subway .aboard { position: absolute; z-index: 8; left: 4%; bottom: 4%; width: 32%; height: 44%; background: #1f3a2e var(--gr); background-blend-mode: multiply; color: #f4f1e6;
+  border: 1.4vmin solid #8a5a33; box-shadow: .5vmin .9vmin 1.2vmin rgba(0,0,0,.45); --ghost: .16; --hero: #ffd23f; }
+.sc-subway .aboard::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 30% 40%, rgba(255,255,255,.08), transparent 60%); pointer-events: none; }
+.sc-subway .aboard .ab-head { position: absolute; left: 6%; right: 6%; top: 5%; font: 700 clamp(14px, 3.4vmin, 34px) / 1 ${CHALK}; color: #f7c9d6; text-decoration: underline; text-underline-offset: .15em; }
+.sc-subway .aboard .ab-txt { position: absolute; left: 6%; right: 6%; top: 20%; bottom: 16%; }
+.sc-subway .aboard .ab-sig { position: absolute; right: 6%; bottom: 4%; font: 700 clamp(11px, 2.2vmin, 22px) / 1 ${CHALK}; color: #bfe3d6; }
+.sc-subway.tall .aboard { left: 5%; width: 90%; bottom: 6%; height: 34%; }
 `);
 
 export default function subway(root, ctx) {
@@ -498,7 +511,7 @@ export default function subway(root, ctx) {
   }
   function setView(v) {
     view = v;
-    if (v === 'car') hideTvm(); else { clearOver(); clearCap(); }
+    if (v === 'car') { hideTvm(); hideChalk(); } else { clearOver(); clearCap(); }
     pv.classList.toggle('off', v !== 'platform');
     car.classList.toggle('off', v !== 'car');
   }
@@ -546,7 +559,7 @@ export default function subway(root, ctx) {
   const held = new Set();
   let tq = [], over = null, tvm = null, tvmLyr = null, cap = null, city = CITIES[0], progress = null, nWords = 1, lastMode = '';
   const after = (sec, fn) => { tq.push({ t: flipClock + sec, fn }); };
-  const fontsX = useFonts('Space+Grotesk:wght@500;700', 'Permanent+Marker', 'Playfair+Display:wght@700;900');
+  const fontsX = useFonts('Space+Grotesk:wght@500;700', 'Permanent+Marker', 'Playfair+Display:wght@700;900', 'Caveat:wght@700');
   const wordsOf = (l) => (l.words?.length ? l.words : (l.text || '').split(/\s+/).filter(Boolean)).slice(0, 12);
   const heroOf = (ws) => { let h = -1; ws.forEach((w, i) => { if (w.replace(/\W/g, '').length >= 4 && (h < 0 || w.length > ws[h].length)) h = i; }); return h; };
   const tallNow = () => root.clientWidth < root.clientHeight;
@@ -742,6 +755,42 @@ export default function subway(root, ctx) {
     return ly;
   }
 
+  // a printed passenger notice taped to the window
+  function noticeLine(l) {
+    const box = el('div', 'notice', ov);
+    over = box;
+    const tall = tallNow();
+    const w = tall ? 84 : rand(40, 52);
+    Object.assign(box.style, { left: (tall ? 8 : rand(8, 92 - w)) + '%', width: w + '%', top: (tall ? 50 : rand(46, 52)) + '%', height: (tall ? 32 : 40) + '%', rotate: rand(-3, 3).toFixed(1) + 'deg' });
+    el('div', 'nt-head', box, pick(['PASSENGER NOTICE', 'PLEASE NOTE', 'LOST PROPERTY', 'SERVICE CHANGE']));
+    el('div', 'nt-foot', box, `${STOPS[si % STOPS.length]} line · by order of the night manager`);
+    tape(box, { x: 8, y: 0, rot: -20, w: '7vmin' }); tape(box, { x: 92, y: 0, rot: 18, w: '7vmin' });
+    const t = el('div', 'nt-txt', box);
+    if (!still) anim(box, [{ transform: 'translateY(-14%) rotate(-4deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    return lyric(t, l, { family: SERIF, weight: 900, lineHeight: 1.02, maxSize: 150, gap: 0.24, fill: 0.92, entrance: false });
+  }
+  // on the platform: the station staff chalk the line on an A-board
+  let chalkEl = null;
+  function hideChalk() {
+    if (!chalkEl) return;
+    const c = chalkEl; chalkEl = null;
+    if (still) { c.remove(); return; }
+    anim(c, [{ opacity: 1 }, { opacity: 0, transform: 'translateY(6%)' }], { duration: 300, fill: 'forwards' }).finished.then(() => c.remove(), () => c.remove());
+  }
+  async function chalkLine(l) {
+    hideChalk();
+    const c = el('div', 'aboard', pv);
+    chalkEl = c;
+    el('div', 'ab-head', c, pick(['SERVICE UPDATE', 'TONIGHT', 'NOTICE', 'STAFF SAY']));
+    const t = el('div', 'ab-txt', c);
+    el('div', 'ab-sig', c, pick(['— the station master', '— Uncle Lim, platform 2', '— staff', '— thank you for travelling']));
+    if (!still) anim(c, [{ transform: 'translateY(20%) rotate(-3deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 480, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    await fontsX; await fontReady(CHALK, 700);
+    if (chalkEl !== c) return;
+    tvmLyr = lyric(t, l, { family: CHALK, weight: 700, lineHeight: 1, maxSize: 150, gap: 0.24, fill: 0.92 });
+    if (said >= 0) tvmLyr.light(said);
+  }
+
   function arrive() {
     const name = STOPS[si % STOPS.length];
     sName.textContent = name;
@@ -772,7 +821,7 @@ export default function subway(root, ctx) {
     anim(g, frames, { duration: kind === 'sign' ? 320 : 700, easing: kind === 'sign' ? 'steps(5)' : 'ease-out', fill: 'forwards' }).finished.then(() => g.remove(), () => g.remove());
   }
   const LEDS = [['#ffa53a', '#ff8a00', 'rgba(255,120,0,.6)'], ['#7dff8a', '#2bff5a', 'rgba(40,255,90,.5)'], ['#ff5a3a', '#ff2a00', 'rgba(255,60,0,.55)'], ['#ffd56a', '#ffb000', 'rgba(255,180,0,.55)']];
-  let ledI = 0;
+  let ledI = 0, lastPlat = '', lastLed = -1;
 
   // on the platform, the line goes up on the board
   function platformLine(l) {
@@ -785,8 +834,13 @@ export default function subway(root, ctx) {
       statusTxt.textContent = 'Delayed';
       return;
     }
-    if (!l.isChorus && !boarding && chance(0.38)) ticketLine(l); else hideTvm();
-    flaps(l.words, !!l.isChorus, clamp(l.duration * 0.15, 200, 500), !l.wordTimes?.length);
+    // the board, the ticket machine or the chalked A-board: never the same one twice running
+    let pm = l.isChorus || boarding ? 'board' : pick(['board', 'ticket', 'chalk']);
+    if (pm === lastPlat) pm = pm === 'board' ? pick(['ticket', 'chalk']) : 'board';
+    lastPlat = pm;
+    if (pm === 'ticket') ticketLine(l); else hideTvm();
+    if (pm === 'chalk') { chalkLine(l); flaps([pick(['SEE BOARD', 'SERVICE NOTICE', 'MIND THE GAP'])], false, 260, true); }
+    else { hideChalk(); flaps(l.words, !!l.isChorus, clamp(l.duration * 0.15, 200, 500), !l.wordTimes?.length); }
     statusTxt.textContent = l.isChorus ? `Now boarding, platform ${plat}` : l.isLast ? 'Final call' : 'On time';
     // after a few lines (or when the chorus hits) the train pulls in behind the board
     if (!boarding && (platLines >= platGoal || (l.isChorus && platLines >= 2))) { boarding = true; trainIn(); }
@@ -848,11 +902,11 @@ export default function subway(root, ctx) {
     // most lines go up on the sign; others in the dark glass, on the route
     // map, a passenger's phone or paper, a tag on the window, or read out
     const r = Math.random();
-    if (l.isChorus) mode = r < 0.25 ? 'tag' : 'sign';
-    else if (inStation) mode = r < 0.4 ? 'announce' : 'sign';
-    else mode = r < 0.28 ? 'sign' : r < 0.4 ? 'glass' : r < 0.54 ? 'route' : r < 0.68 ? 'phone' : r < 0.8 ? 'news' : 'tag';
+    const pool = l.isChorus ? ['sign', 'sign', 'tag', 'notice'] : inStation ? ['announce', 'sign', 'notice'] : ['sign', 'sign', 'glass', 'route', 'phone', 'news', 'tag', 'notice'];
+    mode = pick(pool);
     if (signNext) { mode = 'sign'; signNext = false; }
-    if (mode === lastMode && mode !== 'sign') mode = 'sign';
+    // never the same treatment twice running
+    while (mode === lastMode) mode = pick(pool);
     lastMode = mode;
     clearCap(false);
     await Promise.all([fontReady(FAM), fontReady("'Press Start 2P'"), fontsIn.then(() => fontReady(GLASS, 300)), fontsX.then(() => Promise.all([fontReady(SANS, 700), fontReady(MARKER), fontReady(SERIF, 900)]))]);
@@ -861,7 +915,7 @@ export default function subway(root, ctx) {
     if (mode !== 'sign' && mode !== 'glass') {
       refl.textContent = '';
       lyric(txt, { text: inStation ? `This is ${STOPS[si % STOPS.length]}` : `Next: ${STOPS[si % STOPS.length]}` }, { family: FAM, lineHeight: 0.95, maxSize: 160, gap: 0.32, fill: 0.86, upper: true, timed: false, hero: false, entrance: false });
-      lyr = mode === 'route' ? routeLine(l) : mode === 'phone' ? phoneLine(l) : mode === 'news' ? newsLine(l) : mode === 'tag' ? tagLine(l) : caption('', l);
+      lyr = mode === 'route' ? routeLine(l) : mode === 'phone' ? phoneLine(l) : mode === 'news' ? newsLine(l) : mode === 'tag' ? tagLine(l) : mode === 'notice' ? noticeLine(l) : caption('', l);
       if (said >= 0) lyr?.light(said);
       return;
     }
@@ -883,6 +937,9 @@ export default function subway(root, ctx) {
       const pix = chance(0.3) && !l.isChorus;
       txt.style.setProperty('--ljust', pick(['center', 'center', 'flex-start']));
       txt.style.setProperty('--hero', l.isChorus ? '#fff' : '#ffe9b0');
+      // the sign changes colour each time it's used
+      let li = Math.floor(rand(0, LEDS.length)); if (li === lastLed) li = (li + 1) % LEDS.length; lastLed = li;
+      txt.style.setProperty('--led', LEDS[li][0]); txt.style.setProperty('--led2', LEDS[li][1]);
       lyr = pix
         ? lyric(txt, l, { family: "'Press Start 2P', monospace", lineHeight: 1.25, maxSize: 90, gap: 0.5, fill: 0.92, upper: true })
         : lyric(txt, l, { family: FAM, lineHeight: 0.95, maxSize: 260 * rand(0.8, 1), gap: 0.32, fill: 0.92, upper: true });
