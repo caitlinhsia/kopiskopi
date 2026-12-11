@@ -836,7 +836,7 @@ export default function chat(root, ctx) {
       emoEl[e]?.classList.remove('hit');
       root.classList.remove('typing');
       later(() => root.classList.remove('emoji'), 400);
-    } else if (!(await theyType(alive, 420, from))) return;
+    } else if (!(await theyType(alive, 300, from))) return;
     if (alive()) bubble(side, e, { big: true, from });
   }
   // a pasted link with a preview card
@@ -1493,7 +1493,7 @@ export default function chat(root, ctx) {
         }, line.duration * 0.45);
       }
     } else {
-      if (!(await theyType(alive, Math.min(line.duration * (mode === 'group' ? 0.18 : 0.28), 900), from))) return;
+      if (!(await theyType(alive, Math.min(line.duration * 0.12, 420), from))) return; // dots only for a beat: the lyric bubble is up while it's sung
       rcpt?.remove(); rcpt = null;
       const m = bubble('in', line.text, { big, line, effect: fx(line), from, quote });
       current = m;

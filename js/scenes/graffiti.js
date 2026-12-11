@@ -751,12 +751,14 @@ export default function graffiti(root, ctx) {
     can.style.opacity = 0;
     const kind = line.isChorus ? 'neon' : chance(0.6) ? 'gild' : 'etch';
     const [fam, wt, sty] = GLASS[kind];
-    await Promise.race([document.fonts.load(`${sty}${wt} 40px ${fam}`).catch(() => {}), sleep(1500)]);
+    await Promise.race([document.fonts.load(`${sty}${wt} 40px ${fam}`).catch(() => {}), sleep(700)]);
     if (!alive()) return;
     go(1, cracking ? 0.35 : 0);
+    // the wall lines left behind fade now, so a half-seen old line never passes for the current one
+    fadeOld();
     sign.textContent = lineNo % 3 === 0 ? pick(SHOPS) : sign.textContent;
     pane = makePane(line, kind, fam, wt, sty);
-    pane.born = t + (cam.panel === 1 && Math.abs(cam.cx - W * 1.5) < W * 0.1 ? 0.15 : 0.9);
+    pane.born = t + (cam.panel === 1 && Math.abs(cam.cx - W * 1.5) < W * 0.1 ? 0.1 : 0.45);
     remnants = [];
     cur = { line, glass: true, pane, lit: -1 };
     await walk(line, alive);
