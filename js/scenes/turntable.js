@@ -86,6 +86,8 @@ css('turntable', `
 .sc-turntable .dk .liner { transition: opacity .5s, filter .5s; }
 .sc-turntable .dk .liner.quiet .txt { opacity: .28; filter: blur(1px); }
 .sc-turntable .dk .liner.hush .txt { opacity: .06; filter: blur(2px); }
+/* words still to be sung sit in their rows: no entrance offset nudging them into the row above */
+.sc-turntable .dk .liner .txt .lw.wait { transform: none !important; }
 .sc-turntable .dk .liner { transition: opacity .35s; } .sc-turntable .dk .liner.leaning { opacity: 0; }
 .sc-turntable .dk .liner .txt { transition: opacity .5s, filter .5s; }
 .sc-turntable .dk .liner .txt { padding: 0 4%; --hero-scale: 1.06; will-change: transform; } /* it drifts every frame: its own layer, so nothing behind it repaints */
@@ -556,7 +558,7 @@ export default function turntable(root, ctx) {
   // typed notes, a soft heavy serif; the chorus is always the caps
   const FACES = {
     ital: { family: "'Playfair Display', Georgia, serif", weight: 700, style: 'italic', lh: 1.1, gap: 0.24, max: 110 },
-    caps: { family: "'Bebas Neue', sans-serif", weight: 400, style: 'normal', lh: 0.98, gap: 0.22, max: 150, upper: true, cls: 'f-caps' },
+    caps: { family: "'Bebas Neue', sans-serif", weight: 400, style: 'normal', lh: 1.06, gap: 0.22, max: 150, upper: true, cls: 'f-caps' },
     mono: { family: "'Courier Prime', monospace", weight: 700, style: 'normal', lh: 1.3, gap: 0.5, max: 60, cls: 'f-mono' },
     soft: { family: "'Fraunces', 'Playfair Display', serif", weight: 800, style: 'normal', lh: 1.02, gap: 0.22, max: 120 },
     marker: { family: "'Permanent Marker', cursive", weight: 400, style: 'normal', lh: 1.08, gap: 0.26, max: 120, cls: 'f-marker' },

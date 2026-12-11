@@ -1066,7 +1066,7 @@ export default function chat(root, ctx) {
     fieldRow('ringtone', field === 'ringtone', pick(['Default', 'Radar', 'Opening', 'Chimes', ctx.track?.name || 'Default']));
     fieldRow('notes', field === 'notes', pick(ASIDES));
     if (!isTall()) fieldRow('birthday', false, pick(['3 June', '14 February', '29 October', '1 January']));
-    later(() => { if (alive()) focusOn(target); }, reduce ? 0 : 450);
+    later(() => { if (alive()) focusOn(target, 1.16, 1); }, reduce ? 0 : 450); // a light lean: the name at the top stays in frame
     if (field !== 'name') later(() => { if (alive()) target.classList.add('on'); }, Math.max(700, (line.duration || 2000) * 0.6));
     appContact = c;
     return spans;
