@@ -10,7 +10,7 @@ export const GROUPS = [
     ['sticky', 'Corkboard', ''],
     ['popups', "Back in ’99", ''],
   ] },
-  { code: 'B', name: 'Smash & make a mess', scenes: [
+  { code: 'B', name: 'Make a mess', scenes: [
     ['graffiti', 'Back Alley', ''],
     ['magnets', 'Fridge Magnets', ''],
     ['chalkboard', 'Classroom', ''],
@@ -27,7 +27,7 @@ export const GROUPS = [
     ['rain', 'Rainy Window', ''],
     ['plane', 'Far Away', ''],
   ] },
-  { code: 'E', name: 'All of it', scenes: [
+  { code: 'M', name: 'All of it', scenes: [
     ['mashup', 'Mashup', ''],
   ] },
 ];
@@ -36,7 +36,7 @@ export const GROUPS = [
 export const READY = new Set(GROUPS.flatMap((g) => g.scenes.map(([id]) => id)));
 
 export const SCENES = GROUPS.flatMap((g) =>
-  g.scenes.map(([id, name, blurb], i) => ({ id, name, blurb, code: `${g.code}${i + 1}`, group: g.name, ready: READY.has(id) })));
+  g.scenes.map(([id, name, blurb], i) => ({ id, name, blurb, code: g.scenes.length > 1 ? `${g.code}${i + 1}` : g.code, group: g.name, ready: READY.has(id) })));
 export const READY_SCENES = SCENES.filter((s) => s.ready);
 
 export const sceneById = (id) => SCENES.find((s) => s.id === id);
