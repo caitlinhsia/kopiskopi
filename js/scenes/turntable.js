@@ -586,6 +586,24 @@ export default function turntable(root, ctx) {
     void b;
   };
   sideText();
+  // after layout, the whole block must sit inside the notes and inside the frame, with room to spare:
+  // every row counted, in whatever face and slant, measured untransformed (camera moves and drift ignored)
+  const layoutAt = (n) => { let x = 0, y = 0; while (n && n !== root) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; } return [x, y]; };
+  function fitLiner(l) {
+    if (!l?.spans.length || !txt.clientWidth) return;
+    let size = l.size;
+    const tall = root.classList.contains('tall');
+    for (let i = 0; i < 24; i++) {
+      const [tx, ty] = layoutAt(txt);
+      const maxB = Math.min(ty + txt.clientHeight, root.clientHeight * (tall ? 0.88 : 0.94));
+      const maxR = Math.min(tx + txt.clientWidth, root.clientWidth * 0.97);
+      let b = 0, r = 0, t = Infinity;
+      for (const sp of l.spans) { const [x, y] = layoutAt(sp); b = Math.max(b, y + sp.offsetHeight * 1.04); r = Math.max(r, x + sp.offsetWidth * 1.07); t = Math.min(t, y); }
+      if (b <= maxB && r <= maxR && t >= ty - 1) break;
+      size *= 0.92;
+      txt.style.fontSize = size + 'px';
+    }
+  }
   async function showLyric(line) {
     const alive = lseq.next();
     said = -1;
@@ -612,6 +630,7 @@ export default function turntable(root, ctx) {
     lyr = lyric(txt, line, { family: f.family, weight, lineHeight: f.lh, maxSize: f.max * rand(1, 1.35), gap: f.gap, upper: f.upper, fill: rand(0.86, 0.97) });
     txt.style.fontStyle = style;
     txt.style.alignContent = vAlign;
+    fitLiner(lyr);
     held = { ang: rand(-3.5, 3.5), dx: rand(-2, 2), dy: rand(-1.5, 1.5), t0: clock };
     const from = face === 'caps' ? { opacity: 0, transform: 'scaleY(1.4)', filter: 'blur(6px)' } : face === 'mono' ? { opacity: 0, clipPath: 'inset(0 100% 0 0)' } : { opacity: 0, transform: 'translateY(.4em)' };
     // land at the liner's own resting opacity: under the phone or the bars it stays faded, not full for the length of the entrance

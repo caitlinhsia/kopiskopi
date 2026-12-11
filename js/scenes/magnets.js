@@ -167,7 +167,8 @@ css('magnets', `
 .sc-magnets .txt.toy .lw { padding: 0 .05em; letter-spacing: .02em; }
 .sc-magnets .txt.toy .lw b { display: inline-block; font-weight: 700; color: var(--c); rotate: var(--lr, 0deg);
   text-shadow: 0 .045em 0 color-mix(in srgb, var(--c) 55%, #000), 0 .12em .14em rgba(0,0,0,.3); }
-.sc-magnets .crayon .lw:not(.wait) { color: var(--c); }
+.sc-magnets .crayon { --ghost: .3; }
+.sc-magnets .crayon .lw { color: var(--c, #2b2b2b); }
 /* the chorus: food floating in the open fridge */
 .sc-magnets .float { position: absolute; inset: 0; transform-style: preserve-3d; perspective: 900px; }
 .sc-magnets .item { position: absolute; transform-style: preserve-3d; will-change: transform; }
@@ -452,9 +453,15 @@ export default function magnets(root, ctx) {
   function reach(r, { hold = 0.25, drag = null, onGrab } = {}) {
     if (still.matches) { onGrab?.(); if (drag) drag.remove(); return wait(0); }
     const hw = fw * 0.2;
+    // a new reach takes over the hand: the one it replaces is finished off, so nobody waits on it forever
+    if (handJob) { const j = handJob; handJob = null; if (!j.grabbed) j.onGrab?.(); j.drag?.remove(); j.done(); }
     return new Promise((done) => {
       handJob = { t: 0, x: r.x + r.w * 0.5 - hw * 0.45, y: r.y + r.h * 0.4, from: H + hw * 0.4, hold, drag, onGrab, grabbed: false, done, rot: rand(-16, 10) };
     });
+  }
+  // reach for a handle; resolves the moment it is grabbed so the line can go up while the hand leaves
+  function grab(r, onGrab) {
+    return new Promise((res) => { reach(r, { hold: 0.1, onGrab: () => { onGrab(); res(); } }); });
   }
   function moveHand(dt) {
     if (!handJob) { hand.style.opacity = 0; return; }
@@ -578,7 +585,8 @@ export default function magnets(root, ctx) {
     const fam = pick(CRAYON);
     await fontReady(fam.split(',')[0].replace(/'/g, ''), 400);
     if (!alive()) return;
-    if (drawing) { const old = drawing; drawing = null; look(rectOf(old), 0.3, 2); await reach(rectOf(old), { drag: old }); if (!alive()) return; }
+    // the old drawing gets pulled off while the new one goes up, so the door is never empty
+    if (drawing) { const old = drawing; drawing = null; reach(rectOf(old), { drag: old }); }
     const p = el('div', 'paper drawing', face);
     const w = rand(54, 66), h = rand(36, 44);
     Object.assign(p.style, { width: w + '%', height: h + '%', left: rand(6, 94 - w - 8) + '%', top: rand(12, 92 - h - 4) + '%', rotate: rand(-6, 6).toFixed(1) + 'deg' });
@@ -588,7 +596,7 @@ export default function magnets(root, ctx) {
     el('div', 'sig', p, pick(['by Mia, 6', 'Ethan', 'love Zoe xx', 'by Lila', 'Jun Jie']));
     drawing = p;
     lyr = lyric(lbl, l, { entrance: 'pop', family: fam, weight: 400, lineHeight: 1.1, maxSize: 110, gap: 0.28, fill: 0.94 });
-    lyr.spans.forEach((s) => s.style.setProperty('--c', pick(TOYS)));
+    lyr.spans.forEach((s) => s.style.setProperty('--c', pick(['#d42a1f', '#1f5fc4', '#178244', '#7f2fb3', '#c4410a'])));
     if (said >= 0) lyr.light(said);
     if (!still.matches) anim(p, [{ transform: 'translateZ(40px) scale(1.12)', opacity: 0 }, { transform: 'translateZ(2px) scale(1)', opacity: 1, offset: 0.6 }, { transform: 'translateZ(2px) scale(1.02)' }, { transform: 'translateZ(2px) scale(1)' }], { duration: 420, easing: 'cubic-bezier(.3,1.4,.5,1)', fill: 'none' });
     look(rectOf(p), 0.16, 2.2);
@@ -598,7 +606,7 @@ export default function magnets(root, ctx) {
   async function onTake(l, alive) {
     await Promise.all([fontReady('Alfa Slab One', 400), fontReady('Oswald', 500)]);
     if (!alive()) return;
-    if (take) { const old = take; take = null; look(rectOf(old), 0.3, 2); await reach(rectOf(old), { drag: old }); if (!alive()) return; }
+    if (take) { const old = take; take = null; reach(rectOf(old), { drag: old }); }
     const p = el('div', 'paper take', face);
     const w = rand(62, 74), h = rand(48, 56);
     Object.assign(p.style, { width: w + '%', height: h + '%', left: rand(5, 95 - w - 6) + '%', top: rand(8, 92 - h - 4) + '%', rotate: rand(-4, 4).toFixed(1) + 'deg' });
@@ -628,7 +636,7 @@ export default function magnets(root, ctx) {
     await fontReady(fam.split(',')[0].replace(/'/g, ''), fam.includes('Fredoka') ? 700 : 400);
     if (!alive()) return;
     look(rectOf(freezer), 0.06, 2.2);
-    if (frzS.to > -1) { await reach(rectOf(freezer.querySelector('.handle')), { hold: 0.1, onGrab: () => setFreezer(true) }); if (!alive()) return; }
+    if (frzS.to > -1) { await grab(rectOf(freezer.querySelector('.handle')), () => setFreezer(true)); if (!alive()) return; }
     tub?.remove();
     const [bg, ink, flavour] = pick(TUBS);
     tub = el('div', 'tub', fin);
@@ -646,7 +654,7 @@ export default function magnets(root, ctx) {
     await fontReady('Permanent Marker', 400);
     if (!alive()) return;
     look(rectOf(inside), 0.04, 1.6);
-    if (!isOpen()) { await reach(rectOf(door.querySelector('.handle')), { hold: 0.1, onGrab: () => setOpen(true) }); if (!alive()) return; }
+    if (!isOpen()) { await grab(rectOf(door.querySelector('.handle')), () => setOpen(true)); if (!alive()) return; }
     leftover?.remove();
     const tb = el('div', 'left', inside);
     tb.style.top = pick([12, 41]) + '%';
@@ -658,7 +666,7 @@ export default function magnets(root, ctx) {
     if (said >= 0) lyr.light(said);
     if (!still.matches) {
       // the hand pulls the tub forward off the shelf
-      later(0.5, () => reach(rectOf(tb), { hold: 0.2, onGrab: () => anim(tb, [{ scale: '1' }, { scale: '1.22' }], { duration: 500, easing: 'cubic-bezier(.3,1.3,.5,1)' }) }));
+      later(0.5, () => leftover === tb && alive() && reach(rectOf(tb), { hold: 0.2, onGrab: () => anim(tb, [{ scale: '1' }, { scale: '1.22' }], { duration: 500, easing: 'cubic-bezier(.3,1.3,.5,1)' }) }));
     }
   }
 
