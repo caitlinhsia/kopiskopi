@@ -11,8 +11,11 @@ css('mashup', `
 `);
 
 // loud, wide scenes that suit a chorus
-const BIG = new Set(['poster', 'bignight', 'neonsign', 'stadium', 'nightdrive', 'graffiti', 'subway', 'filmcards', 'turntable', 'ticker', 'stars']);
+const BIG = new Set(['poster', 'bignight', 'graffiti', 'subway', 'filmcards', 'turntable', 'ticker', 'stars']);
+const AHEAD = 2; // scenes of each kind loaded ahead, so a switch every line or two never waits
 const stayFor = () => (Math.random() < 0.5 ? 1 : 2); // lines each scene gets before the next one takes over
+// scenes whose first line is a set-up shot (the departure board, the title on the board) always get two
+const TWO = new Set(['subway', 'chalkboard']);
 
 const TRANSITIONS = [
   // iris: the next scene opens from the middle of the screen
@@ -37,73 +40,137 @@ export default function mashup(root, ctx) {
   let since = 0;       // lines shown in the current scene
   let stay = 1;        // how many lines this scene gets (1 or 2)
   let lastChorus = null;
-  let ready = new Map(); // preloaded factories, keyed by 'big' / 'small'
+  const ready = { big: [], small: [] }; // preloaded factories, queued per kind
   let dead = false;
   let said = -1;        // words of the current line already sung
+  let latest = null;    // the line playing now (it can move on while a scene loads)
+  let paused = false;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const safe = (inst, fn, ...a) => { try { return inst?.[fn]?.(...a); } catch (e) { console.error('[mashup]', e); } };
 
   function choose(big) {
-    let opts = pool.filter((id) => BIG.has(id) === big && !used.has(id) && id !== cur?.id);
-    if (!opts.length) { pool.forEach((id) => BIG.has(id) === big && used.delete(id)); opts = pool.filter((id) => BIG.has(id) === big && id !== cur?.id); }
+    const queued = new Set([...ready.big, ...ready.small].map((x) => x.id));
+    let opts = pool.filter((id) => BIG.has(id) === big && !used.has(id) && id !== cur?.id && !queued.has(id));
+    if (!opts.length) { pool.forEach((id) => BIG.has(id) === big && used.delete(id)); opts = pool.filter((id) => BIG.has(id) === big && id !== cur?.id && !queued.has(id)); }
+    if (!opts.length) opts = pool.filter((id) => BIG.has(id) === big);
     const id = pick(opts);
     used.add(id);
     return id;
   }
-  // load the next scene of each kind ahead of time, so the switch is instant
+  // load the next scenes of each kind ahead of time, so the switch is instant
   function preload(kind) {
-    const id = choose(kind === 'big');
-    const p = loadScene(id).then((factory) => ({ id, factory }));
-    ready.set(kind, p);
-    return p;
+    while (ready[kind].length < AHEAD) {
+      const id = choose(kind === 'big');
+      const slot = { id, v: undefined };
+      slot.p = loadScene(id).then((factory) => (slot.v = { id, factory }), (e) => { console.error('[mashup]', id, e); return (slot.v = null); });
+      ready[kind].push(slot);
+    }
   }
   preload('big'); preload('small');
 
-  async function switchTo(kind, line) {
-    const { id, factory } = await ready.get(kind);
-    preload(kind);
-    if (dead) return;
+  // a scene leaves: destroyed and removed, once
+  function drop(o) {
+    if (!o || o.gone) return;
+    o.gone = true;
+    leaving = leaving.filter((x) => x !== o);
+    if (warm === o) warm = null;
+    safe(o.inst, 'destroy');
+    o.layer.remove();
+  }
+
+  // builds a scene in a new layer and hands it its first line
+  function mount({ id, factory }, line, hidden) {
     const layer = el('div', 'layer', root);
+    if (hidden) layer.style.visibility = 'hidden';
     let inst;
     try { inst = factory(layer, ctx) || {}; } catch (e) { console.error('[mashup]', e); inst = {}; }
-    document.body.dataset.meta = inst.meta || 'light';
     if (ctx.track) safe(inst, 'onTrack', ctx.track);
     safe(inst, 'onColors', ctx);
-    if (line) {
-      safe(inst, 'onLine', line, { jump: false });
-      // words sung while the scene was loading
-      for (let i = 0; i <= said; i++) safe(inst, 'onWord', { line, index: i, word: line.words[i] });
-    }
-    const old = cur;
-    cur = { id, inst, layer };
-    since = 0;
-    stay = stayFor();
-    if (old) {
-      leaving.push(old);
-      const anims = pick(TRANSITIONS)(layer, old.layer);
-      Promise.all(anims.map((a) => a.finished)).catch(() => {}).then(() => {
-        leaving = leaving.filter((o) => o !== old);
-        safe(old.inst, 'destroy');
-        old.layer.remove();
-      });
-    }
+    if (paused) safe(inst, 'onPause', true);
+    if (line) safe(inst, 'onLine', line, { jump: false });
+    return { id, inst, layer, line };
   }
+
+  // the new scene takes over from the old one with a transition
+  function reveal(next) {
+    const { layer, inst } = next;
+    layer.style.visibility = '';
+    document.body.dataset.meta = inst.meta || 'light';
+    const old = cur;
+    cur = next;
+    since = 0;
+    stay = TWO.has(next.id) ? 2 : stayFor();
+    if (!old) return;
+    // quick switches: never more than one old scene still playing out underneath
+    leaving.slice().forEach(drop);
+    leaving.push(old);
+    const anims = reduce
+      ? [anim(layer, [{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: 'linear' })]
+      : pick(TRANSITIONS)(layer, old.layer);
+    Promise.all(anims.map((a) => a.finished)).catch(() => {}).then(() => {
+      drop(old);
+      // the new scene is fully in: let go of its clip/transform so it composites normally
+      for (const a of anims) if (a.effect?.target === layer) a.cancel();
+    });
+  }
+
+  // the next queued scene of a kind (never the one on screen now)
+  function take(kind, loadedOnly) {
+    const q = ready[kind];
+    let i = q.findIndex((x) => x.id !== cur?.id && (!loadedOnly || x.v));
+    if (i < 0) { if (loadedOnly) return null; i = 0; }
+    return q.splice(i, 1)[0];
+  }
+
+  async function switchTo(kind) {
+    const next = await take(kind).p;
+    preload(kind);
+    if (dead || !next) return; // failed to load: the current scene keeps the line
+    const line = latest;
+    const sc = mount(next, line, false);
+    // words sung while the scene was loading
+    if (line) for (let i = 0; i <= said; i++) safe(sc.inst, 'onWord', { line, index: i, word: line.words[i] });
+    reveal(sc);
+  }
+
+  // scenes take a moment to set up (a camera move, a train pulling in), so
+  // the next one starts just before its line, hidden, and is shown on the line
+  const LEAD = 2600;
+  let warm = null;
+  function warmUp(t) {
+    if (warm || pending || !cur || dead || t.line !== latest || !latest?.nextLine) return;
+    if (since + 1 < stay) return;
+    const left = latest.time + latest.duration - t.pos;
+    if (left > LEAD || left < 200 || t.pos - latest.time < 250) return;
+    const line = latest.nextLine;
+    const kind = line.isChorus ? 'big' : 'small';
+    const slot = take(kind, true);
+    if (!slot) return; // not loaded yet: the switch will wait for it instead
+    preload(kind);
+    warm = mount(slot.v, line, true);
+  }
+  const warmTick = (t) => ({ ...t, line: warm.line, p: 0, word: -1, wordP: 0 });
 
   let pending = null; // the scene for the very first line is still loading
   return {
     meta: 'light',
-    onTrack(t) { safe(cur?.inst, 'onTrack', t); },
+    onTrack(t) { drop(warm); safe(cur?.inst, 'onTrack', t); },
     onColors(c) { safe(cur?.inst, 'onColors', c); },
     onLine(line, info) {
       said = -1;
+      latest = line;
       const chorus = !!line.isChorus;
       // every scene gets one or two lines, then the next one takes over;
       const seam = !cur || since + 1 >= stay;
       lastChorus = line.isGap ? lastChorus : chorus;
+      if (warm && (warm.line !== line || !seam)) drop(warm); // seeked away from it
+      if (seam && warm) { const w = warm; warm = null; reveal(w); return; }
       if (seam && !pending) {
-        pending = switchTo(chorus ? 'big' : 'small', line).finally(() => { pending = null; });
+        pending = switchTo(chorus ? 'big' : 'small').finally(() => { pending = null; });
         return;
       }
+      if (pending && !cur) return; // the first scene will pick this line up when it lands
       since++;
       safe(cur?.inst, 'onLine', line, info);
     },
@@ -112,12 +179,14 @@ export default function mashup(root, ctx) {
     onTick(t) {
       safe(cur?.inst, 'onTick', t);
       for (const o of leaving) safe(o.inst, 'onTick', t);
+      if (warm) safe(warm.inst, 'onTick', warmTick(t));
+      else if (t.playing) warmUp(t);
     },
-    onPause(p) { safe(cur?.inst, 'onPause', p); },
-    onReset() { safe(cur?.inst, 'onReset'); },
+    onPause(p) { paused = p; safe(cur?.inst, 'onPause', p); for (const o of leaving) safe(o.inst, 'onPause', p); if (warm) safe(warm.inst, 'onPause', p); },
+    onReset() { drop(warm); safe(cur?.inst, 'onReset'); },
     destroy() {
       dead = true;
-      for (const o of [cur, ...leaving]) if (o) { safe(o.inst, 'destroy'); o.layer.remove(); }
+      for (const o of [cur, warm, ...leaving]) if (o) { safe(o.inst, 'destroy'); o.layer.remove(); }
     },
   };
 }

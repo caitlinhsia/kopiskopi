@@ -5,9 +5,11 @@
 // opening it. Choruses go to the group chat, everyone firing lines at once,
 // or the phone locks and the lines buzz in as notifications. The camera
 // drifts, tilts and zooms into whatever matters, and on wide screens the
-// loud lines echo big beside the phone.
-import { el, css, anim, rand, pick, chance, shuffle, clamp, sequencer, svg, fitRows, fontReady } from './lib.js';
-import { coversFor } from './art.js';
+// loud lines echo big beside the phone. Now and then it leaves Messages
+// for a contact card, a call ringing in, a shared playlist or the camera
+// roll, each with the line in it.
+import { el, css, anim, rand, pick, chance, shuffle, clamp, sequencer, svg, fitRows, fontReady, useFonts } from './lib.js';
+import { coversFor, GRADES } from './art.js';
 
 css('chat', `
 .sc-chat { overflow: hidden; display: grid; place-items: center; font-family: -apple-system, 'SF Pro Text', 'Inter Tight', 'Helvetica Neue', Arial, sans-serif;
@@ -148,6 +150,96 @@ css('chat', `
 .sc-chat .echo .lw { transition: color .25s; } .sc-chat .echo .lw:not(.wait) { color: color-mix(in srgb, var(--accent) 45%, transparent); }
 .sc-chat .phone { z-index: 1; }
 @media (prefers-reduced-motion: reduce) { .sc-chat .phone { transition: none; } .sc-chat .note { transition: none; } }
+
+.sc-chat .kb .sug { display: flex; height: calc(var(--w) * .085); align-items: center; border-bottom: 1px solid rgba(255,255,255,.06); }
+.sc-chat .kb .sug span { flex: 1; text-align: center; color: #fff; font-size: calc(var(--w) * .038); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: .2em 4px; border-radius: 6px; transition: background .1s; }
+.sc-chat .kb .sug span + span { border-left: 1px solid rgba(255,255,255,.12); }
+.sc-chat .kb .sug span.hit { background: #6b6b6f; }
+.sc-chat .kb .emo { display: none; grid-template-columns: repeat(8, 1fr); gap: calc(var(--w) * .012); padding: calc(var(--w) * .02) calc(var(--w) * .03); }
+.sc-chat .kb .emo i { width: auto; height: calc(var(--w) * .09); background: none; box-shadow: none; font-size: calc(var(--w) * .062); border-radius: 8px; }
+.sc-chat .kb .emo i.hit { background: #5a5a5e; transform: scale(1.35); }
+.sc-chat .kb .emo b { grid-column: 1 / -1; font-size: calc(var(--w) * .03); font-weight: 600; color: #8e8e93; text-transform: uppercase; letter-spacing: .04em; }
+.sc-chat.emoji .kb .rows { display: none; } .sc-chat.emoji .kb .emo { display: grid; }
+.sc-chat .qt { max-width: 70%; font-size: .66em; color: #c7c7cc; padding: .35em .7em; border-radius: .9em; border: 1px solid #3a3a3c; margin-bottom: .2em; line-height: 1.25; opacity: .85; }
+.sc-chat .qt::before { content: '↩ '; color: #8e8e93; }
+.sc-chat .msg.link { padding: 0; overflow: hidden; width: 66%; background: #262629 !important; border-radius: 1em; }
+.sc-chat .msg.link .im { aspect-ratio: 1.9; background: #333 center / cover; }
+.sc-chat .msg.link .lt { padding: .45em .7em .55em; }
+.sc-chat .msg.link .lt b { display: block; font-size: .78em; line-height: 1.2; font-weight: 600; }
+.sc-chat .msg.link .lt span { color: #8e8e93; font-size: .6em; }
+.sc-chat .avatar.emo { font-size: calc(var(--w) * .07); }
+.sc-chat .ib-pins { display: grid; grid-template-columns: repeat(3, 1fr); gap: .6em .3em; padding: .4em calc(var(--w) * .05) .5em; }
+.sc-chat .pin { display: flex; flex-direction: column; align-items: center; gap: .25em; position: relative; min-width: 0; }
+.sc-chat .pin .avatar { width: calc(var(--w) * .17); font-size: calc(var(--w) * .065); }
+.sc-chat .pin > span { font-size: .56em; color: #d1d1d6; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sc-chat .pin .bub { position: absolute; top: -.5em; left: 50%; max-width: 110%; background: #3a3a3c; color: #fff; font-size: .48em; padding: .2em .5em; border-radius: .8em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sc-chat .pin .badge { position: absolute; top: 0; right: 16%; width: .55em; height: .55em; border-radius: 50%; background: #0a84ff; border: 2px solid #000; }
+.sc-chat .app { position: absolute; inset: 0; z-index: 6; background: #000; color: #fff; display: flex; flex-direction: column; overflow: hidden; padding-top: calc(var(--w) * .14); }
+.sc-chat .app .lw.wait { opacity: .4; }
+.sc-chat .ap-top { display: flex; justify-content: space-between; padding: .2em calc(var(--w) * .05); color: #0a84ff; font-size: .72em; }
+.sc-chat .app.card { background: linear-gradient(#2c2c30, #000 45%); }
+.sc-chat .cd-av { align-self: center; width: calc(var(--w) * .28); aspect-ratio: 1; border-radius: 50%; background: #555 center / cover; display: grid; place-items: center; font-size: calc(var(--w) * .11); font-weight: 600; margin-top: .2em; box-shadow: 0 6px 24px rgba(0,0,0,.4); flex: none; }
+.sc-chat .cd-name { text-align: center; font-size: 1.3em; font-weight: 700; letter-spacing: -.02em; line-height: 1.12; padding: .3em .6em .1em; }
+.sc-chat .cd-sub { text-align: center; color: #8e8e93; font-size: .62em; }
+.sc-chat .cd-acts { display: flex; justify-content: center; gap: .45em; padding: .6em .5em; }
+.sc-chat .cd-acts div { width: 21%; background: #1c1c1e; border-radius: .7em; padding: .45em 0 .35em; display: flex; flex-direction: column; align-items: center; gap: .2em; color: #0a84ff; font-size: .52em; }
+.sc-chat .cd-acts svg { width: 1.9em; height: 1.9em; fill: #0a84ff; }
+.sc-chat .cd-f { margin: 0 calc(var(--w) * .05) .4em; background: #1c1c1e; border-radius: .7em; padding: .42em .7em; transition: box-shadow .25s; }
+.sc-chat .cd-f small { display: block; color: #8e8e93; font-size: .56em; margin-bottom: .12em; }
+.sc-chat .cd-f div { font-size: .76em; line-height: 1.25; }
+.sc-chat .cd-f.lyr div { font-size: .95em; font-weight: 600; }
+.sc-chat .cd-f.on { box-shadow: inset 0 0 0 1.5px #0a84ff; }
+.sc-chat .app.call { background: #111; align-items: center; text-align: center; }
+.sc-chat .cl-bg { position: absolute; inset: -10%; background: #333 center / cover; filter: blur(22px) brightness(.42) saturate(1.3); transform: scale(1.1); }
+.sc-chat .app.call > *:not(.cl-bg) { position: relative; }
+.sc-chat .cl-kind { margin-top: 1em; font-size: .66em; color: rgba(255,255,255,.72); font-variant-numeric: tabular-nums; }
+.sc-chat .cl-name { font-weight: 500; letter-spacing: -.02em; line-height: 1.1; padding: .2em .5em; }
+.sc-chat .cl-sub { font-size: .66em; color: rgba(255,255,255,.65); line-height: 1.3; }
+.sc-chat .cl-av { width: calc(var(--w) * .22); aspect-ratio: 1; border-radius: 50%; background: #555 center / cover; margin-top: .8em; display: grid; place-items: center; font-weight: 600; font-size: calc(var(--w) * .085); }
+.sc-chat .cl-mini { display: flex; gap: 30%; justify-content: center; width: 100%; margin-top: auto; font-size: .56em; }
+.sc-chat .cl-mini div { display: flex; flex-direction: column; align-items: center; gap: .3em; }
+.sc-chat .cl-mini i { width: 2.6em; height: 2.6em; border-radius: 50%; background: rgba(255,255,255,.18); display: grid; place-items: center; font-style: normal; font-size: 1.1em; }
+.sc-chat .cl-btns { display: flex; justify-content: space-around; width: 86%; margin: 1em 0 calc(var(--w) * .2); }
+.sc-chat .cl-btns div { display: flex; flex-direction: column; align-items: center; gap: .3em; font-size: .56em; }
+.sc-chat .cl-btns b { width: calc(var(--w) * .17); aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; }
+.sc-chat .cl-btns svg { width: 46%; fill: #fff; }
+.sc-chat .cl-btns .no b { background: #ff3b30; } .sc-chat .cl-btns .no svg { transform: rotate(135deg); }
+.sc-chat .cl-btns .yes b { background: #30d158; animation: chat-ring 1.1s ease-in-out infinite; }
+@keyframes chat-ring { 0%, 100% { box-shadow: 0 0 0 0 rgba(48,209,88,.6); } 50% { box-shadow: 0 0 0 .6em rgba(48,209,88,0); } }
+.sc-chat .app.call.live .yes, .sc-chat .app.call.live .cl-mini { display: none; } .sc-chat .app.call.live .cl-btns { justify-content: center; }
+.sc-chat .app.plist { background: linear-gradient(color-mix(in srgb, var(--accent) 45%, #121212), #121212 42%); padding-left: calc(var(--w) * .05); padding-right: calc(var(--w) * .05); }
+.sc-chat .pl-hd { display: flex; gap: .7em; align-items: flex-end; margin: .5em 0 .6em; }
+.sc-chat .pl-art { width: 36%; aspect-ratio: 1; display: grid; grid-template-columns: 1fr 1fr; box-shadow: 0 8px 24px rgba(0,0,0,.5); flex: none; overflow: hidden; }
+.sc-chat .pl-art i { background: #333 center / cover; }
+.sc-chat .pl-hd h4 { margin: 0; font-size: 1.05em; line-height: 1.1; font-weight: 800; letter-spacing: -.02em; }
+.sc-chat .pl-hd small { display: block; color: rgba(255,255,255,.65); font-size: .56em; margin-top: .3em; }
+.sc-chat .pl-ctl { display: flex; align-items: center; justify-content: space-between; margin-bottom: .4em; color: #b3b3b3; font-size: .7em; }
+.sc-chat .pl-ctl b { width: 2.4em; height: 2.4em; border-radius: 50%; background: color-mix(in srgb, var(--accent) 80%, #fff); display: grid; place-items: center; color: #000; }
+.sc-chat .pl-row { display: grid; grid-template-columns: auto 1fr auto; gap: .55em; align-items: center; padding: .3em 0; }
+.sc-chat .pl-row > i { width: 2.3em; aspect-ratio: 1; background: #333 center / cover; border-radius: 3px; }
+.sc-chat .pl-row b { display: block; font-weight: 500; font-size: .74em; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sc-chat .pl-row .pl-sub { color: #a7a7a7; font-size: .56em; }
+.sc-chat .pl-row em { font-style: normal; color: #a7a7a7; font-size: .56em; }
+.sc-chat .pl-row.now { background: rgba(255,255,255,.07); border-radius: .4em; margin: .2em -.4em 0; padding: .4em; }
+.sc-chat .pl-row.now b { color: color-mix(in srgb, var(--accent) 60%, #fff); white-space: normal; font-size: .95em; font-weight: 700; }
+.sc-chat .eqi { display: inline-flex; gap: 2px; align-items: flex-end; height: .9em; margin-right: .35em; vertical-align: -.1em; color: color-mix(in srgb, var(--accent) 60%, #fff); }
+.sc-chat .eqi u { width: 3px; background: currentColor; text-decoration: none; animation: chat-eq .8s ease-in-out infinite; }
+.sc-chat .eqi u:nth-child(2) { animation-delay: -.3s; } .sc-chat .eqi u:nth-child(3) { animation-delay: -.55s; }
+@keyframes chat-eq { 0%, 100% { height: 25%; } 50% { height: 100%; } }
+.sc-chat .ph-hd { display: flex; justify-content: space-between; align-items: baseline; padding: .2em calc(var(--w) * .04) .4em; }
+.sc-chat .ph-hd b { font-size: 1.2em; font-weight: 700; } .sc-chat .ph-hd span { color: #0a84ff; font-size: .66em; }
+.sc-chat .ph-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; }
+.sc-chat .ph-grid i { aspect-ratio: 1; background: #222 center / cover; transition: outline-color .2s; outline: 3px solid transparent; outline-offset: -3px; }
+.sc-chat .ph-grid i.on { outline-color: #0a84ff; }
+.sc-chat .ph-view { position: absolute; inset: 0; background: #000; display: flex; flex-direction: column; justify-content: center; padding-top: calc(var(--w) * .14); }
+.sc-chat .ph-img { width: 100%; aspect-ratio: 1; background: #222 center / cover; }
+.sc-chat .ph-cap { padding: .7em calc(var(--w) * .06); font-size: 1em; line-height: 1.25; font-weight: 500; }
+.sc-chat .ph-cap small { display: block; color: #8e8e93; font-size: .56em; margin-bottom: .3em; font-weight: 400; }
+.sc-chat .ph-meta { position: absolute; top: calc(var(--w) * .16); left: 0; right: 0; text-align: center; font-size: .6em; color: #d1d1d6; }
+.sc-chat .echo.solid { -webkit-text-stroke: 0; } .sc-chat .echo.solid .lw.wait { color: rgba(255,255,255,.14); } .sc-chat .echo.solid .lw:not(.wait) { color: #fff; }
+.sc-chat .echo.tint { -webkit-text-stroke: 0; } .sc-chat .echo.tint .lw.wait { color: rgba(255,255,255,.12); } .sc-chat .echo.tint .lw:not(.wait) { color: color-mix(in srgb, var(--accent) 70%, #fff); text-shadow: 0 0 .25em color-mix(in srgb, var(--accent) 50%, transparent); }
+.sc-chat .echo.shadow { -webkit-text-stroke: 0; } .sc-chat .echo.shadow .lw.wait { color: rgba(255,255,255,.12); } .sc-chat .echo.shadow .lw:not(.wait) { color: #fff; text-shadow: .06em .06em 0 color-mix(in srgb, var(--accent) 80%, #000); }
+@media (prefers-reduced-motion: reduce) { .sc-chat .cl-btns .yes b, .sc-chat .eqi u { animation: none; } }
 `);
 
 const TAPS = {
@@ -157,7 +249,27 @@ const TAPS = {
 const BUBBLE_ICON = 'M12 3C6.5 3 2 6.7 2 11.2c0 2.6 1.5 4.9 3.8 6.4L5 21l4-2.1c.9.2 1.9.3 3 .3 5.5 0 10-3.7 10-8.2S17.5 3 12 3z';
 const TAP_TEXT = ['!!', 'HA', '?'];
 const ASIDES = ['wait this part', 'omg', 'stoppp', 'literally me', 'no bc why is this so real', 'again', 'replaying this', 'ok this hits', 'lmaooo', 'the way i screamed', 'who hurt u', 'crying', 'this one >>>', 'are u up', 'call me', 'u home yet?', 'lol', 'ok', 'see u sat', 'did u hear this one'];
-const PEOPLE = ['Mei', 'Jun', 'Priya', 'Marcus', 'Aunty Lin', 'Dad', 'Mum', 'Sofia', 'bestie', 'Theo', 'Ah Boy', 'Nadia', 'Kai', 'Grace', 'Wen', 'Leo'];
+const PEOPLE = ['Mei', 'Jun', 'Priya', 'Marcus', 'Aunty Lin', 'Dad', 'Mum ❤️', 'Sofia', 'bestie', 'Theo', 'Ah Boy', 'Nadia', 'Kai', 'Grace', 'Wen', 'Leo', 'gym bro 💪', 'Jess (work)', 'do not answer', 'Uncle Raj', 'Bea', 'Hana', 'Ollie', 'Zara', 'landlord', 'Ivy 🌿', 'little sis', 'Coach Tan'];
+const EMOJI_AV = ['🐸', '🌸', '🦋', '🍜', '🐱', '🌙', '🎧', '🍓', '🐶', '☕', '🌻', '👽'];
+const DRAFTS = ['wait', 'ok so', 'lol', 'idk how to say this', 'nvm', 'hey', 'ok i', 'not me crying', 'can i ask u smth'];
+const FILLERS = ['the', 'I', 'and', 'you', 'lol', 'ok', 'so', 'it', 'me', 'we', 'omg', 'just'];
+const EMO = ['😂', '😭', '❤️', '🔥', '😍', '🥹', '✨', '🖤', '😱', '🎤', '🫶', '💀', '🙃', '😤', '🥲', '👀', '💃', '🎧', '🌙', '💔', '🤍', '🙌', '🌧️', '💅'];
+const EMO_FOR = { love: ['❤️', '😍', '🫶', '🥹'], cry: ['😭', '🥲', '💔'], fire: ['🔥', '💃'], shake: ['😱', '💀'], dream: ['✨', '🌙'], dark: ['🖤', '🌧️'], break: ['💔', '😤'] };
+const ECHO_FACES = [
+  { fam: "'Archivo Black'", w: 400, upper: true, cls: '', lh: 0.95 },
+  { fam: "'Instrument Serif'", w: 400, italic: true, cls: 'solid', lh: 0.95 },
+  { fam: "'Bungee'", w: 400, upper: true, cls: 'tint', lh: 1 },
+  { fam: "'Unbounded'", w: 800, cls: '', lh: 1 },
+  { fam: "'DM Serif Display'", w: 400, cls: 'shadow', lh: 1 },
+  { fam: "'Rubik Mono One'", w: 400, upper: true, cls: 'tint', lh: 1.02 },
+  { fam: "'Shrikhand'", w: 400, cls: 'shadow', lh: 1.08 },
+];
+const PATHS = {
+  phone: 'M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z',
+  msg: 'M12 3C6.5 3 2 6.7 2 11.2c0 2.6 1.5 4.9 3.8 6.4L5 21l4-2.1c.9.2 1.9.3 3 .3 5.5 0 10-3.7 10-8.2S17.5 3 12 3z',
+  video: 'M3 7h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zm14 4 6-4v10l-6-4z',
+  mail: 'M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm1 2v.4l8 5.2 8-5.2V7z',
+};
 const GROUPS = ['the group 🎤', 'karaoke sat', 'roommates 🏠', 'cousins', 'no boys allowed', 'sat night crew'];
 const COLORS = [['#ff9f0a', '#ff6b00'], ['#30d158', '#0a9f3a'], ['#64d2ff', '#0a84ff'], ['#bf5af2', '#7d2ae8'], ['#ff375f', '#c2124a'], ['#ffd60a', '#e0a800'], ['#8e8e93', '#48484a'], ['#5e5ce6', '#3634a3']];
 const SENDER_COLORS = ['#ff9f0a', '#30d158', '#64d2ff', '#bf5af2', '#ff6482'];
@@ -221,12 +333,23 @@ export default function chat(root, ctx) {
   const kb = el('div', 'kb', thread);
   const rows = el('div', 'rows', kb);
   const keyEl = {};
+  let keyBk = null;
   KEYS.forEach((r, i) => {
     const row = el('div', 'r', rows);
     if (i === 2) el('i', 'f', row, '⇧');
     for (const c of r) keyEl[c] = el('i', null, row, c);
-    if (i === 2) el('i', 'f', row, '⌫');
+    if (i === 2) keyBk = el('i', 'f', row, '⌫');
   });
+  // the predictive bar over the keys, and the emoji panel
+  const sugBar = el('div', 'sug');
+  kb.insertBefore(sugBar, rows);
+  const sugs = [0, 1, 2].map(() => el('span', null, sugBar));
+  const setSug = (a, b, c) => { sugs[0].textContent = a; sugs[1].textContent = b; sugs[2].textContent = c; };
+  setSug('I', 'the', 'ok');
+  const emoPanel = el('div', 'emo', kb);
+  el('b', null, emoPanel, 'Frequently used');
+  const emoEl = {};
+  EMO.forEach((e) => { emoEl[e] = el('i', null, emoPanel, e); });
   const r4 = el('div', 'r', rows);
   el('i', 'f', r4, '123');
   keyEl[' '] = el('i', 'w', r4, 'space');
@@ -238,8 +361,12 @@ export default function chat(root, ctx) {
   const ibTop = el('div', 'ib-top', ib); el('span', null, ibTop, 'Edit'); el('span', null, ibTop, '✎');
   el('h2', null, ib, 'Messages');
   el('div', 'ib-search', ib, '⌕  Search');
+  const pins = el('div', 'ib-pins', ib);
   const ibRows = el('div', 'ib-rows', ib);
   const ibTrack = el('div', 'ib-track', ibRows);
+
+  // ---- other apps: contact card, a call, a shared playlist, the camera roll
+  const app = el('div', 'app', screen);
 
   // ---- the lock screen
   const lock = el('div', 'lock', screen);
@@ -257,6 +384,9 @@ export default function chat(root, ctx) {
   let covers = [], current = null, rcpt = null, voice = null;
   let contacts = [], C = null, view = 'thread', mode = null, modeLines = 0, lastChorus = null, starContact = null, noteFrom = null;
   let paused = false, history = [];
+  let appContact = null, lastApp = null, facesReady = false;
+  useFonts('Instrument+Serif:ital@0;1', 'Bungee', 'Unbounded:wght@800', 'DM+Serif+Display', 'Rubik+Mono+One', 'Shrikhand')
+    .then(() => Promise.all(ECHO_FACES.map((f) => fontReady(f.fam, f.w)))).then(() => { facesReady = true; });
   const sent = new Map();
   const timeNow = () => new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   const tick = () => {
@@ -290,7 +420,7 @@ export default function chat(root, ctx) {
     PW = w; PH = h;
     phone.style.setProperty('--w', w + 'px');
     phone.style.setProperty('--h', h + 'px');
-    root.style.setProperty('--kbh', Math.round(w * 0.56) + 'px');
+    root.style.setProperty('--kbh', Math.round(w * 0.65) + 'px');
   }
   size();
   const ro = new ResizeObserver(size);
@@ -327,15 +457,19 @@ export default function chat(root, ctx) {
 
   // ---- contacts
   function avatarOf(node, c) {
-    node.textContent = c.group ? '' : c.ini;
-    node.style.backgroundImage = c.art ? `url("${c.art}")` : `linear-gradient(${c.col[0]}, ${c.col[1]})`;
-    if (c.group) node.textContent = c.members.slice(0, 2).map((m) => m.ini[0]).join('');
+    const img = c.group ? null : c.art || c.photo;
+    node.classList.toggle('emo', !!c.emo && !c.group && !img);
+    node.textContent = c.group ? c.members.slice(0, 2).map((m) => m.ini[0]).join('') : img ? '' : c.emo || c.ini;
+    node.style.backgroundImage = img ? `url("${img}")` : `linear-gradient(${c.col[0]}, ${c.col[1]})`;
   }
+  // some people have a photo or an emoji for a face
+  const face = (c) => { if (!c.group && !c.art) { if (chance(0.2)) c.emo = pick(EMOJI_AV); else if (covers.length && chance(0.18)) c.photo = pick(covers); } return c; };
   function makeContact(name, { group = false, art = null } = {}) {
     const c = { name, ini: initials(name), col: pick(COLORS), group, art, list: el('div', 'list', lists), lastSide: null, lastRow: null, lastBubble: null, lastFrom: null, members: [] };
     c.list.style.display = 'none';
     if (group) c.members = PEOPLE.filter(() => chance(0.4)).slice(0, 4).concat(pick(PEOPLE)).slice(0, 4).map((n, i) => ({ name: n, ini: initials(n), color: SENDER_COLORS[i % SENDER_COLORS.length] }));
     if (group && c.members.length < 3) c.members = ['Mei', 'Jun', 'Priya'].map((n, i) => ({ name: n, ini: initials(n), color: SENDER_COLORS[i] }));
+    face(c);
     contacts.push(c);
     return c;
   }
@@ -384,6 +518,13 @@ export default function chat(root, ctx) {
       if (reduce) lock.style.display = 'none';
       else A(lock, [{ transform: 'none' }, { transform: 'translateY(-105%)' }], { duration: 520, easing: 'cubic-bezier(.6,0,.3,1)' }).finished.then(() => { if (view !== 'lock') lock.style.display = 'none'; }, () => {});
     }
+    if (v === 'app') {
+      app.style.display = '';
+      if (!reduce) A(app, [{ transform: 'translateY(6%) scale(.96)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    } else if (was === 'app') {
+      if (reduce) app.style.display = 'none';
+      else A(app, [{ transform: 'none', opacity: 1 }, { transform: 'scale(.94)', opacity: 0 }], { duration: 380, easing: 'cubic-bezier(.4,0,.2,1)' }).finished.then(() => { if (view !== 'app') app.style.display = 'none'; }, () => {});
+    }
     if (v === 'inbox') {
       ib.style.display = '';
       if (!reduce && was === 'thread') A(ib, [{ transform: 'translateX(-30%)', opacity: 0.6 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' });
@@ -394,6 +535,7 @@ export default function chat(root, ctx) {
   }
   ib.style.display = 'none';
   lock.style.display = 'none';
+  app.style.display = 'none';
 
   // ---- thread messages
   function slideList(h) { if (!reduce && h) A(C.list, [{ transform: `translateY(${h}px)` }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2,.8,.3,1)' }); }
@@ -415,7 +557,7 @@ export default function chat(root, ctx) {
     C.lastSide = side; C.lastRow = r; C.lastFrom = from;
     return r;
   }
-  function bubble(side, text, { big = false, line = null, effect = null, from = null } = {}) {
+  function bubble(side, text, { big = false, line = null, effect = null, from = null, quote = null } = {}) {
     const r = row(side, from);
     const face = !line || big ? '' : pick(['', '', '', ' f-round', ' f-serif']);
     const sms = side === 'me' && chance(0.12) ? ' sms' : '';
@@ -423,6 +565,7 @@ export default function chat(root, ctx) {
     const spans = line ? words(b, line, line.wordTimes?.length || effect === 'ink') : (b.textContent = text, []);
     const before = C.list.scrollHeight;
     r.insertBefore(b, r.querySelector('.mini'));
+    if (quote) r.insertBefore(el('div', 'qt', null, quote), b);
     slideList(C.list.scrollHeight - before);
     if (!reduce) {
       b.style.transformOrigin = side === 'me' ? '100% 100%' : '0 100%';
@@ -459,7 +602,8 @@ export default function chat(root, ctx) {
     ftext.textContent = '';
     field.querySelectorAll('.caret').forEach((c) => c.remove());
     send.classList.remove('ready');
-    root.classList.remove('typing');
+    root.classList.remove('typing', 'emoji');
+    setSug('I', 'the', 'ok');
   }
   async function typeIn(text, alive, budget) {
     root.classList.add('typing');
@@ -469,10 +613,28 @@ export default function chat(root, ctx) {
     const cps = Math.max(14, Math.min(55, text.length / (budget / 1000)));
     const ws = text.split(' ');
     const typoAt = text.length > 10 && chance(0.4) ? Math.floor(rand(0, ws.length)) : -1;
-    let typed = '';
-    const key = async (s) => { ftext.textContent = s; press(s.slice(-1)); send.classList.add('ready'); await wait((1000 / cps) * rand(0.5, 1.5)); };
+    let typed = '', cur = ws[0] || '';
+    // the bar over the keys guesses the word being typed
+    const guess = (s) => { const part = s.split(' ').pop(); setSug(part ? `“${part}”` : pick(FILLERS), part ? cur : pick(FILLERS), pick(FILLERS)); };
+    const key = async (s) => { ftext.textContent = s; press(s.slice(-1)); send.classList.add('ready'); guess(s); await wait((1000 / cps) * rand(0.5, 1.5)); };
     for (let w = 0; w < ws.length; w++) {
+      cur = ws[w];
       const word = (w ? ' ' : '') + ws[w];
+      // a long word: two letters in, the suggestion gets tapped
+      if (w !== typoAt && ws[w].length >= 5 && chance(0.35)) {
+        const pre = typed + (w ? ' ' : '') + ws[w].slice(0, 2);
+        for (let k = typed.length; k < pre.length; k++) { if (!alive()) return false; await key(pre.slice(0, k + 1)); }
+        sugs[1].textContent = ws[w];
+        sugs[1].classList.add('hit');
+        await wait(180);
+        sugs[1].classList.remove('hit');
+        if (!alive()) return false;
+        typed += word;
+        ftext.textContent = typed;
+        setSug(pick(FILLERS), pick(FILLERS), pick(FILLERS));
+        await wait(90);
+        continue;
+      }
       if (w === typoAt && ws[w].length > 2) {
         const bad = typed + (w ? ' ' : '') + typo(ws[w]);
         for (let k = typed.length; k < bad.length; k++) { if (!alive()) return false; await key(bad.slice(0, k + 1)); }
@@ -485,6 +647,51 @@ export default function chat(root, ctx) {
     }
     caret.remove();
     return alive();
+  }
+  // a draft typed and then thought better of
+  async function erase(alive) {
+    while (ftext.textContent.length) {
+      if (!alive()) return false;
+      ftext.textContent = ftext.textContent.slice(0, -1);
+      keyBk?.classList.add('hit'); later(() => keyBk?.classList.remove('hit'), 30);
+      await wait(38);
+    }
+    send.classList.remove('ready');
+    return alive();
+  }
+  const emojiFor = (line) => { const k = line?.keywords?.find((x) => EMO_FOR[x.kind]); return pick(k ? EMO_FOR[k.kind] : ['🎤', '😂', '🙌', '👀', '🎧', '💅']); };
+  // straight after a loud line: the emoji keyboard, one tapped, sent big
+  async function emojiSend(alive, line, side = 'me', from = null) {
+    if (!alive()) return;
+    const e = emojiFor(line);
+    if (side === 'me') {
+      root.classList.add('typing', 'emoji');
+      await wait(480);
+      if (!alive()) return;
+      emoEl[e]?.classList.add('hit');
+      await wait(200);
+      emoEl[e]?.classList.remove('hit');
+      root.classList.remove('typing');
+      later(() => root.classList.remove('emoji'), 400);
+    } else if (!(await theyType(alive, 420, from))) return;
+    if (alive()) bubble(side, e, { big: true, from });
+  }
+  // a pasted link with a preview card
+  function linkCard(side, from = null) {
+    const r = row(side, from);
+    const b = el('div', 'msg link');
+    const before = C.list.scrollHeight;
+    r.insertBefore(b, r.querySelector('.mini'));
+    const im = el('div', 'im', b);
+    const img = covers.length ? pick(covers) : ctx.track?.artUrl;
+    im.style.backgroundImage = img ? `url("${img}")` : `linear-gradient(${pick(COLORS).join(',')})`;
+    if (img) im.style.filter = pick(Object.values(GRADES));
+    const lt = el('div', 'lt', b);
+    el('b', null, lt, ctx.track?.name ? `${ctx.track.name} · ${(ctx.track.artists || '').split(',')[0]}` : 'listen to this');
+    el('span', null, lt, pick(['kopi.fm', 'listen.kopi.fm', 'kopiskopi.app/s/' + Math.random().toString(36).slice(2, 7)]));
+    slideList(C.list.scrollHeight - before);
+    C.lastBubble = null;
+    if (!reduce) A(b, [{ transform: 'scale(.7)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 360, easing: 'cubic-bezier(.3,1.3,.5,1)' });
   }
   async function theyType(alive, ms, from = null) {
     const r = row('in', from);
@@ -523,14 +730,18 @@ export default function chat(root, ctx) {
     const sc = parseFloat(phone.style.scale) || 1;
     const room = (W - PW * sc) / 2 + Math.abs(tx) - W * 0.07;
     if (room < 170) return hide();
-    const fit = fitRows(line.text.toUpperCase(), { family: "'Archivo Black'", weight: 400, maxWidth: room, maxHeight: H * 0.72, maxSize: Math.min(130, H * 0.2), minSize: 20, lineHeight: 0.95 });
+    // a different face and treatment each time: outline, solid, glow, drop shadow
+    const f = facesReady ? pick(ECHO_FACES) : ECHO_FACES[0];
+    const fit = fitRows(f.upper ? line.text.toUpperCase() : line.text, { family: f.fam, weight: f.w, maxWidth: room, maxHeight: H * 0.72, maxSize: Math.min(130, H * 0.2), minSize: 20, lineHeight: f.lh });
     if (fit.size < 30) return hide();
     echo.getAnimations().forEach((a) => a.cancel());
     echo.textContent = '';
+    echo.className = 'echo' + (f.cls ? ' ' + f.cls : '');
     echoSpans = words(echo, line, !!line.wordTimes?.length);
     const left = tx > 0;
-    const blockH = fit.rows.length * fit.size * 0.95;
-    Object.assign(echo.style, { width: room + 'px', left: left ? '4%' : 'auto', right: left ? 'auto' : '4%', top: rand(H * 0.06, Math.max(H * 0.06, H * 0.86 - blockH)) + 'px', textAlign: left ? 'left' : 'right', fontSize: fit.size + 'px' });
+    const blockH = fit.rows.length * fit.size * f.lh;
+    Object.assign(echo.style, { width: room + 'px', left: left ? '4%' : 'auto', right: left ? 'auto' : '4%', top: rand(H * 0.06, Math.max(H * 0.06, H * 0.86 - blockH)) + 'px', textAlign: left ? 'left' : 'right',
+      font: `${f.italic ? 'italic ' : ''}${f.w} ${fit.size}px / ${f.lh} ${f.fam}`, textTransform: f.upper ? 'uppercase' : 'none', rotate: (chance(0.4) ? rand(-3, 3) : 0).toFixed(1) + 'deg' });
     echo.style.opacity = '0.95';
     A(echo, [{ opacity: 0, transform: `translateY(${rand(10, 30)}px)` }, { opacity: 0.95, transform: 'none' }], { duration: 700, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'none' });
   }
@@ -568,6 +779,17 @@ export default function chat(root, ctx) {
   function buildInbox(line, alive) {
     ibTrack.textContent = '';
     ibTrack.style.transform = '';
+    // pinned chats across the top, one of them mid-reply
+    pins.textContent = '';
+    const np = isTall() ? 3 : 6;
+    shuffle(PEOPLE.slice()).slice(0, np).forEach((n, i) => {
+      const c = face({ name: n, ini: initials(n), col: pick(COLORS), group: false });
+      const p = el('div', 'pin', pins);
+      avatarOf(el('div', 'avatar', p), c);
+      el('span', null, p, n);
+      if (i === 1) el('div', 'bub', p, history.length > 2 && chance(0.5) ? pick(history.slice(0, -2)) : pick(ASIDES));
+      if (i === np - 1 && chance(0.6)) el('i', 'badge', p);
+    });
     const times = ['now', '9:41 PM', '8:02 PM', 'Yesterday', 'Yesterday', 'Sunday', 'Saturday', 'Friday', 'Thursday', '12/1/26', '11/28/26', '11/20/26', '11/2/26', '10/30/26'];
     const asName = line.text.length <= 34;
     const star = asName ? makeContact(line.text) : freshContact();
@@ -583,7 +805,7 @@ export default function chat(root, ctx) {
         else { starRow.pv.textContent = ''; spans = words(starRow.pv, line, !!line.wordTimes?.length); }
         continue;
       }
-      const c = { name: i % 5 === 3 ? pick(GROUPS) : pick(PEOPLE), col: pick(COLORS), group: false };
+      const c = face({ name: i % 5 === 3 ? pick(GROUPS) : pick(PEOPLE), col: pick(COLORS), group: false });
       c.ini = initials(c.name);
       const past = history.slice(0, -2);
       inboxRow(c, past.length && chance(0.45) ? pick(past) : pick(ASIDES), times[Math.min(i, times.length - 1)], i < 2 && chance(0.5));
@@ -605,6 +827,175 @@ export default function chat(root, ctx) {
     return spans;
   }
 
+
+  // ---- other apps, one line each, then back into Messages with that person
+  const wt = (line) => !!line.wordTimes?.length;
+  const imgsNow = () => (covers.length ? covers : ctx.track?.artUrl ? [ctx.track.artUrl] : []);
+  const grades = Object.values(GRADES);
+  function paint(node, imgs) {
+    if (imgs.length) {
+      node.style.backgroundImage = `url("${pick(imgs)}")`;
+      node.style.filter = pick(grades);
+      node.style.backgroundSize = rand(100, 210).toFixed(0) + '%';
+      node.style.backgroundPosition = `${rand(0, 100).toFixed(0)}% ${rand(0, 100).toFixed(0)}%`;
+    } else node.style.backgroundImage = `linear-gradient(${rand(0, 360).toFixed(0)}deg, ${pick(COLORS).join(',')})`;
+  }
+  // zoom onto an element of the app screen
+  function focusOn(node, zoom = 1.5, zoomTall = 1.12) {
+    let y = node.offsetHeight / 2, n = node;
+    while (n && n !== app) { y += n.offsetTop; n = n.offsetParent; }
+    camera({ x: 0.5, y: clamp((y + PW * 0.028) / (PH || 1), 0.2, 0.8), zoom, zoomTall });
+  }
+  const someone = () => { const pool = contacts.filter((k) => !k.group && !k.lyric); return pool.length && chance(0.5) ? pick(pool) : freshContact(); };
+
+  function appCard(line, alive) {
+    const c = freshContact();
+    const field = line.text.length <= 26 && chance(0.45) ? 'name' : line.text.length <= 44 && chance(0.4) ? 'ringtone' : 'notes';
+    app.className = 'app card';
+    const top = el('div', 'ap-top', app); el('span', null, top, '‹ Contacts'); el('span', null, top, 'Edit');
+    avatarOf(el('div', 'avatar cd-av', app), c);
+    const nm = el('div', 'cd-name', app);
+    let spans = [], target = nm;
+    if (field === 'name') { spans = words(nm, line, wt(line)); c.name = line.text; c.lyric = true; } else nm.textContent = c.name;
+    el('div', 'cd-sub', app, pick(['mobile', 'best friend', 'sister', 'work', '👀', 'do not pick up', 'from the gig']));
+    const acts = el('div', 'cd-acts', app);
+    [['message', 'msg'], ['call', 'phone'], ['video', 'video'], ['mail', 'mail']].forEach(([t, k]) => { const a = el('div', null, acts); icon(a, '', PATHS[k]); el('span', null, a, t); });
+    const fieldRow = (label, isLyric, text) => {
+      const f = el('div', 'cd-f' + (isLyric ? ' lyr' : ''), app);
+      el('small', null, f, label);
+      const v = el('div', null, f);
+      if (isLyric) { spans = words(v, line, wt(line)); target = f; } else v.textContent = text;
+      return f;
+    };
+    fieldRow('mobile', false, `+65 9${Math.floor(rand(100, 999))} ${Math.floor(rand(1000, 9999))}`);
+    fieldRow('ringtone', field === 'ringtone', pick(['Default', 'Radar', 'Opening', 'Chimes', ctx.track?.name || 'Default']));
+    fieldRow('notes', field === 'notes', pick(ASIDES));
+    if (!isTall()) fieldRow('birthday', false, pick(['3 June', '14 February', '29 October', '1 January']));
+    later(() => { if (alive()) focusOn(target); }, reduce ? 0 : 450);
+    if (field !== 'name') later(() => { if (alive()) target.classList.add('on'); }, Math.max(700, (line.duration || 2000) * 0.6));
+    appContact = c;
+    return spans;
+  }
+
+  function appCall(line, alive) {
+    const c = someone();
+    app.className = 'app call';
+    const bg = el('div', 'cl-bg', app);
+    const imgs = imgsNow();
+    bg.style.backgroundImage = imgs.length ? `url("${pick(imgs)}")` : `linear-gradient(${c.col[0]}, ${c.col[1]})`;
+    const kind = el('div', 'cl-kind', app, pick(['FaceTime Video…', 'FaceTime Audio…', 'mobile', 'calling…']));
+    const nm = el('div', 'cl-name', app);
+    let spans;
+    // short lines are the caller ID; long ones come under the name
+    if (line.text.length <= 44) {
+      spans = words(nm, line, wt(line));
+      nm.style.fontSize = (line.text.length <= 16 ? 2.1 : line.text.length <= 28 ? 1.6 : 1.25) + 'em';
+      el('div', 'cl-sub', app, `${c.name} · mobile`);
+    } else {
+      nm.textContent = c.name; nm.style.fontSize = '1.8em';
+      const sub = el('div', 'cl-sub', app);
+      Object.assign(sub.style, { fontSize: '.9em', color: '#fff', padding: '0 .8em' });
+      spans = words(sub, line, wt(line));
+    }
+    avatarOf(el('div', 'avatar cl-av', app), c);
+    const mini = el('div', 'cl-mini', app);
+    [['⏰', 'Remind Me'], ['💬', 'Message']].forEach(([i, t]) => { const d = el('div', null, mini); el('i', null, d, i); el('span', null, d, t); });
+    const btns = el('div', 'cl-btns', app);
+    const no = el('div', 'no', btns); icon(el('b', null, no), '', PATHS.phone); const noL = el('span', null, no, 'Decline');
+    const yes = el('div', 'yes', btns); const yb = el('b', null, yes); icon(yb, '', PATHS.phone); el('span', null, yes, 'Accept');
+    const ring = (k) => { if (!alive() || app.classList.contains('live')) return; buzz(); if (k < 9) later(() => ring(k + 1), 1150); };
+    ring(0);
+    camera({ x: 0.5, y: 0.32, zoom: 1.3, zoomTall: 1.06, dx: chance(0.5) ? -0.1 : 0.1 });
+    // picked up partway through, and the call timer runs
+    later(() => {
+      if (!alive()) return;
+      if (!reduce) A(yb, [{ transform: 'none' }, { transform: 'scale(.82)' }, { transform: 'none' }], { duration: 240 });
+      later(() => {
+        if (!alive()) return;
+        app.classList.add('live'); noL.textContent = 'End';
+        let t = 0;
+        const tickCall = () => { if (!alive()) return; kind.textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; t++; later(tickCall, 1000); };
+        tickCall();
+      }, 240);
+    }, Math.max(900, (line.duration || 2000) * 0.7));
+    appContact = c;
+    return spans;
+  }
+
+  function appPlaylist(line, alive) {
+    const c = someone();
+    app.className = 'app plist';
+    const imgs = imgsNow();
+    const hd = el('div', 'pl-hd', app);
+    const art = el('div', 'pl-art', hd);
+    for (let i = 0; i < 4; i++) paint(el('i', null, art), imgs);
+    const tx = el('div', null, hd);
+    el('h4', null, tx, pick(['songs that remind me of u', 'sat night 🎤', 'for the drive', 'ur playlist', 'crying in the car', 'summer 26', 'do not skip']));
+    el('small', null, tx, `${c.name} · ${Math.floor(rand(12, 60))} songs, ${Math.floor(rand(1, 4))} hr ${Math.floor(rand(1, 59))} min`);
+    const ctl = el('div', 'pl-ctl', app); el('span', null, ctl, '♡   ⤓   ⋯'); el('b', null, ctl, '▶');
+    const past = history.slice(0, -1).slice(-5);
+    const titles = past.length >= 3 ? past : past.concat(shuffle(ASIDES.slice()).slice(0, 4 - past.length));
+    const artist = (ctx.track?.artists || 'Unknown').split(',')[0];
+    const plRow = (now) => {
+      const r = el('div', 'pl-row' + (now ? ' now' : ''), app);
+      paint(el('i', null, r), imgs);
+      const t = el('div', null, r);
+      const b = el('b', null, t);
+      const sub = el('span', 'pl-sub', t);
+      if (now) { const eq = el('span', 'eqi', sub); el('u', null, eq); el('u', null, eq); el('u', null, eq); sub.append(`added by ${c.name}`); }
+      else sub.textContent = artist;
+      el('em', null, r, now ? '⋯' : `${Math.floor(rand(2, 4))}:${String(Math.floor(rand(0, 59))).padStart(2, '0')}`);
+      return { r, b };
+    };
+    titles.forEach((t) => { plRow(false).b.textContent = t; });
+    const now = plRow(true);
+    const spans = words(now.b, line, wt(line));
+    if (!reduce) A(now.r, [{ transform: 'translateX(40%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 480, easing: 'cubic-bezier(.2,.9,.3,1)' });
+    later(() => { if (alive()) focusOn(now.r, 1.45, 1.1); }, reduce ? 0 : 500);
+    appContact = c;
+    return spans;
+  }
+
+  function appPhotos(line, alive) {
+    const c = C && !C.lyric && !C.group ? C : someone();
+    app.className = 'app photos';
+    const imgs = imgsNow();
+    const hd = el('div', 'ph-hd', app); el('b', null, hd, 'Recents'); el('span', null, hd, 'Select');
+    const grid = el('div', 'ph-grid', app);
+    const n = isTall() ? 15 : 18;
+    const cells = Array.from({ length: n }, () => { const t = el('i', null, grid); paint(t, imgs); return t; });
+    const cell = cells[Math.floor(rand(3, n - 3))];
+    const view = el('div', 'ph-view', app);
+    view.style.display = 'none';
+    el('div', 'ph-meta', view, `${pick(['Today', 'Yesterday', 'Saturday'])}  ${timeNow()}`);
+    const img = el('div', 'ph-img', view);
+    ['backgroundImage', 'filter', 'backgroundSize', 'backgroundPosition'].forEach((k) => { img.style[k] = cell.style[k]; });
+    const cap = el('div', 'ph-cap', view);
+    el('small', null, cap, pick(['Caption', `Shared with ${c.name}`, 'Memories', 'Favourites ♡']));
+    const spans = words(el('div', null, cap), line, wt(line));
+    camera(null);
+    later(() => { if (alive()) cell.classList.add('on'); }, reduce ? 0 : 300);
+    later(() => {
+      if (!alive()) return;
+      view.style.display = '';
+      if (reduce) return;
+      view.style.transformOrigin = `${((cell.offsetLeft + cell.offsetWidth / 2) / app.clientWidth * 100).toFixed(1)}% ${((grid.offsetTop + cell.offsetTop + cell.offsetHeight / 2) / app.clientHeight * 100).toFixed(1)}%`;
+      A(view, [{ transform: 'scale(.25)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 440, easing: 'cubic-bezier(.2,.9,.3,1)' });
+    }, reduce ? 0 : Math.min(800, (line.duration || 2000) * 0.25));
+    appContact = c;
+    return spans;
+  }
+
+  function buildApp(line, alive) {
+    const kinds = ['card', 'call', 'playlist', 'photos'].filter((k) => k !== lastApp);
+    const kind = pick(kinds);
+    lastApp = kind;
+    app.textContent = '';
+    app.style.transform = '';
+    if (view === 'app' && !reduce) A(app, [{ opacity: 0, transform: 'translateX(8%)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    return { card: appCard, call: appCall, playlist: appPlaylist, photos: appPhotos }[kind](line, alive);
+  }
+
   // ---- modes: what the phone is doing for this stretch of the song
   function chooseMode(line) {
     const chorus = !!line.isChorus;
@@ -613,13 +1004,15 @@ export default function chat(root, ctx) {
     if (seam) {
       modeLines = 0;
       if (chorus) return chance(0.3) ? 'lock' : 'group';
-      return mode === null ? pick(['thread', 'inbox', 'lock']) : pick(['inbox', 'inbox', 'thread', 'lock']);
+      return mode === null ? pick(['thread', 'inbox', 'lock', 'app']) : pick(['inbox', 'inbox', 'thread', 'lock', 'app', 'app']);
     }
-    if (line.isGap) return chance(0.45) ? 'lock' : mode === 'inbox' ? 'thread' : mode;
+    if (line.isGap) return chance(0.45) ? 'lock' : mode === 'inbox' || mode === 'app' ? 'thread' : mode;
     if (mode === 'inbox') return 'thread';
+    if (mode === 'app') return chance(0.2) ? 'app' : 'thread';
     if (mode === 'lock' && modeLines >= (chorus ? 4 : 2) && chance(0.6)) return 'unlock';
-    if (mode === 'thread' && modeLines >= 3 && chance(0.35)) return pick(['inbox', 'switch', 'lock']);
+    if (mode === 'thread' && modeLines >= 3 && chance(0.4)) return pick(['inbox', 'switch', 'lock', 'app', 'app']);
     if (mode === 'group' && modeLines >= 5 && chance(0.25)) return 'lock';
+    if (mode === 'group' && modeLines >= 3 && chance(0.15)) return 'app';
     return mode;
   }
 
@@ -635,6 +1028,7 @@ export default function chat(root, ctx) {
     if (next === 'unlock') { next = 'thread'; openContact(noteFrom || C || freshContact(), 'none'); }
     else if (next === 'switch') { next = 'thread'; openContact(freshContact()); }
     else if (next === 'thread' && prevMode === 'inbox' && starContact) openContact(starContact, 'slide');
+    else if (next === 'thread' && prevMode === 'app' && appContact) openContact(appContact, 'slide');
     else if (next === 'thread' && prevMode !== 'thread') { if (prevMode === 'lock' && noteFrom) openContact(noteFrom, 'none'); else openContact(freshContact()); }
     else if (next === 'group' && (prevMode !== 'group' || !C?.group)) openContact(contacts.find((c) => c.group) || makeContact(pick(GROUPS), { group: true }), prevMode === 'thread' ? 'slide' : 'none');
     if (next !== mode) { mode = next; modeLines = 0; }
@@ -650,6 +1044,15 @@ export default function chat(root, ctx) {
       const spans = notify(line.isGap ? null : line, from);
       current = { spans };
       camera({ x: 0.5, y: 0.72, zoom: 1.32, zoomTall: 1.06, dx: chance(0.5) ? -0.12 : 0.12 });
+      setEcho(line.isChorus ? line : null);
+      if (!line.wordTimes?.length) spans.forEach((s) => s.classList.remove('wait'));
+      return;
+    }
+
+    // ---- another app: a contact card, a call, a playlist, the camera roll
+    if (mode === 'app') {
+      const spans = buildApp(line, alive);
+      current = { spans };
       setEcho(line.isChorus ? line : null);
       if (!line.wordTimes?.length) spans.forEach((s) => s.classList.remove('wait'));
       return;
@@ -702,11 +1105,21 @@ export default function chat(root, ctx) {
       if (!alive()) return;
     }
 
+    const quote = history.length > 5 && chance(mine ? 0.1 : 0.18) ? pick(history.slice(0, -3)) : null;
     if (mine) {
-      const budget = Math.min(line.duration * 0.45, 1900);
+      let budget = Math.min(line.duration * 0.45, 1900);
+      // sometimes a draft goes in first and gets deleted
+      if (budget > 1300 && chance(0.18)) {
+        if (!(await typeIn(pick(DRAFTS), alive, 450))) return;
+        await wait(240);
+        if (!(await erase(alive))) return;
+        budget = Math.max(600, budget - 750);
+      }
       if (!(await typeIn(line.text, alive, budget))) return;
       clearCompose();
-      const m = bubble('me', line.text, { big, line, effect: fx(line) });
+      const m = bubble('me', line.text, { big, line, effect: fx(line), quote });
+      if (((line.isChorus && !line.prevLine?.isChorus) || line.keywords?.length) && chance(0.35)) later(() => emojiSend(alive, line), 350);
+      else if (!line.isChorus && line.duration > 2500 && chance(0.1)) later(() => { if (alive()) linkCard('me'); }, 500);
       current = m;
       sent.set(line.text, m.b);
       receipt(C.group ? 'Delivered' : 'Delivered');
@@ -723,9 +1136,11 @@ export default function chat(root, ctx) {
     } else {
       if (!(await theyType(alive, Math.min(line.duration * (mode === 'group' ? 0.18 : 0.28), 900), from))) return;
       rcpt?.remove(); rcpt = null;
-      const m = bubble('in', line.text, { big, line, effect: fx(line), from });
+      const m = bubble('in', line.text, { big, line, effect: fx(line), from, quote });
       current = m;
       sent.set(line.text, m.b);
+      if (mode === 'group' && line.isChorus && chance(0.25)) later(() => emojiSend(alive, line, 'in', pick(C.members.filter((x) => x !== from)) || null), rand(500, 1000));
+      else if (!line.isChorus && line.duration > 2500 && chance(0.1)) later(() => { if (alive()) linkCard('in', from); }, 600);
       if (mode === 'group' && chance(0.45)) later(() => { if (alive()) tapback(m.b, 'in'); }, rand(400, 1100));
       else if (line.isChorus && chance(0.35)) later(() => tapback(m.b, 'in'), rand(500, 1300));
     }
@@ -739,7 +1154,8 @@ export default function chat(root, ctx) {
     contacts = []; C = null; mode = null; modeLines = 0; lastChorus = null; starContact = null; noteFrom = null; history = [];
     sent.clear(); rcpt = null; voice = null; current = null;
     notes.textContent = ''; ibTrack.textContent = '';
-    view = 'thread'; lock.style.display = 'none'; ib.style.display = 'none';
+    view = 'thread'; lock.style.display = 'none'; ib.style.display = 'none'; app.style.display = 'none'; app.textContent = '';
+    appContact = null; lastApp = null; pins.textContent = '';
     echo.getAnimations().forEach((a) => a.cancel());
     echo.style.opacity = '0';
     clearCompose();

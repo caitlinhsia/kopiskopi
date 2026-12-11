@@ -3,7 +3,8 @@
 // that moves between them.
 //  - On the computer, lines get browsed: typed into kopisearch, then the
 //    pointer clicks a result and a page loads with the line on it (a fan
-//    page, a forum post, a lyrics site, a guestbook, webmail, a chat room);
+//    page, a forum post, a lyrics site, a guestbook, webmail, a chat room,
+//    a which-song-are-you quiz);
 //    the next line clicks a link on that page, or goes back and tries another
 //    result, or starts a new search. Other lines pop up as an error box,
 //    Notepad, a copy dialog, an are-you-sure or an instant message.
@@ -13,7 +14,13 @@
 //  - The chorus crashes the machine (blue screen), or sets everything off at
 //    once: errors cascade, the phone buzzes, the pager flashes its code.
 //    Loud words pile up error boxes or buzz whatever is on screen.
-//  - Gaps hang the computer ("Not Responding") and you play snake.
+//  - Other computer lines open an app: a media player, a file-sharing app
+//    downloading the line, a CD burner (the line on the disc label), Explorer
+//    (folders named with the line, right-click menus), dial-up connecting,
+//    and solitaire's winning card cascade on a chorus. Now and then the
+//    wallpaper gets changed or a file gets dragged to the Recycle Bin.
+//  - Gaps hang the computer ("Not Responding") and you play snake, or the
+//    screensaver comes on (starfield, pipes, a marquee of the last line).
 import { el, css, anim, rand, pick, chance, sequencer, fontReady, room, lyric, useFonts, fitRows, clamp, svg } from './lib.js';
 import { coversFor } from './art.js';
 
@@ -39,7 +46,7 @@ const LOUD = new Set(['shake', 'break', 'fire']);
 const TITLES = ['kopiskopi.exe', 'Lyrics Error', 'feelings.dll', 'Message from your heart', 'System', 'Warning', 'heart.sys', 'Explorer'];
 const SN = ['xXkopiXx', 'sk8rboi_88', 'moonlight_grl', 'tamagotchi_dad', 'frosted_tips', 'dialup_diva', 'bubbletea99', 'angelfire_kid', 'ricecooker_x', 'kopi_o_kosong', 'starry_eyed01', 'mixtape_mei'];
 const CONTACTS = ['JESS', 'MUM', 'KOPI', 'ANGEL', 'BFF', 'DAD', 'UNKNOWN', 'MEI', 'SAM', 'BOO'];
-const PAGES = ['fan', 'forum', 'lyrics', 'gb', 'mail', 'chat'];
+const PAGES = ['fan', 'forum', 'lyrics', 'gb', 'mail', 'chat', 'quiz'];
 const KEYS = [['1', '.,!?\'1'], ['2', 'abc2'], ['3', 'def3'], ['4', 'ghi4'], ['5', 'jkl5'], ['6', 'mno6'], ['7', 'pqrs7'], ['8', 'tuv8'], ['9', 'wxyz9'], ['*', '+*'], ['0', ' 0'], ['#', '#']];
 const ENV = 'M4 8h40v26H4zM4 8l20 15 20-15';
 const CODES = ['143', '07734', '911', '1-4-3', '831', '520'];
@@ -54,6 +61,15 @@ const SPEAKER = `<svg viewBox="0 0 16 16"><path d="M2 6h3l4-3v10L5 10H2z" fill="
 const CUP = `<svg viewBox="0 0 16 16"><path d="M2 5h9v5a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3z" fill="#7a3b16" stroke="#000" stroke-width=".8"/><path d="M11 6h1.5a1.8 1.8 0 0 1 0 3.6H11" fill="none" stroke="#000" stroke-width=".9"/><path d="M5 1.5c-.7.8.7 1.4 0 2.4M8 1.5c-.7.8.7 1.4 0 2.4" stroke="#555" stroke-width=".8" fill="none"/></svg>`;
 const BELL = '<svg viewBox="0 0 24 24"><path d="M6 17h12l-1.5-2V10a4.5 4.5 0 0 0-9 0v5zM10 20h4"/></svg>';
 const PENV = '<svg viewBox="0 0 24 24"><path d="M3 6h18v12H3zM3 6l9 7 9-7"/></svg>';
+const FOLDER = '<svg viewBox="0 0 16 16"><path d="M1 3h5l1 1.5h8V14H1z" fill="#ffd75a" stroke="#000" stroke-width=".8"/></svg>';
+const NOTE = '<svg viewBox="0 0 16 16"><path d="M3 1h7l3 3v11H3z" fill="#fff" stroke="#000"/><path d="M7 12.5a1.4 1.4 0 1 1-1.4-1.4c.4 0 .8.1 1.1.3V6l3.5-1v1.6L7.6 7.4v5z" fill="#0a246a"/></svg>';
+const BIN = '<svg viewBox="0 0 16 16"><path d="M3 4h10l-1 11H4z" fill="#dfe6ea" stroke="#000" stroke-width=".8"/><path d="M2 4h12M6 2h4" stroke="#000"/></svg>';
+const BIN_FULL = '<svg viewBox="0 0 16 16"><path d="M5 4l1.2-2.6 2 1.3 2.4-1.8L12 4" fill="#fff" stroke="#000" stroke-width=".6"/><path d="M3 4h10l-1 11H4z" fill="#dfe6ea" stroke="#000" stroke-width=".8"/><path d="M2 4h12" stroke="#000"/></svg>';
+const PC = '<svg viewBox="0 0 32 28"><rect x="3" y="2" width="26" height="18" rx="1.5" fill="#d8d2c2" stroke="#000"/><rect x="6" y="5" width="20" height="12" fill="#0f7f7f" stroke="#000" stroke-width=".6"/><path d="M11 20h10l2 5H9z" fill="#c7c0ad" stroke="#000"/></svg>';
+const APPS = ['amp', 'dl', 'burn', 'files', 'dial', 'sol'];
+const WALLS = ['teal', 'clouds', 'tiles', 'album', 'night', 'plum', 'waves'];
+const chunks = (t, n = 3) => { const w = t.split(/\s+/).filter(Boolean); const out = []; for (let i = 0; i < w.length; i += n) out.push(w.slice(i, i + n).join(' ')); return out; };
+const prevLines = (l, n) => { const o = []; let p = l.prevLine; while (p && o.length < n) { if (!p.isGap) o.unshift(p.text); p = p.prevLine; } return o; };
 
 css('popups', `
 .sc-popups .mon { position: relative; width: var(--mw); aspect-ratio: var(--ma, 1.3); padding: 4% 4.5% 7%; border-radius: calc(var(--mw) * .035) calc(var(--mw) * .035) calc(var(--mw) * .05) calc(var(--mw) * .05);
@@ -362,12 +378,129 @@ css('popups', `
 .sc-popups .led { position: absolute; right: 7%; bottom: 13%; width: 2.2%; aspect-ratio: 1; border-radius: 50%; background: #3a0b08; }
 .sc-popups .led.on { background: #ff3a24; box-shadow: 0 0 10px #ff3a24; }
 .sc-popups .pbrand { position: absolute; left: 7%; bottom: 12%; color: #6b7178; font: 700 calc(var(--dw) * .028) ${ARIAL}; letter-spacing: .3em; }
-@media (prefers-reduced-motion: reduce) { .sc-popups .pcur, .sc-popups .addr .thr.busy::after { animation: none; } .sc-popups .world { transition: none; } }
+/* desktop apps: one body the app lays itself out in */
+.sc-popups .win.app { grid-template-rows: auto minmax(0, 1fr); }
+.sc-popups .ab { position: relative; min-height: 0; overflow: hidden; margin: 2px; font: 400 var(--u) / 1.25 ${TAHOMA}; color: #000; }
+.sc-popups .ab .lb { position: absolute; --ljust: flex-start; --lalign: left; --ghost: .22; }
+.sc-popups .ab .bt { padding: .3em .8em; font: 400 1em/1 ${UI}; background: #c3c3c3; white-space: nowrap; box-shadow: inset -1px -1px #000, inset 1px 1px #fff, inset -2px -2px #808080; }
+.sc-popups .ab .press { box-shadow: inset 1px 1px #000, inset -1px -1px #fff, inset 2px 2px #808080 !important; }
+/* media player */
+.sc-popups .win.amp { background: linear-gradient(#3b3d4f, #1c1d27); box-shadow: inset -1px -1px #000, inset 1px 1px #6c6f88, 4px 6px 10px rgba(0,0,0,.35); }
+.sc-popups .win.amp .ttl { background: linear-gradient(90deg, #2a2b3a, #5b5f86); }
+.sc-popups .amp-lcd { position: absolute; left: 2%; right: 2%; top: 2%; height: 30%; background: #000; border: 2px solid #11121a; display: grid; grid-template-columns: 34% minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 4% 3%; padding: 2% 3%; }
+.sc-popups .amp-time { font: 400 2.6em/1 ${MONO}; color: #00ff66; text-shadow: 0 0 6px rgba(0,255,102,.5); align-self: center; }
+.sc-popups .amp-vis { display: flex; align-items: flex-end; gap: 4%; min-height: 0; }
+.sc-popups .amp-vis i { flex: 1; height: 10%; background: linear-gradient(to top, #00c040, #e6ff00 70%, #ff3a1a); transition: height .12s; }
+.sc-popups .amp-mq { grid-column: 1 / -1; overflow: hidden; white-space: nowrap; font: 400 1.5em/1 ${MONO}; color: #00ff66; }
+.sc-popups .amp-mq span { display: inline-block; padding-left: 100%; }
+.sc-popups .amp-ctl { position: absolute; left: 2%; right: 2%; top: 35%; height: 10%; display: flex; align-items: center; gap: 1.5%; }
+.sc-popups .amp-ctl b { display: grid; place-items: center; width: 9%; height: 80%; color: #ccd; font: 400 1em/1 ${ARIAL}; background: linear-gradient(#5a5d75, #2c2e3d); box-shadow: inset 1px 1px #8b8fae, inset -1px -1px #000; }
+.sc-popups .amp-ctl b.press { box-shadow: inset 1px 1px #000, inset -1px -1px #8b8fae; color: #00ff66; }
+.sc-popups .amp-seek { position: relative; flex: 1; height: 26%; background: #000; box-shadow: inset -1px -1px #555; }
+.sc-popups .amp-seek i { position: absolute; top: -60%; left: 4%; width: 6%; height: 220%; background: linear-gradient(#d8d8e8, #8b8fae); }
+.sc-popups .amp-pl { position: absolute; left: 2%; right: 2%; top: 48%; bottom: 2%; background: #000; border: 1px solid #2c2e3d; padding: 1.5% 2.5%; display: flex; flex-direction: column; gap: .15em; overflow: hidden; }
+.sc-popups .amp-pl p { margin: 0; display: flex; gap: .6em; font: 400 1em/1.15 ${ARIAL}; color: #00b44a; white-space: nowrap; flex: none; }
+.sc-popups .amp-pl p span { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.sc-popups .amp-cur { position: relative; flex: 1; min-height: 0; background: #0a2a8a; margin: .2em -2.5% 0; }
+.sc-popups .amp-cur .lb { left: 3%; right: 3%; top: 6%; bottom: 6%; }
+/* file sharing */
+.sc-popups .dl-sb { position: absolute; left: 2%; right: 2%; top: 2%; height: 9%; display: flex; align-items: center; gap: .5em; font-family: ${UI}; white-space: nowrap; }
+.sc-popups .dl-sb span { flex: 1; min-width: 0; height: 80%; display: flex; align-items: center; padding: 0 .4em; background: #fff; box-shadow: inset 1px 1px #808080, inset 2px 2px #000; white-space: nowrap; overflow: hidden; font-family: ${ARIAL}; }
+.sc-popups .dl-tbl { position: absolute; left: 2%; right: 2%; top: 13%; height: 37%; background: #fff; box-shadow: inset 1px 1px #808080, inset 2px 2px #000; overflow: hidden; font-size: .92em; padding: 2px; }
+.sc-popups .dl-tbl div { display: grid; grid-template-columns: minmax(0, 1fr) 13% 11% 18% 9%; gap: .5em; padding: .12em .5em; white-space: nowrap; }
+.sc-popups .dl-tbl div span { overflow: hidden; text-overflow: ellipsis; }
+.sc-popups .dl-tbl div.hd { background: #c3c3c3; box-shadow: inset -1px -1px #808080, inset 1px 1px #fff; font-family: ${UI}; }
+.sc-popups .dl-tbl div.sel { background: #000080; color: #fff; }
+.sc-popups .dl-tx { position: absolute; left: 2%; right: 2%; top: 53%; bottom: 2%; padding: 1.5% 2.5%; box-shadow: inset 1px 1px #fff, inset -1px -1px #808080; }
+.sc-popups .dl-tx > small { font: 700 .9em/1 ${UI}; }
+.sc-popups .dl-tx .lb { left: 2.5%; right: 2.5%; top: 1.7em; bottom: 34%; }
+.sc-popups .dl-meter { position: absolute; left: 2.5%; right: 2.5%; bottom: 15%; height: 13%; padding: 2px; background: #fff; box-shadow: inset 1px 1px #808080, inset 2px 2px #000; }
+.sc-popups .dl-meter i { display: block; height: 100%; width: 0; background: repeating-linear-gradient(90deg, #000080 0 .6em, transparent .6em .75em); }
+.sc-popups .dl-rate { position: absolute; left: 2.5%; right: 2.5%; bottom: 2%; font-size: .85em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* CD burner */
+.sc-popups .bn-cd { position: absolute; left: 3%; top: 5%; width: 29%; aspect-ratio: 1; border-radius: 50%; box-shadow: inset 0 0 0 2px #9aa, 2px 3px 6px rgba(0,0,0,.3);
+  background: radial-gradient(circle, #c3c3c3 0 9%, #8a8a8a 9.5% 11%, transparent 11.5%), conic-gradient(from 20deg, #d9e4ef, #f4d9f2, #d4f1e6, #f6efc9, #d9e4ef, #e7d7f6, #d9e4ef); }
+.sc-popups .bn-cd::after { content: ''; position: absolute; inset: 36%; border-radius: 50%; border: 2px solid rgba(0,0,0,.15); }
+.sc-popups .bn-st { position: absolute; left: 36%; right: 3%; top: 5%; font: 700 1.05em/1.2 ${UI}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sc-popups .bn-tr { position: absolute; left: 36%; right: 3%; top: 14%; height: 24%; background: #fff; box-shadow: inset 1px 1px #808080, inset 2px 2px #000; padding: 1% 2%; overflow: hidden; font-size: .88em; display: flex; flex-direction: column; justify-content: flex-end; }
+.sc-popups .bn-tr p { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: none; }
+.sc-popups .bn-tr p.done::before { content: '✓ '; color: #080; } .sc-popups .bn-tr p.now { background: #000080; color: #fff; }
+.sc-popups .bn-pr { position: absolute; left: 36%; right: 3%; top: 41%; display: grid; grid-template-columns: auto 1fr; gap: .3em .6em; align-items: center; font-size: .85em; }
+.sc-popups .bn-pr b { font-weight: 400; } .sc-popups .bn-pr span { height: 1em; padding: 2px; background: #fff; box-shadow: inset 1px 1px #808080, inset 2px 2px #000; }
+.sc-popups .bn-pr span i { display: block; height: 100%; width: 0; background: #000080; }
+.sc-popups .bn-lab { position: absolute; left: 3%; right: 3%; top: 55%; bottom: 14%; background: #fffdf2; border: 1px solid #999; }
+.sc-popups .bn-lab small { position: absolute; left: 2%; top: 4%; font: 400 .8em/1 ${UI}; color: #777; }
+.sc-popups .bn-lab .lb { left: 3%; right: 3%; top: 18%; bottom: 6%; }
+.sc-popups .bn-bt, .sc-popups .dp-bt { position: absolute; right: 3%; bottom: 2.5%; display: flex; gap: .6em; }
+/* file explorer */
+.sc-popups .fx-ad { position: absolute; left: 1%; right: 1%; top: 1%; height: 8%; display: flex; align-items: center; gap: .4em; font-family: ${UI}; }
+.sc-popups .fx-ad span { flex: 1; min-width: 0; height: 82%; display: flex; align-items: center; gap: .3em; padding: 0 .4em; background: #fff; box-shadow: inset 1px 1px #808080, inset 2px 2px #000; white-space: nowrap; overflow: hidden; font-family: ${ARIAL}; }
+.sc-popups .fx-ad svg { height: 1.1em; flex: none; } .sc-popups .fx-ad i { font-style: normal; overflow: hidden; text-overflow: ellipsis; }
+.sc-popups .fx-main { position: absolute; left: 1%; right: 1%; top: 10.5%; bottom: 7.5%; background: #fff; box-shadow: inset 1px 1px #808080, inset 2px 2px #000; display: grid; grid-template-columns: 42% minmax(0, 1fr); overflow: hidden; }
+.sc-popups .fx-left { position: relative; background: linear-gradient(160deg, #fff 40%, #dfe8f7); padding: 4%; border-right: 1px solid #c0c8d8; }
+.sc-popups .fx-left > svg { width: 18%; display: block; }
+.sc-popups .fx-left hr { border: 0; height: 2px; background: linear-gradient(90deg, #1084d0, transparent); margin: 3% 0; }
+.sc-popups .fx-left .lb { left: 6%; right: 6%; top: 26%; bottom: 16%; }
+.sc-popups .fx-left small { position: absolute; left: 6%; right: 6%; bottom: 4%; color: #555; font-size: .8em; }
+.sc-popups .fx-grid { padding: 3%; display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--u) * 5.6), 1fr)); align-content: start; gap: .8em .4em; overflow: hidden; }
+.sc-popups .fx-grid div { display: grid; justify-items: center; gap: .2em; text-align: center; font-size: .85em; line-height: 1.15; padding: .2em; overflow-wrap: anywhere; }
+.sc-popups .fx-grid svg { width: 58%; }
+.sc-popups .fx-grid div.sel span { background: #000080; color: #fff; outline: 1px dotted #ff0; }
+.sc-popups .fx-sb { position: absolute; left: 1%; right: 1%; bottom: .5%; height: 6%; display: flex; gap: .3em; font-size: .85em; }
+.sc-popups .fx-sb span { flex: 1; padding: 0 .4em; display: flex; align-items: center; box-shadow: inset 1px 1px #808080, inset -1px -1px #fff; white-space: nowrap; overflow: hidden; }
+/* dial-up */
+.sc-popups .dp-pic { position: absolute; left: 4%; right: 4%; top: 4%; height: 25%; display: flex; align-items: center; }
+.sc-popups .dp-pic svg { height: 90%; flex: none; }
+.sc-popups .dp-wire { flex: 1; height: 0; border-top: 3px dotted #000080; margin: 0 3%; position: relative; }
+.sc-popups .dp-wire i { position: absolute; top: -.5em; left: 0; width: .7em; height: .7em; border-radius: 50%; background: #ffd400; border: 1px solid #000; }
+.sc-popups .dp-st { position: absolute; left: 4%; right: 4%; top: 32%; font: 700 1.05em/1.2 ${UI}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sc-popups .dp-led { position: absolute; left: 4%; right: 4%; top: 41%; display: flex; gap: 3.5%; font: 400 .72em/1 ${UI}; }
+.sc-popups .dp-led span { display: grid; justify-items: center; gap: .25em; }
+.sc-popups .dp-led i { width: .9em; height: .9em; border-radius: 50%; background: #3a0b08; box-shadow: inset 0 0 0 1px #000; }
+.sc-popups .dp-led i.on { background: #ff3a24; box-shadow: 0 0 6px #ff3a24; } .sc-popups .dp-led i.blink { background: #39ff5a; animation: pp-blink .3s steps(1) infinite; }
+.sc-popups .dp-motd { position: absolute; left: 4%; right: 4%; top: 52%; bottom: 15%; background: #fff; box-shadow: inset 1px 1px #808080, inset 2px 2px #000; }
+.sc-popups .dp-motd small { position: absolute; left: 2.5%; top: 5%; font: 700 .8em/1 ${UI}; color: #000080; }
+.sc-popups .dp-motd .lb { left: 3%; right: 3%; top: 20%; bottom: 6%; }
+/* solitaire */
+.sc-popups .win.sol .ab { background: #008000; margin: 0 2px 2px; }
+.sc-popups .sol-top { position: absolute; left: 3%; right: 3%; top: 4%; height: 20%; display: grid; grid-template-columns: repeat(7, 1fr); gap: 2%; z-index: 1; }
+.sc-popups .sol-top i { border-radius: 6%; border: 1px solid #004d00; font: 700 1.1em/1 ${TIMES}; font-style: normal; }
+.sc-popups .sol-top i.c { background: #fff; border-color: #000; padding: 6%; } .sc-popups .sol-top i.r { color: #d00; }
+.sc-popups .sol-top i.back { background: repeating-linear-gradient(45deg, #1d3fb0 0 4px, #3c63e0 4px 8px); border: 2px solid #fff; }
+.sc-popups .sol-cv { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sc-popups .win.sol .lb { left: 5%; right: 5%; top: 30%; bottom: 8%; --ljust: center; --lalign: center; z-index: 2; background: radial-gradient(ellipse closest-side, rgba(0,70,0,.8), rgba(0,70,0,.55) 70%, rgba(0,70,0,0)); text-shadow: 3px 3px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000; }
+/* right-click menus, dragged icons, screensavers */
+.sc-popups .ctx { position: absolute; z-index: 34; padding: 2px; background: #c3c3c3; font: 400 var(--u)/1.65 ${UI}; box-shadow: inset -1px -1px #000, inset 1px 1px #dfdfdf, inset -2px -2px #808080, inset 2px 2px #fff, 3px 4px 6px rgba(0,0,0,.3); }
+.sc-popups .ctx div { padding: 0 1.8em 0 1.4em; white-space: nowrap; } .sc-popups .ctx div.hi { background: #000080; color: #fff; }
+.sc-popups .ctx hr { border: 0; border-top: 1px solid #808080; border-bottom: 1px solid #fff; margin: 2px 1px; }
+.sc-popups .icons div.gone { visibility: hidden; }
+.sc-popups .dragico { position: absolute; z-index: 33; opacity: .7; color: #fff; text-align: center; font: 400 var(--u) / 1.1 ${UI}; width: calc(var(--mw) * .075); }
+.sc-popups .dragico svg { display: block; width: calc(var(--mw) * .042); margin: 0 auto 4px; }
+.sc-popups .saver { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 37; background: #000; }
+/* an online quiz */
+.sc-popups .pg.quiz { background: #fff0fa; color: #4b0a5a; font-family: ${VERDANA}; font-size: calc(var(--u) * .9); }
+.sc-popups .x-qz { position: absolute; left: 0; right: 0; top: 0; height: 13%; display: grid; place-items: center; padding: 0 3%; background: linear-gradient(90deg, #ff5fc8, #9b5cff); color: #fff; font: 700 1.35em/1.05 ${COMIC}; text-align: center; text-shadow: 2px 2px 0 #6a0dad; white-space: nowrap; overflow: hidden; }
+.sc-popups .x-qn { position: absolute; left: 4%; right: 4%; top: 16%; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sc-popups .x-opts { position: absolute; left: 6%; right: 6%; top: 23%; display: grid; gap: .25em; }
+.sc-popups .x-opts div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .sc-popups .x-opts div::before { content: '○ '; } .sc-popups .x-opts div.on::before { content: '◉ '; color: #d0108a; }
+.sc-popups .x-res { position: absolute; left: 4%; right: 4%; top: 45%; bottom: 14%; border: 3px dashed #ff5fc8; background: #fff; }
+.sc-popups .x-res > b { position: absolute; left: 3%; top: 5%; font: 700 1em/1 ${COMIC}; color: #d0108a; }
+.sc-popups .x-res .x-lb { left: 4%; right: 4%; top: 22%; bottom: 6%; }
+/* phones: bigger small print on the web pages, roomier apps */
+.sc-popups.tall .x-fh small, .sc-popups.tall .x-mh small { font-size: .72em; }
+.sc-popups.tall .x-ph, .sc-popups.tall .x-rd .x-hd, .sc-popups.tall .x-list, .sc-popups.tall .x-user, .sc-popups.tall .x-bc, .sc-popups.tall .x-re, .sc-popups.tall .x-old { font-size: 1em; }
+.sc-popups.tall .x-fold { display: none; } .sc-popups.tall .x-list { left: 1%; } .sc-popups.tall .x-rd { left: 2%; } .sc-popups.tall .pg.mail .x-btns { left: 3% !important; }
+.sc-popups.tall .x-list div { grid-template-columns: 36% minmax(0, 1fr); } .sc-popups.tall .x-list div span:nth-child(3) { display: none; }
+.sc-popups.tall .x-post { grid-template-columns: 30% minmax(0, 1fr); }
+.sc-popups.tall .dl-tbl div { grid-template-columns: minmax(0, 1fr) 22% 16%; } .sc-popups.tall .dl-tbl div span:nth-child(n+4) { display: none; }
+.sc-popups.tall .fx-main { grid-template-columns: minmax(0, 1fr); grid-template-rows: 58% minmax(0, 1fr); } .sc-popups.tall .fx-left { border-right: 0; border-bottom: 1px solid #c0c8d8; }
+.sc-popups.tall .bn-cd { width: 30%; } .sc-popups.tall .amp-time { font-size: 2.2em; }
+@media (prefers-reduced-motion: reduce) { .sc-popups .pcur, .sc-popups .addr .thr.busy::after, .sc-popups .dp-led i.blink { animation: none; } .sc-popups .world { transition: none; } }
 `);
 
 export default function popups(root, ctx) {
   root.classList.add('sc-popups');
-  useFonts('Arimo:wght@400;700', 'Tinos:ital,wght@0,400;0,700;1,400', 'Cousine:wght@400;700', 'Gelasio:ital,wght@0,400;0,700;1,400', 'Anton', 'Comic+Neue:wght@700', 'Pixelify+Sans:wght@400..700', 'Silkscreen');
+  useFonts('Arimo:wght@400;700', 'Tinos:ital,wght@0,400;0,700;1,400', 'Cousine:wght@400;700', 'Gelasio:ital,wght@0,400;0,700;1,400', 'Anton', 'Comic+Neue:wght@700', 'Pixelify+Sans:wght@400..700', 'Silkscreen', 'VT323');
   const { stage } = room(root, { wall: '#141922', light: ['30%', '-25%'], lightColor: 'rgba(150, 190, 230, .2)', floor: false, vignette: 0.6 });
   const world = el('div', 'world', stage);
   const slab = el('div', 'slab', world);
@@ -384,6 +517,7 @@ export default function popups(root, ctx) {
   [['My Songs', '<svg viewBox="0 0 16 16"><path d="M1 3h5l1 1.5h8V14H1z" fill="#ffd75a" stroke="#000" stroke-width=".8"/></svg>'],
     ['Recycle Bin', '<svg viewBox="0 0 16 16"><path d="M3 4h10l-1 11H4z" fill="#dfe6ea" stroke="#000" stroke-width=".8"/><path d="M2 4h12M6 2h4" stroke="#000"/></svg>'],
     ['lyrics.txt', ICON_PAGE], ['kopichat', ICON_MAN]].forEach(([t, ic]) => { const d = el('div', null, icons); d.innerHTML = ic; d.append(t); });
+  const binIco = icons.children[1], lyrIco = icons.children[2];
   const tb = el('div', 'tb', desk);
   const start = el('span', 'start', tb);
   start.innerHTML = CUP + 'Start';
@@ -443,6 +577,7 @@ export default function popups(root, ctx) {
   let wins = [], minis = [], lyr = null, said = -1, line = null, bsod = null, lastChorus = false, covers = [], br = null;
   let pcard = null, last = null, litT = 0, snake = null, tall = false, cols = 16, drift = 0, pages = 0;
   let L = {}, camWhere = 'desk';
+  let ampS = null, solS = null, sav = null, wallIdx = 0, lastApp = '', frozenS = [];
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // timers on the song's clock, so pausing freezes typing mid-word
   const tq = { t: 0, q: [] };
@@ -459,6 +594,7 @@ export default function popups(root, ctx) {
   const size = () => {
     const W = root.clientWidth, H = root.clientHeight;
     tall = W < H;
+    root.classList.toggle('tall', tall);
     const ma = tall ? 0.62 : 1.3;
     const mw = Math.round(tall ? Math.min(W * 0.96, H * 0.86 * ma) : Math.min(W * 0.9, H * 0.9 * ma));
     const mh = mw / ma;
@@ -546,6 +682,7 @@ export default function popups(root, ctx) {
     wins.push(w);
     wins.forEach((x, i) => { x.style.zIndex = 10 + i; x.classList.toggle('off', x !== w); });
     tasks.querySelectorAll('.task').forEach((x) => x.classList.toggle('on', x === w._task));
+    lift(w); // the active window stays above any error pile
   }
   function taskFor(w, title) {
     const t = el('div', 'task', tasks);
@@ -574,7 +711,7 @@ export default function popups(root, ctx) {
       cursor.style.left = nx + r.w * 0.4 + '%'; cursor.style.top = ny + 2 + '%';
       if (smear) await wait(45);
     }
-    if (smear) setTimeout(() => desk.querySelectorAll('.ghost').forEach((g) => g.remove()), 2600);
+    if (smear) later(() => desk.querySelectorAll('.ghost').forEach((g) => g.remove()), 2600);
   }
   async function clickClose(w, alive) {
     const b = w.querySelector('.btns b');
@@ -694,6 +831,374 @@ export default function popups(root, ctx) {
   function clearMinis() {
     minis.forEach((m, i) => (reduce ? m.remove() : later(() => m.remove(), i * 90)));
     minis = [];
+  }
+
+  // ---- desktop apps: a media player, file sharing, a CD burner, Explorer, dial-up, solitaire
+  function frame(kind, title, icon) {
+    while (wins.length > 3) closeWin(wins.find((w) => w !== br?.w) || wins[0]);
+    const big = kind === 'sol' || kind === 'files' || kind === 'dl';
+    const wpct = tall ? rand(91, 95) : big ? rand(70, 82) : rand(60, 72);
+    const hpct = tall ? (big ? rand(66, 74) : rand(58, 66)) : big ? rand(70, 80) : rand(64, 74);
+    const w = el('div', 'win app ' + kind, desk);
+    Object.assign(w.style, { width: wpct + '%', height: hpct + '%', left: rand(2, 96 - wpct) + '%', top: rand(2, 91 - 7.5 - hpct) + '%' });
+    const ttl = el('div', 'ttl', w);
+    ttl.insertAdjacentHTML('beforeend', icon || ICON_PAGE);
+    el('span', null, ttl, title);
+    el('s', null, ttl, '_'); el('s', null, ttl, '□'); el('s', null, ttl, '×');
+    if (!reduce) anim(w, [{ opacity: 0, scale: 0.94 }, { opacity: 1, scale: 1 }], { duration: 120, easing: 'steps(3)' });
+    taskFor(w, title);
+    wins.push(w);
+    raise(w);
+    ding();
+    return el('div', 'ab', w);
+  }
+  const mmss = (t) => `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+  const APP = {
+    amp: { title: () => `KopiAmp - ${song()}`, icon: NOTE, build(ab, l) {
+      const box = el('div', 'amp-lcd', ab);
+      const tm = el('b', 'amp-time', box, '00:00');
+      const vis = el('div', 'amp-vis', box);
+      const bars = Array.from({ length: tall ? 12 : 16 }, () => el('i', '', vis));
+      const mq = el('div', 'amp-mq', box);
+      const ms = el('span', null, mq, `${Math.floor(rand(1, 12))}. ${artist() || 'Unknown'} - ${song()} *** ${l.text.toUpperCase()} *** 128kbps 44kHz stereo *** `);
+      if (!reduce) anim(ms, [{ transform: 'translateX(0)' }, { transform: 'translateX(-100%)' }], { duration: 6000 + l.text.length * 90, iterations: Infinity });
+      const ctl = el('div', 'amp-ctl', ab);
+      const bts = ['⏮', '▶', '❚❚', '■', '⏭'].map((t) => el('b', null, ctl, t));
+      const knob = el('i', null, el('div', 'amp-seek', ctl));
+      const pl = el('div', 'amp-pl', ab);
+      prevLines(l, tall ? 2 : 3).forEach((t, i) => { const p = el('p', null, pl); el('span', null, p, `${i + 1}. ${t}`); p.append(`${Math.floor(rand(2, 5))}:${String(Math.floor(rand(0, 59))).padStart(2, '0')}`); });
+      const txt = el('div', 'lb', el('div', 'amp-cur', pl));
+      ampS = { bars, tm, t0: tq.t, off: rand(20, 140) };
+      return {
+        txt, face: pick([[ARIAL, 700, 1.05], [MONO, 400, 1], [TAHOMA, 700, 1.05]]), color: '#00ff66', hero: '#ffffff',
+        async act(alive) {
+          await clickEl(bts[1], alive, 420);
+          if (!alive() || reduce) return;
+          anim(knob, [{ left: rand(4, 20) + '%' }, { left: '92%' }], { duration: Math.max(2500, l.duration * 2.5), fill: 'forwards' });
+        },
+      };
+    } },
+    dl: { title: () => 'KopiShare - Search', icon: NOTE, build(ab, l) {
+      const sb = el('div', 'dl-sb', ab); sb.append(tall ? 'Find:' : 'Artist / Title:');
+      const q = el('span', null, sb);
+      const find = el('b', 'bt', sb, 'Find it!');
+      const tbl = el('div', 'dl-tbl', ab);
+      const hd = el('div', 'hd', tbl);
+      ['Filename', 'Size', 'Bitrate', 'User', 'Ping'].forEach((t) => el('span', null, hd, t));
+      const names = [...chunks(l.text, 3), ...prevLines(l, 2).map((t) => chunks(t, 4)[0])].slice(0, tall ? 5 : 6);
+      const rows = names.map((c) => {
+        const r = el('div', null, tbl);
+        [`${artist() || 'unknown'} - ${c}.mp3`, `${rand(2.1, 6.8).toFixed(1)} MB`, pick(['128', '160', '192', '96', '128']), pick(SN), String(Math.floor(rand(40, 900)))].forEach((t) => el('span', null, r, t));
+        r.style.visibility = 'hidden';
+        return r;
+      });
+      const tx = el('div', 'dl-tx', ab);
+      el('small', null, tx, 'Transfer: getting');
+      const txt = el('div', 'lb', tx);
+      const fill = el('i', null, el('div', 'dl-meter', tx));
+      const rate = el('div', 'dl-rate', tx, 'Waiting for remote host…');
+      return {
+        txt, face: pick([[ARIAL, 700, 1.05], [VERDANA, 700, 1.05], [TIMES, 700, 1.08]]), color: '#000', hero: '#000080',
+        async act(alive) {
+          const s2 = song().slice(0, 18);
+          for (let i = 1; i <= s2.length; i++) { if (!alive()) return; q.textContent = s2.slice(0, i); if (!reduce) await wait(32); }
+          await clickEl(find, alive, 300);
+          if (!alive()) return;
+          for (const r of rows) { r.style.visibility = ''; if (!reduce) await wait(55); if (!alive()) return; }
+          const row = rows[0];
+          if (!row) return;
+          await clickEl(row.firstChild, alive, 360);
+          if (!alive()) return;
+          row.classList.add('sel');
+          const T = Math.max(1600, l.duration * 0.9);
+          if (reduce) fill.style.width = '100%';
+          else anim(fill, [{ width: '0%' }, { width: '100%' }], { duration: T, easing: 'steps(18)', fill: 'forwards' });
+          const kb = rand(2.5, 6.5);
+          for (let k = 1; k <= 5; k++) later(() => { rate.textContent = `${(kb + rand(-0.8, 0.8)).toFixed(1)} KB/s from ${row.children[3].textContent} · ${Math.round((k / 6) * 100)}% of ${row.children[1].textContent}`; }, (T * k) / 6);
+          later(() => { rate.textContent = 'Transfer complete.'; addIcon(chunks(l.text, 2)[0] + '.mp3'); }, T + 40);
+        },
+      };
+    } },
+    burn: { title: () => 'KopiBurn CD Creator', icon: ICON_INFO, build(ab, l) {
+      const cd = el('div', 'bn-cd', ab);
+      const n = Math.floor(rand(3, 9)), of = n + Math.floor(rand(3, 8));
+      const st = el('div', 'bn-st', ab, 'Ready to write. Insert a blank disc.');
+      const tr = el('div', 'bn-tr', ab);
+      prevLines(l, 3).forEach((t) => el('p', 'done', tr, t));
+      el('p', 'now', tr, l.text);
+      const pr = el('div', 'bn-pr', ab);
+      el('b', null, pr, 'Track'); const p1 = el('i', null, el('span', null, pr));
+      el('b', null, pr, 'Buffer'); const p2 = el('i', null, el('span', null, pr));
+      const lab = el('div', 'bn-lab', ab);
+      el('small', null, lab, `Disc label · ${pick(['mix for you ♡', 'summer 99', 'DO NOT LOSE', 'car tunes', 'late nite mix'])}`);
+      const txt = el('div', 'lb', lab);
+      const bt = el('div', 'bn-bt', ab);
+      const go = el('b', 'bt', bt, 'Burn!'); el('b', 'bt', bt, 'Cancel');
+      return {
+        txt, face: pick([[COMIC, 700, 1.05], [COMIC, 700, 1.05], [ARIAL, 700, 1.05]]), color: pick(['#1a1a8a', '#111', '#8a1a1a']), hero: '#d0108a',
+        async act(alive) {
+          await clickEl(go, alive, 380);
+          if (!alive()) return;
+          st.textContent = `Writing track ${n} of ${of}…`;
+          p2.style.width = rand(70, 98) + '%';
+          if (reduce) { p1.style.width = '100%'; return; }
+          anim(cd, [{ rotate: '0deg' }, { rotate: '360deg' }], { duration: 900, iterations: Infinity });
+          anim(p1, [{ width: '0%' }, { width: '100%' }], { duration: Math.max(1600, l.duration), easing: 'steps(20)', fill: 'forwards' });
+          anim(p2, [{ width: '96%' }, { width: '62%' }, { width: '98%' }], { duration: 1300, iterations: Infinity, easing: 'steps(6)' });
+        },
+      };
+    } },
+    files: { title: () => `Exploring - ${song().slice(0, 20)}`, icon: FOLDER, build(ab, l) {
+      const cs = chunks(l.text, l.text.split(/\s+/).length > 8 ? 3 : 2);
+      const base = `C:\\My Songs\\${song().slice(0, 18)}`;
+      const ad = el('div', 'fx-ad', ab); ad.append('Address');
+      const path = el('span', null, ad);
+      path.innerHTML = FOLDER;
+      const pt = el('i', null, path, base);
+      const main = el('div', 'fx-main', ab);
+      const left = el('div', 'fx-left', main);
+      left.innerHTML = FOLDER;
+      el('hr', null, left);
+      const txt = el('div', 'lb', left);
+      el('small', null, left, `${cs.length + 2} object(s) · Select an item to view its description.`);
+      const grid = el('div', 'fx-grid', main);
+      const items = cs.map((c) => { const d = el('div', null, grid); d.innerHTML = FOLDER; el('span', null, d, c); return d; });
+      [['lyrics.txt', ICON_PAGE], [`${slug(song())}.mid`, NOTE]].forEach(([t, ic]) => { const d = el('div', null, grid); d.innerHTML = ic; el('span', null, d, t); });
+      const sb = el('div', 'fx-sb', ab);
+      el('span', null, sb, `${cs.length + 2} object(s)`); el('span', null, sb, `${rand(1.2, 48).toFixed(1)}MB`); el('span', null, sb, 'My Computer');
+      return {
+        txt, face: pick([[ARIAL, 700, 1.05], [VERDANA, 700, 1.05], [TAHOMA, 700, 1.05]]), color: '#000', hero: '#0a246a',
+        async act(alive) {
+          const it = pick(items);
+          if (!it) return;
+          await clickEl(it, alive, 380);
+          if (!alive()) return;
+          items.forEach((x) => x.classList.toggle('sel', x === it));
+          if (reduce || l.duration < 2200) return;
+          const [x, y] = ptAt(it);
+          const m = ctxMenu(x + 1, y + 1, ['Open', 'Explore', 'Find…', '-', 'Send To  ►', '-', 'Cut', 'Copy', '-', 'Delete', 'Rename', 'Properties']);
+          await wait(340);
+          if (!alive()) return;
+          const op = m.firstChild;
+          await clickEl(op, alive, 260);
+          if (!alive()) return;
+          op.classList.add('hi');
+          await wait(140);
+          m.remove();
+          if (!alive()) return;
+          pt.textContent = base + '\\' + it.textContent;
+        },
+      };
+    } },
+    dial: { title: () => 'Connect To KopiNet', icon: PC, build(ab, l) {
+      const pic = el('div', 'dp-pic', ab);
+      pic.insertAdjacentHTML('beforeend', PC);
+      const dot = el('i', null, el('div', 'dp-wire', pic));
+      pic.insertAdjacentHTML('beforeend', PC);
+      const st = el('div', 'dp-st', ab, `Dialing ${pick(['555-0143', '555-0199', '555-0831', '555-7734'])}…`);
+      const leds = el('div', 'dp-led', ab);
+      const lit = ['HS', 'AA', 'CD', 'OH', 'RD', 'SD', 'TR', 'MR'].map((t) => { const sp = el('span', null, leds); const i = el('i', null, sp); sp.append(t); return i; });
+      [0, 1, 7].forEach((k) => lit[k].classList.add('on'));
+      const motd = el('div', 'dp-motd', ab);
+      el('small', null, motd, 'Message of the day');
+      const txt = el('div', 'lb', motd);
+      el('b', 'bt', el('div', 'dp-bt', ab), 'Cancel');
+      return {
+        txt, face: pick([[VERDANA, 700, 1.05], [TIMES, 700, 1.08], [COURIER, 700, 1.08]]), color: '#000080', hero: '#c00',
+        act() {
+          if (!reduce) anim(dot, [{ left: '0%' }, { left: 'calc(100% - .7em)' }], { duration: 700, direction: 'alternate', iterations: Infinity, easing: 'steps(8)' });
+          const T = Math.max(1800, l.duration * 0.85);
+          ['Verifying user name and password…', 'Logging on to network…', `Connected at ${pick(['28,800', '33,600', '44,000', '53,333', '56,000'])} bps`].forEach((t, i) => later(() => {
+            st.textContent = t;
+            if (i === 0) [2, 4, 5].forEach((k) => lit[k].classList.add('blink'));
+            if (i === 2) { lit[2].classList.remove('blink'); lit[2].classList.add('on'); ding(); }
+          }, (T * (i + 1)) / 4));
+        },
+      };
+    } },
+    sol: { title: () => 'Solitaire', icon: ICON_INFO, build(ab) {
+      const top = el('div', 'sol-top', ab);
+      const SU = ['♥', '♠', '♦', '♣'];
+      for (let i = 0; i < 7; i++) { const c = el('i', i < 4 ? 'c' + (i % 2 === 0 ? ' r' : '') : i === 6 ? 'back' : '', top); if (i < 4) c.textContent = 'K' + SU[i]; }
+      const cv = el('canvas', 'sol-cv', ab);
+      const txt = el('div', 'lb', ab);
+      solS = { cv, g: cv.getContext('2d'), cards: [], next: 0.3, n: 0 };
+      requestAnimationFrame(() => { cv.width = ab.clientWidth; cv.height = ab.clientHeight; });
+      return { txt, face: pick([[IMPACT, 400, 1.02], [TIMES, 700, 1.05]]), color: '#fff', hero: '#ffe600' };
+    } },
+  };
+  // the win: cards spring off the foundations and bounce down the felt, leaving trails
+  function solStep(dt) {
+    const s2 = solS;
+    if (!s2 || !dt || !s2.cv.isConnected || !s2.cv.width) return;
+    const { g, cv } = s2, W = cv.width, H = cv.height, cw = W * (tall ? 0.11 : 0.085), ch = cw * 1.4;
+    s2.next -= dt;
+    if (s2.next <= 0 && s2.n < 26) {
+      s2.next = 0.22;
+      const k = s2.n % 4;
+      s2.cards.push({ x: W * 0.03 + ((W * 0.94) / 7) * k, y: H * 0.04, vx: (chance(0.5) ? -1 : 1) * rand(W * 0.12, W * 0.35), vy: -rand(0, H * 0.3), s: ['♥', '♠', '♦', '♣'][k], v: pick(['K', 'Q', 'J', '10', '9', '7', 'A']) });
+      s2.n++;
+    }
+    g.font = `700 ${cw * 0.3}px ${TIMES}`;
+    for (const c of s2.cards) {
+      c.vy += H * 2.2 * dt; c.x += c.vx * dt; c.y += c.vy * dt;
+      if (c.y + ch > H) { c.y = H - ch; c.vy *= -0.72; }
+      if (c.x < -cw || c.x > W) { c.dead = true; continue; }
+      g.fillStyle = '#fff'; g.fillRect(c.x, c.y, cw, ch);
+      g.strokeStyle = '#000'; g.lineWidth = 1; g.strokeRect(c.x + 0.5, c.y + 0.5, cw - 1, ch - 1);
+      g.fillStyle = c.s === '♥' || c.s === '♦' ? '#d00' : '#000';
+      g.fillText(c.v + c.s, c.x + cw * 0.08, c.y + cw * 0.34);
+    }
+    s2.cards = s2.cards.filter((c) => !c.dead);
+  }
+
+  // ---- the desktop itself: right-click menus, wallpaper, the recycle bin, screensavers
+  function ctxMenu(x, y, items) {
+    desk.querySelectorAll('.ctx').forEach((m) => m.remove());
+    const m = el('div', 'ctx', desk);
+    items.forEach((t) => (t === '-' ? el('hr', null, m) : el('div', null, m, t)));
+    m.style.left = Math.min(x, tall ? 50 : 72) + '%';
+    m.style.top = Math.min(y, tall ? 52 : 46) + '%';
+    if (!reduce) anim(m, [{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 120, easing: 'steps(4)' });
+    return m;
+  }
+  function setWall(k) {
+    const art = pics()[0];
+    const bg = {
+      teal: '#0f7f7f',
+      clouds: 'radial-gradient(ellipse 14% 7% at 22% 28%, #fff 55%, transparent 62%), radial-gradient(ellipse 18% 8% at 68% 18%, #fff 55%, transparent 62%), radial-gradient(ellipse 12% 6% at 55% 52%, #fff 55%, transparent 62%), radial-gradient(ellipse 16% 7% at 85% 66%, #fff 55%, transparent 62%), linear-gradient(#3f7fd6, #a9cdf2)',
+      tiles: 'repeating-conic-gradient(#2a5d8a 0 25%, #3a76aa 0 50%) 0 0 / calc(var(--mw) * .06) calc(var(--mw) * .06)',
+      album: art ? `url("${art}") 0 0 / calc(var(--mw) * .16) auto repeat, #222` : '#5b2a6e',
+      night: 'radial-gradient(circle at 75% 25%, #2b3560 0, #0a0d1c 60%)',
+      plum: '#5b2a6e',
+      waves: 'repeating-radial-gradient(circle at 0 100%, #0e6b5a 0 calc(var(--mw) * .03), #138a72 calc(var(--mw) * .03) calc(var(--mw) * .06))',
+    }[k];
+    desk.style.background = bg || '#0f7f7f';
+  }
+  async function wallpaper(alive) {
+    const x = rand(30, 62), y = rand(22, 50);
+    await moveTo(x, y, reduce ? 0 : 380);
+    if (!alive()) return;
+    const m = ctxMenu(x + 0.6, y + 0.6, ['Arrange Icons  ►', 'Line Up Icons', '-', 'Refresh', '-', 'Paste', 'New  ►', '-', 'Properties']);
+    await wait(reduce ? 0 : 260);
+    if (!alive()) return;
+    const it = m.lastChild;
+    await clickEl(it, alive, 260);
+    if (!alive()) return;
+    it.classList.add('hi');
+    await wait(reduce ? 0 : 130);
+    m.remove();
+    if (!alive()) return;
+    wallIdx = (wallIdx + 1 + Math.floor(rand(0, WALLS.length - 1))) % WALLS.length;
+    setWall(WALLS[wallIdx]);
+    if (!reduce) anim(desk, [{ filter: 'brightness(1.8)' }, { filter: 'brightness(1)' }], { duration: 260, easing: 'steps(3)' });
+  }
+  function addIcon(name) {
+    const extra = icons.querySelectorAll('.new');
+    if (extra.length >= 2) extra[0].remove();
+    const d = el('div', 'new', icons);
+    d.innerHTML = NOTE;
+    d.append(name.length > 16 ? name.slice(0, 15) + '…' : name);
+    if (!reduce) anim(d, [{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'steps(3)' });
+  }
+  async function toBin(alive) {
+    const src = icons.querySelector('.new') || (lyrIco.classList.contains('gone') ? null : lyrIco);
+    if (!src) return;
+    await clickEl(src, alive, 360);
+    if (!alive()) return;
+    const d = desk.getBoundingClientRect(), r = src.getBoundingClientRect(), b = binIco.getBoundingClientRect();
+    const pct = (q) => [((q.left - d.left) / d.width) * 100, ((q.top - d.top) / d.height) * 100];
+    const [sx, sy] = pct(r), [bx, by] = pct(b);
+    const g = src.cloneNode(true);
+    g.className = 'dragico';
+    Object.assign(g.style, { left: sx + '%', top: sy + '%' });
+    desk.append(g);
+    src.classList.add('gone');
+    const [cx, cy] = ptAt(binIco);
+    if (!reduce) anim(g, [{ left: sx + '%', top: sy + '%' }, { left: bx + '%', top: by + '%' }], { duration: 600, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
+    await moveTo(cx, cy, reduce ? 0 : 600);
+    g.remove();
+    if (src.classList.contains('new')) src.remove();
+    binIco.querySelector('svg')?.remove();
+    binIco.insertAdjacentHTML('afterbegin', BIN_FULL);
+    if (!alive()) return;
+    if (!reduce) anim(binIco, [{ scale: '1' }, { scale: '1.15' }, { scale: '1' }], 220);
+  }
+  function emptyDesk() {
+    icons.querySelectorAll('.new').forEach((d) => d.remove());
+    lyrIco.classList.remove('gone');
+    binIco.querySelector('svg')?.remove();
+    binIco.insertAdjacentHTML('afterbegin', BIN);
+  }
+  // gaps: the screensaver kicks in (starfield, pipes, or the marquee with the last line)
+  function saverStart(kind, text) {
+    saverStop();
+    const cv = el('canvas', 'saver', desk);
+    cv.width = Math.max(1, desk.clientWidth); cv.height = Math.max(1, desk.clientHeight);
+    const g = cv.getContext('2d');
+    g.fillStyle = '#000'; g.fillRect(0, 0, cv.width, cv.height);
+    sav = { cv, g, kind, text, t: 0, acc: 0, mx: cv.width, my: 0.5, col: pick(['#ff4040', '#40ff70', '#40a0ff', '#ffd400', '#ff60e0']), segs: 0, pipes: 0, p: null,
+      stars: Array.from({ length: 170 }, () => ({ x: rand(-1, 1), y: rand(-1, 1), z: rand(0.1, 1) })) };
+    if (!reduce) anim(cv, [{ opacity: 0 }, { opacity: 1 }], { duration: 400 });
+  }
+  function saverStop() { sav?.cv.remove(); sav = null; }
+  function saverStep(dt) {
+    const s2 = sav;
+    if (!s2 || !dt) return;
+    s2.t += dt;
+    const { g, cv } = s2, W = cv.width, H = cv.height;
+    if (s2.kind === 'stars') {
+      g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, 0, W, H);
+      g.fillStyle = '#fff';
+      for (const p of s2.stars) {
+        p.z -= dt * 0.35;
+        if (p.z <= 0.03) { p.x = rand(-1, 1); p.y = rand(-1, 1); p.z = 1; }
+        const k = 0.25 / p.z, x = W / 2 + p.x * W * k, y = H / 2 + p.y * H * k, r = Math.max(0.7, (1 - p.z) * 3);
+        g.fillRect(x, y, r, r);
+      }
+      if (s2.text) {
+        g.save();
+        g.font = `700 100px ${ARIAL}`;
+        const fs = Math.min(H * 0.09, (W * 0.86 * 100) / g.measureText(s2.text).width);
+        g.font = `700 ${fs}px ${ARIAL}`;
+        g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.globalAlpha = 0.8 + 0.2 * Math.sin(s2.t * 1.4);
+        g.fillStyle = '#fff6dc'; g.shadowColor = 'rgba(255,220,160,.6)'; g.shadowBlur = fs * 0.3;
+        g.fillText(s2.text, W / 2, H / 2);
+        g.restore();
+      }
+    } else if (s2.kind === 'pipes') {
+      const cell = Math.max(8, W / 20);
+      s2.acc += dt;
+      while (s2.acc > 0.045) {
+        s2.acc -= 0.045;
+        if (!s2.p || s2.segs > 34) {
+          if (++s2.pipes > 6) { g.fillStyle = '#000'; g.fillRect(0, 0, W, H); s2.pipes = 0; }
+          s2.p = { x: Math.floor(rand(1, W / cell - 1)) * cell, y: Math.floor(rand(1, H / cell - 1)) * cell, d: Math.floor(rand(0, 4)), col: pick(['#d33', '#3c3', '#36e', '#dc2', '#c3c', '#2cc', '#e83']) };
+          s2.segs = 0;
+        }
+        const p = s2.p;
+        if (chance(0.22)) { p.d = (p.d + (chance(0.5) ? 1 : 3)) % 4; g.fillStyle = p.col; g.beginPath(); g.arc(p.x, p.y, cell * 0.36, 0, Math.PI * 2); g.fill(); }
+        const dx = [1, 0, -1, 0][p.d] * cell, dy = [0, 1, 0, -1][p.d] * cell;
+        let nx = p.x + dx, ny = p.y + dy;
+        if (nx < cell * 0.5 || ny < cell * 0.5 || nx > W - cell * 0.5 || ny > H - cell * 0.5) { p.d = (p.d + 2) % 4; continue; }
+        g.lineCap = 'round';
+        g.strokeStyle = p.col; g.lineWidth = cell * 0.48;
+        g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(nx, ny); g.stroke();
+        g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = cell * 0.13;
+        g.beginPath(); g.moveTo(p.x - cell * 0.08, p.y - cell * 0.08); g.lineTo(nx - cell * 0.08, ny - cell * 0.08); g.stroke();
+        p.x = nx; p.y = ny; s2.segs++;
+      }
+    } else {
+      g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
+      g.font = `italic 700 ${H * 0.16}px ${TIMES}`;
+      g.textBaseline = 'middle';
+      const tw = g.measureText(s2.text).width;
+      s2.mx -= dt * W * 0.2;
+      if (s2.mx < -tw) { s2.mx = W; s2.my = rand(0.25, 0.75); s2.col = pick(['#ff4040', '#40ff70', '#40a0ff', '#ffd400', '#ff60e0']); }
+      g.fillStyle = s2.col;
+      g.fillText(s2.text, s2.mx, H * s2.my);
+    }
   }
 
   // ---- the browser: search, results, and the pages it clicks through
@@ -891,6 +1396,21 @@ export default function popups(root, ctx) {
       const links = [A(inp, 'Send'), A(inp, 'Leave')];
       return { lb, links, face: pick([[FAM, 600, 1.08], [COURIER, 400, 1.1], [UI, 600, 1.05], [COMIC, 700, 1.05]]), color: '#111', hero: '#c00', title: `kopichat ${rm}`, url: `kopichat.com/${rm.slice(1)}` };
     },
+  };
+
+  BUILD.quiz = (pg, l) => {
+    el('div', 'x-qz', pg, `Which ${artist() || 'kopi'} song are YOU?!`);
+    el('div', 'x-qn', pg, `Question ${Math.floor(rand(3, 10))} of 10: pick the line that's SO you`);
+    const opts = el('div', 'x-opts', pg);
+    const others = [...prevLines(l, 3), l.nextLine && !l.nextLine.isGap ? l.nextLine.text : null].filter(Boolean);
+    while (others.length < 3) others.push(pick(['i like turtles', 'none of the above lol', 'all of the above!!', 'pass']));
+    others.slice(-3).forEach((t, i) => el('div', i === 1 ? 'on' : '', opts, t));
+    const res = el('div', 'x-res', pg);
+    el('b', null, res, pick(['You got:', 'Your song is:', 'You are:', 'Result!!']));
+    const lb = el('div', 'x-lb', res);
+    const bt = el('div', 'x-btns', pg);
+    const links = ['Submit', 'Retake quiz', 'Send to a friend'].map((x) => A(bt, x));
+    return { lb, links, face: pick([[COMIC, 700, 1.05], [GEORGIA, 700, 1.04], [VERDANA, 700, 1.04]]), color: '#4b0a5a', hero: '#d0108a', title: 'Which song are you? - Quiz', url: `quizilla.kopi.fm/quiz/${Math.floor(rand(1000, 99999))}` };
   };
 
   async function buildPage(b, kind, l, alive) {
@@ -1236,6 +1756,8 @@ export default function popups(root, ctx) {
     line = l; lyr = null;
     tq.q.length = 0;
     if (last) { last.el.textContent = last.text; last = null; }
+    desk.querySelectorAll('.ctx, .dragico').forEach((m) => m.remove());
+    if (sav) { saverStop(); if (!reduce) anim(cursor, [{ translate: '0 0' }, { translate: '6px -4px' }, { translate: '0 0' }], 200); }
     if (!l.isChorus && minis.length) clearMinis();
     clock.textContent = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
     cursor.classList.remove('wait');
@@ -1250,6 +1772,19 @@ export default function popups(root, ctx) {
       focus('none');
       pshow([hhmm(), 'NO NEW MSG']); plcd.classList.remove('lit'); pgr.classList.remove('lit');
       phonePrep();
+      // a long quiet stretch: the screensaver comes on; a short one, the wallpaper gets changed
+      if (l.duration > 2600 && chance(0.5)) {
+        desk.classList.remove('hang'); cursor.classList.remove('wait');
+        camera('mon', { ms: 1300, tilt: rand(-1, 1) });
+        saverStart(pick(['stars', 'pipes', 'marquee']), l.prevLine && !l.prevLine.isGap ? l.prevLine.text : song());
+        return;
+      }
+      if (l.duration > 1800 && chance(0.35) && !reduce) {
+        desk.classList.remove('hang'); cursor.classList.remove('wait');
+        camera('mon', { ms: 900, tilt: rand(-1, 1) });
+        wallpaper(alive);
+        return;
+      }
       if (l.duration > 3500) { startSnake(); camDev('phone'); }
       else { showCard((c) => el('div', 'big', c, hhmm()), 0); camera('desk', { ms: 1500, tilt: rand(-1, 1) }); }
       return;
@@ -1270,7 +1805,14 @@ export default function popups(root, ctx) {
     camMon(l);
     if (bsod) { bsod.remove(); bsod = null; }
     if (l.isChorus && !reduce) pile(Math.round(rand(3, 5)));
-    const kind = l.isChorus ? pick(['error', 'error', 'im']) : chance(0.6) ? 'web' : pick(['error', 'pad', 'copy', 'ask', 'im', 'im']);
+    let kind = l.isChorus ? pick(['error', 'error', 'im', 'sol', 'sol', 'amp']) : chance(0.45) ? 'web' : pick(['error', 'pad', 'copy', 'ask', 'im', 'amp', 'amp', 'dl', 'dl', 'burn', 'files', 'files', 'dial']);
+    if (kind === lastApp && APPS.includes(kind)) kind = l.isChorus ? 'error' : 'web';
+    lastApp = kind;
+    // now and then, a little housekeeping first: a new wallpaper, or a file dragged to the bin
+    if (!l.isChorus && !reduce && l.duration > 3200) {
+      if (chance(0.12)) { await wallpaper(alive); if (!alive()) return; }
+      else if (chance(0.14)) { await toBin(alive); if (!alive()) return; }
+    }
     if (kind === 'web') return browse(l, alive);
     // deal with the old one first: click it shut, or drag it out of the way
     const prev = wins[wins.length - 1];
@@ -1279,6 +1821,21 @@ export default function popups(root, ctx) {
       if (r < 0.35) await clickClose(prev, alive);
       else if (r < 0.6) await drag(prev, alive, l.keywords?.some((k) => k.kind === 'shake' || k.kind === 'break') || chance(0.2));
       if (!alive()) return;
+    }
+    if (APP[kind]) {
+      const A2 = APP[kind];
+      const P = A2.build(frame(kind, A2.title(), A2.icon), l);
+      const w = wins[wins.length - 1];
+      if (l.isChorus && w) w.style.zIndex = 28;
+      await fontReady(P.face[0], P.face[1]);
+      if (!alive()) return;
+      P.txt.style.color = P.color;
+      P.txt.style.setProperty('--hero', P.hero);
+      lift(P.txt);
+      lyr = lyric(P.txt, l, { family: P.face[0], weight: P.face[1], lineHeight: P.face[2], maxSize: Math.max(24, P.txt.clientHeight * 0.55), gap: 0.28, fill: 0.92 });
+      if (said >= 0) lyr.light(said);
+      P.act?.(alive);
+      return;
     }
     const { txt, pad } = makeWin(kind, l);
     if (l.isChorus) wins[wins.length - 1].style.zIndex = 28;
@@ -1308,6 +1865,9 @@ export default function popups(root, ctx) {
     },
     onTick({ dt }) {
       runDue(dt);
+      solStep(dt);
+      saverStep(dt);
+      if (ampS && dt && ampS.tm.isConnected) ampS.tm.textContent = mmss(ampS.off + tq.t - ampS.t0);
       if (litT > 0) { litT -= dt; if (litT <= 0) { lcd.classList.remove('lit'); phone.classList.remove('lit'); } }
       snake?.step(dt);
     },
@@ -1318,6 +1878,8 @@ export default function popups(root, ctx) {
       pshow(['', 'NO NEW MSG']); focus('none');
       batBars.forEach((b, i) => (b.style.opacity = i < pick([3, 4, 4]) ? 1 : 0.15));
       if (br) br.depth = 99;
+      saverStop(); emptyDesk();
+      if (chance(0.5)) { wallIdx = Math.floor(rand(0, WALLS.length)); setWall(WALLS[wallIdx]); } else setWall('teal');
       camera('desk', { ms: 0 });
     },
     onBeat(b) {
@@ -1326,15 +1888,24 @@ export default function popups(root, ctx) {
         if (d) anim(d, [{ translate: '0 0' }, { translate: '-6px 0' }, { translate: '6px 0' }, { translate: '0 0' }], 160);
       }
       if (b.bar === 0 && b.level > 0.8) { led.classList.add('on'); later(() => led.classList.remove('on'), 80); }
+      if (ampS?.bars[0]?.isConnected) {
+        ampS.bars.forEach((x) => (x.style.height = clamp(rand(0.25, 1) * (0.5 + (b.level || 0.6) * 0.6), 0.1, 1) * 100 + '%'));
+        later(() => ampS?.bars.forEach((x) => (x.style.height = rand(8, 30) + '%')), 160);
+      }
       if (b.bar === 0 && !snake) sigBars.forEach((s, i) => (s.style.opacity = i < 2 + Math.floor(rand(0, 3)) ? 1 : 0.2));
     },
-    onPause(p) { root.getAnimations({ subtree: true }).forEach((a) => (p ? a.pause() : a.play())); },
+    onPause(p) {
+      if (p) { frozenS = root.getAnimations({ subtree: true }).filter((a) => a.playState === 'running'); frozenS.forEach((a) => a.pause()); }
+      else { frozenS.forEach((a) => { if (a.playState === 'paused') a.play(); }); frozenS = []; }
+    },
     onReset() {
       tq.q.length = 0;
       wins.forEach((d) => { d._task?.remove(); d.remove(); }); wins = []; br = null;
       minis.forEach((m) => m.remove()); minis = [];
       lyr = null; bsod?.remove(); bsod = null;
       stopSnake(); msgs.textContent = ''; pcard?.remove(); pcard = null;
+      saverStop(); ampS = null; solS = null;
+      desk.querySelectorAll('.ctx, .dragico').forEach((m) => m.remove());
     },
     destroy() { seq.cancel(); tq.q.length = 0; ro.disconnect(); },
   };

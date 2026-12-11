@@ -143,6 +143,102 @@ css('typewriter', `
 .sc-typewriter .ph .note .hd em { margin-left: auto; font-style: normal; letter-spacing: 0; }
 .sc-typewriter .ph .note .who { display: block; margin: .55em 0 .2em; font: 700 calc(var(--pw) * .062) / 1.1 'Schibsted Grotesk', sans-serif; }
 .sc-typewriter .ph .note .msg { position: relative; height: calc(var(--pw) * .5); --ljust: flex-start; --lalign: left; --ghost: .28; }
+/* the wall above the desk: a cork board, a tear-off calendar, fairy lights */
+.sc-typewriter .wall { position: absolute; left: 0; top: -100%; width: 100%; height: 100%; background:
+  radial-gradient(ellipse 38% 55% at 25% 100%, rgba(255,214,150,.24), transparent 70%),
+  radial-gradient(ellipse 38% 55% at 75% 100%, rgba(255,214,150,.2), transparent 70%),
+  repeating-linear-gradient(90deg, rgba(255,255,255,.03) 0 3px, transparent 3px 60px),
+  linear-gradient(#1a140f, #3b2c21 80%, #2a1c12); }
+.sc-typewriter .wall::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3%; background: linear-gradient(#6b4a30, #2e1d12); box-shadow: 0 -6px 14px rgba(0,0,0,.4); }
+.sc-typewriter .wall .lights { position: absolute; left: 0; right: 0; top: 2%; height: 9%; pointer-events: none;
+  background: radial-gradient(circle at 50% 70%, #fff3c4 0 6%, rgba(255,200,110,.55) 10%, transparent 30%) 0 0 / 4.2% 100% repeat-x; filter: blur(.4px); }
+.sc-typewriter .wall .lights::before { content: ''; position: absolute; left: 0; right: 0; top: 30%; height: 40%; border-bottom: 2px solid rgba(20,15,10,.8); border-radius: 0 0 50% 50% / 0 0 100% 100%; }
+.sc-typewriter .wall .half { position: absolute; top: 0; width: 50%; height: 100%; overflow: hidden; }
+.sc-typewriter .wall .half.l { left: 0; } .sc-typewriter .wall .half.r { left: 50%; }
+.sc-typewriter .wall .board { position: absolute; left: 5%; right: 5%; top: 12%; bottom: 8%; border: 1.3vmin solid #5d3b22; border-radius: 6px;
+  background: radial-gradient(circle at 30% 30%, rgba(0,0,0,.12) 0 1px, transparent 1.5px) 0 0 / 7px 7px, radial-gradient(circle at 70% 60%, rgba(255,255,255,.08) 0 1px, transparent 1.5px) 0 0 / 11px 11px, linear-gradient(140deg, #c49463, #a8774a);
+  box-shadow: inset 0 0 40px rgba(60,30,10,.5), 0 20px 40px rgba(0,0,0,.5); }
+.sc-typewriter .wall .note { position: absolute; left: 50%; top: 50%; translate: -50% -50%; display: flex; padding: 5% 6%; z-index: 2; box-shadow: 0 14px 24px -8px rgba(0,0,0,.55);
+  transition: left .9s cubic-bezier(.5,0,.2,1), top .9s cubic-bezier(.5,0,.2,1), scale .9s cubic-bezier(.5,0,.2,1), rotate .9s, opacity .6s; }
+.sc-typewriter .wall .note.old { z-index: 1; }
+.sc-typewriter .wall .note .txt { flex: 1; min-height: 0; position: relative; color: var(--ink); --ljust: center; --lalign: center; --ghost: .14; }
+.sc-typewriter .wall .note.sticky { background: linear-gradient(170deg, var(--bg), color-mix(in srgb, var(--bg), #000 8%)); aspect-ratio: 1; }
+.sc-typewriter .wall .note.index { background: #fbfaf4 linear-gradient(transparent 21%, rgba(220,60,60,.5) 21% 22%, transparent 22%), #fbfaf4; aspect-ratio: 1.6; padding-top: 15%; }
+.sc-typewriter .wall .note.index .txt { background: repeating-linear-gradient(transparent 0 calc(25% - 1px), rgba(80,130,200,.3) calc(25% - 1px) 25%); }
+.sc-typewriter .wall .note.torn { background: #fffdf6 linear-gradient(90deg, transparent 12%, rgba(230,90,110,.4) 12% 12.6%, transparent 12.6%); aspect-ratio: 1.25; padding-left: 16%;
+  clip-path: polygon(0 0, 100% 0, 100% 94%, 94% 98%, 88% 93%, 81% 99%, 74% 94%, 66% 98%, 58% 93%, 50% 99%, 42% 94%, 34% 98%, 26% 93%, 18% 99%, 10% 94%, 4% 98%, 0 94%); }
+.sc-typewriter .wall .note.photo { background: #fff; aspect-ratio: .8; flex-direction: column; padding: 5% 5% 0; }
+.sc-typewriter .wall .note.photo img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; filter: sepia(.25) saturate(1.1); }
+.sc-typewriter .wall .note.photo .txt { margin: 3% 0; }
+.sc-typewriter .wall .pinhead { position: absolute; left: 50%; top: 2%; width: 2.6vmin; height: 2.6vmin; translate: -50% 0; border-radius: 50%; z-index: 3;
+  background: radial-gradient(circle at 35% 30%, #fff 0 8%, var(--pc) 30%, color-mix(in srgb, var(--pc), #000 45%) 80%); box-shadow: 2px 4px 4px rgba(0,0,0,.45); }
+.sc-typewriter .wall .scrib { position: absolute; padding: 1.2vmin 1.6vmin; font: 400 3.2vmin/1.05 'Reenie Beanie', 'Caveat', cursive; color: #2b2b2b; box-shadow: 0 8px 14px -6px rgba(0,0,0,.5); }
+.sc-typewriter .cal { position: absolute; left: 50%; top: 54%; translate: -50% -50%; width: var(--calw); aspect-ratio: .74; }
+.sc-typewriter .cal .rings { position: absolute; left: 8%; right: 8%; top: -2.5%; height: 6%; z-index: 5;
+  background: radial-gradient(ellipse 30% 45% at 50% 50%, transparent 0 40%, #c9c9c9 46%, #4a4a4a 62%, transparent 66%) 0 0 / 12.5% 100% repeat-x; }
+.sc-typewriter .cal::before { content: ''; position: absolute; left: 50%; top: -9%; width: 2.2%; aspect-ratio: 1; translate: -50% 0; border-radius: 50%; background: #888; box-shadow: 0 2px 2px rgba(0,0,0,.6); }
+.sc-typewriter .cal .page { position: absolute; inset: 0; display: flex; flex-direction: column; background: #fbf8f1; transform-origin: 50% 0; border-radius: 2px;
+  box-shadow: 0 2px 0 #ece6d8, 0 4px 0 #dcd5c4, 0 6px 0 #cfc7b4, 0 22px 34px rgba(0,0,0,.55); }
+.sc-typewriter .cal .page.gone { box-shadow: 0 10px 24px rgba(0,0,0,.35); }
+.sc-typewriter .cal .mo { background: #c8312b; color: #fff; font: 400 calc(var(--calw) * .1)/1 'Bebas Neue', sans-serif; letter-spacing: .22em; text-align: center; padding: 8% 0 3%; }
+.sc-typewriter .cal .num { font: 900 calc(var(--calw) * .3)/1 'Playfair Display', serif; text-align: center; color: #222; margin-top: 3%; }
+.sc-typewriter .cal .page.red .num { color: #c8312b; }
+.sc-typewriter .cal .wd { font: 400 calc(var(--calw) * .075)/1 'Bebas Neue', sans-serif; letter-spacing: .32em; text-align: center; color: #c8312b; margin: 1% 0 2%; }
+.sc-typewriter .cal .memo { flex: 1; min-height: 0; position: relative; margin: 0 9% 7%; color: var(--ink); --ljust: center; --lalign: center; --ghost: .14;
+  background: repeating-linear-gradient(transparent 0 calc(var(--calw) * .1 - 1px), rgba(0,0,0,.1) calc(var(--calw) * .1 - 1px) calc(var(--calw) * .1)); }
+.sc-typewriter .cal .memo .pre { position: absolute; left: 0; right: 0; top: 30%; text-align: center; font: 400 calc(var(--calw) * .09)/1 'Reenie Beanie', 'Caveat', cursive; color: #555; }
+
+/* a hand on the carriage lever */
+.sc-typewriter .hand { position: absolute; left: -422px; top: 412px; width: 220px; height: 140px; z-index: 4; pointer-events: none; opacity: 0; filter: drop-shadow(0 12px 10px rgba(0,0,0,.5)); }
+/* the ribbon tin */
+.sc-typewriter .tin { position: absolute; left: 640px; top: 640px; width: 150px; height: 150px; z-index: 5; border-radius: 50%; display: grid; place-items: center; text-align: center;
+  font: 400 22px/1 'Bebas Neue', sans-serif; letter-spacing: .14em; color: #f3e6c4; background: radial-gradient(circle at 40% 35%, #8b7a5a, #3b3122 70%); box-shadow: 0 0 0 6px #b9a679, 0 16px 20px rgba(0,0,0,.55); }
+.sc-typewriter .tin b { display: block; width: 46px; height: 10px; margin: 6px auto 0; border-radius: 2px; }
+/* red pen on the typed page */
+.sc-typewriter .redx { position: absolute; height: 3px; background: #c4161c; border-radius: 2px; rotate: -2deg; z-index: 2; }
+.sc-typewriter .redw { position: absolute; white-space: nowrap; font: 400 calc(var(--fs) * 1.25)/1 'Reenie Beanie', 'Caveat', cursive; color: #c4161c; rotate: -5deg; z-index: 2; }
+.sc-typewriter .redm { position: absolute; font: 700 calc(var(--fs) * 1.1)/1 'Caveat', cursive; color: #c4161c; rotate: -10deg; }
+.sc-typewriter .redw::after { content: '^'; position: absolute; left: 30%; top: 80%; font-size: .8em; }
+
+/* a postcard or an envelope on the desk, and the stack of sent ones */
+.sc-typewriter .dy .post { position: absolute; left: 50%; top: var(--btop); width: var(--qw); height: var(--qh); translate: -50% -50%; z-index: 6; perspective: 1600px; }
+.sc-typewriter .dy .post .flip { position: absolute; inset: 0; transform-style: preserve-3d; }
+.sc-typewriter .dy .post .face { position: absolute; inset: 0; backface-visibility: hidden; border-radius: 4px; overflow: hidden; box-shadow: 0 30px 50px -10px rgba(0,0,0,.65); }
+.sc-typewriter .dy .post .front { background: #222; }
+.sc-typewriter .dy .post .front img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: saturate(1.3) contrast(1.05); }
+.sc-typewriter .dy .post .front .gr { position: absolute; left: 6%; right: 6%; bottom: 8%; font: 400 calc(var(--qw) * .07)/1.1 'Pacifico', cursive; color: #fff; text-shadow: 3px 3px 0 #e8335f, 6px 6px 0 rgba(0,0,0,.35); rotate: -6deg; }
+.sc-typewriter .dy .post .front .gr b { display: block; font: 400 calc(var(--qw) * .13)/1 'Bebas Neue', sans-serif; letter-spacing: .04em; text-shadow: 4px 4px 0 #ffb627, 8px 8px 0 rgba(0,0,0,.35); rotate: 3deg; margin-top: 2%; }
+.sc-typewriter .dy .post .back { transform: rotateY(180deg); background: #fbf6ea; display: grid; grid-template-columns: 58% 42%; }
+.sc-typewriter .dy .post.tall .back { grid-template-columns: 1fr; grid-template-rows: 62% 38%; }
+.sc-typewriter .dy .post .m { position: relative; padding: 9% 6% 9% 8%; display: flex; }
+.sc-typewriter .dy .post .m .txt, .sc-typewriter .dy .post .to .txt { flex: 1; min-height: 0; position: relative; color: var(--ink); --ljust: flex-start; --lalign: left; --ghost: .14; }
+.sc-typewriter .dy .post .a { position: relative; border-left: 2px solid rgba(0,0,0,.25); margin: 8% 0; padding: 0 7%; }
+.sc-typewriter .dy .post.tall .a { border-left: 0; border-top: 2px solid rgba(0,0,0,.25); margin: 0 8%; padding: 6% 0; }
+.sc-typewriter .dy .post .a .ln { position: absolute; left: 7%; right: 7%; height: 1.5px; background: rgba(0,0,0,.35); }
+.sc-typewriter .dy .post .a .nm { position: absolute; left: 9%; font: 400 calc(var(--qw) * .045)/1 'Reenie Beanie', 'Caveat', cursive; color: #333; white-space: nowrap; }
+.sc-typewriter .dy .post .stamp { position: absolute; right: 6%; top: 7%; width: 19%; aspect-ratio: .82; padding: 2.2%; background: #fff; z-index: 2; box-shadow: 1px 2px 3px rgba(0,0,0,.3);
+  outline: 4px dotted #fbf6ea; outline-offset: -2px; }
+.sc-typewriter .dy .post.tall .stamp { width: 15%; }
+.sc-typewriter .dy .post .stamp img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sc-typewriter .dy .post .pm { position: absolute; right: 14%; top: 12%; width: 30%; z-index: 3; overflow: visible; opacity: .78; }
+.sc-typewriter .dy .post .pm * { fill: none; stroke: #1d2a5a; stroke-width: 2.4; }
+.sc-typewriter .dy .post .pm text { fill: #1d2a5a; stroke: none; font: 700 11px 'Courier Prime', monospace; letter-spacing: 1px; }
+.sc-typewriter .dy .post.letter .face { background: linear-gradient(160deg, #f3e8d0, #ddc9a2); }
+.sc-typewriter .dy .post.letter .ret { position: absolute; left: 6%; top: 7%; font: 400 calc(var(--qw) * .04)/1.15 'Reenie Beanie', 'Caveat', cursive; color: #5a4a3a; white-space: pre; }
+.sc-typewriter .dy .post.letter .to { position: absolute; left: 18%; right: 10%; top: 34%; bottom: 10%; display: flex; flex-direction: column; }
+.sc-typewriter .dy .post.letter .to i { font: 700 calc(var(--qw) * .035)/1 'Courier Prime', monospace; font-style: normal; letter-spacing: .2em; color: #6b5a44; margin-bottom: 2%; }
+.sc-typewriter .dy .post.letter .to .txt { background: repeating-linear-gradient(transparent 0 calc(33.3% - 2px), rgba(80,60,40,.3) calc(33.3% - 2px) 33.3%); }
+.sc-typewriter .dy .post.letter .air { position: absolute; inset: 0; pointer-events: none; border: calc(var(--qw) * .018) solid transparent;
+  border-image: repeating-linear-gradient(45deg, #c8312b 0 12px, transparent 12px 24px, #1d4e9e 24px 36px, transparent 36px 48px) 30; }
+.sc-typewriter .dy .sent { position: absolute; right: 2%; bottom: 3%; width: 17%; aspect-ratio: 1.55; z-index: 1; }
+.sc-typewriter .dy.tall .sent { right: auto; left: 3%; bottom: 1.5%; width: 30%; }
+.sc-typewriter .dy .sent .lt { position: absolute; inset: 0; border-radius: 2px; background: linear-gradient(160deg, #f3e8d0, #d8c39a); box-shadow: 0 4px 8px rgba(0,0,0,.45); overflow: hidden; }
+.sc-typewriter .dy .sent .lt::before { content: ''; position: absolute; inset: 0; clip-path: polygon(0 0, 100% 0, 50% 55%); background: rgba(0,0,0,.08); }
+.sc-typewriter .dy .sent .lt.pc { background: #fbf6ea; }
+.sc-typewriter .dy .sent .lt.pc::before { clip-path: none; background: none; border-left: 1px solid rgba(0,0,0,.2); left: 58%; }
+.sc-typewriter .dy .sent .lt img { position: absolute; right: 6%; top: 8%; width: 18%; aspect-ratio: .82; object-fit: cover; }
+.sc-typewriter .dy .sent::after { content: ''; position: absolute; left: -4%; right: -4%; top: 48%; height: 2px; background: #b98a5a; z-index: 30; box-shadow: 0 1px 1px rgba(0,0,0,.4); }
+@media (prefers-reduced-motion: reduce) { .sc-typewriter .wall .note { transition: none; } }
 `);
 
 const ROWS = ['1234567890', 'QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM,.'];
@@ -154,6 +250,10 @@ const FACES = [
   { ff: "'Special Elite', monospace", fam: "'Special Elite'", fw: 400 },
   { ff: "'Cutive Mono', monospace", fam: "'Cutive Mono'", fw: 400 },
   { ff: "'Courier Prime', monospace", fam: "'Courier Prime'", fw: 400 },
+  { ff: "'Xanh Mono', monospace", fam: "'Xanh Mono'", fw: 400 },
+  { ff: "'Syne Mono', monospace", fam: "'Syne Mono'", fw: 400 },
+  { ff: "'Anonymous Pro', monospace", fam: "'Anonymous Pro'", fw: 700 },
+  { ff: "'IBM Plex Mono', monospace", fam: "'IBM Plex Mono'", fw: 500 },
 ];
 const PAPERS = ['p-plain', 'p-legal', 'p-onion', 'p-plain', 'p-blue'];
 const still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -169,7 +269,22 @@ const HANDS = [
   { fam: "'Nanum Pen Script', cursive", w: 400, lh: 0.9 },
   { fam: "'Sue Ellen Francisco', cursive", w: 400, lh: 1.0 },
   { fam: "'Shadows Into Light', cursive", w: 400, lh: 1.1 },
+  { fam: "'Reenie Beanie', cursive", w: 400, lh: 0.95 },
+  { fam: "'Kalam', cursive", w: 400, lh: 1.15 },
+  { fam: "'Covered By Your Grace', cursive", w: 400, lh: 1.05 },
+  { fam: "'Nothing You Could Do', cursive", w: 400, lh: 1.35 },
 ];
+// the wall's own hands: markers and pens on cards
+const WALL_HANDS = [HANDS[0], HANDS[7], HANDS[8], HANDS[9], { fam: "'Permanent Marker', cursive", w: 400, lh: 1.1 }, { fam: "'Rock Salt', cursive", w: 400, lh: 1.3 }, HANDS[2]];
+const NOTE_BG = ['#fff27a', '#ffd1e3', '#bfeaff', '#d4f7b8', '#ffd9a8', '#e6d4ff'];
+const PIN_C = ['#e8335f', '#2f7bd9', '#25a35a', '#f2b51d', '#8a4fd1'];
+const MEMOS = ['dentist 3pm', 'call Mum!!', 'rent', 'laundry', '♡', 'gym?', 'bday →', 'nothing :)', 'buy milk'];
+const FIXES = ['louder', 'again', 'you', 'stay', 'always', 'tonight', 'yes', 'maybe', 'ours', 'better', 'still'];
+const INKS = [['#111', '#8e1712', '#1c1a1a', 'BLACK/RED'], ['#1d2f6b', '#8e1712', '#1d2f6b', 'BLUE/RED'], ['#3b2266', '#b3201c', '#3b2266', 'VIOLET'], ['#0f3d2e', '#8e1712', '#14402f', 'GREEN'], ['#4a2a12', '#8e1712', '#4a2a12', 'BROWN']];
+const PLACES = ['nowhere', 'here', 'the coast', 'the city', 'tonight', 'far away', 'home'];
+const HAND_SVG = '<svg viewBox="0 0 220 140"><path d="M0 34h96v84H0z" fill="#2b3550"/><path d="M0 34h96v10H0z" fill="#1d2440"/>' +
+  '<path d="M92 48c22-12 60-12 86-4 18 6 26 16 18 26-6 8-24 8-40 6l4 14c2 12-10 18-20 12l-14-8c-12 8-26 8-34 0z" fill="#e2b48f" stroke="#a87652" stroke-width="2"/>' +
+  '<path d="M128 56c14-2 30 0 40 4M126 66c12 0 24 2 32 6" stroke="#a87652" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
 const PENS = ['#5b2a9e', '#c2347c', '#1f6f8b', '#2b2b6b', '#b8326a', '#3a7d44', '#7a3fd1', '#d0463a'];
 const STICKERS = {
   heart: { d: 'M50 88C20 68 5 50 8 30 11 12 32 6 50 24 68 6 89 12 92 30 95 50 80 68 50 88z', c: ['#ff4f8b', '#ff7aa8', '#e8335f'] },
@@ -190,7 +305,8 @@ const CONTACTS = ['Mum', 'Jess', 'him', 'Bestie', 'Dad', 'Unknown', 'Kai', 'Nat'
 
 export default function typewriter(root, ctx) {
   root.classList.add('sc-typewriter');
-  useFonts('Cutive+Mono', 'Indie+Flower', 'Patrick+Hand', 'Gloria+Hallelujah', 'Nanum+Pen+Script', 'Sue+Ellen+Francisco', 'Shadows+Into+Light');
+  useFonts('Cutive+Mono', 'Indie+Flower', 'Patrick+Hand', 'Gloria+Hallelujah', 'Nanum+Pen+Script', 'Sue+Ellen+Francisco', 'Shadows+Into+Light',
+    'Xanh+Mono', 'Syne+Mono', 'Anonymous+Pro:wght@700', 'IBM+Plex+Mono:wght@500', 'Reenie+Beanie', 'Kalam', 'Covered+By+Your+Grace', 'Nothing+You+Could+Do');
   const cam = el('div', 'cam', root);
   const world = el('div', 'world', cam);
   const twSt = el('div', 'station tw', world);
@@ -225,7 +341,10 @@ export default function typewriter(root, ctx) {
 
   let face = FACES[0], cw = 20, col = 0, rowEl = null, paper = null, rowsOnSheet = 0, sheetN = 0, lastChorus = false;
   let target = { x: 0 }, view = null, t = 0, push = 0, said = -1, typingWord = 0;
-  let PW = 600;
+  let PW = 600, paperH = 600, inkSet = null;
+  const wordBank = [];
+  const hand = el('div', 'hand', carriage);
+  hand.innerHTML = HAND_SVG;
 
   function measureFace() {
     cw = FS * 0.6;
@@ -269,7 +388,7 @@ export default function typewriter(root, ctx) {
     setFace(sheetN === 1 ? FACES[0] : pick(FACES.filter((f) => f !== face)));
     paper = el('div', 'paper ' + (sheetN === 1 ? 'p-plain' : pick(PAPERS)), carriage);
     paper.style.rotate = (sheetN === 1 ? 0 : rand(-1.6, 1.6)).toFixed(2) + 'deg';
-    paper.style.color = sheetN === 1 ? '#1c1a1a' : pick(['#1c1a1a', '#1c1a1a', '#1d2f6b', '#3b2266', '#2a2a2a']);
+    paper.style.color = inkSet ? inkSet[2] : sheetN === 1 ? '#1c1a1a' : pick(['#1c1a1a', '#1c1a1a', '#1d2f6b', '#3b2266', '#2a2a2a']);
     paper.style.width = PW + 'px';
     if (paper.classList.contains('p-legal') || chance(0.3)) el('div', 'holes', paper);
     if (chance(0.35)) { const r = el('div', 'ring', paper); r.style.right = rand(-40, 60) + 'px'; r.style.top = rand(-40, 80) + 'px'; }
@@ -289,6 +408,7 @@ export default function typewriter(root, ctx) {
     if (scroll) anim(paper, [{ transform: `translateY(${LH}px)` }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' });
     if (scroll) anim(platen, [{ filter: 'brightness(1)' }, { filter: 'brightness(1.25)' }, { filter: 'brightness(1)' }], { duration: 260 });
     while (paper.querySelectorAll('.row').length > 26) paper.querySelector('.row').remove();
+    paperH = paper.offsetHeight;
   }
 
   // the carriage steps left so the type point (rig x 500) is always the next column
@@ -338,11 +458,68 @@ export default function typewriter(root, ctx) {
       if (!still.matches) anim(d, [{ opacity: 0, transform: 'translateY(10px) rotate(-6deg)' }, { opacity: 1, transform: 'translateY(0) rotate(-6deg)', offset: 0.2 }, { opacity: 0, transform: 'translateY(-30px) rotate(4deg)' }], { duration: 900 }).finished.then(() => d.remove(), () => d.remove());
       else d.remove();
     }
+    // now and then a hand comes in and shoves the lever
+    if (!still.matches && true) {
+      anim(hand, [{ opacity: 0, transform: 'translate(-140px, -40px) rotate(-8deg)' }, { opacity: 1, transform: 'none', offset: 0.35 }, { opacity: 1, transform: 'translateX(24px)', offset: 0.7 }, { opacity: 0, transform: 'translate(-120px, -70px) rotate(6deg)' }], { duration: 760, easing: 'ease-out' });
+      await wait(240);
+    }
     anim(lever, [{ rotate: '-14deg' }, { rotate: '-30deg', offset: 0.4 }, { rotate: '-14deg' }], { duration: 380, easing: 'ease-out' });
     place(true, 280);
     jolt = 1;
     await wait(160);
     return alive ? alive() : true;
+  }
+
+  // a fresh ribbon: the tin comes in, the old ribbon lifts out, the new colour drops in
+  async function ribbonChange(alive) {
+    const next = pick(INKS.filter((i) => i !== inkSet));
+    const tin = el('div', 'tin', rig, 'NEW<br>RIBBON');
+    tin.innerHTML = `NEW<br>RIBBON<b style="background:linear-gradient(90deg, ${next[0]} 50%, ${next[1]} 50%)"></b>`;
+    if (!still.matches) {
+      anim(tin, [{ transform: 'translate(420px, 260px) rotate(40deg)' }, { transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.2,.8,.3,1.1)' });
+      anim(ribbon, [{ transform: 'none', opacity: 0.95 }, { transform: 'translateY(-70px) rotate(-8deg)', opacity: 0 }], { duration: 380, delay: 300, easing: 'ease-in' });
+    }
+    await wait(700);
+    inkSet = next;
+    ribbon.style.background = `linear-gradient(${next[0]} 50%, ${next[1]} 50%)`;
+    if (paper) paper.style.color = next[2];
+    if (!still.matches) {
+      anim(ribbon, [{ transform: 'translateY(-70px) rotate(6deg)', opacity: 0 }, { transform: 'none', opacity: 0.95 }], { duration: 380, easing: 'cubic-bezier(.2,.8,.3,1.2)' });
+      anim(tin, [{ transform: 'none', opacity: 1 }, { transform: 'translate(380px, 320px) rotate(-30deg)', opacity: 0 }], { duration: 500, delay: 450, easing: 'ease-in' }).finished.then(() => tin.remove(), () => tin.remove());
+    } else tin.remove();
+    await wait(420);
+    return alive ? alive() : true;
+  }
+
+  // the red pen: a word on the typed page is struck through and rewritten above it
+  function redPen(row) {
+    if (!row?.isConnected) return;
+    const words = [];
+    let cur = [];
+    for (const c of row.querySelectorAll('.ch')) {
+      if (c.textContent.trim() && !c.querySelector('.x')) cur.push(c);
+      else if (cur.length) { words.push(cur); cur = []; }
+    }
+    if (cur.length) words.push(cur);
+    const cand = words.filter((w) => w.length >= 3);
+    if (!cand.length) return;
+    const w = pick(cand);
+    const was = w.map((c) => c.textContent).join('').toLowerCase();
+    const bank = wordBank.filter((x) => x !== was);
+    const fix = bank.length && chance(0.6) ? pick(bank) : pick(FIXES.filter((x) => x !== was));
+    const x0 = w[0].offsetLeft, x1 = w[w.length - 1].offsetLeft + w[w.length - 1].offsetWidth;
+    const line = el('div', 'redx', row);
+    Object.assign(line.style, { left: x0 - 4 + 'px', width: x1 - x0 + 8 + 'px', top: LH * 0.48 + 'px' });
+    const word = el('div', 'redw', row, fix);
+    Object.assign(word.style, { left: x0 + 'px', top: -LH * 0.62 + 'px' });
+    const d = still.matches ? 0 : 1;
+    anim(line, [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 260 * d, easing: 'ease-out', fill: 'backwards' });
+    anim(word, [{ clipPath: 'inset(-30% 100% -30% 0)' }, { clipPath: 'inset(-30% -10% -30% 0)' }], { duration: 520 * d, delay: 300 * d, easing: 'ease-out', fill: 'backwards' });
+    if (chance(0.4)) {
+      const m = el('div', 'redm', row, pick(['!!', '♡', '?', '✓', 'yes']));
+      m.style.left = -cw * 2.4 + 'px';
+      anim(m, [{ opacity: 0, transform: 'scale(1.6)' }, { opacity: 1, transform: 'none' }], { duration: 260 * d, delay: 800 * d, fill: 'backwards' });
+    }
   }
 
   function wrapCols(text, max) {
@@ -364,9 +541,11 @@ export default function typewriter(root, ctx) {
     if (rowsOnSheet > 11 || chorusIn) { newSheet(null, true); await wait(900); if (!alive()) return; }
     else if (col > 0) { if (!(await carriageReturn(alive))) return; }
     if (line.isGap) {
+      if (true) { await ribbonChange(alive); return; }
       for (const ch of '        *  *  *') { if (!alive()) return; strike(ch); await wait(110); }
       return;
     }
+    const t0 = tq.t, lineRows = [];
     const indent = line.isChorus ? 0 : chance(0.25) ? 4 : chance(0.2) ? 2 : 0;
     const rows = wrapCols(line.text, MAX_COLS - indent);
     const style = line.isChorus ? '' : chance(0.12) ? 'dry' : line.text.length < 18 && chance(0.2) ? 'caps' : '';
@@ -400,6 +579,7 @@ export default function typewriter(root, ctx) {
         }
       }
       if (style) rowEl.classList.add(style);
+      lineRows.push(rowEl);
       rest = { rows, r, text, k: 0, red: !!line.isChorus };
       for (const ch of text) {
         if (!alive()) return;
@@ -411,6 +591,11 @@ export default function typewriter(root, ctx) {
       wi++; typingWord = wi;
     }
     rest = null;
+    for (const w of line.text.toLowerCase().split(/\s+/)) { const c = w.replace(/[^a-z']/g, ''); if (c.length >= 3 && !wordBank.includes(c)) wordBank.push(c); }
+    while (wordBank.length > 40) wordBank.shift();
+    // an editor's pass in red, when there's time left in the line
+    const left = line.duration - (tq.t - t0) * 1000;
+    if (!line.isChorus && left > 300) { await wait(Math.min(400, left * 0.2)); if (alive()) redPen(pick(lineRows)); }
   }
 
   // the next line came before this one was finished: bang the rest out at once
@@ -448,6 +633,11 @@ export default function typewriter(root, ctx) {
       top = H * 0.52 - 520 * s;
     }
     s *= 1 + push * 0.04;
+    // a long sheet grows up past the top: slide down so its header stays on screen,
+    // but never so far that the type point drops off the bottom
+    const paperTop = 570 - paperH;
+    const floor = (tall ? avail : H - 60) - 640 * s;
+    top = Math.max(top, Math.min(14 - paperTop * s, floor));
     const want = { s, x: W / 2 - cx * s + noise(t * 0.2, 1) * 5 * wob, y: top + noise(t * 0.17, 4) * 4 * wob + jolt * 2 * s };
     if (!view || dt === null) view = want;
     else {
@@ -614,6 +804,194 @@ export default function typewriter(root, ctx) {
     }
   }
 
+  // ================= post: a postcard or a letter, then onto the sent pile =================
+  const sent = el('div', 'sent', dySt);
+  let post = null;
+  function addLetter(kind, img) {
+    const lt = el('div', 'lt' + (kind === 'card' ? ' pc' : ''), sent);
+    if (img) { const i = el('img', null, lt); i.alt = ''; i.src = img; }
+    const n = sent.children.length;
+    Object.assign(lt.style, { rotate: rand(-14, 14).toFixed(1) + 'deg', translate: `${rand(-8, 8).toFixed(0)}% ${(-n * 5).toFixed(0)}%`, zIndex: n });
+    while (sent.children.length > 8) sent.firstChild.remove();
+  }
+  addLetter('letter'); addLetter('card'); addLetter('letter');
+
+  function postmark(parent) {
+    const d = new Date(day.getTime() - 86400000);
+    const svg = document.createElementNS(SVGNS, 'svg');
+    svg.setAttribute('class', 'pm');
+    svg.setAttribute('viewBox', '0 0 160 70');
+    svg.innerHTML = `<circle cx="35" cy="35" r="30"/><circle cx="35" cy="35" r="22"/><text x="35" y="31" text-anchor="middle">${MONTHS[d.getMonth()].toUpperCase()}</text><text x="35" y="45" text-anchor="middle">${d.getDate()}</text>` +
+      '<path d="M70 20q10-6 20 0t20 0 20 0 20 0M70 35q10-6 20 0t20 0 20 0 20 0M70 50q10-6 20 0t20 0 20 0 20 0"/>';
+    svg.style.rotate = rand(-14, 8) + 'deg';
+    parent.appendChild(svg);
+    if (!still.matches) anim(svg, [{ opacity: 0, transform: 'scale(1.5)' }, { opacity: 0.78, transform: 'scale(.97)', offset: 0.6 }, { opacity: 0.78, transform: 'none' }], { duration: 260, easing: 'ease-out', fill: 'backwards' });
+  }
+
+  async function postLine(l, alive) {
+    const W = root.clientWidth || innerWidth, H = root.clientHeight || innerHeight;
+    const avail = H - 80;
+    const kind = chance(0.55) ? 'card' : 'letter';
+    let qw, qh;
+    if (dtall) { qw = W * 0.9; qh = Math.min(avail * 0.8, qw * (kind === 'card' ? 1.38 : 0.72)); }
+    else { const ar = kind === 'card' ? 1.5 : 1.75; qw = Math.min(W * 0.66, avail * 0.82 * ar); qh = qw / ar; }
+    const p = el('div', 'post ' + kind + (dtall ? ' tall' : ''), dySt);
+    p.style.setProperty('--qw', qw + 'px');
+    p.style.setProperty('--qh', qh + 'px');
+    const pen = pick(['#1d2a6b', '#2b2b2b', '#5b2a9e', '#1f4f8b', '#7a1f3a']);
+    p.style.setProperty('--ink', pen);
+    const flip = el('div', 'flip', p);
+    const img = covers.length ? pick(covers) : ctx.track?.artUrl;
+    const hand = pick(HANDS.filter((h) => h !== HANDS[4]));
+    let box, rot = rand(-5, 5);
+    post = { p, lyr: null, line: l, kind, img };
+    persp.style.transition = 'filter .5s'; persp.style.filter = 'brightness(.6) blur(2px)';
+    if (kind === 'card') {
+      // the picture side first, then it flips over to the writing
+      const front = el('div', 'face front', flip);
+      if (img) { const i = el('img', null, front); i.alt = ''; i.src = img; }
+      const kw = (l.keywords || [])[0];
+      const place = kw ? l.text.split(/\s+/)[kw.index] : pick(PLACES);
+      el('div', 'gr', front, 'Greetings from').appendChild(el('b', null, null, String(place || 'here').replace(/[^\w' ]/g, '').toUpperCase()));
+      const back = el('div', 'face back', flip);
+      const m = el('div', 'm', back);
+      box = el('div', 'txt', m);
+      const a = el('div', 'a', back);
+      const st = el('div', 'stamp', a);
+      if (img) { const i = el('img', null, st); i.alt = ''; i.src = img; }
+      const rows = dtall ? [52, 70, 88] : [48, 62, 76, 90];
+      const names = [pick(['to you', 'you ♡', 'for you', 'to: the one']), pick(['the flat upstairs', '12 Kopi Lane', 'wherever you are', 'the old place']), pick(['SINGAPORE', 'LONDON', 'somewhere', 'HOME']), '']; 
+      rows.forEach((y, i) => { const ln = el('div', 'ln', a); ln.style.top = y + '%'; if (names[i]) { const n = el('div', 'nm', a, names[i]); n.style.top = `calc(${y}% - var(--qw) * .05)`; } });
+      if (!still.matches) {
+        anim(p, [{ transform: `translateY(90vh) rotate(${rot * 3}deg)` }, { transform: 'none' }], { duration: 600, easing: 'cubic-bezier(.2,.8,.25,1)' });
+        anim(flip, [{ transform: 'rotateY(0)' }, { transform: 'rotateY(0)', offset: 0.45 }, { transform: 'rotateY(180deg)' }], { duration: 1300, easing: 'cubic-bezier(.5,0,.3,1)' });
+      } else flip.style.transform = 'rotateY(180deg)';
+      p.style.rotate = rot + 'deg';
+      flip.style.transform = 'rotateY(180deg)';
+      await wait(still.matches ? 0 : 1050);
+    } else {
+      const f = el('div', 'face', flip);
+      el('div', 'air', f);
+      el('div', 'ret', f, pick(['from: me\nupstairs', 'me x\nthe desk', 'sender:\nyou know who']));
+      const st = el('div', 'stamp', f);
+      if (img) { const i = el('img', null, st); i.alt = ''; i.src = img; }
+      const to = el('div', 'to', f);
+      el('i', null, to, pick(['TO:', 'FOR:', 'ATTN:', 'DELIVER TO:']));
+      box = el('div', 'txt', to);
+      p.style.rotate = rot + 'deg';
+      if (!still.matches) anim(p, [{ transform: `translate(-80vw, 30vh) rotate(-30deg)` }, { transform: 'none' }], { duration: 650, easing: 'cubic-bezier(.2,.8,.25,1)' });
+      await wait(still.matches ? 0 : 450);
+    }
+    if (!alive()) return;
+    await Promise.race([fontReady(hand.fam.split(',')[0], hand.w), wait(1000)]);
+    if (!alive() || post?.p !== p) return;
+    post.lyr = lyric(box, l, { family: hand.fam, weight: hand.w, lineHeight: hand.lh, maxSize: qw * 0.12, gap: 0.24, fill: 0.95, entrance: false });
+    if (said >= 0) post.lyr.light(said);
+    // the stamp goes on, then the postmark
+    const left = l.duration - (kind === 'card' ? 1500 : 900);
+    await wait(clamp(left * 0.55, 300, 2500));
+    if (!alive() || post?.p !== p) return;
+    const st = p.querySelector('.stamp');
+    if (!still.matches) anim(st, [{ transform: 'scale(2.4) rotate(20deg)', opacity: 0 }, { transform: 'scale(.94)', opacity: 1, offset: 0.7 }, { transform: 'none', opacity: 1 }], { duration: 300, easing: 'ease-in' });
+    if (!still.matches) anim(p, [{ translate: '-50% -50%' }, { translate: '-50% calc(-50% + 4px)' }, { translate: '-50% -50%' }], { duration: 160, delay: 230 });
+    await wait(360);
+    if (alive() && post?.p === p) postmark(st.parentElement);
+  }
+
+  function postOut() {
+    persp.style.filter = '';
+    if (!post) return;
+    const { p, kind, img } = post;
+    post = null;
+    if (still.matches) { p.remove(); addLetter(kind, img); return; }
+    const pr = p.getBoundingClientRect(), sr = sent.getBoundingClientRect();
+    const dx = sr.left + sr.width / 2 - (pr.left + pr.width / 2), dy = sr.top + sr.height / 2 - (pr.top + pr.height / 2);
+    const sc = sr.width / Math.max(1, pr.width);
+    anim(p, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(-30px) scale(1.03)', opacity: 1, offset: 0.2 }, { transform: `translate(${dx}px, ${dy}px) scale(${sc}) rotate(${rand(-25, 25)}deg)`, opacity: 1, offset: 0.9 }, { transform: `translate(${dx}px, ${dy}px) scale(${sc})`, opacity: 0 }], { duration: 850, easing: 'cubic-bezier(.5,0,.3,1)' })
+      .finished.then(() => { p.remove(); addLetter(kind, img); }, () => p.remove());
+  }
+
+  // ================= the wall above the desk =================
+  const wall = el('div', 'wall', world);
+  el('div', 'lights', wall);
+  const wL = el('div', 'half l', wall), wR = el('div', 'half r', wall);
+  const board = el('div', 'board', wR);
+  // a couple of scraps that live on the wall by the calendar
+  [['ideas →', '#fff27a', 8, 20, -7], ['don\'t forget', '#bfeaff', 74, 72, 6]].forEach(([t, bg, x, y, r]) => {
+    const n = el('div', 'scrib', wL, t);
+    Object.assign(n.style, { left: x + '%', top: y + '%', background: bg, rotate: r + 'deg' });
+  });
+  const cal = el('div', 'cal', wL);
+  el('div', 'rings', cal);
+  let calDay = new Date(), wallCur = null, feat = null, olds = [];
+  const WEEK = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
+  function calPage(pre) {
+    const pg = el('div', 'page' + (calDay.getDay() === 0 ? ' red' : ''), cal);
+    cal.insertBefore(pg, cal.querySelector('.page') || cal.querySelector('.rings'));
+    el('div', 'mo', pg, `${MONTHS[calDay.getMonth()].toUpperCase()} ${calDay.getFullYear()}`);
+    el('div', 'num', pg, String(calDay.getDate()));
+    el('div', 'wd', pg, WEEK[calDay.getDay()]);
+    const memo = el('div', 'memo', pg);
+    memo.style.setProperty('--ink', pick(['#1d2a6b', '#c2347c', '#2b2b2b', '#1f6f8b']));
+    if (pre) el('div', 'pre', memo, pre);
+    calDay = new Date(calDay.getTime() + 86400000);
+    return { pg, memo };
+  }
+  calPage(pick(MEMOS));
+
+  async function calLine(l, alive) {
+    const old = [...cal.querySelectorAll('.page')].pop();
+    const { memo } = calPage();
+    if (old) {
+      const dir = pick([-1, 1]);
+      old.classList.add('gone');
+      // torn off at the rings, and it flutters down past the desk
+      if (still.matches) old.remove();
+      else anim(old, [{ transform: 'none' }, { transform: `perspective(900px) rotateX(-38deg) rotate(${dir * 4}deg)`, offset: 0.25 }, { transform: `perspective(900px) translate(${dir * 50}%, 170%) rotateX(-8deg) rotate(${dir * 42}deg)`, opacity: 0.9 }], { duration: 1150, easing: 'cubic-bezier(.4,0,.7,.6)' })
+        .finished.then(() => old.remove(), () => old.remove());
+    }
+    const hand = pick(WALL_HANDS);
+    await Promise.race([fontReady(hand.fam.split(',')[0], hand.w), wait(900)]);
+    await wait(still.matches ? 0 : 350);
+    if (!alive()) return;
+    wallCur = { line: l, lyr: lyric(memo, l, { family: hand.fam, weight: hand.w, lineHeight: hand.lh, maxSize: 90, gap: 0.24, fill: 0.95, entrance: false }) };
+    if (said >= 0) wallCur.lyr.light(said);
+  }
+
+  const SLOTS = [[13, 13], [87, 12], [11, 86], [88, 87], [50, 8], [50, 92], [9, 50], [91, 50]];
+  async function pinLine(l, alive) {
+    if (feat) {
+      const used = new Set(olds.map((o) => o.dataset.slot));
+      const free = SLOTS.map((_, i) => String(i)).filter((i) => !used.has(i));
+      if (!free.length) { const o = olds.shift(); used.delete(o.dataset.slot); o.style.opacity = 0; later(() => o.remove(), 700); free.push(o.dataset.slot); }
+      const si = pick(free), [x, y] = SLOTS[si];
+      feat.dataset.slot = si;
+      feat.classList.add('old');
+      Object.assign(feat.style, { left: x + '%', top: y + '%', scale: dtall ? '.34' : '.32', rotate: rand(-14, 14).toFixed(1) + 'deg' });
+      olds.push(feat);
+    }
+    const kinds = ['sticky', 'sticky', 'index', 'torn'];
+    if (covers.length && !l.isChorus) kinds.push('photo');
+    const kind = pick(kinds);
+    const n = el('div', 'note ' + kind, board);
+    const widths = dtall ? { sticky: 74, index: 86, torn: 82, photo: 64 } : { sticky: 44, index: 52, torn: 50, photo: 32 };
+    n.style.width = widths[kind] + '%';
+    n.style.rotate = rand(-4, 4).toFixed(1) + 'deg';
+    n.style.setProperty('--bg', pick(NOTE_BG));
+    n.style.setProperty('--ink', pick(['#1d1d1d', '#1d2a6b', '#7a1f3a', '#1f4f3b']));
+    n.style.setProperty('--pc', pick(PIN_C));
+    if (kind === 'photo') { const i = el('img', null, n); i.alt = ''; i.src = pick(covers); }
+    const box = el('div', 'txt', n);
+    el('i', 'pinhead', n);
+    feat = n;
+    if (!still.matches) anim(n, [{ opacity: 0, transform: 'translateY(-14%) scale(1.12) rotate(-6deg)' }, { opacity: 1, transform: 'scale(.97)', offset: 0.7 }, { opacity: 1, transform: 'none' }], { duration: 480, easing: 'cubic-bezier(.3,.8,.4,1)' });
+    const hand = pick(WALL_HANDS);
+    await Promise.race([fontReady(hand.fam.split(',')[0], hand.w), wait(900)]);
+    if (!alive() || feat !== n) return;
+    wallCur = { line: l, lyr: lyric(box, l, { family: hand.fam, weight: hand.w, lineHeight: hand.lh, maxSize: 120, gap: 0.24, fill: 0.95, entrance: false }) };
+    if (said >= 0) wallCur.lyr.light(said);
+  }
+
   // ================= the phone on the desk =================
   let phone = null;
   function phoneIn(l) {
@@ -661,26 +1039,35 @@ export default function typewriter(root, ctx) {
   }
 
   // ================= where the camera is =================
-  let mode = 'type', run = 0, runMax = 3, sinceBuzz = 0, lastSect = null, curX = 0, push2 = 0;
-  async function moveTo(want) {
-    if (want === mode) return;
+  let mode = 'type', run = 0, runMax = 0, sinceBuzz = 0, lastSect = null, curX = 0, curY = 0, push2 = 0;
+  let wallKind = 'pin', wallNext = 'type', sinceWall = 0, sincePost = 0, arrived = false;
+  // the camera slides along the desk, or tilts up to the wall above it
+  async function moveTo(want, wx = 0) {
+    const x = want === 'type' ? 0 : want === 'diary' ? -50 : wx;
+    const y = want === 'wall' ? 100 : 0;
+    if (x === curX && y === curY) { mode = want; return; }
     if (mode === 'type') flush();
+    postOut();
     mode = want;
-    const x = want === 'type' ? 0 : -50;
-    if (still.matches) { world.style.transform = `translateX(${x}%)`; curX = x; return; }
-    const a = anim(world, [{ transform: `translateX(${curX}%)` }, { transform: `translateX(${x}%)` }], { duration: 1250, easing: 'cubic-bezier(.65,0,.3,1)' });
-    anim(cam, [{ transform: 'scale(1) rotate(0)' }, { transform: `scale(.74) rotate(${x ? -1.5 : 1.5}deg)`, offset: 0.5 }, { transform: 'scale(1) rotate(0)' }], { duration: 1250, easing: 'ease-in-out', fill: 'none' });
-    curX = x;
-    a.finished.then(() => { world.style.transform = `translateX(${x}%)`; a.cancel(); }, () => {});
-    await wait(1050);
+    arrived = true;
+    const to = `translate(${x}%, ${y}%)`;
+    if (still.matches) { world.style.transform = to; curX = x; curY = y; return; }
+    const dur = y !== curY && x === curX ? 1000 : 1250;
+    const a = anim(world, [{ transform: `translate(${curX}%, ${curY}%)` }, { transform: to }], { duration: dur, easing: 'cubic-bezier(.65,0,.3,1)' });
+    const tilt = x !== curX ? (x ? -1.5 : 1.5) : 0;
+    anim(cam, [{ transform: 'scale(1) rotate(0)' }, { transform: `scale(${y !== curY && x === curX ? 0.86 : 0.74}) rotate(${tilt}deg)`, offset: 0.5 }, { transform: 'scale(1) rotate(0)' }], { duration: dur, easing: 'ease-in-out', fill: 'none' });
+    curX = x; curY = y;
+    a.finished.then(() => { world.style.transform = to; a.cancel(); }, () => {});
+    await wait(dur - 200);
   }
 
   async function onLine(l) {
     const alive = seq.next();
     if (mode === 'type') flush();
     phoneOut();
+    postOut();
     said = -1;
-    sinceBuzz++;
+    sinceBuzz++; sinceWall++; sincePost++;
     // now and then a short line comes in as a text instead: the phone buzzes on the desk
     if (!l.isGap && !l.isChorus && l.text.length <= 52 && sinceBuzz >= 4 && run >= 1 && chance(0.28)) {
       sinceBuzz = 0;
@@ -688,15 +1075,34 @@ export default function typewriter(root, ctx) {
       return;
     }
     // the camera moves to the other end of the desk at the seams, or after a stretch
-    const seam = !l.isGap && lastSect !== null && !!l.isChorus !== lastSect;
+    const seam = false;
     if (!l.isGap) lastSect = !!l.isChorus;
-    if ((seam || run >= runMax) && !l.isGap) {
-      await moveTo(mode === 'type' ? 'diary' : 'type');
+    arrived = false;
+    if (false) {
+      if (mode === 'wall') {
+        await moveTo(wallNext);
+        run = 0; runMax = Math.round(rand(2, 5));
+      } else if (sinceWall >= 5 && chance(0.4)) {
+        // look up at the wall for a line or two: pin a note, or tear off a day
+        wallNext = mode === 'type' ? 'diary' : 'type';
+        wallKind = chance(mode === 'type' ? 0.5 : 0.75) ? 'pin' : 'cal';
+        sinceWall = 0;
+        await moveTo('wall', wallKind === 'cal' ? 0 : -50);
+        run = 0; runMax = chance(0.5) ? 1 : 2;
+      } else {
+        await moveTo(mode === 'type' ? 'diary' : 'type');
+        run = 0; runMax = Math.round(rand(2, 5));
+      }
       if (!alive()) return;
-      run = 0; runMax = Math.round(rand(2, 5));
     }
     run++;
-    if (mode === 'type') return typeLine(l, alive);
+    if (mode === 'wall') return l.isGap ? undefined : wallKind === 'cal' ? calLine(l, alive) : pinLine(l, alive);
+    if (mode === 'type') {
+      if (arrived && !l.isGap && l.duration > 3800 && chance(0.18)) { if (!(await ribbonChange(alive))) return; }
+      return typeLine(l, alive);
+    }
+    // in the diary stretch, a line can go out as a postcard or a letter instead
+    if (!l.isGap && !l.isChorus && l.duration > 2600 && sincePost >= 3 && run > 1 && chance(0.3)) { sincePost = 0; return postLine(l, alive); }
     return writeLine(l, alive);
   }
 
@@ -712,6 +1118,7 @@ export default function typewriter(root, ctx) {
     dySt.style.setProperty('--bh', Math.round(h) + 'px');
     dySt.style.setProperty('--btop', Math.round(avail * 0.52) + 'px');
     dySt.style.setProperty('--rule', Math.round(h * 0.062) + 'px');
+    root.style.setProperty('--calw', Math.round(dtall ? Math.min(W * 0.7, H * 0.5) : Math.min(W * 0.32, H * 0.58)) + 'px');
     frame(null);
   }
 
@@ -738,6 +1145,8 @@ export default function typewriter(root, ctx) {
     onWord({ index, line }) {
       said = Math.max(said, index);
       if (phone?.line === line) phone.lyr.light(index);
+      else if (post?.line === line) post.lyr?.light(index);
+      else if (mode === 'wall') { if (wallCur?.line === line) wallCur.lyr.light(index); }
       else if (mode === 'diary') diaryWord(index, line);
     },
     onBeat(b) {
@@ -762,7 +1171,7 @@ export default function typewriter(root, ctx) {
       if (p) { held = root.getAnimations({ subtree: true }).filter((a) => a.playState === 'running'); held.forEach((a) => a.pause()); }
       else { held.forEach((a) => { if (a.playState === 'paused') a.play(); }); held = []; }
     },
-    onReset() { col = 0; place(false); dcur = null; phoneOut(); },
+    onReset() { col = 0; place(false); dcur = null; phoneOut(); postOut(); wallCur = null; },
     destroy() { seq.cancel(); ro.disconnect(); tq.q = []; },
   };
 }
