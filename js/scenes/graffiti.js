@@ -73,11 +73,11 @@ css('graffiti', `
 .sc-graffiti .pipe::before { top: 22%; } .sc-graffiti .pipe::after { top: 64%; }
 .sc-graffiti .lamp { position: absolute; top: 0; width: 12vmin; height: 3vmin; translate: -50% 0; background: linear-gradient(#2a2a2a, #111); border-radius: 0 0 50% 50% / 0 0 100% 100%; z-index: 6; }
 .sc-graffiti .lamp::after { content: ''; position: absolute; left: 30%; right: 30%; bottom: -.6vmin; height: 1vmin; border-radius: 50%; background: #fff4cf; box-shadow: 0 0 2vmin 1vmin rgba(255,230,160,.8); }
-.sc-graffiti .cone { position: absolute; top: 2vmin; width: 140vmin; height: 110%; translate: -50% 0; pointer-events: none; z-index: 1; mix-blend-mode: soft-light;
-  background: radial-gradient(ellipse 30% 70% at 50% 0%, rgba(255,230,170,.9), rgba(255,230,170,.25) 50%, transparent 75%); filter: brightness(var(--glow, 1)); }
+.sc-graffiti .cone { position: absolute; top: 2vmin; width: 140vmin; height: 110%; translate: -50% 0; pointer-events: none; z-index: 1; opacity: calc(var(--glow, 1) * .5);
+  background: radial-gradient(ellipse 30% 70% at 50% 0%, rgba(255,236,190,.55), rgba(255,236,190,.14) 50%, transparent 75%); }
 .sc-graffiti .vig { position: absolute; inset: 0; pointer-events: none; z-index: 9; background: radial-gradient(ellipse 80% 90% at 50% 35%, transparent 55%, rgba(0,0,0,.45)); }
-.sc-graffiti .sweep { position: absolute; top: 0; bottom: 0; width: 30%; pointer-events: none; z-index: 8; background: linear-gradient(90deg, transparent, rgba(255,250,230,.14), transparent); mix-blend-mode: screen; opacity: 0; }
-.sc-graffiti .flash { position: absolute; inset: 0; pointer-events: none; z-index: 8; background: #fff; opacity: 0; mix-blend-mode: overlay; }
+.sc-graffiti .sweep { position: absolute; top: 0; bottom: 0; width: 30%; pointer-events: none; z-index: 8; background: linear-gradient(90deg, transparent, rgba(255,250,230,.12), transparent); opacity: 0; }
+.sc-graffiti .flash { position: absolute; inset: 0; pointer-events: none; z-index: 8; background: #fff; opacity: 0; }
 .sc-graffiti .glass { z-index: 7; }
 .sc-graffiti .piece { position: absolute; z-index: 2; --ghost: 1; transform-origin: 50% 50%; }
 .sc-graffiti .piece .lw { color: var(--col); filter: blur(.35px); }
@@ -187,7 +187,7 @@ css('graffiti', `
 const PG = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="3" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .3  0 0 0 0 .25  0 0 0 0 .2  0 0 0 .6 0"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>')}")`;
 const DOT = 'radial-gradient(circle, rgba(0,0,0,.5) 0 30%, transparent 34%) 0 0 / 4px 4px';
 const CUT = 'polygon(1% 2%, 49% 0, 99% 1.5%, 100% 50%, 98.5% 99%, 50% 100%, 0 98%, .8% 50%)';
-const SH = 'drop-shadow(0 .3vmin .4vmin rgba(15,8,4,.45)) drop-shadow(0 1.2vmin 1.8vmin rgba(15,8,4,.3))';
+const SH = 'drop-shadow(0 .5vmin .7vmin rgba(15,8,4,.32))';
 css('graffiti-paper', `
 .sc-graffiti .wall::after { background: ${PG}, ${DOT}, linear-gradient(transparent 70%, rgba(20,8,4,.35)); background-blend-mode: multiply; opacity: .55; mix-blend-mode: multiply; }
 .sc-graffiti .surf::after { content: ''; position: absolute; inset: 0; background: ${PG}; mix-blend-mode: multiply; opacity: .5; pointer-events: none; }

@@ -287,7 +287,7 @@ export default function stadium(root, ctx) {
     const text = shout || (tt === 'uppercase' ? l.text.toUpperCase() : l.text);
     // this line's lit colour, where it sits on the card, slant, and how faint the waiting words are
     c.style.setProperty('--lit', l.isChorus ? '#ffffff' : pick(LITS));
-    c.style.setProperty('--wa', rand(0.15, 0.45).toFixed(2));
+    c.style.setProperty('--wa', rand(0.42, 0.6).toFixed(2));
     c.dataset.ph = rand(6).toFixed(2);
     const al = l.isChorus || next === 'kiss' ? 'center' : pick(['center', 'center', 'left', 'right']);
     c.style.alignItems = al === 'left' ? 'flex-start' : al === 'right' ? 'flex-end' : 'center';

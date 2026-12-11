@@ -84,8 +84,8 @@ css('filmcards', `
 .sc-filmcards .iris .kk-art { filter: grayscale(1) contrast(1.3) !important; }
 .sc-filmcards .burst { position: absolute; inset: -40%; background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(242,234,214,.11) 0 6deg, transparent 6deg 12deg); }
 .sc-filmcards .tint { position: absolute; inset: 0; mix-blend-mode: multiply; opacity: .62; transition: background-color 1.2s; pointer-events: none; }
-.sc-filmcards .glow { position: absolute; inset: 0; mix-blend-mode: soft-light; opacity: .5; background: radial-gradient(ellipse at 50% 40%, rgba(255,250,235,.7), transparent 65%); pointer-events: none; }
-.sc-filmcards canvas.dust { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; mix-blend-mode: screen; }
+.sc-filmcards .glow { position: absolute; inset: 0; opacity: .14; background: radial-gradient(ellipse at 50% 40%, rgba(255,250,235,.7), transparent 65%); pointer-events: none; }
+.sc-filmcards canvas.dust { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .sc-filmcards .vig { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 50%, transparent 50%, rgba(0,0,0,.75)); pointer-events: none; }
 .sc-filmcards .burn { position: absolute; width: 40%; aspect-ratio: 1; border-radius: 50%; pointer-events: none; mix-blend-mode: screen;
   background: radial-gradient(circle, #fff 0 10%, #ffe2a0 22%, #ff8a2a 40%, rgba(160,40,0,.6) 58%, transparent 70%); }
@@ -99,7 +99,7 @@ css('filmcards', `
 .sc-filmcards .leader b { position: relative; font-weight: 400; z-index: 1; }
 .sc-filmcards .beam { position: absolute; left: 50%; bottom: -4%; width: calc(var(--sw) * 1.05); height: 68%; translate: -50% 0; pointer-events: none; z-index: 4;
   background: linear-gradient(0deg, rgba(255,240,200,.15), rgba(255,240,200,.05) 40%, transparent 62%); clip-path: polygon(48.5% 100%, 51.5% 100%, 100% 0, 0 0); mix-blend-mode: screen; }
-.sc-filmcards canvas.motes { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 4; mix-blend-mode: screen; }
+.sc-filmcards canvas.motes { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 4; }
 .sc-filmcards .seats { position: absolute; left: -4%; right: -4%; bottom: -1%; height: 22%; z-index: 5; pointer-events: none; }
 .sc-filmcards .row { position: absolute; left: 0; right: 0; bottom: 0; height: 100%; }
 .sc-filmcards .head { position: absolute; bottom: 0; background: #040303; border-radius: 48% 48% 10% 10% / 60% 60% 10% 10%; }
@@ -161,7 +161,7 @@ const KK_GR = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://
 const KK_DOT = 'radial-gradient(circle, rgba(0,0,0,.55) 0 30%, transparent 34%) 0 0 / 4px 4px';
 css('filmcards-collage', `
 .sc-filmcards { --gr: ${KK_GR}; background: #1a0f0b ${KK_GR}; background-blend-mode: multiply; }
-.sc-filmcards::after { content: ''; position: absolute; inset: 0; z-index: 9; pointer-events: none; background: var(--gr); mix-blend-mode: multiply; opacity: .4; }
+.sc-filmcards::after { content: ''; position: absolute; inset: 0; z-index: 9; pointer-events: none; background: var(--gr); opacity: .2; }
 .sc-filmcards .proscen { border-radius: 0; background: #2b1a10 var(--gr); background-blend-mode: multiply;
   clip-path: polygon(0 100%, 0 18%, 6% 8%, 20% 2%, 50% 0, 80% 2%, 94% 8%, 100% 18%, 100% 100%);
   box-shadow: inset 0 0 0 calc(var(--sw) * .012) #c9a45a, inset 0 0 0 calc(var(--sw) * .02) #3a2614; }
@@ -178,14 +178,14 @@ css('filmcards-collage', `
 .sc-filmcards .card::before, .sc-filmcards .gatsby::before, .sc-filmcards .nouveau::before { content: ''; position: absolute; inset: 0; background: ${KK_DOT}; opacity: .25; mix-blend-mode: multiply; pointer-events: none; }
 .sc-filmcards .burst { background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(242,234,214,.13) 0 6deg, transparent 6deg 12deg); }
 .sc-filmcards .paper { background: #e9e1cc var(--gr); clip-path: ${tornPath('trbl', 1)}; }
-.sc-filmcards .seats .head { background: #0a0807 var(--gr) !important; background-blend-mode: multiply; border-radius: 0; clip-path: var(--cut); filter: drop-shadow(0 -.25vmin 0 rgba(201,164,90,.25)); }
+.sc-filmcards .seats .head { background: #0a0807 var(--gr) !important; background-blend-mode: multiply; border-radius: 0; clip-path: var(--cut); }
 .sc-filmcards .seats .head::after { border-radius: 0; clip-path: polygon(14% 0, 86% 0, 100% 100%, 0 100%); left: -40%; right: -40%; }
 .sc-filmcards .seats .head.hat::before { border-radius: 0; clip-path: polygon(0 100%, 10% 20%, 90% 20%, 100% 100%); background: #1a1410; }
 .sc-filmcards .seats .row.back .head { background-color: #1a1210 !important; }
 .sc-filmcards .pit .upright { background: #5a3420 var(--gr); background-blend-mode: multiply; border-radius: 0; clip-path: ${cutPath(1.6)}; box-shadow: none; filter: drop-shadow(0 .4vmin .5vmin rgba(0,0,0,.5)); }
 .sc-filmcards .pit .upright::before { background: repeating-linear-gradient(90deg, #f1e9d6 0 6%, #1b1612 6% 6.8%); box-shadow: none; clip-path: ${cutPath(2)}; }
 .sc-filmcards .pit .upright::after { background: #ffd98a; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
-.sc-filmcards .pit .pianist { filter: drop-shadow(.3vmin .4vmin .4vmin rgba(0,0,0,.55)); }
+.sc-filmcards .pit .pianist { filter: none; }
 .sc-filmcards .pit .pianist::before, .sc-filmcards .pit .pianist::after { display: none; }
 .sc-filmcards .pit .pianist i { position: absolute; background-color: var(--c); background-image: var(--gr); background-blend-mode: multiply; }
 .sc-filmcards .pit .pianist .bd { left: 4%; right: 0; bottom: 0; height: 62%; --c: #15121a; clip-path: polygon(18% 0, 70% 4%, 100% 100%, 0 100%, 6% 30%); }

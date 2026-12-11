@@ -234,7 +234,9 @@ export default function bignight(root, ctx) {
     const { size } = fitRows(line.text, { family: "'Inter Tight', sans-serif", weight: 400, maxWidth: mw, maxHeight: mount.clientHeight * 0.42, maxSize: mw * 0.13, lineHeight: 1.2 });
     note.style.setProperty('--pf', size + 'px');
     line.words.forEach((w, i) => { if (i) body.append(' '); el('span', 'lw' + (line.wordTimes?.length ? ' wait' : ''), body, w); });
-    track(anim(note, [{ opacity: 0, translate: '0 -40%' }, { opacity: 1, translate: '0 0' }], { duration: still ? 1 : 420, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' }));
+    // visible by default, so a cancelled entrance never leaves the phone blank
+    Object.assign(note.style, { opacity: 1, translate: '0 0' });
+    track(anim(note, [{ opacity: 0, translate: '0 -40%' }, { opacity: 1, translate: '0 0' }], { duration: still ? 1 : 420, easing: 'cubic-bezier(.2,.8,.2,1)' }));
     if (!still) track(anim(mount, [{ transform: 'translateX(0)' }, { transform: 'translateX(-3px)' }, { transform: 'translateX(3px)' }, { transform: 'translateX(-2px)' }, { transform: 'translateX(0)' }], { duration: 300, iterations: 2 }));
   }
   function overlay(cls, ms, build) {

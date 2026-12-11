@@ -260,7 +260,7 @@ const KK_GR = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://
 const KK_DOT = 'radial-gradient(circle, rgba(0,0,0,.5) 0 30%, transparent 34%) 0 0 / 4px 4px';
 css('subway-collage', `
 .sc-subway { --gr: ${KK_GR}; }
-.sc-subway::after { content: ''; position: absolute; inset: 0; z-index: 30; pointer-events: none; background: var(--gr); mix-blend-mode: multiply; opacity: .4; }
+.sc-subway::after { content: ''; position: absolute; inset: 0; z-index: 30; pointer-events: none; background: var(--gr); opacity: .2; }
 .sc-subway .ceil { background-color: #e9e4d6 !important; background-image: var(--gr), repeating-linear-gradient(90deg, rgba(0,0,0,.06) 0 1px, transparent 1px 8%) !important; background-blend-mode: multiply; }
 .sc-subway .ceil::before { border-radius: 0; background: #fffbe8 !important; clip-path: ${cutPath(1)}; box-shadow: none; filter: drop-shadow(0 .3vmin .4vmin rgba(0,0,0,.2)); }
 .sc-subway .map::before { border-radius: 0; clip-path: ${tornPath('tb', 20)}; }
@@ -306,7 +306,7 @@ css('subway-collage', `
 .sc-subway .tvm .btn.on { background-image: var(--gr); filter: drop-shadow(0 .3vmin .3vmin rgba(0,0,0,.4)); }
 .sc-subway .tvm .tix { border-radius: 0; background: #fdfbf3 var(--gr); clip-path: ${tornPath('b', 18)}; }
 .sc-subway .tvm .slot { border-radius: 0; }
-.sc-subway .notice { position: absolute; z-index: 5; background: #f5f0e2 var(--gr); color: #15130f; filter: drop-shadow(.3vmin .6vmin .8vmin rgba(0,0,0,.4)); --ghost: .2; --hero: #c2125f; }
+.sc-subway .notice { position: absolute; z-index: 5; background: #f5f0e2 var(--gr); color: #15130f; box-shadow: .3vmin .6vmin 1vmin rgba(0,0,0,.4); --ghost: .2; --hero: #c2125f; }
 .sc-subway .notice .nt-head { position: absolute; left: 0; right: 0; top: 0; padding: .45em .8em; background: #15130f; color: #f5f0e2; font: 700 clamp(10px, 2vmin, 20px) / 1 ${SANS}; letter-spacing: .16em; }
 .sc-subway .notice .nt-txt { position: absolute; left: 6%; right: 6%; top: 20%; bottom: 15%; }
 .sc-subway .notice .nt-foot { position: absolute; left: 6%; right: 6%; bottom: 4%; font: 500 clamp(8px, 1.3vmin, 13px) / 1.2 ${SANS}; color: #6a6355; }
@@ -477,7 +477,7 @@ export default function subway(root, ctx) {
       const sw = Math.sin(p.ph) * 0.12, d = p.dir;
       for (const pass of [0, 1]) {
         g.save();
-        if (!pass) { g.translate(H * 0.03, H * 0.025); g.filter = 'blur(3px)'; g.fillStyle = 'rgba(0,0,0,.35)'; }
+        if (!pass) { g.translate(H * 0.035, H * 0.03); g.fillStyle = 'rgba(0,0,0,.22)'; }
         const f = (c) => { if (pass) g.fillStyle = c; };
         f('#1d1a1c');
         poly([[-0.07 + sw * 0.5, 0], [-0.01 + sw * 0.5, 0], [-0.01, 0.44], [-0.08, 0.44]], cx, base, H);
@@ -810,6 +810,8 @@ export default function subway(root, ctx) {
   // the outgoing line leaves its own way: the sign rolls it up, the glass lets it fog away
   function exit(box, kind) {
     if (!box.childElementCount || still) return;
+    // the LED sign clears at once, so the old line never sits over the new one
+    if (kind === 'sign') return;
     const g = box.cloneNode(true);
     g.classList.add('ghost');
     g.removeAttribute('data-in');

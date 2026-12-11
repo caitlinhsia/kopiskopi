@@ -86,8 +86,8 @@ css('sticky', `
 .sc-sticky .strings { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; z-index: 1000; }
 .sc-sticky .item.top { z-index: 1001 !important; }
 .sc-sticky .item { transition: filter .8s, opacity .8s; }
-.sc-sticky .item.far { filter: blur(2px) brightness(.82); }
-.sc-sticky .item.farther { filter: blur(3.5px) brightness(.7); }
+.sc-sticky .item.far { filter: brightness(.82); }
+.sc-sticky .item.farther { filter: brightness(.7); opacity: .9; }
 .sc-sticky .note .txt { --hero: #c4161c; }
 .sc-sticky .strings path { fill: none; stroke-linecap: round; }
 .sc-sticky .strings .s { stroke: #c4161c; stroke-width: 4; }
@@ -104,7 +104,7 @@ css('sticky', `
 .sc-sticky .clip .cols i:nth-child(2) { background: linear-gradient(rgba(40,36,30,.5), rgba(40,36,30,.35)) 0 0 / 100% 42% no-repeat, var(--bar) 0 48% / 100% 100% no-repeat; }
 .sc-sticky .clip .txt { position: absolute; left: 6%; right: 6%; top: 17%; bottom: 33%; flex: none; color: #16130f; --hero: #8e1111; }
 .sc-sticky .bag .face { background: linear-gradient(115deg, rgba(255,255,255,.42), rgba(255,255,255,.08) 30%, rgba(255,255,255,.02) 60%, rgba(255,255,255,.3)), rgba(205,220,228,.32);
-  border: 3px solid rgba(255,255,255,.45); border-radius: 6px; backdrop-filter: blur(1px) saturate(1.1); }
+  border: 3px solid rgba(255,255,255,.45); border-radius: 6px; }
 .sc-sticky .bag .zip { position: absolute; left: 0; right: 0; top: 0; height: 13%; background: repeating-linear-gradient(90deg, #c51d1d 0 46%, #f4efe6 46% 50%); border-bottom: 3px solid rgba(255,255,255,.6);
   display: grid; place-items: center; font: 400 26px/1 'Black Ops One', sans-serif; letter-spacing: .3em; color: #fff; text-shadow: 0 1px 0 rgba(0,0,0,.35); }
 .sc-sticky .bag .label { position: absolute; left: 9%; right: 9%; top: 19%; bottom: 25%; background: #fbfaf6; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
@@ -128,8 +128,7 @@ css('sticky', `
   mix-blend-mode: multiply; opacity: .82; rotate: var(--sr, -12deg); z-index: 4; pointer-events: none;
   -webkit-mask: radial-gradient(circle at 30% 40%, #000 60%, transparent 61%) 0 0 / 9px 9px, linear-gradient(#000, #000); -webkit-mask-composite: source-over; }
 .sc-sticky .lens { position: absolute; left: 0; top: 0; width: 190px; height: 190px; translate: -50% -50%; border-radius: 50%; z-index: 1003; pointer-events: none; opacity: 0; transition: opacity .5s;
-  box-shadow: 0 0 0 16px #1d1b1a, 0 0 0 19px #6b655c, 22px 46px 38px rgba(0,0,0,.45); backdrop-filter: contrast(1.18) brightness(1.12) saturate(1.25);
-  background: radial-gradient(circle at 32% 28%, rgba(255,255,255,.4), rgba(255,255,255,0) 30%), radial-gradient(circle, transparent 62%, rgba(140,180,200,.22)); }
+  box-shadow: 0 0 0 16px #1d1b1a, 0 0 0 19px #6b655c, 22px 46px 38px rgba(0,0,0,.45);  background: radial-gradient(circle at 32% 28%, rgba(255,255,255,.4), rgba(255,255,255,0) 30%), radial-gradient(circle, transparent 62%, rgba(140,180,200,.22)); }
 .sc-sticky .lens::after { content: ''; position: absolute; left: -2%; top: 92%; width: 46px; height: 170px; border-radius: 20px; background: linear-gradient(90deg, #2a1810, #6b3b22 45%, #2a1810); rotate: 40deg; transform-origin: 50% 0; box-shadow: 10px 30px 24px rgba(0,0,0,.4); }
 .sc-sticky .lens.on { opacity: 1; }
 .sc-sticky .hand { position: absolute; left: 0; top: 0; width: 330px; height: 420px; z-index: 1004; pointer-events: none; opacity: 0; filter: blur(14px); transform-origin: 30% 10%; }
@@ -161,7 +160,7 @@ const PG = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www
 const SIDE = 'linear-gradient(90deg, transparent 84%, rgba(30,20,10,.16) 84%)';
 const CUT = 'polygon(.6% 1%, 50% 0, 99.4% .8%, 100% 50%, 99.2% 99.4%, 50% 100%, .4% 99%, 0 50%)';
 const TORN = 'polygon(0 2%, 6% 0, 13% 1.6%, 21% .2%, 30% 1.8%, 39% 0, 48% 1.4%, 57% .2%, 66% 1.8%, 75% 0, 84% 1.5%, 92% .3%, 100% 1.6%, 99% 100%, 1% 99%)';
-const SH = 'drop-shadow(0 .3vmin .4vmin rgba(15,8,4,.35)) drop-shadow(0 1.2vmin 1.8vmin rgba(15,8,4,.25))';
+const SH = 'drop-shadow(0 .5vmin .7vmin rgba(15,8,4,.32))';
 css('sticky-paper', `
 .sc-sticky .square .face { background: var(--c); background-image: ${PG}; clip-path: ${CUT}; }
 .sc-sticky .square .face::before { background: rgba(0,0,0,.07); height: 13%; }

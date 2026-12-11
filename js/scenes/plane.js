@@ -824,7 +824,7 @@ export default function plane(root, ctx) {
       ban.style.setProperty('--ink', pick(['#2a1a0e', '#1d3a8f', '#7a1f2b', '#23402c']));
       const txt = el('div', 'txt', ban);
       const lyr = lyric(txt, l, { family: Hd.family, weight: Hd.weight, lineHeight: Hd.lh, maxSize: bnh * 0.42, gap: 0.26 });
-      if (!still) anim(rig, [{ transform: `translateY(${H * 0.9}px) scale(.8)`, opacity: 0.4 }, { transform: 'none', opacity: 1 }], { duration: 1700, easing: 'cubic-bezier(.2,.7,.2,1)' });
+      if (!still) anim(rig, [{ transform: `translateY(${H * 0.45}px) scale(.85)`, opacity: 0.5 }, { transform: 'none', opacity: 1 }], { duration: 900, easing: 'cubic-bezier(.2,.7,.2,1)' });
       return {
         lyr, el: rig, ban, ph: rand(6), flyer: true,
         retire() {

@@ -94,8 +94,8 @@ css('poster', `
 .sc-poster .billw.old { filter: drop-shadow(.2vmin .3vmin .3vmin rgba(0,0,0,.3)); }
 .sc-poster .bill { box-shadow: none; }
 .sc-poster .billw .staple { z-index: 2; position: absolute; top: 2%; width: 3vmin; height: .6vmin; background: linear-gradient(#e8e8e4, #8d8d88); box-shadow: .1vmin .2vmin .2vmin rgba(0,0,0,.45); translate: -50% 0; }
-.sc-poster .zpage { box-shadow: none; filter: drop-shadow(.6vmin 1vmin 1.4vmin rgba(0,0,0,.45)); }
-.sc-poster .sbg .card { border-radius: 0; box-shadow: none; filter: drop-shadow(.5vmin .8vmin 1vmin rgba(0,0,0,.4)); }
+.sc-poster .zpage { box-shadow: .6vmin 1vmin 1.6vmin rgba(0,0,0,.45); }
+.sc-poster .sbg .card { border-radius: 0; box-shadow: .5vmin .8vmin 1.2vmin rgba(0,0,0,.4); }
 .sc-poster .sbg .card i { border-radius: 0; }
 /* the zine */
 .sc-poster .zpage { position: absolute; background: #f4f2ec; box-shadow: 0 1.4vmin 4vmin rgba(0,0,0,.5); transform-origin: 0 50%; overflow: hidden; }

@@ -61,7 +61,7 @@ css('stars', `
 .sc-stars { background: #04050c; overflow: hidden; }
 .sc-stars canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .sc-stars .skyl { position: absolute; left: 0; top: 0; width: 0; height: 0; will-change: transform; }
-.sc-stars .cons { position: absolute; color: #eef0ff; text-shadow: 0 0 .06em #fff, 0 0 .4em rgba(150,170,255,.55); --ghost: 0; --gblur: 10px; transition: opacity .25s ease; animation: kk-cons-in .35s .28s ease-out backwards; }
+.sc-stars .cons { position: absolute; color: #eef0ff; text-shadow: 0 0 .06em #fff, 0 0 .4em rgba(150,170,255,.55); --ghost: .32; --gblur: 0px; transition: opacity .25s ease; animation: kk-cons-in .35s .28s ease-out backwards; }
 @keyframes kk-cons-in { from { opacity: 0; } }
 .sc-stars .cons.it { font-style: italic; }
 .sc-stars .cons .lw:not(.wait) { animation: kk-star-in 1.1s cubic-bezier(.2,.8,.2,1); }
@@ -84,7 +84,8 @@ css('stars', `
 .sc-stars .cons.t-label .lw { color: #1b1a2e !important; background: #f3efe6; padding: .02em .16em .06em; margin: .04em; box-shadow: .05em .12em .14em rgba(0,0,0,.55);
   clip-path: polygon(0 6%, 12% 0, 30% 5%, 52% 0, 74% 4%, 100% 0, 98% 40%, 100% 94%, 80% 100%, 58% 95%, 36% 100%, 14% 96%, 0 100%, 2% 50%); }
 .sc-stars .cons.t-label .lw:nth-child(3n+2) { background: #ffd27a; rotate: 2deg; } .sc-stars .cons.t-label .lw:nth-child(3n) { rotate: -2deg; }
-.sc-stars .cons.t-label .lw.wait { opacity: .35; }
+.sc-stars .kk-lyric.cons .lw.wait { filter: none; }
+.sc-stars .cons.t-label .lw.wait { opacity: 1; color: rgba(27,26,46,.3) !important; }
 .sc-stars .cons.t-cutout .lw { color: #f3efe6 !important; text-shadow: .04em .06em 0 #ff2e88, .07em .12em 0 #14a3a0, .06em .16em .16em rgba(0,0,0,.6) !important; }
 /* looking through the telescope: everything outside the eyepiece goes black */
 .sc-stars .sky-c, .sc-stars .ground, .sc-stars .snow { transform-origin: 50% 42%; transition: scale 1.1s cubic-bezier(.6,0,.2,1); }
@@ -417,6 +418,7 @@ export default function stars(root, ctx) {
   function retire(f) {
     f.dying = true;
     f.box.classList.add('gone');
+    f.box.style.opacity = 0; // the inline opacity set at birth would otherwise win over .gone
     f.name.style.transition = 'opacity 2s'; f.name.style.opacity = 0;
   }
 
@@ -627,6 +629,7 @@ export default function stars(root, ctx) {
     }
     shoot = shoot.filter((s) => s.a < 1);
 
+    g.globalCompositeOperation = 'source-over'; grainOver(g, W, H, 0.25);
     // the shore and the frozen lake, on their own canvas so they sit over the words
     const f = fg.g, hz = HZ() * H;
     f.clearRect(0, 0, W, H);
@@ -687,7 +690,6 @@ export default function stars(root, ctx) {
 
     drawTracks(f, W, H, hz);
     drawOwl(f, W, H, hz, dt);
-    grainOver(f, W, H, 0.22);
     // snow over everything
     const sg = snow.g;
     sg.clearRect(0, 0, W, H);

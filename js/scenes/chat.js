@@ -254,7 +254,8 @@ css('chat-collage', `
 .sc-chat .desk, .sc-chat .shine, .sc-chat .sbtn { display: none; }
 .sc-chat .scraps { position: absolute; inset: 0; pointer-events: none; }
 .sc-chat .kk-paperwrap { position: absolute; }
-.sc-chat .scrap { transition: translate 1.6s cubic-bezier(.22,1,.36,1), rotate 1.6s cubic-bezier(.22,1,.36,1); }
+.sc-chat .scrap { transition: translate 1.6s cubic-bezier(.22,1,.36,1), rotate 1.6s cubic-bezier(.22,1,.36,1), opacity .45s; }
+.sc-chat .scrap.away, .sc-chat .scraps .kk-tape.away { opacity: 0; }
 .sc-chat .scrap .kk-paper { background-size: cover, 220px, 300px; background-position: center; }
 .sc-chat .scrap.pic .kk-paper::before { content: ''; position: absolute; inset: 0; background: var(--img) center / cover; filter: grayscale(1) contrast(1.4); mix-blend-mode: multiply; opacity: .9; }
 .sc-chat .scrap .word { position: absolute; left: 8%; bottom: 10%; font: 400 clamp(14px, 2.4vmin, 26px) / 1 'Special Elite', 'Courier New', monospace; color: #1a1714; letter-spacing: .02em; }
@@ -267,15 +268,7 @@ css('chat-collage', `
 .sc-chat .body::after { content: ''; position: absolute; inset: 1.4%; border-radius: inherit; border: 1px dashed rgba(236,227,207,.16); }
 .sc-chat .phone > .kk-tape { z-index: 3; }
 .sc-chat .screen { box-shadow: 0 0 0 calc(var(--w) * .006) #050505; }
-.sc-chat .finger { position: absolute; z-index: 12; width: calc(var(--w) * .2); height: calc(var(--w) * .62); left: 50%; top: 115%; translate: -50% -4%; pointer-events: none; opacity: 0;
-  transition: left .42s cubic-bezier(.3,.7,.3,1), top .42s cubic-bezier(.3,.7,.3,1), opacity .3s, rotate .42s; transform-origin: 50% 0; rotate: -8deg; }
-.sc-chat .finger .skin { position: absolute; inset: 0; border-radius: 48% 48% 26% 26% / 18% 18% 6% 6%; --c: #e9b48f; }
-.sc-chat .finger .nail { position: absolute; left: 22%; right: 22%; top: 3.5%; height: 15%; border-radius: 46% 46% 30% 30%; background: #f6d9c6; box-shadow: inset 0 -.25em 0 rgba(160,90,60,.18); }
-.sc-chat .finger .knuckle { position: absolute; left: 28%; right: 30%; height: 1.5%; border-radius: 50%; background: rgba(140,70,40,.28); }
-.sc-chat .finger .cuff { position: absolute; left: -30%; right: -30%; top: 72%; bottom: -30%; --c: #2f4fa8; }
-.sc-chat .finger.on { opacity: 1; }
-.sc-chat .finger.press .skin { scale: .94; }
-.sc-chat .ripple { position: absolute; z-index: 11; width: calc(var(--w) * .16); aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; border: calc(var(--w) * .012) solid rgba(255,255,255,.85); pointer-events: none; }
+.sc-chat .ripple { position: absolute; z-index: 11; width: calc(var(--w) * .13); aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: rgba(255,255,255,.35); pointer-events: none; }
 .sc-chat .msg.f-hand { font-family: 'Caveat', cursive; font-weight: 700; font-size: 1.32em; line-height: 1.02; letter-spacing: 0; }
 .sc-chat .msg.f-type { font-family: 'Special Elite', 'Courier New', monospace; letter-spacing: 0; }
 .sc-chat .echo { -webkit-text-stroke: 1.5px #efe6d2; }
@@ -326,7 +319,7 @@ css('chat-collage', `
 .sc-chat .ct-abc { position: absolute; right: 1%; top: 18%; bottom: 8%; display: flex; flex-direction: column; justify-content: space-between; font-size: .42em; color: #0a84ff; font-weight: 600; }
 .sc-chat .ct-card { position: absolute; inset: 0; background: linear-gradient(#2c2c30, #000 50%); display: flex; flex-direction: column; align-items: center; padding-top: calc(var(--w) * .2); text-align: center; }
 .sc-chat .ct-card .cd-name { font-size: 1.5em; }
-@media (prefers-reduced-motion: reduce) { .sc-chat .finger, .sc-chat .scrap { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .sc-chat .scrap { transition: none; } }
 `);
 
 const TAPS = {
@@ -404,12 +397,7 @@ export default function chat(root, ctx) {
   tape(phone, { x: 8, y: 2, rot: -32, w: 'calc(var(--w) * .34)' });
   tape(phone, { x: 92, y: 97.5, rot: -28, w: 'calc(var(--w) * .34)' });
   if (chance(0.5)) tape(phone, { x: 94, y: 4, rot: 38, w: 'calc(var(--w) * .26)' });
-  // a cut-paper fingertip that taps, scrolls and swipes
-  const finger = el('div', 'finger', phone);
-  paper(finger, { cls: 'cuff', color: '#2f4fa8', torn: 't' }).style.inset = '';
-  el('div', 'skin kk-paper', finger);
-  el('div', 'nail', finger);
-  [30, 46].forEach((t) => { el('div', 'knuckle', finger).style.top = t + '%'; });
+
   el('div', 'island', screen);
   el('div', 'shine', screen);
   const status = el('div', 'sbar', screen);
@@ -566,26 +554,12 @@ export default function chat(root, ctx) {
     A(phone, [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => ({ transform: i === 0 || i === 8 ? 'none' : `translateX(${i % 2 ? -1.2 : 1.2}%) rotate(${i % 2 ? -0.8 : 0.8}deg)` })), { duration: 420, easing: 'linear', fill: 'none' });
   }
 
-  // ---- the finger: points at a spot of the phone (fractions), taps it with a ripple
-  const fpos = { x: 0.5, y: 1.15 };
-  let fTok = 0;
-  function point(x, y, ms = 420) {
-    fTok++;
-    finger.style.transitionDuration = `${ms}ms, ${ms}ms, .3s, ${ms}ms`;
-    finger.classList.add('on');
-    finger.style.left = (x * 100).toFixed(2) + '%';
-    finger.style.top = (y * 100).toFixed(2) + '%';
-    finger.style.rotate = ((x - 0.5) * -26 - 4).toFixed(1) + 'deg';
-    fpos.x = x; fpos.y = y;
-  }
-  function fingerAway() { point(fpos.x > 0.5 ? 0.8 : 0.3, 1.25, 380); finger.classList.remove('on'); }
-  // put the finger away later, unless it has been sent somewhere else since
-  function awayAfter(ms) { const t = fTok; later(() => { if (fTok === t) fingerAway(); }, ms); }
+  // ---- taps: no hand, just the press: a soft ripple where the screen is touched
   function ripple(x, y) {
     if (reduce) return;
     const r = el('div', 'ripple', phone);
     r.style.left = (x * 100) + '%'; r.style.top = (y * 100) + '%';
-    A(r, [{ transform: 'scale(.2)', opacity: 1 }, { transform: 'scale(1.4)', opacity: 0 }], { duration: 480, easing: 'cubic-bezier(.2,.8,.3,1)' }).finished.then(() => r.remove(), () => r.remove());
+    A(r, [{ transform: 'scale(.3)', opacity: 0.55 }, { transform: 'scale(1.1)', opacity: 0 }], { duration: 420, easing: 'cubic-bezier(.2,.8,.3,1)' }).finished.then(() => r.remove(), () => r.remove());
   }
   // where an element sits on the phone, as fractions of the phone
   function spot(node) {
@@ -593,25 +567,15 @@ export default function chat(root, ctx) {
     if (!pr.width) return { x: 0.5, y: 0.5 };
     return { x: clamp((nr.left + nr.width / 2 - pr.left) / pr.width, 0.05, 0.95), y: clamp((nr.top + nr.height / 2 - pr.top) / pr.height, 0.05, 0.97) };
   }
-  // move to the element, then press: calls done() at the moment of the tap
+  // a tap on the element after a beat: the ripple, then done()
   function tapOn(node, alive, done, lead = 420) {
-    if (!node?.isConnected) { done?.(); return; }
-    if (reduce) { done?.(); return; }
-    const s = spot(node);
-    point(s.x, s.y, lead);
+    if (!node?.isConnected || reduce) { done?.(); return; }
     later(() => {
-      if (!alive() || !node.isConnected) { awayAfter(0); return; }
+      if (!alive() || !node.isConnected) return;
       const t = spot(node);
-      finger.classList.add('press'); ripple(t.x, t.y);
-      later(() => finger.classList.remove('press'), 140);
+      ripple(t.x, t.y);
       done?.();
-      awayAfter(520);
-    }, lead + 60);
-  }
-  function swipeUp(alive, ms = 520) {
-    if (reduce) return;
-    point(0.5, 0.97, 260);
-    later(() => { point(0.52, 0.42, ms); awayAfter(ms + 120); }, 300);
+    }, lead);
   }
 
   // ---- the board around the phone: torn scraps of colour and the cover, reshuffled at seams
@@ -903,11 +867,13 @@ export default function chat(root, ctx) {
     return chance(0.12) ? pick(['gentle', 'ink', 'slam']) : 'pop';
   }
 
+  const clearScraps = () => scrapLayer.querySelectorAll('.away').forEach((w) => w.classList.remove('away'));
   // ---- the big echo of the line beside the phone (wide screens, louder lines)
   let echoSpans = [];
   function setEcho(line) {
     echoSpans = [];
     const hide = () => {
+      clearScraps();
       if (!echo.getAnimations().length && echo.style.opacity === '0') return;
       echo.getAnimations().forEach((a) => a.cancel());
       echo.style.opacity = '0';
@@ -920,7 +886,7 @@ export default function chat(root, ctx) {
     const raw = parseFloat(tr) || 0;
     const tx = tr.trim().split(/\s+/)[0].endsWith('%') ? (raw / 100) * PW : raw;
     const sc = parseFloat(phone.style.scale) || 1;
-    const room = (W - PW * sc) / 2 + Math.abs(tx) - W * 0.07;
+    const room = (W - PW * sc) / 2 + Math.abs(tx) - W * 0.07 - PW * sc * 0.1; // clear of the paper mount and its tape
     if (room < 170) return hide();
     // a different treatment each time, never the same twice running: the display
     // faces, ransom-note scraps, cut-out letters, typed label strips, a rubber stamp, marker
@@ -949,6 +915,13 @@ export default function chat(root, ctx) {
     Object.assign(echo.style, { width: room + 'px', left: left ? '4%' : 'auto', right: left ? 'auto' : '4%', top: rand(H * 0.06, Math.max(H * 0.06, H * 0.86 - blockH)) + 'px', textAlign: left ? 'left' : 'right',
       font: `${f.italic ? 'italic ' : ''}${f.w} ${fit.size}px / ${f.lh} ${f.fam}`, textTransform: f.upper ? 'uppercase' : 'none', rotate: (treat === 'stamp' ? rand(-9, -3) : chance(0.4) ? rand(-3, 3) : 0).toFixed(1) + 'deg' });
     echo.style.opacity = '0.95';
+    // nothing sits under the words: scraps they would land on step aside
+    clearScraps();
+    const er = echo.getBoundingClientRect(), gap = 12;
+    scrapLayer.querySelectorAll('.scrap, .kk-tape').forEach((w) => {
+      const r = w.getBoundingClientRect();
+      if (r.right > er.left - gap && r.left < er.right + gap && r.bottom > er.top - gap && r.top < er.bottom + gap) w.classList.add('away');
+    });
     if (treat === 'stamp') A(echo, [{ opacity: 0, transform: 'scale(1.5)' }, { opacity: 0.95, transform: 'scale(.97)', offset: 0.6 }, { opacity: 0.95, transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.5,0,.6,1)', fill: 'none' });
     else A(echo, [{ opacity: 0, transform: `translateY(${rand(10, 30)}px)` }, { opacity: 0.95, transform: 'none' }], { duration: 700, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'none' });
   }
@@ -1118,15 +1091,15 @@ export default function chat(root, ctx) {
     // picked up partway through, and the call timer runs
     later(() => {
       if (!alive()) return;
-      tapOn(yb, alive, () => { if (!reduce) A(yb, [{ transform: 'none' }, { transform: 'scale(.82)' }, { transform: 'none' }], { duration: 240 }); }, 380);
+      tapOn(yb, alive, () => { if (!reduce) A(yb, [{ transform: 'none' }, { transform: 'scale(.82)' }, { transform: 'none' }], { duration: 240 }); }, 300);
       later(() => {
         if (!alive()) return;
         app.classList.add('live'); noL.textContent = 'End';
         let t = 0;
         const tickCall = () => { if (!alive()) return; kind.textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; t++; later(tickCall, 1000); };
         tickCall();
-      }, reduce ? 240 : 700);
-    }, Math.max(900, (line.duration || 2000) * 0.6));
+      }, reduce ? 240 : 600);
+    }, Math.max(700, (line.duration || 2000) * 0.4));
     appContact = c;
     return spans;
   }
@@ -1195,7 +1168,7 @@ export default function chat(root, ctx) {
     return spans;
   }
 
-  // Contacts: the alphabet scrolls by, the finger taps the person named after the line, their card opens
+  // Contacts: the alphabet scrolls by, the person named after the line gets tapped, their card opens
   function appContacts(line, alive) {
     app.className = 'app';
     const ct = el('div', 'ct', app);
@@ -1210,7 +1183,7 @@ export default function chat(root, ctx) {
     const c = asName ? makeContact(line.text) : freshContact();
     c.lyric = asName;
     const starName = c.name;
-    const names = shuffle(PEOPLE.concat(['Alex', 'Ben', 'Chloe', 'Dani', 'Eli', 'Farah', 'Gabe', 'Iris', 'Joel', 'Kim', 'Lucas', 'Maya', 'Nina', 'Omar', 'Pia', 'Quinn', 'Rosa', 'Sam', 'Tara', 'Uma', 'Vic', 'Yuki'])).slice(0, 22).map((n) => n.replace(/[^\p{L}\s()]/gu, '').trim()).filter(Boolean);
+    const names = shuffle(PEOPLE.concat(['Alex', 'Ben', 'Chloe', 'Dani', 'Eli', 'Farah', 'Gabe', 'Iris', 'Joel', 'Kim', 'Lucas', 'Maya', 'Nina', 'Omar', 'Pia', 'Quinn', 'Rosa', 'Sam', 'Tara', 'Uma', 'Vic', 'Yuki'])).map((n) => n.replace(/[^\p{L}\s()]/gu, '').trim()).filter((n, i, a) => n && n !== starName && a.indexOf(n) === i).slice(0, 22);
     const all = names.map((n) => ({ n, star: false })).concat([{ n: starName, star: true }]);
     all.sort((a, b) => a.n.localeCompare(b.n, undefined, { sensitivity: 'base' }));
     let sec = '', starRow = null, spans = [];
@@ -1222,11 +1195,9 @@ export default function chat(root, ctx) {
       else { const parts = it.n.split(' '); r.append(parts.slice(0, -1).join(' ') + (parts.length > 1 ? ' ' : '')); el('b', null, r, parts.slice(-1)[0]); }
     }
     const target = Math.max(0, starRow.offsetTop - rowsEl.clientHeight * 0.4);
-    const dur = reduce ? 0 : 1000;
+    const dur = reduce ? 0 : 700;
     if (dur) A(track, [{ transform: 'translateY(0)' }, { transform: `translateY(${-target * 1.06}px)`, offset: 0.82 }, { transform: `translateY(${-target}px)` }], { duration: dur, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'forwards' });
     else track.style.transform = `translateY(${-target}px)`;
-    // the finger flicks the list, then taps the row
-    if (!reduce) { point(0.55, 0.78, 200); later(() => { point(0.55, 0.4, 700); awayAfter(760); }, 220); }
     later(() => { if (alive()) focusOn(starRow, 1.4, 1.08); }, dur * 0.8);
     later(() => {
       if (!alive()) return;
@@ -1250,10 +1221,10 @@ export default function chat(root, ctx) {
           if (!reduce) A(card, [{ transform: 'translateX(100%)' }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)' });
           camera({ x: 0.5, y: 0.34, zoom: 1.35, zoomTall: 1.06 });
           // and the message button gets tapped, so the next line opens their thread
-          later(() => { if (alive()) tapOn(acts.firstChild, alive, null, 360); }, 650);
-        }, 200);
-      });
-    }, Math.max(dur + 300, (line.duration || 2000) * 0.42));
+          later(() => { if (alive()) tapOn(acts.firstChild, alive, null, 300); }, 420);
+        }, 140);
+      }, 320);
+    }, Math.max(dur + 150, (line.duration || 2000) * 0.25));
     appContact = c;
     return spans;
   }
@@ -1292,7 +1263,7 @@ export default function chat(root, ctx) {
       } else if (k === 'notes') {
         el('small', null, w, 'Notes');
         const nt = el('div', 'nt', w);
-        if (lyr) { nt.classList.add('big'); spans = words(nt, line, wt(line)); } else nt.textContent = history.length ? pick(history) : pick(ASIDES);
+        if (lyr) { nt.classList.add('big'); spans = words(nt, line, wt(line)); } else nt.textContent = history.length > 1 ? pick(history.slice(0, -1)) : pick(ASIDES);
       } else {
         paint(el('i', null, w), imgs);
         const mt = el('div', 'mt', w);
@@ -1377,8 +1348,6 @@ export default function chat(root, ctx) {
     const prevMode = mode;
 
     // ---- moving between modes
-    const fromLock = prevMode === 'lock' && next !== 'lock';
-    if (fromLock) swipeUp(alive);
     if (next !== mode && mode !== null && !line.isGap) shiftScraps();
     if (next === 'unlock' && chance(0.5)) next = 'home';
     if (next === 'unlock') { next = 'thread'; openContact(noteFrom || C || freshContact(), 'none'); }
@@ -1403,7 +1372,7 @@ export default function chat(root, ctx) {
       const from = line.isChorus && chance(0.5) ? (contacts.find((c) => c.group) || makeContact(pick(GROUPS), { group: true })) : chance(0.5) && pool.length ? pick(pool) : freshContact();
       const spans = notify(line.isGap ? null : line, from);
       current = { spans };
-      camera({ x: 0.5, y: 0.72, zoom: 1.32, zoomTall: 1.06, dx: chance(0.5) ? -0.12 : 0.12 });
+      camera({ x: 0.5, y: 0.5, zoom: 1.12, zoomTall: 1.04, dx: chance(0.5) ? -0.12 : 0.12 });
       setEcho(line.isChorus ? line : null);
       if (!line.wordTimes?.length) spans.forEach((s) => s.classList.remove('wait'));
       return;
@@ -1415,7 +1384,11 @@ export default function chat(root, ctx) {
       current = { spans };
       setEcho(line.isChorus ? line : null);
       if (!line.wordTimes?.length) spans.forEach((s) => s.classList.remove('wait'));
-      if (!line.isGap && homeTarget) later(() => { if (alive()) tapOn(homeTarget, alive); }, Math.max(1100, (line.duration || 2000) * 0.78));
+      if (!line.isGap && homeTarget) {
+        // pull back so the dock is in frame, then Messages gets tapped
+        later(() => { if (alive()) camera({ x: 0.5, y: 0.62, zoom: 1.12, zoomTall: 1.02 }); }, Math.max(900, (line.duration || 2000) * 0.6));
+        later(() => { if (alive()) tapOn(homeTarget, alive); }, Math.max(1300, (line.duration || 2000) * 0.6 + 450));
+      }
       return;
     }
 
@@ -1527,7 +1500,6 @@ export default function chat(root, ctx) {
     notes.textContent = ''; ibTrack.textContent = '';
     view = 'thread'; lock.style.display = 'none'; ib.style.display = 'none'; app.style.display = 'none'; app.textContent = '';
     hs.style.display = 'none'; hs.textContent = ''; homeTarget = null; lastTreat = null;
-    finger.classList.remove('on'); fingerAway();
     layScraps();
     scrawl.textContent = pick([ctx.track?.name ? ctx.track.name.slice(0, 22) : 'side A', 'call me', 'for later', 'xx', 'replay']);
     Object.assign(scrawl.style, { top: '0.4%', left: rand(18, 46) + '%' });
@@ -1538,7 +1510,7 @@ export default function chat(root, ctx) {
     openContact(makeContact((ctx.track?.artists || 'Unknown').split(',')[0], { art: ctx.track?.artUrl || null }), 'none');
     // before the first line: the phone's locked on the table and buzzing with friends going on about this song
     show('lock');
-    camera({ x: 0.5, y: 0.7, zoom: 1.25, zoomTall: 1.04 });
+    camera({ x: 0.5, y: 0.5, zoom: 1.12, zoomTall: 1.03 });
     const song = ctx.track?.name ? `“${ctx.track.name}”` : 'this song';
     const chatter = shuffle([`ok ${song} is so good`, 'are you listening to this rn', 'you up?', `🎧 sent you ${song}`, 'this one is about you lol', 'PLAY IT LOUD']);
     notify(null, freshContact(), chatter[0]);

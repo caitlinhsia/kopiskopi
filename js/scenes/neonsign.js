@@ -136,7 +136,7 @@ css('neonsign', `
 .sc-neonsign .sign { position: relative; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; text-align: center; --ghost: 1;
   font: var(--fw, 400) var(--fs) / var(--lh, 1.15) var(--font); }
 .sc-neonsign .sign .lw { display: inline-block; white-space: pre; margin: 0 .14em; }
-.sc-neonsign .sign .c { display: inline-block; color: #3d2c31; -webkit-text-stroke: 1px rgba(255,255,255,.07); transition: color .06s, text-shadow .06s; }
+.sc-neonsign .sign .c { display: inline-block; color: #7d5a64; -webkit-text-stroke: 1px rgba(255,255,255,.22); transition: color .06s, text-shadow .06s; }
 .sc-neonsign .sign .c.lit { color: #fff7fb; -webkit-text-stroke: 0; text-shadow: 0 0 calc(var(--fs) * .03) #fff, 0 0 calc(var(--fs) * .1 * var(--glow, 1)) var(--neon), 0 0 calc(var(--fs) * .28 * var(--glow, 1)) var(--neon), 0 0 calc(var(--fs) * .55 * var(--glow, 1)) var(--neon); }
 .sc-neonsign .sign.two .c.lit { color: var(--neon2); }
 .sc-neonsign .sign .lw.hero { font-size: 1.14em; }

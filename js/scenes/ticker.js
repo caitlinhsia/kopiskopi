@@ -253,7 +253,7 @@ css('ticker-seg', `
 .sc-ticker .social .typ i { width: .45em; height: .45em; border-radius: 50%; background: #99a; animation: kk-tk-typ 1s infinite; }
 .sc-ticker .social .typ i:nth-child(2) { animation-delay: .15s; } .sc-ticker .social .typ i:nth-child(3) { animation-delay: .3s; }
 @keyframes kk-tk-typ { 0%, 60%, 100% { opacity: .3; transform: none; } 30% { opacity: 1; transform: translateY(-25%); } }
-.sc-ticker .social .trend { position: absolute; left: 3%; top: 10%; width: min(17%, 30vh); padding: 1.6vmin 1.8vmin; border-radius: 1.4vmin; background: rgba(255,255,255,.1); backdrop-filter: blur(8px); color: #fff; font: 400 clamp(10px, 1.5vmin, 15px) / 1.25 ${HEAD}; box-shadow: inset 0 0 0 1px rgba(255,255,255,.15); }
+.sc-ticker .social .trend { position: absolute; left: 3%; top: 10%; width: min(17%, 30vh); padding: 1.6vmin 1.8vmin; border-radius: 1.4vmin; background: rgba(16,22,44,.78); color: #fff; font: 400 clamp(10px, 1.5vmin, 15px) / 1.25 ${HEAD}; box-shadow: inset 0 0 0 1px rgba(255,255,255,.15); }
 .sc-ticker .social .trend h4 { margin: 0 0 .8em; font: 700 1.25em ${HEAD}; }
 .sc-ticker .social .trend .tr { margin-bottom: .9em; } .sc-ticker .social .trend small { display: block; color: rgba(255,255,255,.55); font-size: .82em; }
 .sc-ticker .social .trend b { display: block; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .sc-ticker .social .trend .hot b { color: #ff6b74; }
@@ -266,7 +266,7 @@ const KK_GR = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://
 const KK_DOT = 'radial-gradient(circle, rgba(0,0,0,.5) 0 30%, transparent 34%) 0 0 / 4px 4px';
 css('ticker-collage', `
 .sc-ticker { --gr: ${KK_GR}; }
-.sc-ticker::after { content: ''; position: absolute; inset: 0; z-index: 20; pointer-events: none; background: var(--gr); mix-blend-mode: multiply; opacity: .45; }
+.sc-ticker::after { content: ''; position: absolute; inset: 0; z-index: 20; pointer-events: none; background: var(--gr); opacity: .22; }
 .sc-ticker .studio { background: #13295a var(--gr); background-blend-mode: multiply; }
 .sc-ticker .studio::before { background: ${KK_DOT}; opacity: .28; -webkit-mask: linear-gradient(transparent, #000 25%, transparent 75%); mask: linear-gradient(transparent, #000 25%, transparent 75%); }
 .sc-ticker .studio::after { content: ''; position: absolute; left: -5%; right: -5%; top: 54%; height: 12%; background: #1d4fd8 var(--gr); background-blend-mode: multiply; clip-path: ${tornPath('tb', 2.4)}; opacity: .8; }
@@ -279,13 +279,14 @@ css('ticker-collage', `
 .sc-ticker .tv .logo { background: #e0242e var(--gr); background-blend-mode: multiply; font-family: ${STRAP}; }
 .sc-ticker .floor { background: #0b1430 var(--gr); background-blend-mode: multiply; clip-path: ${tornPath('t', 1.4)}; }
 .sc-ticker .floor::before { background: repeating-linear-gradient(90deg, rgba(255,255,255,.05) 0 2px, transparent 2px 9%); }
-.sc-ticker .desk { filter: drop-shadow(0 .5vmin .7vmin rgba(0,0,0,.4)) drop-shadow(0 2vmin 3vmin rgba(0,0,0,.25)); }
+.sc-ticker .desk { }
+.sc-ticker .desk::after { content: ''; position: absolute; left: 3%; right: 3%; bottom: -4%; height: 14%; background: radial-gradient(ellipse at 50% 30%, rgba(0,0,0,.45), transparent 70%); z-index: -1; }
 .sc-ticker .desk .top { border-radius: 0; background: #efe8d8 var(--gr); clip-path: ellipse(50% 50% at 50% 50%); box-shadow: none; }
 .sc-ticker .desk .front { background: #10224a var(--gr); background-blend-mode: multiply; box-shadow: none; clip-path: polygon(0 0, 100% 0, 96% 100%, 4% 100%); border-radius: 0; }
 .sc-ticker .desk .front::before { background: #e0242e var(--gr); box-shadow: none; clip-path: ${tornPath('tb', 18)}; height: 11%; }
 .sc-ticker .desk .front b { font-family: ${STRAP}; color: #f6f1e6; }
 .sc-ticker .anchor .pp, .sc-ticker .rep .pp, .sc-ticker .mini .pp { position: absolute; inset: 0; }
-.pp { filter: drop-shadow(0 .3vmin .4vmin rgba(0,0,0,.35)); }
+.pp { }
 .pp > * { position: absolute; background-color: var(--c); background-image: ${KK_GR}; background-blend-mode: multiply; }
 .pp .torso { left: 4%; right: 4%; bottom: 0; height: 58%; --c: var(--suit, #23262e); clip-path: polygon(14% 6%, 38% 0, 50% 22%, 62% 0, 86% 6%, 100% 30%, 100% 100%, 0 100%, 0 30%); }
 .pp .shirt { left: 38%; right: 38%; bottom: 36%; height: 21%; --c: var(--shirt, #f2ede2); clip-path: polygon(0 0, 100% 0, 50% 100%); }

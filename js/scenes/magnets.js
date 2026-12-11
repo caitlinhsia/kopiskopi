@@ -214,7 +214,7 @@ css('magnets', `
 const PG = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="3" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .3  0 0 0 0 .25  0 0 0 0 .2  0 0 0 .5 0"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>')}")`;
 const SIDE = 'linear-gradient(90deg, transparent 84%, rgba(30,20,10,.16) 84%)';
 const CUT = 'polygon(.6% 1%, 50% 0, 99.4% .8%, 100% 50%, 99.2% 99.4%, 50% 100%, .4% 99%, 0 50%)';
-const SH = 'drop-shadow(0 .3vmin .4vmin rgba(15,8,4,.35)) drop-shadow(0 1.2vmin 1.8vmin rgba(15,8,4,.25))';
+const SH = 'drop-shadow(0 .5vmin .7vmin rgba(15,8,4,.32))';
 css('magnets-paper', `
 .sc-magnets .cam { background: ${PG}, repeating-linear-gradient(0deg, transparent 0 calc(var(--tile) - 2px), rgba(0,0,0,.2) calc(var(--tile) - 2px) var(--tile)),
     repeating-linear-gradient(90deg, transparent 0 calc(var(--tile) * 2 - 2px), rgba(0,0,0,.16) calc(var(--tile) * 2 - 2px) calc(var(--tile) * 2)), #4e4036; }

@@ -115,8 +115,8 @@ css('chalkboard', `
   box-shadow: inset 0 0 60px rgba(0,0,0,.7), inset 0 0 0 1px rgba(0,0,0,.5); }
 .sc-chalkboard .board::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .55;
   background: radial-gradient(rgba(255,255,255,.05) 1px, transparent 1.5px) 0 0 / 3px 3px; }
-.sc-chalkboard .lampcone { position: absolute; inset: -10%; pointer-events: none; z-index: 6; mix-blend-mode: screen;
-  background: radial-gradient(ellipse 48% 62% at var(--lx, 50%) 0%, rgba(255,214,150,.16), rgba(255,214,150,.05) 55%, transparent 75%); }
+.sc-chalkboard .lampcone { position: absolute; inset: -10%; pointer-events: none; z-index: 6;
+  background: radial-gradient(ellipse 48% 62% at var(--lx, 50%) 0%, rgba(255,214,150,.12), rgba(255,214,150,.05) 55%, transparent 75%); }
 .sc-chalkboard .shade { position: absolute; inset: 0; pointer-events: none; z-index: 6; background: radial-gradient(ellipse 80% 70% at 50% 35%, transparent 55%, rgba(0,0,0,.45)); }
 .sc-chalkboard .pendant { position: absolute; top: 0; width: 9vmin; height: 5vmin; translate: -50% 0; z-index: 9; transform-origin: 50% -30vmin; }
 .sc-chalkboard .pendant::before { content: ''; position: absolute; left: 50%; bottom: 100%; width: 2px; height: 30vmin; background: #111; translate: -50% 0; }
@@ -290,7 +290,7 @@ const PG = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www
 const SIDE = 'linear-gradient(90deg, transparent 84%, rgba(30,20,10,.16) 84%)';
 const CUT = 'polygon(.6% 1%, 50% 0, 99.4% .8%, 100% 50%, 99.2% 99.4%, 50% 100%, .4% 99%, 0 50%)';
 const TORN = 'polygon(0 2%, 6% 0, 13% 1.6%, 21% .2%, 30% 1.8%, 39% 0, 48% 1.4%, 57% .2%, 66% 1.8%, 75% 0, 84% 1.5%, 92% .3%, 100% 1.6%, 99% 100%, 1% 99%)';
-const SH = 'drop-shadow(0 .3vmin .4vmin rgba(15,8,4,.35)) drop-shadow(0 1.2vmin 1.8vmin rgba(15,8,4,.25))';
+const SH = 'drop-shadow(0 .5vmin .7vmin rgba(15,8,4,.32))';
 css('chalkboard-paper', `
 .sc-chalkboard .wall { background: #3f3e33; background-image: ${PG}; }
 .sc-chalkboard .wall::after, .sc-chalkboard .rwall::after { background: #3a2a1c; background-image: ${PG}; clip-path: polygon(0 6%, 8% 0, 17% 5%, 26% 1%, 38% 6%, 50% 0, 61% 5%, 73% 1%, 85% 6%, 94% 1%, 100% 4%, 100% 100%, 0 100%); }

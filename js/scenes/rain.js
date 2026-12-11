@@ -416,7 +416,7 @@ export default function rain(root, ctx) {
     const { g, w, h } = fog;
     if (!fogTex) return;
     g.save();
-    g.globalAlpha = a * 0.78;
+    g.globalAlpha = Math.min(1, a * 0.9);
     g.drawImage(fogTex, 0, 0, w, h);
     g.restore();
   }
@@ -496,7 +496,7 @@ export default function rain(root, ctx) {
     sr.textContent = l.text;
     const [sx, sy, sw, sh] = slot();
     const W = G.w * sw, H = G.h * sh;
-    const k = rand(0.72, 1.08) * (face.big || 1) * (face.small || 1) * (l.isChorus ? 1.12 : 1);
+    const k = rand(0.92, 1.1) * (face.big || 1) * (face.small || 1) * (l.isChorus ? 1.12 : 1);
     const { size, rows, font } = fitRows(l.text, { family: face.fam, weight: face.w, maxWidth: W, maxHeight: H * Math.min(1, k), maxSize: Math.min(H * 0.5, fog.h * 0.17) * k, lineHeight: 1.08 });
     const g = fog.g;
     g.font = font;

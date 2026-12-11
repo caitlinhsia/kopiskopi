@@ -279,6 +279,9 @@ css('typewriter-collage', `
 .sc-typewriter .wall .scrib { box-shadow: none; filter: drop-shadow(0 4px 4px rgba(0,0,0,.35)); }
 .sc-typewriter .dy .snap { box-shadow: none; filter: drop-shadow(1px 4px 4px rgba(0,0,0,.3)); }
 .sc-typewriter .tw-tape { position: absolute; z-index: 7; }
+/* type that reads: a heavier strike on every face, and dry rows only a little faded */
+.sc-typewriter .row { -webkit-text-stroke: .5px currentColor; }
+.sc-typewriter .row.dry .ch { opacity: .74 !important; filter: none; }
 /* collage entries in the diary: cut-out magazine letters, embossed label tape */
 .sc-typewriter .dy .entry.clip .txt .lw { display: inline-block; padding: .04em .14em 0; margin: .03em .03em; color: #1a1714; background: #efe6d2; background-image: ${WGRAIN}; background-blend-mode: multiply; rotate: -2deg; clip-path: polygon(3% 5%, 97% 0, 100% 94%, 0 100%); filter: none; }
 .sc-typewriter .dy .entry.clip .txt .lw:nth-child(4n+2) { background-color: #d6336c; color: #fff6ea; rotate: 3deg; font-family: 'Abril Fatface', serif; }
@@ -480,7 +483,7 @@ export default function typewriter(root, ctx) {
     press(ch);
     const c = el('span', 'ch' + (cls ? ' ' + cls : ''), rowEl, ch === ' ' ? ' ' : ch);
     if (ch !== ' ') {
-      c.style.opacity = rand(0.7, 1).toFixed(2);
+      c.style.opacity = rand(0.88, 1).toFixed(2);
       c.style.transform = `translateY(${rand(-1.5, 1.5).toFixed(1)}px) rotate(${rand(-2.5, 2.5).toFixed(1)}deg)`;
       const idx = (ch.toUpperCase().charCodeAt(0) * 7) % 41;
       const ang = -78 + idx * 3.9;
@@ -682,11 +685,11 @@ export default function typewriter(root, ctx) {
     const wob = still.matches ? 0 : 1;
     let s, cx, top;
     if (tall) {
-      s = Math.min(W / 690, avail / 1000);
-      const vw = W / s, m = 24;
-      const left = target.x, right = target.x + PW;
-      cx = PW + 2 * m <= vw ? clamp(500, right - vw / 2 + m, left + vw / 2 - m) : left + PW / 2;
-      top = avail * 0.4 - 520 * s;
+      // a phone: frame the typed columns edge to edge so the line reads large,
+      // with the type point a little below the middle and only the top of the keys showing
+      s = Math.min((W * 0.94) / (MAX_COLS * cw), avail / 760);
+      cx = target.x + cw * (3 + MAX_COLS / 2);
+      top = avail * 0.6 - 535 * s;
     } else {
       s = Math.min(W / 720, Math.max(22 / FS, (H * 0.52) / 420));
       cx = 500 + (target.x + PW / 2 - 500) * 0.3;
