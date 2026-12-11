@@ -18,9 +18,9 @@ import { el, css, anim, rand, pick, chance, sequencer, fontReady, room, lyric, u
 import { coversFor } from './art.js';
 
 // period faces only: what a 1999 PC had (with metric-matched web clones as fallbacks)
-const ARIAL = "Arial, ${ARIAL}";
-const VERDANA = "Verdana, 'DejaVu Sans', ${ARIAL}";
-const TAHOMA = "Tahoma, ${VERDANA}";
+const ARIAL = "Arial, Arimo, Helvetica, sans-serif";
+const VERDANA = `Verdana, 'DejaVu Sans', ${ARIAL}`;
+const TAHOMA = `Tahoma, ${VERDANA}`;
 const GEORGIA = "Georgia, Gelasio, serif";
 const TIMES = "'Times New Roman', Tinos, Times, serif";
 const COURIER = "'Courier New', Cousine, monospace";
