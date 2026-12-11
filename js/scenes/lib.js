@@ -413,3 +413,59 @@ export const riveLib = once(() => new Promise((ok, fail) => {
   s.onerror = fail;
   document.head.append(s);
 }));
+
+/* ---------- collage kit: every scene is built from cut and torn paper ----------
+   The shared material of the scenes: paper with grain, torn and scissor-cut
+   edges, masking tape, halftone photos and soft cut-paper shadows. Objects are
+   paper shapes layered on paper, not vector clip-art: no glossy gradients,
+   no perfect rounded boxes, no glows standing in for light. */
+
+const GRAIN = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="220" height="220"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .35  0 0 0 0 .3  0 0 0 0 .25  0 0 0 .55 0"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>')}")`;
+const FIBRE = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"><filter id="f"><feTurbulence type="turbulence" baseFrequency=".012 .9" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .18 0"/></filter><rect width="100%" height="100%" filter="url(#f)"/></svg>')}")`;
+const DOTS = 'radial-gradient(circle at 50% 50%, rgba(0,0,0,.55) 0 32%, transparent 36%) 0 0 / 5px 5px';
+
+css('kk-collage', `
+.kk-paper { background-color: var(--c, #f3efe6); background-image: ${GRAIN}, ${FIBRE}; background-blend-mode: multiply, screen; }
+.kk-cut { filter: drop-shadow(0 .25vmin .35vmin rgba(20,14,8,.32)) drop-shadow(0 .9vmin 1.6vmin rgba(20,14,8,.18)); }
+.kk-lift { filter: drop-shadow(0 .6vmin .8vmin rgba(20,14,8,.3)) drop-shadow(0 2.2vmin 3vmin rgba(20,14,8,.22)); }
+.kk-halftone { position: relative; }
+.kk-halftone::after { content: ''; position: absolute; inset: 0; background: ${DOTS}; mix-blend-mode: multiply; opacity: var(--dots, .35); pointer-events: none; }
+.kk-photo { filter: grayscale(1) contrast(1.35) brightness(1.05); mix-blend-mode: multiply; }
+.kk-tape { position: absolute; width: var(--w, 9vmin); height: calc(var(--w, 9vmin) * .3); background: rgba(236, 226, 196, .72); background-image: ${GRAIN};
+  clip-path: polygon(0 8%, 4% 0, 9% 10%, 14% 2%, 100% 0, 97% 30%, 100% 55%, 96% 80%, 100% 100%, 6% 96%, 0 100%, 3% 70%, 0 45%, 4% 25%);
+  box-shadow: 0 .15vmin .4vmin rgba(0,0,0,.12); transform: translate(-50%, -50%) rotate(var(--r, -8deg)); pointer-events: none; z-index: 5; }
+.kk-scrawl { font-family: 'Permanent Marker', 'Caveat', cursive; }
+`);
+useFonts('Permanent+Marker', 'Caveat:wght@500;700');
+
+/** A jagged polygon for clip-path: torn paper on the given sides
+ *  ('trbl' = top, right, bottom, left), scissor-straight on the rest. */
+export function tornPath(sides = 'trbl', rough = 1.6, step = 4) {
+  const j = (on) => (on ? rand(0, rough) : 0);
+  const pts = [];
+  for (let x = 0; x <= 100; x += rand(step * 0.5, step * 1.4)) pts.push(`${Math.min(x, 100)}% ${j(sides.includes('t'))}%`);
+  for (let y = 0; y <= 100; y += rand(step * 0.5, step * 1.4)) pts.push(`${100 - j(sides.includes('r'))}% ${Math.min(y, 100)}%`);
+  for (let x = 100; x >= 0; x -= rand(step * 0.5, step * 1.4)) pts.push(`${Math.max(x, 0)}% ${100 - j(sides.includes('b'))}%`);
+  for (let y = 100; y >= 0; y -= rand(step * 0.5, step * 1.4)) pts.push(`${j(sides.includes('l'))}% ${Math.max(y, 0)}%`);
+  return `polygon(${pts.join(',')})`;
+}
+/** A hand-cut polygon: a scissor cut with slightly uneven corners and edges. */
+export function cutPath(wobble = 1.2) {
+  const w = () => rand(-wobble, wobble);
+  return `polygon(${w()}% ${w()}%, ${50 + w()}% ${w() * 0.5}%, ${100 + w()}% ${w()}%, ${100 + w() * 0.5}% ${50 + w()}%, ${100 + w()}% ${100 + w()}%, ${50 + w()}% ${100 + w() * 0.5}%, ${w()}% ${100 + w()}%, ${w() * 0.5}% ${50 + w()}%)`;
+}
+/** A piece of paper: grain, an optional torn or cut edge, a soft cut-paper shadow.
+ *  The shadow sits on a wrapper so the clip-path doesn't clip it. */
+export function paper(parent, { cls = '', color = '#f3efe6', torn = '', cut = true, lift = false, dots = 0 } = {}) {
+  const wrap = el('div', `kk-paperwrap ${lift ? 'kk-lift' : 'kk-cut'} ${cls}`, parent);
+  const sheet = el('div', `kk-paper${dots ? ' kk-halftone' : ''}`, wrap);
+  sheet.style.cssText = `position:absolute;inset:0;--c:${color};${dots ? `--dots:${dots};` : ''}clip-path:${torn ? tornPath(torn) : cut ? cutPath() : 'none'}`;
+  wrap.sheet = sheet;
+  return wrap;
+}
+/** A strip of masking tape centred at (x, y) in the parent's percentages. */
+export function tape(parent, { x = 50, y = 0, rot = rand(-14, 14), w = '9vmin' } = {}) {
+  const t = el('div', 'kk-tape', parent);
+  t.style.cssText = `left:${x}%;top:${y}%;--r:${rot}deg;--w:${w}`;
+  return t;
+}
