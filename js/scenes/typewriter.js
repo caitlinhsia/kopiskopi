@@ -225,7 +225,7 @@ css('typewriter', `
 .sc-typewriter .dy .post .pm text { fill: #1d2a5a; stroke: none; font: 700 11px 'Courier Prime', monospace; letter-spacing: 1px; }
 .sc-typewriter .dy .post.letter .face { background: linear-gradient(160deg, #f3e8d0, #ddc9a2); }
 .sc-typewriter .dy .post.letter .ret { position: absolute; left: 6%; top: 7%; font: 400 calc(var(--qw) * .04)/1.15 'Reenie Beanie', 'Caveat', cursive; color: #5a4a3a; white-space: pre; }
-.sc-typewriter .dy .post.letter .to { position: absolute; left: 18%; right: 10%; top: 34%; bottom: 10%; display: flex; flex-direction: column; }
+.sc-typewriter .dy .post.letter .to { position: absolute; left: 14%; right: 10%; top: 34%; bottom: 10%; display: flex; flex-direction: column; }
 .sc-typewriter .dy .post.letter .to i { font: 700 calc(var(--qw) * .035)/1 'Courier Prime', monospace; font-style: normal; letter-spacing: .2em; color: #6b5a44; margin-bottom: 2%; }
 .sc-typewriter .dy .post.letter .to .txt { background: repeating-linear-gradient(transparent 0 calc(33.3% - 2px), rgba(80,60,40,.3) calc(33.3% - 2px) 33.3%); }
 .sc-typewriter .dy .post.letter .air { position: absolute; inset: 0; pointer-events: none; border: calc(var(--qw) * .018) solid transparent;
@@ -459,7 +459,7 @@ export default function typewriter(root, ctx) {
       else d.remove();
     }
     // now and then a hand comes in and shoves the lever
-    if (!still.matches && true) {
+    if (!still.matches && chance(0.3)) {
       anim(hand, [{ opacity: 0, transform: 'translate(-140px, -40px) rotate(-8deg)' }, { opacity: 1, transform: 'none', offset: 0.35 }, { opacity: 1, transform: 'translateX(24px)', offset: 0.7 }, { opacity: 0, transform: 'translate(-120px, -70px) rotate(6deg)' }], { duration: 760, easing: 'ease-out' });
       await wait(240);
     }
@@ -541,7 +541,7 @@ export default function typewriter(root, ctx) {
     if (rowsOnSheet > 11 || chorusIn) { newSheet(null, true); await wait(900); if (!alive()) return; }
     else if (col > 0) { if (!(await carriageReturn(alive))) return; }
     if (line.isGap) {
-      if (true) { await ribbonChange(alive); return; }
+      if (chance(0.5)) { await ribbonChange(alive); return; }
       for (const ch of '        *  *  *') { if (!alive()) return; strike(ch); await wait(110); }
       return;
     }
@@ -595,7 +595,7 @@ export default function typewriter(root, ctx) {
     while (wordBank.length > 40) wordBank.shift();
     // an editor's pass in red, when there's time left in the line
     const left = line.duration - (tq.t - t0) * 1000;
-    if (!line.isChorus && left > 300) { await wait(Math.min(400, left * 0.2)); if (alive()) redPen(pick(lineRows)); }
+    if (!line.isChorus && left > 1100 && chance(0.28)) { await wait(Math.min(400, left * 0.2)); if (alive()) redPen(pick(lineRows)); }
   }
 
   // the next line came before this one was finished: bang the rest out at once
@@ -833,7 +833,7 @@ export default function typewriter(root, ctx) {
     const avail = H - 80;
     const kind = chance(0.55) ? 'card' : 'letter';
     let qw, qh;
-    if (dtall) { qw = W * 0.9; qh = Math.min(avail * 0.8, qw * (kind === 'card' ? 1.38 : 0.72)); }
+    if (dtall) { qw = W * 0.9; qh = Math.min(avail * 0.8, qw * (kind === 'card' ? 1.38 : 1.0)); }
     else { const ar = kind === 'card' ? 1.5 : 1.75; qw = Math.min(W * 0.66, avail * 0.82 * ar); qh = qw / ar; }
     const p = el('div', 'post ' + kind + (dtall ? ' tall' : ''), dySt);
     p.style.setProperty('--qw', qw + 'px');
@@ -1039,7 +1039,7 @@ export default function typewriter(root, ctx) {
   }
 
   // ================= where the camera is =================
-  let mode = 'type', run = 0, runMax = 0, sinceBuzz = 0, lastSect = null, curX = 0, curY = 0, push2 = 0;
+  let mode = 'type', run = 0, runMax = 3, sinceBuzz = 0, lastSect = null, curX = 0, curY = 0, push2 = 0;
   let wallKind = 'pin', wallNext = 'type', sinceWall = 0, sincePost = 0, arrived = false;
   // the camera slides along the desk, or tilts up to the wall above it
   async function moveTo(want, wx = 0) {
@@ -1075,10 +1075,10 @@ export default function typewriter(root, ctx) {
       return;
     }
     // the camera moves to the other end of the desk at the seams, or after a stretch
-    const seam = false;
+    const seam = !l.isGap && lastSect !== null && !!l.isChorus !== lastSect;
     if (!l.isGap) lastSect = !!l.isChorus;
     arrived = false;
-    if (false) {
+    if ((seam || run >= runMax) && !l.isGap) {
       if (mode === 'wall') {
         await moveTo(wallNext);
         run = 0; runMax = Math.round(rand(2, 5));
