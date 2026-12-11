@@ -9,7 +9,15 @@
 // cards. The next line either gets passed in from the next desk (the old note
 // folds and slides away) or, on loud lines and into the chorus, the page
 // catches fire and burns away to the next one, embers drifting up across
-// the room. The camera changes place at the song's seams.
+// the room. Elsewhere in the room: the back wall, where lines are pinned
+// up on the noticeboard (next to the timetable), slipped through a locker
+// vent as a folded note, or written in marker on the window at dusk with the
+// playground outside; and the teacher's desk, where each line is an answer on
+// a test that the red pen ticks, comments on and scores. Sometimes the
+// projector screen comes down over the board and the line is written on an
+// overhead transparency. The bell rings at the song's seams, paper aeroplanes
+// fly across, and pages carry margin doodles. The camera changes place at
+// the song's seams.
 import { el, css, anim, out, rand, randi, pick, chance, sequencer, fitRows, fontReady, useFonts, clamp, svg, canvas, lyric } from './lib.js';
 
 const HANDS = [
@@ -18,8 +26,10 @@ const HANDS = [
   { fam: "'Gochi Hand'", w: 400, lh: 1.1 },
   { fam: "'Schoolbell'", w: 400, lh: 1.15 },
   { fam: "'Rock Salt'", w: 400, lh: 1.45, scale: 0.72 },
+  { fam: "'Indie Flower'", w: 400, lh: 1.15 },
+  { fam: "'Architects Daughter'", w: 400, lh: 1.2 },
 ];
-const CAPS = [{ fam: "'Cabin Sketch'", w: 700, lh: 1.05 }, { fam: "'Rock Salt'", w: 400, lh: 1.4, scale: 0.7 }];
+const CAPS = [{ fam: "'Cabin Sketch'", w: 700, lh: 1.05 }, { fam: "'Rock Salt'", w: 400, lh: 1.4, scale: 0.7 }, { fam: "'Fredericka the Great'", w: 400, lh: 1.1 }];
 const BIG = { fam: "'Cabin Sketch'", w: 700, lh: 1.05 };
 const PENS = [
   { fam: "'Caveat'", w: 700, lh: 1.15 },
@@ -27,21 +37,68 @@ const PENS = [
   { fam: "'Patrick Hand'", w: 400, lh: 1.2 },
   { fam: "'Special Elite'", w: 400, lh: 1.3 },
   { fam: "'Courier Prime'", w: 700, lh: 1.25 },
+  { fam: "'Nanum Pen Script'", w: 400, lh: 1.0, max: 1.3 },
+  { fam: "'Indie Flower'", w: 400, lh: 1.2 },
+  { fam: "'Reenie Beanie'", w: 400, lh: 1.0, max: 1.3 },
 ];
 const INKS = [['#1b2a6b', '#b3261e'], ['#2b2b33', '#1b4fd1'], ['#14233a', '#c2410c'], ['#3a3a3a', '#b3261e'], ['#6b1d1d', '#1b2a6b']];
 const COLORS = ['#ffb3c7', '#fff3a0', '#a6ecff', '#c9f5a2', '#ffc98f'];
 const WHITE = '#f1f1e8';
 const LOUD = new Set(['fire', 'shake', 'break']);
 const still = matchMedia('(prefers-reduced-motion: reduce)');
+const MARKS = ['well done!', 'see me', 'spelling?', 'lovely!', 'more detail', 'nice!', '+1', 'good', 'hmm?', 'neat work', 'show working', 'A+', 'yes!', 'exactly'];
+const PROMPTS = ['Complete the line:', 'Finish the lyric. (2 marks)', 'Write the next line from memory:', 'In your own words:', 'What did the singer say?', 'Quote the verse:', 'Fill in the blank:', 'Translate into English:'];
+const TESTS = ['END OF TERM TEST', 'SPELLING TEST', 'POP QUIZ', 'MUSIC — PAPER 2', 'ENGLISH COMPREHENSION', 'MOCK EXAM'];
+const NOTICES = [['NOTICE', '#c1121f'], ['LOST', '#1b4fd1'], ['REMINDER', '#2b7a3b'], ['TIMETABLE CHANGE', '#c2410c'], ['CLUB MEETS', '#7b2cbf'], ['PLEASE READ', '#c1121f'], ['WANTED', '#14233a']];
+const PAPERS = ['#fffdf3', '#fff3a8', '#ffd6e0', '#d9f0ff', '#e3f7d2'];
+const MARKERS = [
+  { fam: "'Permanent Marker'", w: 400, lh: 1.15 },
+  { fam: "'Kalam'", w: 700, lh: 1.15 },
+  { fam: "'Architects Daughter'", w: 400, lh: 1.25 },
+  { fam: "'Gochi Hand'", w: 400, lh: 1.1 },
+  { fam: "'Indie Flower'", w: 400, lh: 1.2 },
+];
+const OHP_INKS = ['#1b3a9a', '#b3261e', '#1d6b3a', '#222', '#6a1b9a'];
+const SIGNS = ['— S x', 'from J', '— you know who', 'xo', 'M ♥', 'reply!!', '— K'];
+const PLANE = '<svg viewBox="0 0 100 50"><path d="M2 24 L98 4 L40 30 Z" fill="#fbfaf4"/><path d="M98 4 L40 30 L46 44 Z" fill="#e1dac6"/><path d="M40 30 L2 24 L28 34 Z" fill="#d2cab4"/><path d="M98 4 L40 30" stroke="#b1a88f" stroke-width="1"/></svg>';
+function yardSVG() {
+  let fence = '';
+  for (let x = 4; x < 400; x += 9) fence += `M${x} 172 V158 `;
+  const stars = Array.from({ length: 12 }, () => `<circle cx="${rand(0, 400).toFixed(0)}" cy="${rand(0, 40).toFixed(0)}" r="${rand(0.6, 1.4).toFixed(1)}" fill="#fff" opacity="${rand(0.4, 0.9).toFixed(2)}"/>`).join('');
+  return `${stars}<circle cx="306" cy="122" r="24" fill="#ffd28a" opacity=".85"/>
+<path d="M0 150 Q 80 118 170 140 T 400 126 V200 H0Z" fill="#5a3256" opacity=".75"/>
+<path d="M60 70 q6 -6 12 0 q6 -6 12 0 M100 52 q4 -4 8 0 q4 -4 8 0" stroke="#2a1530" stroke-width="1.6" fill="none"/>
+<g fill="#24172c"><circle cx="34" cy="136" r="17"/><circle cx="54" cy="128" r="22"/><rect x="47" y="138" width="6" height="30"/><circle cx="364" cy="132" r="19"/><circle cx="380" cy="140" r="14"/><rect x="364" y="140" width="6" height="30"/></g>
+<rect x="0" y="166" width="400" height="34" fill="#22162a"/>
+<g stroke="#1a1020" stroke-width="3.2" fill="none" stroke-linecap="round">
+<path d="M104 168 L116 104 L128 168 M196 168 L208 104 L220 168 M112 104 L212 104"/>
+<path d="M242 168 V126 H284 V168 M242 146 H284 M263 126 V168 M284 126 L326 168"/>
+<path d="M186 105 V144"/><path d="M200 105 V144"/><path d="M182 145 H204" stroke-width="4"/>
+<g class="sw"><path d="M140 105 V146"/><path d="M156 105 V146"/><path d="M136 147 H160" stroke-width="4"/></g>
+<path d="${fence}" stroke-width="1.6"/><path d="M0 160 H400 M0 169 H400" stroke-width="1.6"/></g>`;
+}
+// small pen doodles for the margins of a page
+const DOODLES = [
+  (g, x, y, s) => { g.beginPath(); for (let i = 0; i <= 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, r = i % 2 ? s * 0.42 : s; g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } g.stroke(); },
+  (g, x, y, s) => { g.beginPath(); g.moveTo(x, y + s * 0.8); g.bezierCurveTo(x - s * 1.3, y - s * 0.1, x - s * 0.5, y - s * 1.1, x, y - s * 0.3); g.bezierCurveTo(x + s * 0.5, y - s * 1.1, x + s * 1.3, y - s * 0.1, x, y + s * 0.8); g.stroke(); },
+  (g, x, y, s) => { g.beginPath(); for (let a = 0; a < Math.PI * 6; a += 0.2) { const r = (a / (Math.PI * 6)) * s; g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } g.stroke(); },
+  (g, x, y, s) => { const d = s * 0.45; g.strokeRect(x - s * 0.6, y - s * 0.3, s, s); g.strokeRect(x - s * 0.6 + d, y - s * 0.3 - d, s, s); g.beginPath(); [[0, 0], [s, 0], [0, s], [s, s]].forEach(([a, b]) => { g.moveTo(x - s * 0.6 + a, y - s * 0.3 + b); g.lineTo(x - s * 0.6 + a + d, y - s * 0.3 + b - d); }); g.stroke(); },
+  (g, x, y, s) => { g.beginPath(); g.arc(x, y, s, 0, Math.PI * 2); g.moveTo(x + s * 0.55, y + s * 0.15); g.arc(x, y + s * 0.15, s * 0.55, 0, Math.PI); g.moveTo(x - s * 0.3, y - s * 0.3); g.lineTo(x - s * 0.3, y - s * 0.15); g.moveTo(x + s * 0.3, y - s * 0.3); g.lineTo(x + s * 0.3, y - s * 0.15); g.stroke(); },
+  (g, x, y, s) => { g.beginPath(); for (let i = 0; i < 5; i++) { const a = (i * Math.PI * 2) / 5; g.moveTo(x + Math.cos(a) * s * 0.55 + s * 0.35, y + Math.sin(a) * s * 0.55); g.arc(x + Math.cos(a) * s * 0.55, y + Math.sin(a) * s * 0.55, s * 0.35, 0, Math.PI * 2); } g.stroke(); g.beginPath(); g.moveTo(x, y + s * 0.4); g.lineTo(x, y + s * 1.6); g.stroke(); },
+  (g, x, y, s) => { g.beginPath(); g.ellipse(x - s * 0.35, y + s * 0.6, s * 0.3, s * 0.22, -0.4, 0, Math.PI * 2); g.moveTo(x - s * 0.06, y + s * 0.55); g.lineTo(x - s * 0.06, y - s * 0.8); g.quadraticCurveTo(x + s * 0.5, y - s * 0.5, x + s * 0.4, y - s * 0.05); g.stroke(); },
+  (g, x, y, s) => { g.beginPath(); g.moveTo(x + s * 0.2, y - s); g.lineTo(x - s * 0.4, y + s * 0.1); g.lineTo(x + s * 0.2, y + s * 0.1); g.lineTo(x - s * 0.2, y + s); g.stroke(); },
+];
 
 css('chalkboard', `
 .sc-chalkboard { background: #191612; overflow: hidden; }
 .sc-chalkboard .cam { position: absolute; inset: 0; overflow: hidden; perspective: 1600px; }
 .sc-chalkboard .zoom { position: absolute; inset: 0; transform-origin: 0 0; transition: transform 1.6s cubic-bezier(.45,0,.25,1); }
-.sc-chalkboard .world { position: absolute; left: 0; top: 0; width: 100%; height: 200%; transform-style: preserve-3d; }
-.sc-chalkboard .shot { position: absolute; left: 0; width: 100%; height: 50%; overflow: hidden; }
+.sc-chalkboard .world { position: absolute; left: 0; top: 0; width: 100%; height: 400%; transform-style: preserve-3d; }
+.sc-chalkboard .shot { position: absolute; left: 0; width: 100%; height: 25%; overflow: hidden; }
 .sc-chalkboard .bshot { top: 0; }
-.sc-chalkboard .dshot { top: 50%; }
+.sc-chalkboard .dshot { top: 25%; }
+.sc-chalkboard .rshot { top: 50%; }
+.sc-chalkboard .tshot { top: 75%; }
 /* ---- the wall, after hours ---- */
 .sc-chalkboard .wall { position: absolute; inset: 0;
   background: radial-gradient(ellipse 55% 45% at 50% -4%, rgba(255,205,140,.32), transparent 70%), linear-gradient(#4c4a3d, #3a392f 70%, #2c2b23); }
@@ -119,12 +176,115 @@ css('chalkboard', `
 .sc-chalkboard .pen { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 5; opacity: 0; pointer-events: none; transition: opacity .25s, left .2s cubic-bezier(.4,0,.2,1), top .2s cubic-bezier(.4,0,.2,1); }
 .sc-chalkboard .pen::before { content: ''; position: absolute; left: -.5vmin; bottom: 0; width: 1.4vmin; height: 15vmin; border-radius: .7vmin .7vmin .2vmin .2vmin;
   background: linear-gradient(90deg, #1b3a8a, #3c63c9 45%, #142b66); transform: rotate(32deg); transform-origin: 50% 100%; box-shadow: 1.4vmin 1.8vmin 1.4vmin rgba(0,0,0,.4); clip-path: polygon(30% 100%, 70% 100%, 100% 92%, 100% 0, 0 0, 0 92%); }
+/* ---- the back of the room: a window at dusk, the noticeboard, lockers ---- */
+.sc-chalkboard .rwall { position: absolute; inset: 0;
+  background: radial-gradient(ellipse 55% 50% at 28% 30%, rgba(255,150,90,.2), transparent 70%), linear-gradient(#45504f, #353f3e 70%, #283030); }
+.sc-chalkboard .rwall::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 9%; background: linear-gradient(#4a3624, #2e2116); box-shadow: 0 -3px 0 #22180f; }
+.sc-chalkboard .win { position: absolute; overflow: hidden; border: 1.3vmin solid #d9d2c0; border-radius: 3px;
+  box-shadow: 0 1.5vmin 3vmin rgba(0,0,0,.5), inset 0 0 3vmin rgba(0,0,0,.35);
+  background: linear-gradient(#1f1b45 0%, #4b2f63 30%, #a34d6a 56%, #e9805a 76%, #f9b96b 90%, #ffd9a0); }
+.sc-chalkboard .win svg.yard { position: absolute; left: 0; bottom: 0; width: 100%; height: 70%; }
+.sc-chalkboard .win .mull { position: absolute; background: #d9d2c0; box-shadow: 0 0 .6vmin rgba(0,0,0,.4); z-index: 2; }
+.sc-chalkboard .win .mull.v { left: 50%; top: 0; bottom: 0; width: .9vmin; translate: -50% 0; }
+.sc-chalkboard .win .mull.h { top: 40%; left: 0; right: 0; height: .9vmin; }
+.sc-chalkboard .win::after { content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none; background: linear-gradient(115deg, transparent 28%, rgba(255,255,255,.09) 36%, transparent 44%, transparent 60%, rgba(255,255,255,.05) 64%, transparent 68%); }
+.sc-chalkboard .sill { position: absolute; height: 2.4vmin; background: linear-gradient(#e6dfcc, #b9b09a); border-radius: 2px; box-shadow: 0 1.2vmin 1.6vmin rgba(0,0,0,.45); }
+.sc-chalkboard .cork { position: absolute; border: 1.1vmin solid #7a5534; border-radius: 3px; box-shadow: 0 1.4vmin 2.4vmin rgba(0,0,0,.45);
+  background: radial-gradient(rgba(70,40,10,.18) 1px, transparent 1.6px) 0 0 / 5px 5px, radial-gradient(rgba(255,230,190,.12) 1px, transparent 1.6px) 2px 3px / 7px 7px, #b98a55; }
+.sc-chalkboard .tt { position: absolute; display: grid; grid-template-columns: .7fr repeat(5, 1fr); background: #fbfaf2; padding: .5vmin; gap: 1px; rotate: -1.5deg; box-shadow: .3vmin .8vmin 1vmin rgba(0,0,0,.35); font: 700 1.25vmin/1 'Courier Prime', monospace; color: #333; }
+.sc-chalkboard .tt > * { background: #fff; display: grid; place-items: center; outline: 1px solid rgba(0,0,0,.15); overflow: hidden; white-space: nowrap; }
+.sc-chalkboard .tt .hd { background: #1f3b5c; color: #fff; }
+.sc-chalkboard .tt .hot { background: #ffe066; }
+.sc-chalkboard .tt .cap { grid-column: 1 / -1; background: none; outline: none; font-size: 1.5vmin; letter-spacing: .1em; padding: .3vmin 0; }
+.sc-chalkboard .flyer { position: absolute; padding: .8vmin 1vmin; font: 400 1.7vmin/1.15 'Patrick Hand', cursive; color: #222; box-shadow: .3vmin .8vmin 1vmin rgba(0,0,0,.35); }
+.sc-chalkboard .pin { position: absolute; width: 1.7vmin; aspect-ratio: 1; border-radius: 50%; translate: -50% -50%; z-index: 3;
+  background: radial-gradient(circle at 35% 35%, #ff9a9a, #c1121f 60%, #6d0a12); box-shadow: .25vmin .5vmin .4vmin rgba(0,0,0,.5); }
+.sc-chalkboard .lockers { position: absolute; display: flex; gap: .5vmin; }
+.sc-chalkboard .locker { flex: 1; position: relative; border-radius: 3px; background: linear-gradient(90deg, #2c5a78, #3f7a9f 40%, #2a5470);
+  box-shadow: inset 0 0 0 .3vmin rgba(0,0,0,.25), 0 1vmin 2vmin rgba(0,0,0,.4); }
+.sc-chalkboard .locker:nth-child(2) { background: linear-gradient(90deg, #7a2f2f, #a04242 40%, #702a2a); }
+.sc-chalkboard .locker .vent { position: absolute; left: 18%; right: 18%; top: 6%; height: 12%; background: repeating-linear-gradient(#10222f 0 .5vmin, transparent .5vmin 1.3vmin); }
+.sc-chalkboard .locker .num { position: absolute; left: 50%; top: 22%; translate: -50% 0; font: 700 1.7vmin/1 'Courier Prime', monospace; color: #eef2f5; background: rgba(0,0,0,.35); padding: .3vmin .6vmin; border-radius: 2px; }
+.sc-chalkboard .locker .handle { position: absolute; right: 13%; top: 44%; width: 1vmin; height: 7vmin; background: linear-gradient(90deg, #8a9398, #e4e8ea, #8a9398); border-radius: .5vmin; }
+.sc-chalkboard .locker .stk { position: absolute; left: 20%; top: 62%; width: 5vmin; height: 5vmin; border-radius: 50%; background: #ffd23f; display: grid; place-items: center; font: 700 2.6vmin/1 'Gochi Hand', cursive; color: #333; rotate: -12deg; box-shadow: 0 .3vmin .4vmin rgba(0,0,0,.35); }
+.sc-chalkboard .globe { position: absolute; z-index: 2; }
+.sc-chalkboard .globe .ball { position: relative; width: 100%; aspect-ratio: 1; border-radius: 50%; background-color: #3b7fb8; background-repeat: repeat-x; background-size: 200% 100%;
+  background-image: radial-gradient(ellipse 9% 22% at 12% 34%, #79b35a 60%, transparent 63%), radial-gradient(ellipse 6% 24% at 24% 64%, #86bd63 60%, transparent 63%), radial-gradient(ellipse 13% 13% at 55% 30%, #8bbf63 60%, transparent 63%), radial-gradient(ellipse 7% 18% at 60% 60%, #c9b46a 60%, transparent 63%), radial-gradient(ellipse 12% 9% at 82% 36%, #79b35a 60%, transparent 63%), radial-gradient(ellipse 5% 5% at 90% 72%, #c9b46a 60%, transparent 63%);
+  box-shadow: inset -1.6vmin -1.2vmin 2.4vmin rgba(0,0,0,.55), inset .8vmin .8vmin 1.6vmin rgba(255,255,255,.28); }
+.sc-chalkboard .globe .arc { position: absolute; left: -9%; top: -9%; width: 118%; aspect-ratio: 1; border-radius: 50%; border: .5vmin solid #c7a54a; border-left-color: transparent; border-bottom-color: transparent; rotate: 20deg; }
+.sc-chalkboard .globe .stand { position: absolute; left: 50%; top: 100%; width: 1vmin; height: 2.4vmin; translate: -50% 0; background: #9c7f32; }
+.sc-chalkboard .globe .stand::after { content: ''; position: absolute; left: 50%; bottom: -1vmin; width: 7vmin; height: 1.2vmin; translate: -50% 0; border-radius: 50%; background: #5e4a1c; }
+.sc-chalkboard .bell { position: absolute; width: 5.5vmin; height: 5.5vmin; z-index: 3; transform-origin: 50% 20%; }
+.sc-chalkboard .bell::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff1b3, #d9a520 45%, #8a6210); box-shadow: 0 .8vmin 1.2vmin rgba(0,0,0,.45); }
+.sc-chalkboard .bell::after { content: ''; position: absolute; left: 50%; top: 50%; width: 1.2vmin; height: 1.2vmin; translate: -50% -50%; border-radius: 50%; background: #3a2a08; }
+.sc-chalkboard .rwave { position: absolute; width: 5.5vmin; height: 5.5vmin; border-radius: 50%; border: .4vmin solid rgba(255,226,160,.85); border-top-color: transparent; border-bottom-color: transparent; pointer-events: none; z-index: 3; }
+/* the cards in the back of the room */
+.sc-chalkboard .notice { position: absolute; z-index: 4; box-shadow: 0 1.2vmin 1.8vmin rgba(0,0,0,.45); }
+.sc-chalkboard .notice .hd { position: absolute; left: 6%; right: 6%; top: 5%; text-align: center; font: 400 1em/1.1 'Permanent Marker', cursive; letter-spacing: .06em; border-bottom: .3vmin dashed rgba(0,0,0,.25); padding-bottom: .3em; }
+.sc-chalkboard .notice .ft { position: absolute; right: 6%; bottom: 4%; font: 400 .7em/1 'Patrick Hand', cursive; color: rgba(0,0,0,.5); }
+.sc-chalkboard .ctxt { position: absolute; --ghost: .14; --gblur: 1px; color: var(--ink, #222); }
+.sc-chalkboard .ctxt .lw.wait { transform: none; }
+.sc-chalkboard .ctxt .lw:not(.wait) { animation: kk-cl-ink .45s ease-out; }
+.sc-chalkboard .slip { position: absolute; z-index: 5; width: 4vmin; height: 2.4vmin; background: linear-gradient(90deg, #fffbe8 48%, #e8e0c4 52%); box-shadow: .2vmin .5vmin .6vmin rgba(0,0,0,.4); }
+.sc-chalkboard .lnote { position: absolute; z-index: 4; transform-origin: 50% 0; box-shadow: 0 1.4vmin 2vmin rgba(0,0,0,.45);
+  background: linear-gradient(90deg, transparent 49.6%, rgba(0,0,0,.08) 50%, transparent 50.4%), linear-gradient(transparent 32.9%, rgba(0,0,0,.08) 33.3%, transparent 33.7%, transparent 66.3%, rgba(0,0,0,.08) 66.7%, transparent 67.1%), repeating-linear-gradient(transparent 0 2.6vmin, rgba(60,90,150,.18) 2.6vmin calc(2.6vmin + 1px)), #fffbe8; }
+.sc-chalkboard .lnote .from { position: absolute; right: 7%; bottom: 5%; font: 400 1em/1 'Nanum Pen Script', cursive; color: #b3261e; }
+.sc-chalkboard .wtxt { position: absolute; z-index: 4; --ghost: 1; color: #fbf7ee; text-shadow: 0 0 .05em rgba(255,255,255,.6), 0 .04em .12em rgba(30,10,40,.6); }
+.sc-chalkboard .wtxt .lw.wait { clip-path: inset(-20% 100% -20% 0); opacity: 1; transform: none; }
+.sc-chalkboard .wtxt .lw { clip-path: inset(-20% 0 -20% 0); transition: clip-path .35s linear; }
+/* ---- the teacher's desk ---- */
+.sc-chalkboard .tdesk { position: absolute; inset: 0; background: radial-gradient(ellipse 60% 60% at 50% 45%, rgba(255,200,130,.3), transparent 72%), repeating-linear-gradient(91deg, rgba(0,0,0,.14) 0 2px, transparent 2px 13px), linear-gradient(170deg, #5a3a22, #3e2816 70%, #26180d); }
+.sc-chalkboard .tdesk::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 90% 85% at 50% 50%, transparent 50%, rgba(0,0,0,.6)); pointer-events: none; }
+.sc-chalkboard .blotter { position: absolute; border-radius: .6vmin; background: radial-gradient(ellipse at 40% 40%, #2f5a45, #1d3a2c); box-shadow: inset 0 0 0 .8vmin #6b2a1c, 0 1vmin 2vmin rgba(0,0,0,.4); }
+.sc-chalkboard .apple { position: absolute; width: 8vmin; height: 7.4vmin; border-radius: 48% 48% 50% 50%; background: radial-gradient(circle at 34% 30%, #ff8f8f, #d32222 45%, #7d0f0f); box-shadow: .8vmin 1.4vmin 1.6vmin rgba(0,0,0,.5); }
+.sc-chalkboard .apple::before { content: ''; position: absolute; left: 48%; top: -1.4vmin; width: .6vmin; height: 2vmin; background: #4a2e14; rotate: 12deg; border-radius: .3vmin; }
+.sc-chalkboard .apple::after { content: ''; position: absolute; left: 54%; top: -1.6vmin; width: 3vmin; height: 1.5vmin; background: #4f9a3a; border-radius: 0 100% 0 100%; rotate: -14deg; }
+.sc-chalkboard .mug { position: absolute; width: 10vmin; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, #3b2210 52%, #f2efe6 54% 70%, #cfc9bb 74%); box-shadow: 1vmin 1.6vmin 2vmin rgba(0,0,0,.5); }
+.sc-chalkboard .mug::after { content: ''; position: absolute; right: -2.6vmin; top: 36%; width: 3.4vmin; height: 2.8vmin; border: 1vmin solid #e8e4d8; border-left: none; border-radius: 0 50% 50% 0; }
+.sc-chalkboard .pile { position: absolute; background: #f3efe2; box-shadow: .4vmin .4vmin 0 #e3ddcb, .8vmin .8vmin 0 #d9d2bd, 1.2vmin 1.4vmin 1.6vmin rgba(0,0,0,.45); }
+.sc-chalkboard .test { position: absolute; z-index: 2; background: #fbfaf4; box-shadow: 0 1.4vmin 2.2vmin rgba(0,0,0,.5); color: #222; }
+.sc-chalkboard .test .th { position: absolute; left: 6%; right: 22%; top: 3%; font: 700 1em/1.25 'Courier Prime', monospace; letter-spacing: .05em; }
+.sc-chalkboard .test .th small { display: block; font-weight: 400; letter-spacing: 0; }
+.sc-chalkboard .test .th em { font: 700 1.3em/1 'Nanum Pen Script', cursive; color: #1b2a6b; font-style: normal; padding: 0 .3em; }
+.sc-chalkboard .test .rule { position: absolute; left: 6%; right: 6%; top: 15%; border-top: .3vmin solid #222; }
+.sc-chalkboard .test .score { position: absolute; right: 5%; top: 2.5%; width: 15%; aspect-ratio: 1; border-radius: 50%; border: .35vmin solid #c1121f; color: #c1121f; display: grid; place-items: center; font: 700 1.5em/1 'Caveat', cursive; rotate: -8deg; }
+.sc-chalkboard .test .qt { position: absolute; left: 7%; right: 6%; font: 400 1em/1.2 'Courier Prime', monospace; color: #333; }
+.sc-chalkboard .test .ctxt { border-bottom: .2vmin dotted rgba(0,0,0,.35); }
+.sc-chalkboard .test svg.mk { position: absolute; overflow: visible; pointer-events: none; z-index: 3; }
+.sc-chalkboard .test svg.mk path { fill: none; stroke: #c1121f; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+.sc-chalkboard .test .cm { position: absolute; z-index: 3; color: #c1121f; font: 700 1em/1 'Caveat', cursive; white-space: nowrap; }
+.sc-chalkboard .test .stamp { position: absolute; z-index: 3; left: 50%; top: 50%; padding: .2em .5em; border: .45vmin solid #1b4fd1; color: #1b4fd1; font: 700 1em/1 'Courier Prime', monospace; letter-spacing: .12em; mix-blend-mode: multiply; opacity: .78; }
+.sc-chalkboard .pen.red::before { background: linear-gradient(90deg, #8a1010, #d13c3c 45%, #6d0c0c); }
+/* ---- the overhead projector ---- */
+.sc-chalkboard .screen { position: absolute; left: 4%; right: 4%; top: 0; height: 92%; z-index: 5; transform: translateY(-101%); transition: transform 1s cubic-bezier(.5,0,.2,1);
+  background: linear-gradient(90deg, #cfcfc8, #ecece6 18%, #f2f2ec 82%, #cdcdc6); box-shadow: 0 1.2vmin 2vmin rgba(0,0,0,.55); }
+.sc-chalkboard .screen.down { transform: none; }
+.sc-chalkboard .screen .rod { position: absolute; left: -1%; right: -1%; bottom: -1.2vmin; height: 1.4vmin; border-radius: .7vmin; background: linear-gradient(#555, #222); }
+.sc-chalkboard .screen .rod::after { content: ''; position: absolute; left: 50%; top: 100%; width: .5vmin; height: 3vmin; translate: -50% 0; background: #333; border-radius: 0 0 .5vmin .5vmin; }
+.sc-chalkboard .proj { position: absolute; left: 9%; right: 9%; top: 7%; bottom: 10%; overflow: hidden; transform: perspective(900px) rotateX(5deg);
+  background: radial-gradient(ellipse at 50% 42%, #fffef4, #f5f3de 65%, #e2dfc2); box-shadow: 0 0 5vmin rgba(255,250,215,.75); opacity: 0; transition: opacity .5s .7s; }
+.sc-chalkboard .screen.down .proj { opacity: 1; }
+.sc-chalkboard .film { position: absolute; inset: 5% 6%; border: 1px solid rgba(70,90,120,.35); background: rgba(190,210,235,.12); }
+.sc-chalkboard .film .ctxt { --ghost: 0; }
+.sc-chalkboard .film .lw.wait { clip-path: inset(-20% 100% -20% 0); opacity: 1; transform: none; animation: none; }
+.sc-chalkboard .film .lw { clip-path: inset(-20% 0 -20% 0); transition: clip-path .3s linear; }
+.sc-chalkboard .beam { position: absolute; left: 22%; right: 22%; bottom: 0; height: 80%; z-index: 8; pointer-events: none; opacity: 0; transition: opacity .8s; mix-blend-mode: screen;
+  clip-path: polygon(44% 100%, 56% 100%, 100% 0, 0 0); background: linear-gradient(to top, rgba(255,250,220,.32), rgba(255,250,220,.05)); }
+.sc-chalkboard .ohp { position: absolute; left: 50%; bottom: -2vmin; width: 22vmin; height: 12vmin; translate: -50% 260%; z-index: 9; transition: translate .9s cubic-bezier(.3,0,.2,1);
+  background: linear-gradient(#3a3a3e, #1a1a1d); border-radius: 1vmin 1vmin 0 0; box-shadow: 0 -1vmin 2vmin rgba(0,0,0,.5); }
+.sc-chalkboard .ohp::before { content: ''; position: absolute; left: 50%; bottom: 100%; width: 1.4vmin; height: 9vmin; translate: -50% 0; background: #2a2a2e; }
+.sc-chalkboard .ohp::after { content: ''; position: absolute; left: 50%; bottom: calc(100% + 8vmin); width: 9vmin; height: 4vmin; translate: -50% 0; border-radius: .8vmin; background: linear-gradient(#444, #1d1d20); box-shadow: 0 .6vmin 0 rgba(255,250,220,.5); }
+.sc-chalkboard .ohp.on { translate: -50% 0; }
+/* ---- a paper aeroplane across the room ---- */
+.sc-chalkboard .pplane { position: absolute; left: 0; top: 0; width: 13vmin; z-index: 30; pointer-events: none; filter: drop-shadow(.6vmin 1.6vmin 1vmin rgba(0,0,0,.4)); }
+.sc-chalkboard .pplane svg { display: block; width: 100%; }
+.sc-chalkboard .pplane b { position: absolute; left: 30%; top: 22%; font: 700 2vmin/1 'Caveat', cursive; color: #1b2a6b; white-space: nowrap; rotate: -12deg; }
 .sc-chalkboard canvas.fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 20; }
 `);
 
 export default function chalkboard(root, ctx) {
   root.classList.add('sc-chalkboard');
-  useFonts('Kalam:wght@400;700', 'Gochi+Hand', 'Schoolbell', 'Cabin+Sketch:wght@700', 'Patrick+Hand');
+  useFonts('Kalam:wght@400;700', 'Gochi+Hand', 'Schoolbell', 'Cabin+Sketch:wght@700', 'Patrick+Hand', 'Caveat:wght@700', 'Rock+Salt', 'Special+Elite', 'Courier+Prime:wght@400;700', 'Indie+Flower', 'Architects+Daughter', 'Fredericka+the+Great', 'Nanum+Pen+Script', 'Reenie+Beanie', 'Permanent+Marker');
   const defs = svg('svg', { width: 0, height: 0, style: 'position:absolute' }, root);
   defs.innerHTML = '<filter id="chalk-rough"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.6"/><feComposite in2="SourceGraphic" operator="in"/></filter>';
 
@@ -133,6 +293,8 @@ export default function chalkboard(root, ctx) {
   const world = el('div', 'world', zoom);
   const bshot = el('div', 'shot bshot', world);
   const dshot = el('div', 'shot dshot', world);
+  const rshot = el('div', 'shot rshot', world);
+  const tshot = el('div', 'shot tshot', world);
   const fx = canvas(root, 'fx');
 
   /* ---------- the board shot ---------- */
@@ -150,6 +312,12 @@ export default function chalkboard(root, ctx) {
   [['8%', '7vmin', WHITE], ['17%', '4vmin', '#ffb3c7'], ['22%', '5vmin', '#fff3a0'], ['28%', '3vmin', '#a6ecff']].forEach(([l, w, c]) => Object.assign(el('div', 'stick', tray).style, { left: l, width: w, background: c }));
   const eraser = el('div', 'eraser', frame);
   const chalk = el('div', 'chalk', board);
+  const bell = el('div', 'bell', bshot);
+  const screen = el('div', 'screen', board);
+  el('i', 'rod', screen);
+  const proj = el('div', 'proj', screen);
+  const beam = el('div', 'beam', bshot);
+  const ohp = el('div', 'ohp', bshot);
   // before the first line: today's lesson is the song
   const topic = el('div', 'topic', board);
   const setTopic = (tr) => {
@@ -173,11 +341,57 @@ export default function chalkboard(root, ctx) {
   const dpersp = el('div', 'dpersp', dshot);
   const pen = el('div', 'pen', dshot);
 
+  /* ---------- the back of the room ---------- */
+  el('div', 'rwall', rshot);
+  const win = el('div', 'win', rshot);
+  const yard = svg('svg', { class: 'yard', viewBox: '0 0 400 200', preserveAspectRatio: 'xMidYMax slice' }, win);
+  yard.innerHTML = yardSVG();
+  const swing = yard.querySelector('.sw');
+  el('i', 'mull v', win); el('i', 'mull h', win);
+  const sill = el('div', 'sill', rshot);
+  const globe = el('div', 'globe', rshot);
+  const ball = el('div', 'ball', globe);
+  el('i', 'arc', globe); el('i', 'stand', globe);
+  const cork = el('div', 'cork', rshot);
+  const tt = el('div', 'tt', cork);
+  el('div', 'cap', tt, 'TIMETABLE — 7B');
+  const SUBJ = ['Maths', 'Eng', 'Art', 'Sci', 'PE', 'Hist', 'Geog', 'Drama', 'French', 'Music'];
+  ['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'].forEach((d) => el('div', 'hd', tt, d));
+  const hot = randi(0, 19);
+  for (let r = 0; r < 4; r++) { el('div', 'hd', tt, String(r + 1)); for (let c = 0; c < 5; c++) el('div', r * 5 + c === hot ? 'hot' : null, tt, r * 5 + c === hot ? 'Music ♪' : pick(SUBJ)); }
+  const flyers = [['Choir — Thurs 3.30 ♪', '#fff3a8', -4], ['LOST: one red jumper', '#d9f0ff', 3], ['Bake sale Fri!', '#ffd6e0', -2]].map(([s, bg, r]) => {
+    const f = el('div', 'flyer', cork, s);
+    Object.assign(f.style, { background: bg, rotate: r + 'deg' });
+    Object.assign(el('i', 'pin', f).style, { left: '50%', top: '6%' });
+    return f;
+  });
+  Object.assign(el('i', 'pin', tt).style, { left: '50%', top: '0' });
+  const lockers = el('div', 'lockers', rshot);
+  const lockerEls = [0, 1, 2].map((i) => {
+    const l = el('div', 'locker', lockers);
+    el('i', 'vent', l); el('b', 'num', l, String(randi(10, 99))); el('i', 'handle', l);
+    if (i === 1) el('i', 'stk', l, '☺');
+    return l;
+  });
+  const rbell = el('div', 'bell', rshot);
+  let globeX = 0, globeSpin = 0.03, rcard = null, rkind = '';
+
+  /* ---------- the teacher's desk ---------- */
+  el('div', 'tdesk', tshot);
+  const blotter = el('div', 'blotter', tshot);
+  const apple = el('div', 'apple', tshot);
+  const mug = el('div', 'mug', tshot);
+  const pile = el('div', 'pile', tshot);
+  const spen = el('div', 'pen', tshot);
+  const redpen = el('div', 'pen red', tshot);
+  let test = null;
+
   const seq = sequencer();
   let lines = [], cur = null, said = -1, t = 0, handIdx = 0, qn = randi(1, 4);
   let mode = 'board', inMode = 0, stay = randi(3, 5), lastChorus = null, gapSeam = false, moving = false;
   let front = null, fire = null, embers = [], smoke = [], ash = [], tongues = [], heat = 0;
-  let W = 1, H = 1, paused = false, lastPen = -1, lastPaper = '';
+  let W = 1, H = 1, paused = false, lastPen = -1, lastPaper = '', liveLyr = null, rang = false;
+  const held = new Set();
   const GW = 200;
 
   // timers on the song clock, so pausing holds them
@@ -199,6 +413,23 @@ export default function chalkboard(root, ctx) {
     Object.assign(pencil.style, tall ? { left: '10%', top: '10%', width: m * 0.42 + 'px', transform: 'rotate(-8deg)' } : { left: '4%', top: '18%', width: m * 0.38 + 'px', transform: 'rotate(74deg)', transformOrigin: '0 0' });
     Object.assign(rubber.style, tall ? { left: '12%', top: '88%', transform: 'rotate(14deg)' } : { left: '86%', top: '22%', transform: 'rotate(18deg)' });
     Object.assign(ruler.style, tall ? { left: '-6%', top: '79%', width: W * 0.5 + 'px', transform: 'rotate(4deg)' } : { left: '-4%', top: '86%', width: W * 0.34 + 'px', transform: 'rotate(-3deg)' });
+    // the back of the room
+    const put = (e, o) => Object.assign(e.style, Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === 'number' ? v + '%' : v])));
+    if (tall) {
+      put(win, { left: 6, top: 5, width: 88, height: 33 }); put(sill, { left: 3, top: 38.5, width: 94 });
+      put(globe, { left: 74, top: 30.5, width: '8vmin' }); put(cork, { left: 4, top: 46, width: 54, height: 34 });
+      put(tt, { left: 6, top: 6, width: 84, height: 50 }); put(lockers, { left: 62, top: 44, width: 35, height: 47 }); put(rbell, { left: 20, top: 84 });
+      [[8, 66], [40, 70], [64, 62]].forEach(([l, tp], i) => put(flyers[i], { left: l, top: tp }));
+    } else {
+      put(win, { left: 4, top: 9, width: 42, height: 56 }); put(sill, { left: 2.5, top: 65.5, width: 45 });
+      put(globe, { left: 36.5, top: 51.5, width: '9vmin' }); put(cork, { left: 50, top: 10, width: 26, height: 48 });
+      put(tt, { left: 5, top: 5, width: 86, height: 52 }); put(lockers, { left: 79, top: 6, width: 20, height: 85 }); put(rbell, { left: 64, top: 66 });
+      [[4, 66], [42, 74], [62, 62]].forEach(([l, tp], i) => put(flyers[i], { left: l, top: tp }));
+    }
+    // the teacher's desk
+    if (tall) { put(blotter, { left: 3, top: 8, width: 94, height: 84 }); put(apple, { left: 74, top: 2 }); put(mug, { left: 6, top: 89 }); put(pile, { left: 60, top: 90, width: '30vmin', height: '20vmin' }); }
+    else { put(blotter, { left: 14, top: 4, width: 72, height: 92 }); put(apple, { left: 85, top: 14 }); put(mug, { left: 4, top: 62 }); put(pile, { left: 2, top: 8, width: '22vmin', height: '28vmin' }); }
+    Object.assign(bell.style, tall ? { left: '84%', top: '2vmin' } : { left: '2.5vmin', top: '2vmin' });
   }
   size();
   const ro = new ResizeObserver(size);
@@ -211,20 +442,25 @@ export default function chalkboard(root, ctx) {
     const tx = clamp(W / 2 - s * cx, W - s * W, 0), ty = clamp(H / 2 - s * cy, H - s * H, 0);
     zoom.style.transform = `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(${s})`;
   }
-  async function goto(next, alive) {
+  const POS = { board: 0, desk: 1, room: 2, mark: 3 };
+  async function goto(next) {
     if (next === mode) return;
-    const from = mode === 'board' ? '0%' : '-50%', to = next === 'board' ? '0%' : '-50%';
+    const prev = mode, a0 = POS[prev] * -25, a1 = POS[next] * -25;
     mode = next; inMode = 0; stay = randi(3, 5); moving = true;
     zoom.style.transform = 'none';
-    const dir = next === 'desk' ? 1 : -1;
+    if (prev === 'board' && ohpOn) screenDown(false, true);
+    const dir = a1 < a0 ? 1 : -1;
+    world.getAnimations().forEach((x) => x.cancel());
+    world.style.transform = `translateY(${a0}%)`;
     const a = anim(world, [
-      { transform: `translateY(${from})` },
-      { transform: `translateY(calc((${from} + ${to}) / 2)) rotateX(${dir * 9}deg) scale(.94)`, offset: 0.5 },
-      { transform: `translateY(${to})` },
-    ], { duration: still.matches ? 1 : 1150, easing: 'cubic-bezier(.65,0,.3,1)' });
+      { transform: `translateY(${a0}%)` },
+      { transform: `translateY(${(a0 + a1) / 2}%) rotateX(${dir * 9}deg) scale(.94)`, offset: 0.5 },
+      { transform: `translateY(${a1}%)` },
+    ], { duration: still.matches ? 1 : 950 + Math.abs(a1 - a0) * 8, easing: 'cubic-bezier(.65,0,.3,1)' });
     await a.finished.catch(() => {});
+    world.style.transform = `translateY(${a1}%)`;
+    a.cancel();
     moving = false;
-    void alive;
   }
   const scale = () => (zoom.getBoundingClientRect().width / Math.max(1, zoom.offsetWidth)) || 1;
 
@@ -469,6 +705,15 @@ export default function chalkboard(root, ctx) {
       sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(0.5, 'rgba(255,255,255,.35)'); sh.addColorStop(1, 'rgba(0,0,0,0)');
       g.fillStyle = sh; g.fillRect(w / 2 - 12, 0, 24, h);
     }
+    // doodles in the margins
+    const margin = kind === 'ruled' || kind === 'note';
+    const spots = margin ? [[0.065, 0.25], [0.065, 0.5], [0.065, 0.75]] : [[0.94, 0.07], [0.06, 0.93], [0.94, 0.93], [0.06, 0.07]];
+    const ds = margin ? w * 0.026 : Math.min(w, h) * 0.04;
+    g.save();
+    g.strokeStyle = pick(['rgba(40,40,60,.5)', 'rgba(27,42,107,.5)', 'rgba(110,110,110,.55)', 'rgba(179,38,30,.42)']);
+    g.lineWidth = Math.max(1.3, w / 420); g.lineCap = 'round'; g.lineJoin = 'round';
+    spots.sort(() => Math.random() - 0.5).slice(0, randi(1, 3)).forEach(([u, v]) => pick(DOODLES)(g, u * w, v * h, ds));
+    g.restore();
   }
 
   async function makeSheet(line) {
@@ -548,6 +793,231 @@ export default function chalkboard(root, ctx) {
     g.restore();
     sheet.txt.remove();
     sheet.txt = null;
+  }
+
+
+  /* ---------- bell, aeroplane ---------- */
+  // the school bell goes at the song's seams
+  function ring() {
+    if (still.matches) return;
+    for (const b of [bell, rbell]) {
+      anim(b, [0, 16, -14, 12, -9, 6, -3, 0].map((r) => ({ rotate: r + 'deg' })), { duration: 1300, easing: 'linear', fill: 'none' });
+      for (let j = 0; j < 3; j++) {
+        const w = el('i', 'rwave', b.parentNode);
+        Object.assign(w.style, { left: b.style.left, top: b.style.top });
+        out(w, [{ opacity: 0.9, transform: 'scale(.8)' }, { opacity: 0, transform: 'scale(2.6)' }], { duration: 900, delay: j * 220, easing: 'ease-out' });
+      }
+    }
+  }
+  // someone at the back throws a paper aeroplane, sometimes with a word on it
+  function plane(word) {
+    if (still.matches) return;
+    const p = el('div', 'pplane', root);
+    p.innerHTML = PLANE;
+    const ltr = chance(0.5), y0 = rand(0.12, 0.55) * H, y1 = y0 + rand(-0.2, 0.3) * H, dip = rand(-0.12, 0.12) * H;
+    if (!ltr) p.firstChild.style.transform = 'scaleX(-1)';
+    if (word) el('b', null, p, word);
+    const fr = [];
+    for (let i = 0; i <= 6; i++) {
+      const u = i / 6, x = ltr ? -0.18 * W + u * 1.36 * W : 1.18 * W - u * 1.36 * W;
+      const y = y0 + (y1 - y0) * u + Math.sin(u * Math.PI) * dip + Math.sin(u * Math.PI * 3) * H * 0.02;
+      fr.push({ transform: `translate(${x.toFixed(0)}px, ${y.toFixed(0)}px) rotate(${((ltr ? 1 : -1) * ((y1 - y0) / W) * 40 + Math.cos(u * Math.PI * 3) * 6).toFixed(1)}deg)` });
+    }
+    out(p, fr, { duration: rand(2400, 3300), easing: 'linear' });
+  }
+  const planeWord = (line) => {
+    const kws = line.words.filter((w, i) => line.kw?.[i]);
+    const long = line.words.filter((w) => w.replace(/\W/g, '').length > 3);
+    return chance(0.6) ? (kws[0] || pick(long.length ? long : [''])).replace(/[^\p{L}\p{N}'’-]/gu, '') : '';
+  };
+
+  // a lyric on a card that isn't chalk: words light as they're sung
+  function follow(lyr, line, alive, onDone) {
+    let done = false;
+    const fin = () => { if (!done) { done = true; onDone?.(); } };
+    const fn = (k) => { lyr.light(k); if (k >= lyr.spans.length - 1) fin(); };
+    if (!line.wordTimes?.length) later(0.8, () => alive() && fin());
+    else if (said >= 0) fn(said);
+    return fn;
+  }
+
+  /* ---------- the overhead projector ---------- */
+  let ohpOn = false;
+  async function screenDown(on, quick) {
+    if (on === ohpOn) return;
+    ohpOn = on;
+    screen.classList.toggle('down', on);
+    beam.style.opacity = on ? 1 : 0;
+    ohp.classList.toggle('on', on);
+    if (!quick) await wait(on ? 1.1 : 0.8);
+  }
+  async function ohpLine(line, alive) {
+    cur = null; chalk.style.opacity = 0;
+    if (!ohpOn) { frameOn(W / 2, H / 2, 1); await screenDown(true); if (!alive()) return; }
+    const old = proj.querySelector('.film:not(.away)');
+    if (old) { old.classList.add('away'); out(old, [{ transform: 'none' }, { transform: `translateX(${pick([-1, 1]) * 120}%) rotate(${rand(-8, 8)}deg)` }], { duration: still.matches ? 1 : 600, easing: 'ease-in' }); }
+    const hand = pick(MARKERS);
+    await fontReady(hand.fam, hand.w);
+    if (!alive()) return;
+    const film = el('div', 'film', proj);
+    film.style.rotate = rand(-2, 2).toFixed(1) + 'deg';
+    const box = el('div', 'ctxt', film);
+    Object.assign(box.style, { left: '7%', top: '9%', width: '86%', height: '82%' });
+    box.style.setProperty('--ink', pick(OHP_INKS));
+    box.style.setProperty('--ljust', 'center');
+    const lyr = lyric(box, line, { entrance: false, family: hand.fam, weight: hand.w, lineHeight: hand.lh, maxSize: proj.clientHeight * 0.2, gap: 0.3, fill: 0.95 });
+    anim(film, [{ transform: 'translateX(-115%) rotate(-6deg)' }, { transform: 'none' }], { duration: still.matches ? 1 : 650, easing: 'cubic-bezier(.2,.8,.3,1)' });
+    frameOn(W / 2, H * 0.46, W < H ? 1.04 : 1.07);
+    liveLyr = follow(lyr, line, alive);
+  }
+
+  /* ---------- the back of the room ---------- */
+  function retireRoom() {
+    const c = rcard;
+    rcard = null;
+    if (!c) return;
+    const dur = still.matches ? 1 : 800;
+    if (c.kind === 'notice') out(c.el, [{ transform: `rotate(${c.rot}deg)` }, { transform: `translateY(130%) rotate(${c.rot + rand(-30, 30)}deg)`, opacity: 0.4 }], { duration: dur, easing: 'cubic-bezier(.5,0,.9,.5)' });
+    else if (c.kind === 'locker') out(c.el, [{ transform: `rotate(${c.rot}deg)` }, { transform: `rotate(${c.rot + 90}deg) scale(.15)`, opacity: 0 }], { duration: dur, easing: 'ease-in' });
+    else out(c.el, [{ opacity: 1, filter: 'blur(0)' }, { opacity: 0, filter: 'blur(8px)', transform: 'translateX(4%)' }], { duration: dur });
+  }
+  async function roomLine(line, alive) {
+    const kind = rkind = pick(['notice', 'locker', 'window', 'notice', 'locker'].filter((k) => k !== rkind));
+    retireRoom();
+    globeSpin = 0.45;
+    const tall = W < H;
+    const hand = kind === 'window' ? pick([MARKERS[0], MARKERS[1], { fam: "'Rock Salt'", w: 400, lh: 1.4, max: 0.75 }]) : kind === 'locker' ? pick(PENS.concat(MARKERS.slice(2))) : pick(MARKERS);
+    await fontReady(hand.fam, hand.w);
+    if (!alive()) return;
+    const rr = (e) => { const r = e.getBoundingClientRect(), s = rshot.getBoundingClientRect(), k = scale(); return { x: (r.left - s.left) / k, y: (r.top - s.top) / k, w: r.width / k, h: r.height / k }; };
+    let c, box, lyr, focus;
+    if (kind === 'window') {
+      const r = rr(win);
+      box = el('div', 'wtxt', rshot);
+      Object.assign(box.style, { left: r.x + r.w * 0.07 + 'px', top: r.y + r.h * 0.08 + 'px', width: r.w * 0.86 + 'px', height: r.h * 0.84 + 'px', rotate: rand(-3, 2).toFixed(1) + 'deg' });
+      box.style.setProperty('--ljust', 'center');
+      lyr = lyric(box, line, { entrance: false, family: hand.fam, weight: hand.w, lineHeight: hand.lh, maxSize: r.h * 0.26 * (hand.max || 1), gap: 0.3, fill: 0.95 });
+      c = { kind, el: box, rot: 0 };
+      focus = [r.x + r.w / 2, r.y + r.h / 2];
+    } else {
+      const anchor = rr(kind === 'notice' ? cork : lockers);
+      const w = tall ? W * 0.84 : W * (kind === 'notice' ? 0.42 : 0.44), h = tall ? H * 0.34 : H * (kind === 'notice' ? 0.52 : 0.46);
+      const x = clamp(anchor.x + anchor.w / 2 - w / 2, W * 0.03, W * 0.97 - w);
+      const y = clamp(anchor.y + anchor.h * (kind === 'notice' ? 0.45 : 0.4) - h / 2, H * 0.04, H * 0.92 - h);
+      const rot = rand(-3.5, 3.5);
+      const card = el('div', kind === 'notice' ? 'notice' : 'lnote', rshot);
+      Object.assign(card.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px', transform: `rotate(${rot}deg)`, fontSize: Math.min(w, h) * 0.075 + 'px' });
+      box = el('div', 'ctxt', card);
+      if (kind === 'notice') {
+        const [title, col] = pick(NOTICES);
+        card.style.background = pick(PAPERS);
+        const hd = el('div', 'hd', card, title);
+        hd.style.color = col;
+        el('div', 'ft', card, pick(['— Mr Tan', 'see office', 'room 12', 'all welcome', 'by Friday']));
+        Object.assign(el('i', 'pin', card).style, { left: '50%', top: '3%' });
+        Object.assign(box.style, { left: '8%', top: '24%', width: '84%', height: '62%' });
+        box.style.setProperty('--ink', pick(['#1a1a1a', '#14233a', '#2b2b33', col]));
+      } else {
+        el('div', 'from', card, pick(SIGNS));
+        Object.assign(box.style, { left: '8%', top: '9%', width: '84%', height: '74%', rotate: rand(-2, 2).toFixed(1) + 'deg' });
+        box.style.setProperty('--ink', pick(INKS)[0]);
+      }
+      box.style.setProperty('--ljust', pick(['center', 'flex-start']));
+      lyr = lyric(box, line, { entrance: false, family: hand.fam, weight: hand.w, lineHeight: hand.lh, maxSize: h * 0.2 * (hand.max || 1), gap: 0.3, fill: 0.95 });
+      c = { kind, el: card, rot };
+      focus = [x + w / 2, y + h / 2];
+      if (kind === 'notice') anim(card, [{ transform: `translateY(-40%) rotate(${rot - 8}deg) scale(1.05)`, opacity: 0 }, { transform: `rotate(${rot + 1.5}deg)`, opacity: 1, offset: 0.7 }, { transform: `rotate(${rot}deg)` }], { duration: still.matches ? 1 : 700, easing: 'ease-out' });
+      else {
+        // a folded slip is pushed out through a locker vent, then opens up
+        const lk = rr(pick(lockerEls)), slip = el('div', 'slip', rshot);
+        Object.assign(slip.style, { left: lk.x + lk.w * 0.5 - 20 + 'px', top: lk.y + lk.h * 0.1 + 'px' });
+        out(slip, [{ transform: 'scaleY(.1)', opacity: 1 }, { transform: 'scaleY(1) translateY(30%)', offset: 0.25 }, { transform: `translate(${rand(-40, 40)}px, ${lk.h * 0.7}px) rotate(${rand(200, 400)}deg)`, opacity: 0.6 }], { duration: still.matches ? 1 : 900, easing: 'ease-in' });
+        anim(card, [{ transform: `rotate(${rot}deg) scale(.12) rotateX(75deg)`, opacity: 0 }, { transform: `rotate(${rot}deg) scale(.5, .2)`, opacity: 1, offset: 0.4 }, { transform: `rotate(${rot}deg)` }], { duration: still.matches ? 1 : 900, delay: still.matches ? 0 : 450, easing: 'cubic-bezier(.3,.7,.3,1)' });
+      }
+    }
+    rcard = c;
+    frameOn(focus[0], focus[1], tall ? 1.04 : rand(1.05, 1.1));
+    liveLyr = follow(lyr, line, alive);
+  }
+
+  /* ---------- the teacher's desk: a test, marked in red ---------- */
+  function newTest() {
+    const tall = W < H;
+    const w = tall ? W * 0.88 : Math.min(W * 0.56, H * 0.92 * 0.8), h = tall ? Math.min(H * 0.8, w * 1.4) : H * 0.9;
+    const x = (W - w) / 2 + (tall ? 0 : W * 0.03), y = (H - h) / 2;
+    const e = el('div', 'test', tshot);
+    const rot = rand(-2.5, 2.5);
+    Object.assign(e.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px', transform: `rotate(${rot}deg)`, fontSize: h * 0.026 + 'px' });
+    const th = el('div', 'th', e, pick(TESTS));
+    const nm = el('small', null, th, 'Name: ');
+    el('em', null, nm, pick(['Kopi', 'S. Lim', 'Mei', 'Jun', 'Ash']));
+    nm.append(' Class: 7B');
+    el('div', 'rule', e);
+    const score = el('div', 'score', e);
+    anim(e, [{ transform: `translateY(110%) rotate(${rot + 6}deg)` }, { transform: `rotate(${rot}deg)` }], { duration: still.matches ? 1 : 750, easing: 'cubic-bezier(.2,.8,.3,1)' });
+    return { el: e, rot, w, h, n: 0, right: 0, score };
+  }
+  function retireTest(tst) {
+    out(tst.el, [{ transform: `rotate(${tst.rot}deg)` }, { transform: `translate(${-W * 0.5}px, ${-H * 0.2}px) rotate(${tst.rot - 25}deg) scale(.5)`, opacity: 0 }], { duration: still.matches ? 1 : 800, easing: 'ease-in' });
+  }
+  function penTo(p, x, y) { p.style.left = x + 'px'; p.style.top = y + 'px'; }
+  const inT = (e) => { const r = e.getBoundingClientRect(), s = tshot.getBoundingClientRect(), k = scale(); return { x: (r.left - s.left) / k, y: (r.top - s.top) / k, w: r.width / k, h: r.height / k }; };
+  async function markLine(line, alive) {
+    if (!test || test.n >= 2) { if (test) retireTest(test); test = newTest(); await wait(0.5); if (!alive()) return; }
+    const tst = test, i = tst.n++;
+    const hand = pick(PENS.filter((p) => !/Courier|Elite/.test(p.fam)));
+    await fontReady(hand.fam, hand.w);
+    if (!alive()) return;
+    const top = 0.2 + i * 0.4;
+    const qt = el('div', 'qt', tst.el, `${qn++}. ${pick(PROMPTS)}`);
+    qt.style.top = top * 100 + '%';
+    const box = el('div', 'ctxt', tst.el);
+    Object.assign(box.style, { left: '9%', top: (top + 0.05) * 100 + '%', width: '72%', height: '30%', rotate: rand(-1.5, 1).toFixed(1) + 'deg' });
+    box.style.setProperty('--ink', pick(INKS)[0]);
+    box.style.setProperty('--ljust', 'flex-start');
+    const lyr = lyric(box, line, { entrance: false, family: hand.fam, weight: hand.w, lineHeight: hand.lh, maxSize: tst.h * 0.085 * (hand.max || 1), gap: 0.3, fill: 0.95 });
+    const r = inT(tst.el);
+    frameOn(r.x + r.w / 2, r.y + r.h * (top + 0.18), W < H ? 1.04 : 1.06);
+    const fn = follow(lyr, line, alive, () => later(0.35, () => alive() && tst.el.isConnected && mark(tst, box)));
+    liveLyr = (k) => {
+      fn(k);
+      const sp = lyr.spans[Math.min(k, lyr.spans.length - 1)];
+      if (!sp) return;
+      const b = inT(sp);
+      penTo(spen, b.x + b.w, b.y + b.h * 0.85);
+      spen.style.opacity = k >= lyr.spans.length - 1 ? 0 : 1;
+    };
+  }
+  // the red pen comes in: a tick or a cross, a comment, the score
+  function mark(tst, box) {
+    spen.style.opacity = 0;
+    const ok = chance(0.8);
+    const bh = box.offsetHeight, bw = box.offsetWidth;
+    const s = svg('svg', { class: 'mk', viewBox: '0 0 100 100', preserveAspectRatio: 'none' }, tst.el);
+    const sz = Math.min(bh * 0.6, tst.w * 0.12);
+    Object.assign(s.style, { left: box.offsetLeft + bw + tst.w * 0.02 + 'px', top: box.offsetTop + bh * 0.2 + 'px', width: sz + 'px', height: sz + 'px' });
+    const p = svg('path', { d: ok ? 'M8 55 L38 88 L94 8' : 'M10 10 L90 90 M90 10 L10 90', 'vector-effect': 'non-scaling-stroke', pathLength: 1, 'stroke-dasharray': 1, 'stroke-dashoffset': 1 }, s);
+    anim(p, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: still.matches ? 1 : 450, easing: 'ease-out' });
+    const m = inT(s);
+    redpen.style.opacity = 1;
+    penTo(redpen, m.x + m.w, m.y + m.h);
+    const cm = el('div', 'cm', tst.el, ok ? pick(MARKS.filter((x) => x !== 'see me' && x !== 'spelling?')) : pick(['see me', 'spelling?', 'not quite', 'hmm?']));
+    Object.assign(cm.style, { left: box.offsetLeft + bw * rand(0.55, 0.7) + 'px', top: box.offsetTop + bh * 0.84 + 'px', fontSize: tst.h * 0.045 + 'px', rotate: rand(-6, 4).toFixed(1) + 'deg' });
+    anim(cm, [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: still.matches ? 1 : 600, delay: still.matches ? 0 : 450 });
+    later(0.5, () => { const c = inT(cm); penTo(redpen, c.x + c.w, c.y + c.h); });
+    if (ok) tst.right++;
+    later(1.1, () => {
+      tst.score.textContent = `${tst.right}/${tst.n}`;
+      const sc = inT(tst.score);
+      penTo(redpen, sc.x + sc.w * 0.8, sc.y + sc.h * 0.8);
+      if (tst.n >= 2 && tst.right === tst.n && tst.el.isConnected) {
+        const st = el('div', 'stamp', tst.el, pick(['EXCELLENT', 'GOLD STAR', 'TOP MARKS', 'CHECKED']));
+        st.style.fontSize = tst.h * 0.05 + 'px';
+        const rot = rand(-18, -8);
+        anim(st, [{ transform: `translate(-50%, -50%) rotate(${rot}deg) scale(2.2)`, opacity: 0 }, { transform: `translate(-50%, -50%) rotate(${rot}deg) scale(1)`, opacity: 0.78 }], { duration: still.matches ? 1 : 300, easing: 'cubic-bezier(.5,0,.8,.6)' });
+      }
+      later(0.6, () => { redpen.style.opacity = 0; });
+    });
   }
 
   /* ---------- fire ---------- */
@@ -668,7 +1138,9 @@ export default function chalkboard(root, ctx) {
     const alive = seq.next();
     said = -1;
     if (!line.isGap) topic.classList.add('gone');
+    liveLyr = null;
     if (line.isGap) {
+      ring();
       cur = null;
       chalk.style.opacity = 0; pen.style.opacity = 0;
       gapSeam = true;
@@ -694,11 +1166,13 @@ export default function chalkboard(root, ctx) {
     const loud = Object.values(line.kw || {}).some((k) => LOUD.has(k));
     let target = mode;
     if (chorus) target = 'board';
-    else if (turned || gapSeam || inMode >= stay) target = mode === 'board' ? 'desk' : chance(0.75) ? 'board' : 'desk';
+    else if (turned || gapSeam || inMode >= stay) target = pick(['board', 'board', 'desk', 'desk', 'room', 'mark'].filter((m) => m !== mode));
+    if (turned || gapSeam || !rang) ring();
+    rang = true;
     gapSeam = false;
-    if (target === 'board' && mode === 'desk') {
+    if (target !== mode) {
       // leaving the desks: into the chorus the page goes up in flames first
-      if (chorus && front && !moving) {
+      if (target === 'board' && mode === 'desk' && chorus && front && !moving) {
         bake(front);
         startFire(front, true);
         front = null;
@@ -706,20 +1180,24 @@ export default function chalkboard(root, ctx) {
         await wait(0.7);
         if (!alive()) return;
       }
-      await goto('board', alive);
-      if (!alive()) return;
-    } else if (target === 'desk' && mode === 'board') {
-      chalk.style.opacity = 0;
-      cur = null;
-      await goto('desk', alive);
+      if (mode === 'board') { chalk.style.opacity = 0; cur = null; }
+      pen.style.opacity = 0; spen.style.opacity = 0; redpen.style.opacity = 0;
+      await goto(target);
       if (!alive()) return;
     }
     inMode++;
+    if (!chorus && chance(0.15)) later(rand(0.4, 1.4), () => alive() && plane(planeWord(line)));
     if (mode === 'board') {
+      if (!chorus && (ohpOn ? chance(0.5) : chance(0.2))) { await ohpLine(line, alive); return; }
+      if (ohpOn) { await screenDown(false); if (!alive()) return; }
       if (chorus && loud && !still.matches) for (let i = 0; i < 24; i++) embers.push({ x: rand(W), y: H + 10, vx: rand(-30, 30), vy: rand(-200, -90), life: 0, max: rand(1.5, 3.5), s: rand(1, 3) });
       await write(line, alive);
-    } else {
+    } else if (mode === 'desk') {
       await deskLine(line, alive, loud || chance(0.28));
+    } else if (mode === 'room') {
+      await roomLine(line, alive);
+    } else {
+      await markLine(line, alive);
     }
   }
 
@@ -727,7 +1205,11 @@ export default function chalkboard(root, ctx) {
     board.querySelectorAll('.ln, .doodle, .smear').forEach((g) => g.remove());
     dpersp.querySelectorAll('.sheet').forEach((s) => s.remove());
     lines = []; cur = null; front = null; fire = null; embers = []; smoke = []; ash = []; tongues = []; heat = 0;
-    chalk.style.opacity = 0; pen.style.opacity = 0;
+    chalk.style.opacity = 0; pen.style.opacity = 0; spen.style.opacity = 0; redpen.style.opacity = 0;
+    proj.replaceChildren(); screenDown(false, true);
+    rshot.querySelectorAll('.notice, .lnote, .wtxt').forEach((e) => e.remove());
+    tshot.querySelectorAll('.test').forEach((e) => e.remove());
+    rcard = null; test = null; liveLyr = null; rang = false;
   };
 
   return {
@@ -736,6 +1218,7 @@ export default function chalkboard(root, ctx) {
     onLine,
     onWord({ index, line }) {
       said = index;
+      if (liveLyr) { liveLyr(index); return; }
       if (mode === 'desk') { light(index); return; }
       const next = line?.wordTimes?.[index + 1], now = line?.wordTimes?.[index];
       reveal(index, next && now ? (next - now) * 0.8 : 300);
@@ -747,7 +1230,9 @@ export default function chalkboard(root, ctx) {
     },
     onPause(p) {
       paused = p;
-      root.getAnimations({ subtree: true }).forEach((a) => (p ? a.pause() : a.play()));
+      // hold only what's moving, so finished animations don't replay on resume
+      if (p) root.getAnimations({ subtree: true }).forEach((a) => { if (a.playState === 'running') { a.pause(); held.add(a); } });
+      else { held.forEach((a) => a.play()); held.clear(); }
     },
     onTick({ dt }) {
       t += dt;
@@ -758,6 +1243,11 @@ export default function chalkboard(root, ctx) {
       const sway = still.matches ? 0 : Math.sin(t * 0.7) * 2.2;
       pendant.style.transform = `rotate(${sway.toFixed(2)}deg)`;
       cone.style.setProperty('--lx', 50 - sway * 2.5 + '%');
+      // out of the window a swing still going; the globe turning on the sill
+      if (!still.matches) swing.setAttribute('transform', `rotate(${(Math.sin(t * 1.5) * 18).toFixed(1)} 148 105)`);
+      globeSpin = Math.max(0.03, globeSpin - dt * 0.12);
+      globeX = (globeX + dt * (still.matches ? 0 : globeSpin) * 100) % 200;
+      ball.style.backgroundPositionX = -globeX + '%';
       if (fire && dt > 0) burnStep(dt);
       // after a fire, embers keep drifting up through the room for a while
       heat = Math.max(0, heat - dt / 14);

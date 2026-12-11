@@ -1,19 +1,44 @@
 // Far Away: messages travelling. We fly with the paper planes over a town at
-// golden hour, farmland in the morning, a beach, the open sea at dusk or by
-// moonlight, and the city at night, punching through a cloud bank at each
-// new section. How a line arrives depends on where we are:
-//   land   a plane swoops in and unfolds into a sheet with the line on it
+// golden hour, a railway through the fields with a train going by, farmland,
+// a desert road, a mountain lake, a beach, a harbour at dusk, the open sea,
+// a snowy village and the city at night, punching through a cloud bank at
+// each new section. How a line arrives depends on where we are:
+//   land   a plane swoops in and unfolds into a sheet (lined, graph, kraft,
+//          airmail, a postcard, a scrap of map); sometimes a hand reaches up
+//          and catches it, sometimes a gust scatters the words and they
+//          settle; in a town the old sheet is folded and posted
+//   sky    over the desert and the lake a hot-air balloon rises with the line
+//          on a banner; over the fields a kite flies in trailing it
 //   sea    a plane dives into the water, a bottle bobs up, the cork pops
 //          and the rolled note inside opens out
 //   beach  a bottle washes in on the surf, or the line is written in the
 //          wet sand until a wave takes it
 //   chorus a flock overtakes us and writes the line across the sky, a
 //          plane zipping along under each word as it's sung
-// At night, paper lanterns drift up; over water, gulls and a lighthouse.
+// At night, paper lanterns drift up; over water, gulls and a lighthouse whose
+// beam sweeps across the line; snow falls on the village.
 import { el, css, anim, rand, pick, clamp, chance, sequencer, fontReady, useFonts, lyric } from './lib.js';
 
 const PLANE = `<svg viewBox="0 0 100 50"><path d="M2 26 98 4 40 30z" fill="#fbfaf4"/><path d="M40 30 98 4 52 46z" fill="#d8d3c5"/><path d="M40 30 52 46 46 33z" fill="#aea898"/></svg>`;
 const GULL = `<svg viewBox="0 0 20 8"><path d="M0 6 Q5 0 10 6 Q15 0 20 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>`;
+const HAND = (skin, cuff) => `<svg viewBox="0 0 60 124"><path d="M13 124 L15 78 L45 78 L47 124Z" fill="${cuff}"/><path d="M13 80 h34 v7 h-34z" fill="rgba(0,0,0,.18)"/>
+  <path d="M17 80 C 12 64 9 55 11 47 C 12 42 18 42 19 48 L21 58 L20 22 C 20 16 27 16 27 22 L28 48 L29 15 C 29 9 36 9 36 15 L36 48 L38 19 C 38 13 45 13 44 19 L43 52 L45 32 C 45 27 51 27 50 33 L47 62 C 46 72 45 77 44 80Z" fill="${skin}" stroke="rgba(80,40,20,.35)" stroke-width="1"/></svg>`;
+const SKINS = ['#f1c6a3', '#e2ae88', '#c68a62', '#9c6643', '#6e4429'];
+const POSTBOX = `<svg viewBox="0 0 60 132"><path d="M6 26 Q30 2 54 26Z" fill="#a8141f"/><rect x="6" y="22" width="48" height="104" rx="4" fill="#c8202b"/><rect x="2" y="21" width="56" height="7" rx="2" fill="#8f101a"/>
+  <rect x="14" y="38" width="32" height="5" rx="2" fill="#2a0a0c"/><rect x="18" y="54" width="24" height="15" rx="1" fill="#f3e3c0"/><path d="M21 59 h18 M21 64 h12" stroke="#8a2a20" stroke-width="1.4"/>
+  <path d="M10 30 v90" stroke="rgba(255,255,255,.18)" stroke-width="3"/><rect x="2" y="120" width="56" height="9" rx="2" fill="#8f101a"/><text x="30" y="98" text-anchor="middle" font-family="Georgia, serif" font-size="9" letter-spacing="1" fill="#f6d36b">POST</text></svg>`;
+const lens = (a, b) => `M50 4 C ${50 + a} 22 ${50 + a * 1.3} 70 ${50 + a * 0.24} 106 L ${50 + b * 0.24} 106 C ${50 + b * 1.3} 70 ${50 + b} 22 50 4Z`;
+let uid = 0;
+const BALLOON = (a, b) => { const id = 'bl' + (uid++); return `<svg viewBox="0 0 100 150" preserveAspectRatio="xMidYMid meet"><defs><radialGradient id="${id}" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></radialGradient></defs>
+  <path d="M50 2 C 80 2 98 26 96 52 C 94 76 70 92 62 108 L38 108 C 30 92 6 76 4 52 C 2 26 20 2 50 2Z" fill="${a}"/>
+  <path d="${lens(-46, -28)}" fill="${b}"/><path d="${lens(-8, 8)}" fill="${b}"/><path d="${lens(28, 46)}" fill="${b}"/>
+  <path d="M50 2 C 80 2 98 26 96 52 C 94 76 70 92 62 108 L38 108 C 30 92 6 76 4 52 C 2 26 20 2 50 2Z" fill="url(#${id})"/>
+  <path d="M39 108 L41 122 M61 108 L59 122 M46 108 L46 122 M54 108 L54 122" stroke="#5a3a20" stroke-width="1.2"/>
+  <path d="M46 112 q4 -9 8 0 q-4 5 -8 0z" fill="#ffb347"/><rect x="38" y="122" width="24" height="16" rx="2" fill="#9a6a3a"/><path d="M38 127 h24 M38 132 h24 M44 122 v16 M50 122 v16 M56 122 v16" stroke="#6e4826" stroke-width="1"/></svg>`; };
+const BALLOON_COLS = [['#e8483f', '#f6d55c'], ['#3d6fb6', '#f4efe2'], ['#2e9a7a', '#f2b33d'], ['#8a4fb4', '#f39ab5'], ['#f08a3c', '#2b4d8c']];
+const KITE = (a, b) => `<svg viewBox="0 0 100 140"><path d="M50 2 L92 48 L50 48Z" fill="${a}"/><path d="M50 2 L8 48 L50 48Z" fill="${b}"/><path d="M8 48 L50 138 L50 48Z" fill="${a}"/><path d="M92 48 L50 138 L50 48Z" fill="${b}"/>
+  <path d="M50 2 L50 138 M8 48 L92 48" stroke="rgba(60,30,10,.55)" stroke-width="2"/><path d="M50 2 L92 48 L50 138 L8 48Z" fill="none" stroke="rgba(0,0,0,.2)" stroke-width="1.5"/></svg>`;
+const TRAIN = (col) => `<svg viewBox="0 0 760 46" preserveAspectRatio="none">${[0, 1, 2, 3, 4, 5].map((i) => `<rect x="${i * 122}" y="4" width="118" height="34" rx="5" fill="${col}"/><rect x="${i * 122 + 8}" y="10" width="102" height="10" rx="2" fill="#fbe7b0" opacity=".9"/><rect x="${i * 122}" y="27" width="118" height="4" fill="rgba(0,0,0,.25)"/><circle cx="${i * 122 + 22}" cy="40" r="5" fill="#222"/><circle cx="${i * 122 + 96}" cy="40" r="5" fill="#222"/>`).join('')}<path d="M732 4 h12 q16 0 16 20 v14 h-28z" fill="${col}"/><rect x="742" y="10" width="11" height="9" rx="2" fill="#bfe0ff"/></svg>`;
 const BOTTLE = (glass) => `<svg viewBox="0 0 40 104">
   <path class="cork" d="M15.5 0 h9 a1 1 0 0 1 1 1 v6 h-11 v-6 a1 1 0 0 1 1-1z" fill="#b5834f"/>
   <path d="M14 7 h12 v18 c0 6 10 9 10 20 v52 a6 6 0 0 1 -6 6 h-20 a6 6 0 0 1 -6 -6 v-52 c0 -11 10 -14 10 -20z" fill="${glass}" fill-opacity=".6" stroke="rgba(255,255,255,.4)" stroke-width="1"/>
@@ -30,12 +55,18 @@ const HANDS = [
   { family: "'Patrick Hand', cursive", weight: 400, lh: 1.1 },
   { family: "'Special Elite', monospace", weight: 400, lh: 1.2 },
   { family: "'Reenie Beanie', cursive", weight: 400, lh: 1.05 },
+  { family: "'Gochi Hand', cursive", weight: 400, lh: 1.1 },
+  { family: "'Nanum Pen Script', cursive", weight: 400, lh: 0.95 },
+  { family: "'Gaegu', cursive", weight: 700, lh: 1.05 },
+  { family: "'Mynerve', cursive", weight: 400, lh: 1.15 },
 ];
 const PAPERS = [
   { cls: 'lined', ink: '#1d3a8f' },
   { cls: 'graph', ink: '#222' },
   { cls: 'kraft', ink: '#2a1a0e' },
   { cls: 'air', ink: '#a3162a' },
+  { cls: 'post', ink: '#23305e' },
+  { cls: 'map', ink: '#3a2312' },
 ];
 const NOTES = [
   { cls: 'parch', fam: "'Homemade Apple', cursive", w: 400, ink: '#3b2614', lh: 1.5 },
@@ -53,12 +84,17 @@ const SKYFACES = [
 // where we're flying over. water places slow the flight right down.
 const PLACES = [
   { id: 'town', sky: ['#3d4f86', '#b5627a', '#f19a5a', '#ffd38a'], sun: '#ffd27a', sunY: 58, far: '#7a5a78', near: '#3b2a3c', lit: '#ffcf6e', speed: 1 },
+  { id: 'rail', sky: ['#7ab0dc', '#b4d4ea', '#eef3e4', '#f6efd2'], sun: '#fff8d8', sunY: 28, far: '#9bb59a', near: '#6d9a55', speed: 1 },
   { id: 'fields', sky: ['#6aa6d8', '#9fc8e6', '#d7ecf2', '#f3f1dc'], sun: '#fff6d0', sunY: 26, far: '#8fb3a0', near: '#5d8a4e', speed: 1 },
+  { id: 'desert', sky: ['#3b6fb0', '#7fb1de', '#f2d9a8', '#f7c27a'], sun: '#fff1c2', sunY: 30, far: '#c47e55', near: '#dcae70', speed: 1.1 },
+  { id: 'lake', sky: ['#5d86c4', '#9cbde0', '#dbe9f0', '#f4efe0'], sun: '#fff8e0', sunY: 24, far: '#5d7092', near: '#33607e', speed: 0.4, glint: '255,255,255' },
   { id: 'coast', water: true, sky: ['#2f74b5', '#5aa0d6', '#a8d4ee', '#e9f4f4'], sun: '#ffffff', sunY: 22, far: '#4f8db0', near: '#3a7fa2', speed: 0.22, gull: '#2a3440' },
-  { id: 'ocean', water: true, sky: ['#1b2350', '#5b3c70', '#d0705f', '#f6ad62'], sun: '#ffc478', sunY: 50, far: '#4a3550', near: '#1c1a34', speed: 0.45, gull: '#1a1426', glint: '255,200,140' },
+  { id: 'harbour', water: true, sky: ['#26335e', '#6b4e7e', '#e08a6a', '#f8c890'], sun: '#ffcf8a', sunY: 48, far: '#3a3050', near: '#1d2742', speed: 0.3, gull: '#1a1426', glint: '255,190,130', beam: true },
+  { id: 'ocean', water: true, sky: ['#1b2350', '#5b3c70', '#d0705f', '#f6ad62'], sun: '#ffc478', sunY: 50, far: '#4a3550', near: '#1c1a34', speed: 0.45, gull: '#1a1426', glint: '255,200,140', beam: true },
+  { id: 'snow', night: true, snow: true, sky: ['#141c3e', '#2e3d6e', '#6f82ae', '#b9c6de'], sun: '#f2f4ff', sunY: 18, far: '#a9b8d2', near: '#e9eff8', lit: '#ffd27a', speed: 0.8 },
   { id: 'city', night: true, sky: ['#0b0f2a', '#1f1f4f', '#4a2f6b', '#a2557a'], sun: '#f4e9ff', sunY: 20, far: '#2a2950', near: '#121230', lit: '#ffd98a', speed: 1 },
 ];
-const MOONLIT = { sky: ['#03050f', '#0a1230', '#18234a', '#2a3560'], sun: '#e1e8ff', sunY: 22, far: '#16224a', near: '#070d22', gull: '#0a0d1a', glint: '200,215,255', night: true };
+const MOONLIT = { sky: ['#03050f', '#0a1230', '#18234a', '#2a3560'], sun: '#e1e8ff', sunY: 22, far: '#16224a', near: '#070d22', gull: '#0a0d1a', glint: '200,215,255', night: true, beam: true };
 
 css('plane', `
 .sc-plane { overflow: hidden; }
@@ -136,6 +172,43 @@ css('plane', `
   text-shadow: 0 0 .18em rgba(255,255,255,.9), 0 0 .5em rgba(255,255,255,.5), 0 .04em .06em rgba(20,30,70,.45); }
 .sc-plane .skyline .lw:not(.wait) { animation: pl-smoke .6s ease-out; }
 @keyframes pl-smoke { from { clip-path: inset(-30% 100% -30% 0); filter: blur(3px); } to { clip-path: inset(-30% -10% -30% 0); filter: none; } }
+
+/* postcards and scraps of map */
+.sc-plane .sheet.post { background: linear-gradient(90deg, transparent 53.2%, rgba(90,70,50,.4) 53.2%, rgba(90,70,50,.4) 53.5%, transparent 53.5%), linear-gradient(#fbf6e9, #f1e8d2); }
+.sc-plane .sheet.post .stamp { top: 7%; right: 6%; width: 13%; }
+.sc-plane .sheet.post .addr { position: absolute; left: 58%; right: 6%; top: 44%; display: grid; gap: .5em; color: var(--ink); opacity: .8; line-height: 1.1; }
+.sc-plane .sheet.post .addr i { display: block; border-bottom: 1px solid rgba(90,70,50,.45); font-style: normal; white-space: nowrap; overflow: hidden; }
+.sc-plane .pmark { position: absolute; right: 14%; top: 9%; width: 19%; aspect-ratio: 1; border-radius: 50%; border: .35vmin solid rgba(40,40,100,.5); rotate: -14deg;
+  display: grid; place-items: center; font: 700 1.3vmin / 1 'Special Elite', monospace; color: rgba(40,40,100,.6); text-align: center; }
+.sc-plane .sheet.map { padding-left: 8%; clip-path: polygon(0 3%, 6% 0, 14% 2%, 25% 0, 38% 3%, 52% 1%, 66% 3%, 80% 0, 92% 2%, 100% 0, 99% 22%, 100% 48%, 98% 70%, 100% 100%, 86% 98%, 70% 100%, 55% 97%, 40% 100%, 24% 98%, 10% 100%, 0 97%, 2% 74%, 0 50%, 1% 24%);
+  background: repeating-radial-gradient(ellipse at 74% 26%, transparent 0 16px, rgba(150,110,60,.2) 16px 17px), linear-gradient(118deg, transparent 38%, rgba(80,140,200,.4) 38% 40.5%, transparent 40.5%),
+    repeating-linear-gradient(90deg, transparent 0 59px, rgba(120,90,50,.16) 59px 60px), repeating-linear-gradient(0deg, transparent 0 59px, rgba(120,90,50,.16) 59px 60px), linear-gradient(#efe4c8, #e2d2ad); }
+.sc-plane .sheet.map::before { content: '✕'; position: absolute; right: 12%; bottom: 14%; color: #b3262c; font: 700 3.4vmin / 1 sans-serif; opacity: .8; }
+
+/* balloons and kites carry the line on a banner */
+.sc-plane .flyer { position: absolute; z-index: 4; transform-origin: 50% 0; pointer-events: none; }
+.sc-plane .flyer svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 1vmin 1.2vmin rgba(20,10,30,.28)); }
+.sc-plane .flyer .ropes { position: absolute; inset: 0; filter: none; }
+.sc-plane .banner { position: absolute; z-index: 4; display: flex; padding: 3% 6%; color: var(--ink); box-shadow: 0 1vmin 1.6vmin rgba(20,10,30,.28); transform-origin: 50% 0; }
+.sc-plane .banner.cloth { background: repeating-linear-gradient(90deg, rgba(0,0,0,.035) 0 3px, transparent 3px 7px), linear-gradient(#fbf3df, #efe1c0); }
+.sc-plane .banner.silk { background: linear-gradient(100deg, #ffe9ef, #fff8f1 45%, #f1e5ff); }
+.sc-plane .banner.canvas { background: radial-gradient(rgba(60,40,20,.1) 1px, transparent 1.4px) 0 0 / 5px 5px, linear-gradient(#ece1c8, #dccdab); }
+.sc-plane .banner.ribbon { border-radius: .6vmin; background: linear-gradient(#fffaf0, #f6ecd8); border-top: .9vmin solid var(--rb); border-bottom: .9vmin solid var(--rb); }
+.sc-plane .banner .txt { --ljust: center; --lalign: center; --ghost: .12; }
+.sc-plane .kline { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; overflow: visible; }
+
+/* the rest of the journey */
+.sc-plane .streak { position: absolute; left: 0; top: 0; height: 2px; width: 22vmin; border-radius: 2px; background: linear-gradient(90deg, transparent, rgba(255,255,255,.85), transparent); z-index: 6; pointer-events: none; }
+.sc-plane .hand { position: absolute; left: 0; top: 0; width: 15vmin; z-index: 5; pointer-events: none; }
+.sc-plane .hand svg, .sc-plane .postbox svg { width: 100%; display: block; filter: drop-shadow(0 1vmin 1.2vmin rgba(0,0,0,.35)); }
+.sc-plane .postbox { position: absolute; bottom: 3%; width: 12vmin; z-index: 5; pointer-events: none; }
+.sc-plane .beam { position: absolute; left: 0; top: 0; width: 170vmax; height: 20vmin; translate: 0 -50%; transform-origin: 0 50%; z-index: 5; pointer-events: none; mix-blend-mode: screen; opacity: 0;
+  background: linear-gradient(90deg, rgba(255,244,200,.8), rgba(255,240,190,.3) 35%, transparent 80%); clip-path: polygon(0 48%, 100% 0, 100% 100%, 0 52%); filter: blur(2px); }
+.sc-plane .train { position: absolute; left: 0; top: 0; z-index: 2; pointer-events: none; display: none; }
+.sc-plane .train svg { display: block; width: 100%; height: 100%; }
+.sc-plane .snowfall { position: absolute; inset: 0; z-index: 6; pointer-events: none; opacity: 0; transition: opacity .8s;
+  background: radial-gradient(circle, rgba(255,255,255,.95) 1.4px, transparent 2px) 0 0 / 61px 53px, radial-gradient(circle, rgba(255,255,255,.7) 1px, transparent 1.6px) 17px 29px / 37px 41px,
+    radial-gradient(circle, rgba(255,255,255,.9) 2.4px, transparent 3.2px) 40px 10px / 113px 97px; }
 `);
 
 const rng = (seed) => { let s = seed; return () => ((s = (s * 9301 + 49297) % 233280) / 233280); };
@@ -163,6 +236,63 @@ function placeSVG(p, seed) {
     const mx = W * 0.62;
     o += `<polygon points="${mx - 16},${H * 0.55} ${mx + 16},${H * 0.55} ${mx + 8},${H * 0.3} ${mx - 8},${H * 0.3}" fill="#efe7d6"/>`;
     for (let k = 0; k < 4; k++) o += `<rect x="${mx - 3}" y="${H * 0.3 - 70}" width="6" height="70" fill="#efe7d6" transform="rotate(${k * 90 + 20} ${mx} ${H * 0.3})"/>`;
+  } else if (p.id === 'rail') {
+    // poles and wires, the track, then fields running down to us
+    o += `<rect width="${W}" height="${H}" fill="${p.near}"/>`;
+    for (let i = 0; i < 9; i++) o += `<path d="M${i * 180} ${H * 0.3} L${i * 180 + 180} ${H * 0.3} L${i * 180 + 240} ${H} L${i * 180 - 30} ${H}Z" fill="${['#7fae5e', '#d2bd62', '#679a4b', '#b3aa55'][i % 4]}" opacity=".9"/>`;
+    o += `<rect y="${H * 0.17}" width="${W}" height="${H * 0.1}" fill="#8b8072"/>`;
+    for (let x = 0; x < W; x += 22) o += `<rect x="${x}" y="${H * 0.185}" width="10" height="${H * 0.07}" fill="#5a4636"/>`;
+    o += `<rect y="${H * 0.195}" width="${W}" height="4" fill="#c9ccd2"/><rect y="${H * 0.24}" width="${W}" height="4" fill="#c9ccd2"/>`;
+    let wire = `M0 ${H * 0.03}`;
+    for (let x = 0; x <= W; x += 160) { o += `<rect x="${x}" y="0" width="5" height="${H * 0.17}" fill="#4a3a2a"/><rect x="${x - 10}" y="${H * 0.02}" width="25" height="4" fill="#4a3a2a"/>`; wire += ` Q ${x + 80} ${H * 0.08} ${x + 160} ${H * 0.03}`; }
+    o += `<path d="${wire}" stroke="#2b2b2b" stroke-width="1.5" fill="none"/>`;
+    for (let i = 0; i < 14; i++) { const x = r() * W, y = H * (0.45 + r() * 0.4); o += `<rect x="${x - 3}" y="${y}" width="6" height="26" fill="#3d2b1a"/><circle cx="${x}" cy="${y - 6}" r="${16 + r() * 12}" fill="#3a6a38"/>`; }
+  } else if (p.id === 'desert') {
+    // sand, a two-lane road, cacti and telegraph poles
+    o += `<rect width="${W}" height="${H}" fill="${p.near}"/><rect y="${H * 0.32}" width="${W}" height="${H * 0.2}" fill="#45444a"/>`;
+    o += `<rect y="${H * 0.33}" width="${W}" height="3" fill="#d9d2c0"/><rect y="${H * 0.505}" width="${W}" height="3" fill="#d9d2c0"/>`;
+    for (let x = 0; x < W; x += 90) o += `<rect x="${x}" y="${H * 0.418}" width="46" height="5" fill="#f2c94c"/>`;
+    for (let x = 30; x < W; x += 210) o += `<rect x="${x}" y="0" width="5" height="${H * 0.3}" fill="#5a4030"/><rect x="${x - 12}" y="${H * 0.02}" width="29" height="4" fill="#5a4030"/>`;
+    for (let i = 0; i < 9; i++) {
+      const x = r() * W, y = H * (r() < 0.4 ? 0.06 + r() * 0.12 : 0.62 + r() * 0.28), h = 50 + r() * 60, c = '#3f7a46';
+      o += `<rect x="${x}" y="${y}" width="12" height="${h}" rx="6" fill="${c}"/><path d="M${x} ${y + h * 0.45} h-12 a6 6 0 0 1 -6 -6 v-${h * 0.25}" stroke="${c}" stroke-width="10" stroke-linecap="round" fill="none"/><path d="M${x + 12} ${y + h * 0.3} h12 a6 6 0 0 0 6 -6 v-${h * 0.2}" stroke="${c}" stroke-width="10" stroke-linecap="round" fill="none"/>`;
+    }
+    for (let i = 0; i < 30; i++) o += `<ellipse cx="${r() * W}" cy="${H * (0.58 + r() * 0.4)}" rx="${4 + r() * 8}" ry="${2 + r() * 3}" fill="rgba(120,70,30,.25)"/>`;
+  } else if (p.id === 'lake') {
+    // a pine shore, then still water holding the mountains upside down
+    o += `<defs><linearGradient id="lk${seed}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#86aac6"/><stop offset="1" stop-color="${p.near}"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#lk${seed})"/>`;
+    for (let x = -60; x < W; x += 200 + r() * 100) { const w = 160 + r() * 140, h = H * (0.25 + r() * 0.2); o += `<polygon points="${x},${H * 0.1} ${x + w / 2},${H * 0.1 + h} ${x + w},${H * 0.1}" fill="rgba(60,80,110,.28)"/>`; }
+    o += `<rect width="${W}" height="${H * 0.1}" fill="#2c4a37"/>`;
+    for (let x = 0; x < W; x += 14 + r() * 16) { const h = 24 + r() * 26; o += `<polygon points="${x},${H * 0.1} ${x + 9},${H * 0.1 - h} ${x + 18},${H * 0.1}" fill="#1e3a2a"/><polygon points="${x},${H * 0.1} ${x + 9},${H * 0.1 + h * 0.8} ${x + 18},${H * 0.1}" fill="rgba(20,50,40,.3)"/>`; }
+    for (let i = 0; i < 40; i++) o += `<path d="M${r() * W} ${H * (0.2 + r() * 0.78)} h${10 + r() * 30}" stroke="rgba(255,255,255,${0.15 + r() * 0.25})" stroke-width="2"/>`;
+    const dx = 200 + r() * 1000;
+    o += `<rect x="${dx}" y="${H * 0.1}" width="16" height="${H * 0.35}" fill="#6b4e33"/><rect x="${dx - 30}" y="${H * 0.42}" width="76" height="8" fill="#7a5a3c"/><path d="M${dx + 60} ${H * 0.62} q 40 14 80 0 l -8 10 h -64z" fill="#a0442e"/>`;
+  } else if (p.id === 'harbour') {
+    // moored boats on dusky water, a pier in front
+    o += `<defs><linearGradient id="hb${seed}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4b4a6e"/><stop offset="1" stop-color="${p.near}"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#hb${seed})"/>`;
+    for (let i = 1; i < 18; i++) { const y = H * (i / 18); o += `<path d="M0 ${y} ${[...Array(27)].map((_, k) => `q 15 -3 30 0 t 30 0`).join(' ')}" stroke="rgba(255,200,150,${(0.04 + (i / 18) * 0.08).toFixed(3)})" stroke-width="1.5" fill="none"/>`; }
+    for (let x = 40; x < W; x += 150 + r() * 90) {
+      const w = 70 + r() * 60, y = H * (0.22 + r() * 0.12), col = pick(['#e8e1d2', '#b8382e', '#2d5a8a', '#f2c14e', '#2f6b4f']);
+      o += `<path d="M${x} ${y} h${w} l-${w * 0.12} ${H * 0.07} h-${w * 0.76}z" fill="${col}"/><rect x="${x + w * 0.45}" y="${y - H * 0.28}" width="3" height="${H * 0.28}" fill="#e8e1d2"/><path d="M${x + w * 0.47} ${y - H * 0.26} L${x + w * 0.9} ${y - 4}" stroke="rgba(230,225,210,.6)" stroke-width="1.2"/>`;
+      o += `<path d="M${x + w * 0.12} ${y + H * 0.08} h${w * 0.76} l${w * 0.08} ${H * 0.05} h-${w * 0.92}z" fill="${col}" opacity=".22"/><rect x="${x + w * 0.45}" y="${y + H * 0.08}" width="3" height="${H * 0.2}" fill="rgba(230,225,210,.15)"/>`;
+      if (r() < 0.6) o += `<circle cx="${x + w * 0.47}" cy="${y - H * 0.28}" r="3" fill="#ffdc8a"/>`;
+    }
+    o += `<rect y="${H * 0.78}" width="${W}" height="${H * 0.22}" fill="#3a2a22"/>`;
+    for (let x = 0; x < W; x += 26) o += `<rect x="${x}" y="${H * 0.78}" width="24" height="${H * 0.22}" fill="${r() < 0.5 ? '#46342a' : '#3f2e25'}"/>`;
+    for (let x = 60; x < W; x += 240) o += `<rect x="${x}" y="${H * 0.72}" width="14" height="${H * 0.1}" rx="5" fill="#222"/>`;
+  } else if (p.id === 'snow') {
+    // a village under snow: lit windows, white roofs, pines with snow on
+    o += `<rect width="${W}" height="${H}" fill="${p.near}"/><rect width="${W}" height="${H * 0.12}" fill="#d6e0ee"/>`;
+    for (let x = 0; x < W;) {
+      if (r() < 0.3) { const h = 50 + r() * 50; o += `<polygon points="${x},${H * 0.5} ${x + 18},${H * 0.5 - h} ${x + 36},${H * 0.5}" fill="#1f3a34"/><polygon points="${x + 8},${H * 0.5 - h * 0.6} ${x + 18},${H * 0.5 - h} ${x + 28},${H * 0.5 - h * 0.6}" fill="#f7fbff"/>`; x += 40; continue; }
+      const w = 70 + r() * 60, h = 60 + r() * 50, base = H * 0.55, wall = pick(['#5a4048', '#6b4a3a', '#3f4a66', '#7a3e3a']);
+      o += `<rect x="${x}" y="${base - h}" width="${w}" height="${h}" fill="${wall}"/><polygon points="${x - 8},${base - h + 2} ${x + w / 2},${base - h - w * 0.42} ${x + w + 8},${base - h + 2}" fill="#f7fbff"/>`;
+      for (let k = 0; k < 2; k++) if (r() < 0.75) o += `<rect x="${x + 10 + k * (w - 34)}" y="${base - h + 16}" width="14" height="16" fill="${p.lit}" opacity="${0.7 + r() * 0.3}"/>`;
+      o += `<rect x="${x + w * 0.42}" y="${base - 26}" width="${w * 0.16}" height="26" fill="#2a1e1e"/>`;
+      x += w + 8 + r() * 14;
+    }
+    o += `<rect y="${H * 0.55}" width="${W}" height="${H * 0.45}" fill="#f2f6fc"/><path d="M0 ${H * 0.75} Q ${W * 0.25} ${H * 0.68} ${W * 0.5} ${H * 0.76} T ${W} ${H * 0.74}" stroke="rgba(140,160,200,.35)" stroke-width="10" fill="none"/>`;
+    for (let x = 30; x < W; x += 180) o += `<rect x="${x}" y="${H * 0.5}" width="4" height="${H * 0.12}" fill="#222"/><circle cx="${x + 2}" cy="${H * 0.5}" r="7" fill="#ffe0a0" opacity=".9"/>`;
   } else if (p.id === 'coast') {
     // surf at the top, a band of wet sand, then dry sand
     o += `<defs><linearGradient id="cw${seed}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${p.far}"/><stop offset="1" stop-color="#5fb3c9"/></linearGradient></defs>`;
@@ -197,6 +327,26 @@ function placeSVG(p, seed) {
 }
 function farSVG(p, seed) {
   const r = rng(seed);
+  if (p.id === 'lake') {
+    // snow-capped peaks behind the water
+    let o = '';
+    for (let x = -100; x < 1700; x += 150 + r() * 120) {
+      const w = 140 + r() * 120, top = 40 + r() * 140, h = 400 - top;
+      o += `<polygon points="${x - w},400 ${x},${top} ${x + w},400" fill="${r() < 0.5 ? p.far : '#6b7fa0'}"/><polygon points="${x - w * 0.22},${top + h * 0.22} ${x},${top} ${x + w * 0.22},${top + h * 0.22} ${x + w * 0.08},${top + h * 0.17} ${x - w * 0.06},${top + h * 0.24}" fill="#f3f6fb"/>`;
+    }
+    return `<svg viewBox="0 0 1600 400" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">${o}</svg>`;
+  }
+  if (p.id === 'desert') {
+    // flat-topped mesas
+    let o = '';
+    for (let x = 0; x < 1600; x += 180 + r() * 220) { const w = 120 + r() * 220, top = 180 + r() * 120; o += `<path d="M${x} 400 L${x + 30} ${top} H${x + w - 30} L${x + w} 400Z" fill="${p.far}"/><path d="M${x + 30} ${top} H${x + w - 30} l -6 14 H${x + 36}Z" fill="rgba(255,220,180,.35)"/>`; }
+    return `<svg viewBox="0 0 1600 400" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><rect y="370" width="1600" height="30" fill="${p.far}"/>${o}</svg>`;
+  }
+  if (p.id === 'snow') {
+    let d = 'M0 400 L0 260';
+    for (let x = 0; x <= 1600; x += 200) d += ` Q ${x + 100} ${170 + r() * 80} ${x + 200} ${240 + r() * 40}`;
+    return `<svg viewBox="0 0 1600 400" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><path d="${d} L1600 400Z" fill="${p.far}"/></svg>`;
+  }
   if (p.water) {
     // flat sea to the horizon and a lighthouse on its rock
     const lx = 260 + r() * 400, hz = 100;
@@ -215,7 +365,7 @@ function farSVG(p, seed) {
 export default function plane(root, ctx) {
   root.classList.add('sc-plane');
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  useFonts('Kalam:wght@400;700', 'Patrick+Hand', 'Reenie+Beanie', 'La+Belle+Aurore');
+  useFonts('Kalam:wght@400;700', 'Patrick+Hand', 'Reenie+Beanie', 'La+Belle+Aurore', 'Gochi+Hand', 'Nanum+Pen+Script', 'Gaegu:wght@700', 'Mynerve');
   const sky = el('div', 'sky', root);
   const stars = el('div', 'stars', root);
   const sun = el('div', 'sun', root);
@@ -240,6 +390,11 @@ export default function plane(root, ctx) {
   lead.innerHTML = PLANE;
   lead.style.opacity = 0;
   const fog = el('div', 'fog', root);
+  const beam = el('div', 'beam', root);
+  const snowfall = el('div', 'snowfall', root);
+  const train = el('div', 'train', world);
+  train.innerHTML = TRAIN(pick(['#c8323a', '#2d5a8a', '#2f6b4f']));
+  let trainX = -1, snowY = 0;
 
   const seq = sequencer();
   let W = 800, H = 600, t = 0, speed = 1, lands = [], P = PLACES[0];
@@ -263,7 +418,12 @@ export default function plane(root, ctx) {
     const far = el('div', 'land', world), near = el('div', 'land', world);
     far.innerHTML = farSVG(P, seed) + farSVG(P, seed);
     near.innerHTML = placeSVG(P, seed) + placeSVG(P, seed);
-    lands = [{ far, near, x: rand(0, 5) }];
+    // the lighthouse sits where farSVG's first random number put it
+    lands = [{ far, near, x: rand(0, 5), lx: P.water ? 260 + rng(seed)() * 400 : null }];
+    world.appendChild(train); // the train runs in front of the land
+    train.style.display = P.id === 'rail' ? 'block' : 'none';
+    trainX = -1;
+    snowfall.style.opacity = P.snow && !still ? 0.85 : 0;
     layoutLand();
     if (!P.water) { floats.forEach((f) => f.el.remove()); floats = []; gulls.forEach((g) => g.el.remove()); gulls = []; }
     if (!P.night) { lanterns.forEach((l) => l.el.remove()); lanterns = []; }
@@ -351,7 +511,7 @@ export default function plane(root, ctx) {
       const lyr = lyric(txt, l, { family: N.fam, weight: N.w, lineHeight: N.lh, maxSize: Math.min(110, nh * 0.32), gap: 0.24, fill: 0.92 });
       if (N.cls === 'lined') pg.style.setProperty('--lh', lyr.size * N.lh + 'px');
       // where the bottle ends up: below the note, on the water
-      const atSea = P.id === 'ocean';
+      const atSea = P.id !== 'coast';
       const bx = clamp(W * (sx + sw * rand(0.15, 0.85)) - bs() / 2, W * 0.04, W * 0.92);
       const by = atSea ? clamp(nearTop() + nearH() * rand(0.12, 0.35), H * 0.6, H * 0.84) : nearTop() + nearH() * 0.2;
       const f = makeFloat(bx, by - bs() * 2.1, pick(['#3f8a58', '#4e7e9a', '#7a5a2e', '#2f6d6a']));
@@ -393,10 +553,10 @@ export default function plane(root, ctx) {
     const Hd = pick([HANDS[0], HANDS[1], HANDS[2], HANDS[4]]);
     return fontReady(Hd.family, Hd.weight).then(() => {
       const tall = W < H;
-      const top = nearTop() + nearH() * (tall ? 0.33 : 0.24), bot = Math.min(H * (tall ? 0.87 : 0.93), nearTop() + nearH() * 0.86);
+      const top = nearTop() + nearH() * (tall ? 0.22 : 0.24), bot = Math.min(H * (tall ? 0.9 : 0.93), nearTop() + nearH() * 0.88);
       const box = el('div', 'sand', fx);
       const bw = W * (tall ? 0.9 : 0.78);
-      Object.assign(box.style, { left: W * (tall ? 0.07 : 0.16) + 'px', top: top + 'px', width: bw + 'px', height: bot - top + 'px', transform: `perspective(${tall ? 700 : 1100}px) rotateX(${tall ? 32 : 24}deg)` });
+      Object.assign(box.style, { left: W * (tall ? 0.07 : 0.11) + 'px', top: top + 'px', width: bw + 'px', height: bot - top + 'px', transform: `perspective(${tall ? 700 : 1100}px) rotateX(${tall ? 32 : 24}deg)` });
       const txt = el('div', 'txt', box);
       const lyr = lyric(txt, l, { family: Hd.family, weight: Hd.weight, lineHeight: 1.0, maxSize: (bot - top) * (tall ? 0.55 : 0.62), gap: 0.3, fill: 0.95, entrance: false, hero: false });
       const o = {
@@ -431,9 +591,20 @@ export default function plane(root, ctx) {
       Object.assign(sh.style, { width: sw + 'px', height: shh + 'px', left: clamp(fxp * W - sw / 2, W * 0.03, W * 0.97 - sw) + 'px', top: clamp(fyp * H - shh / 2, H * 0.04, H * 0.8 - shh) + 'px' });
       sh.style.setProperty('--lh', lhPx + 'px');
       sh.style.setProperty('--ink', Pp.ink);
-      if (Pp.cls === 'air') el('div', 'stamp', sh);
+      if (Pp.cls === 'air' || Pp.cls === 'post') el('div', 'stamp', sh);
+      if (Pp.cls === 'post') {
+        // padding in px: a % would be of the screen, not the card
+        sh.style.padding = `${shh * 0.13}px ${sw * 0.47}px ${shh * 0.13}px ${sw * 0.06}px`;
+        const pm = el('div', 'pmark', sh);
+        pm.textContent = P.id.toUpperCase().slice(0, 6);
+        const ad = el('div', 'addr', sh);
+        ad.style.font = `${Hd.weight} ${Math.round(shh * 0.064)}px ${Hd.family}`;
+        ad.style.color = Pp.ink;
+        ['to you,', pick(['the blue house', 'flat 4b', 'wherever you are', 'top floor', 'the end of the road']), pick(['far away', 'over the sea', 'somewhere warm', 'not here'])].forEach((t) => { const i = el('i', null, ad); i.textContent = t; });
+      }
       const txt = el('div', 'txt', sh);
       const b = { x: parseFloat(sh.style.left) + sw / 2, y: parseFloat(sh.style.top) + shh / 2 };
+      if (!still && !chorus && !P.water && chance(0.3)) catcher(b.x - W * 0.06, b.y - H * 0.03);
       if (!still) {
         lead.style.opacity = 1;
         const fromRight = chance(0.35);
@@ -449,8 +620,10 @@ export default function plane(root, ctx) {
         { clipPath: 'polygon(30% 20%, 80% 35%, 70% 85%, 15% 65%)', offset: 0.75 },
         { clipPath: 'polygon(0 0, 100% 0, 100% 100%, 0 100%)', opacity: 1 },
       ], { duration: still ? 10 : 1100, easing: 'cubic-bezier(.3,.7,.3,1)' });
-      const lyr = lyric(txt, l, { family: Hd.family, weight: Hd.weight, lineHeight: Hd.lh, maxSize: shh * 0.24, gap: 0.26 });
-      return { lyr, el: sh, rot: chorus ? rand(-2, 2) : rand(-7, 7), ph: rand(0, 6), sheet: true, retire() { flyAway(sh); } };
+      const lyr = lyric(txt, l, { family: Hd.family, weight: Hd.weight, lineHeight: Hd.lh, maxSize: shh * (Pp.cls === 'post' ? 0.2 : 0.24), gap: 0.26 });
+      if (!chorus && chance(0.22)) gust(lyr);
+      const postable = P.id === 'town' || P.id === 'snow';
+      return { lyr, el: sh, rot: chorus ? rand(-2, 2) : rand(-7, 7), ph: rand(0, 6), sheet: true, retire() { if (postable && chance(0.45)) post(sh); else flyAway(sh); } };
     });
   }
 
@@ -518,6 +691,151 @@ export default function plane(root, ctx) {
     lanterns.push(o);
   }
 
+  // ---- extras along the way ----
+  const hd = () => HANDS[hand++ % HANDS.length];
+
+  // a gust scatters the words; they blow back in and settle
+  function gust(lyr, d = chance(0.5) ? 1 : -1) {
+    if (still) return;
+    lyr.spans.forEach((sp, i) => {
+      anim(sp, [{ translate: `${d * rand(0.25, 0.6) * W}px ${rand(-0.22, 0.22) * H}px`, rotate: `${rand(-90, 90).toFixed(0)}deg`, opacity: 0 }, { translate: '0px 0px', rotate: '0deg' }],
+        { duration: rand(900, 1400), delay: 250 + i * 70, easing: 'cubic-bezier(.2,.8,.25,1)', fill: 'backwards' });
+    });
+    for (let i = 0; i < 8; i++) {
+      const k = el('div', 'streak', root);
+      const y = rand(0.1, 0.8) * H, from = d > 0 ? W * 1.1 : -W * 0.3, to = d > 0 ? -W * 0.3 : W * 1.1;
+      anim(k, [{ transform: `translate(${from}px, ${y}px)`, opacity: 0 }, { opacity: 0.9, offset: 0.3 }, { transform: `translate(${to}px, ${y + rand(-30, 30)}px)`, opacity: 0 }],
+        { duration: rand(500, 900), delay: i * 70, easing: 'ease-in-out', fill: 'backwards' }).finished.then(() => k.remove(), () => k.remove());
+    }
+  }
+
+  // a hand reaches up from below and catches the plane
+  function catcher(x, y) {
+    if (still) return;
+    const h = el('div', 'hand', root);
+    h.innerHTML = HAND(pick(SKINS), pick(['#3b4f7a', '#7a3b3b', '#3f5f45', '#d9cdb4', '#2b2b2b']));
+    const hw = Math.min(W, H) * 0.15;
+    const hx = x - hw * 0.45, hy = y - hw * 0.15;
+    anim(h, [{ transform: `translate(${hx}px, ${H * 1.05}px) rotate(8deg)` }, { transform: `translate(${hx}px, ${hy}px) rotate(-4deg)`, offset: 0.35 }, { transform: `translate(${hx}px, ${hy + 6}px) rotate(0deg)`, offset: 0.55 }, { transform: `translate(${hx}px, ${H * 1.05}px) rotate(6deg)` }],
+      { duration: 1800, easing: 'cubic-bezier(.3,.7,.3,1)' }).finished.then(() => h.remove(), () => h.remove());
+  }
+
+  // in a town or the village the old sheet is folded up and posted
+  function post(sh) {
+    const box = el('div', 'postbox', root);
+    box.innerHTML = POSTBOX;
+    const right = chance(0.5);
+    box.style[right ? 'right' : 'left'] = W < H ? '10%' : '7%';
+    const bw = Math.min(W, H) * 0.12, bh = bw * 132 / 60;
+    const slotX = right ? W * (W < H ? 0.9 : 0.93) - bw / 2 : W * (W < H ? 0.1 : 0.07) + bw / 2;
+    const slotY = H * 0.97 - bh + bh * 40 / 132;
+    const b = sh.getBoundingClientRect(), rb = root.getBoundingClientRect();
+    const cx = b.left - rb.left + b.width / 2, cy = b.top - rb.top + b.height / 2;
+    if (still) { sh.remove(); box.remove(); return; }
+    anim(box, [{ translate: '0 130%' }, { translate: '0 0', offset: 0.2 }, { translate: '0 0', offset: 0.8 }, { translate: '0 130%' }], { duration: 2600, easing: 'cubic-bezier(.3,.7,.3,1)' }).finished.then(() => box.remove(), () => box.remove());
+    anim(sh, [
+      { transform: sh.style.transform || 'none', clipPath: 'inset(0 0 0 0)', opacity: 1 },
+      { transform: `translate(${(slotX - cx) * 0.4}px, ${(slotY - cy) * 0.3}px) scale(.45) rotate(0deg)`, clipPath: 'inset(22% 0 22% 0)', opacity: 1, offset: 0.4 },
+      { transform: `translate(${slotX - cx}px, ${slotY - cy - bh * 0.04}px) scale(.12) rotate(0deg)`, clipPath: 'inset(30% 0 30% 0)', opacity: 1, offset: 0.85 },
+      { transform: `translate(${slotX - cx}px, ${slotY - cy + bh * 0.04}px) scale(.1)`, clipPath: 'inset(30% 0 30% 0)', opacity: 0 },
+    ], { duration: 1500, delay: 250, easing: 'cubic-bezier(.5,0,.4,1)', fill: 'forwards' }).finished.then(() => sh.remove(), () => sh.remove());
+  }
+
+  // the lighthouse lamp's place on screen, if it's in view
+  function lampAt() {
+    const L = lands[0];
+    if (!L || L.lx == null) return null;
+    const f = fracs(), off = (L.x * W * 0.035) % L.tw;
+    let x = -0.04 * W + (L.lx / 1600) * L.tw - off;
+    if (x < -0.04 * W - 10) x += L.tw;
+    const y = -0.04 * H + 1.08 * H * f.far + (18 / 400) * 0.48 * 1.08 * H;
+    return x > 0 && x < W ? { x, y } : null;
+  }
+  function sweep() {
+    if (still || !P.beam) return;
+    const at = lampAt();
+    if (!at) return;
+    Object.assign(beam.style, { left: at.x + 'px', top: at.y + 'px' });
+    const ltr = chance(0.5);
+    anim(beam, [{ rotate: ltr ? '-176deg' : '-4deg', opacity: 0 }, { opacity: 0.95, offset: 0.15 }, { opacity: 0.95, offset: 0.85 }, { rotate: ltr ? '-4deg' : '-176deg', opacity: 0 }], { duration: 3000, easing: 'ease-in-out' });
+  }
+
+  // over the desert and the lake: a hot-air balloon rises with a banner
+  function balloonLine(l) {
+    const Hd = hd();
+    return fontReady(Hd.family, Hd.weight).then(() => {
+      const tall = W < H;
+      const bw = tall ? W * 0.86 : Math.min(W * 0.5, H * 0.95), bnh = tall ? H * 0.2 : H * 0.25;
+      const balH = tall ? H * 0.24 : H * 0.34, balW = balH * 0.67, gap = H * 0.035;
+      const spots = [0.3, 0.7, 0.5];
+      let si; do { si = Math.floor(rand(0, spots.length)); } while (si === lastSpot);
+      lastSpot = si;
+      const cx = tall ? W * 0.5 : spots[si] * W;
+      const left = clamp(cx - bw / 2, W * 0.03, W * 0.97 - bw), top = H * (tall ? 0.04 : 0.03);
+      const rig = el('div', 'flyer', root);
+      Object.assign(rig.style, { left: left + 'px', top: top + 'px', width: bw + 'px', height: balH + gap + bnh + 'px' });
+      const bal = el('div', null, rig);
+      Object.assign(bal.style, { position: 'absolute', left: bw / 2 - balW / 2 + 'px', top: 0, width: balW + 'px', height: balH + 'px' });
+      bal.innerHTML = BALLOON(...pick(BALLOON_COLS));
+      // ropes from the basket down to the banner's corners
+      const by = balH * 138 / 150, bx0 = bw / 2 - balW * 0.12, bx1 = bw / 2 + balW * 0.12;
+      const ropes = el('div', 'ropes', rig);
+      ropes.innerHTML = `<svg width="${bw}" height="${balH + gap}" viewBox="0 0 ${bw} ${balH + gap}"><path d="M${bx0} ${by} L${bw * 0.08} ${balH + gap} M${bx1} ${by} L${bw * 0.92} ${balH + gap}" stroke="#5a3a20" stroke-width="1.5" fill="none"/></svg>`;
+      const ban = el('div', 'banner ' + pick(['cloth', 'silk', 'canvas']), rig);
+      Object.assign(ban.style, { left: 0, top: balH + gap + 'px', width: bw + 'px', height: bnh + 'px' });
+      ban.style.setProperty('--ink', pick(['#2a1a0e', '#1d3a8f', '#7a1f2b', '#23402c']));
+      const txt = el('div', 'txt', ban);
+      const lyr = lyric(txt, l, { family: Hd.family, weight: Hd.weight, lineHeight: Hd.lh, maxSize: bnh * 0.42, gap: 0.26 });
+      if (!still) anim(rig, [{ transform: `translateY(${H * 0.9}px) scale(.8)`, opacity: 0.4 }, { transform: 'none', opacity: 1 }], { duration: 1700, easing: 'cubic-bezier(.2,.7,.2,1)' });
+      return {
+        lyr, el: rig, ban, ph: rand(6), flyer: true,
+        retire() {
+          anim(rig, [{ transform: 'none', opacity: 1 }, { transform: `translate(${rand(-0.12, 0.12) * W}px, ${-H * 1.1}px) scale(.7)`, opacity: 0.5 }], { duration: still ? 10 : 2400, easing: 'cubic-bezier(.5,0,.7,1)', fill: 'forwards' }).finished.then(() => rig.remove(), () => rig.remove());
+        },
+      };
+    });
+  }
+
+  // over the fields: a kite flies in trailing the line on its ribbon
+  function kiteLine(l) {
+    const Hd = hd();
+    return fontReady(Hd.family, Hd.weight).then(() => {
+      const tall = W < H;
+      const fromLeft = chance(0.5);
+      const kw = tall ? W * 0.2 : H * 0.15, kh = kw * 1.4;
+      const kx = tall ? W * 0.4 : fromLeft ? W * 0.07 : W * 0.93 - kw, ky = H * (tall ? 0.03 : 0.05);
+      const rbw = tall ? W * 0.88 : W * 0.6, rbh = tall ? H * 0.2 : H * 0.26;
+      const rbx = tall ? W * 0.06 : fromLeft ? W * 0.24 : W * 0.16, rby = tall ? ky + kh + H * 0.03 : H * 0.17;
+      const kite = el('div', 'flyer', root);
+      Object.assign(kite.style, { left: kx + 'px', top: ky + 'px', width: kw + 'px', height: kh + 'px', transformOrigin: '50% 40%' });
+      kite.innerHTML = KITE(...pick([['#e8483f', '#f6d55c'], ['#2f74b5', '#f4efe2'], ['#f39ab5', '#8a4fb4'], ['#2e9a7a', '#f2b33d']]));
+      const line = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      line.setAttribute('class', 'kline');
+      line.innerHTML = '<path class="str" stroke="rgba(255,255,255,.85)" stroke-width="1.2" fill="none"/><path class="tail" stroke="#c8323a" stroke-width="2" fill="none"/><g class="bows" fill="#f6d55c"></g>';
+      root.appendChild(line);
+      const ban = el('div', 'banner ribbon', root);
+      Object.assign(ban.style, { left: rbx + 'px', top: rby + 'px', width: rbw + 'px', height: rbh + 'px', transformOrigin: fromLeft || tall ? '0 50%' : '100% 50%' });
+      ban.style.setProperty('--rb', pick(['#c8323a', '#2f74b5', '#2e9a7a', '#8a4fb4']));
+      ban.style.setProperty('--ink', pick(['#2a1a0e', '#1d3a8f', '#7a1f2b']));
+      const txt = el('div', 'txt', ban);
+      const lyr = lyric(txt, l, { family: Hd.family, weight: Hd.weight, lineHeight: Hd.lh, maxSize: rbh * 0.42, gap: 0.26 });
+      if (!still) {
+        anim(kite, [{ translate: `${fromLeft ? -W * 0.3 : W * 0.3}px ${H * 0.3}px`, rotate: fromLeft ? '-30deg' : '30deg' }, { translate: '0 0', rotate: '0deg' }], { duration: 1200, easing: 'cubic-bezier(.2,.7,.2,1)', composite: 'add' });
+        anim(ban, [{ clipPath: fromLeft || tall ? 'inset(0 100% 0 0)' : 'inset(0 0 0 100%)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 900, delay: 450, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'backwards' });
+        anim(line, [{ opacity: 0 }, { opacity: 1 }], { duration: 600, delay: 300, fill: 'backwards' });
+      }
+      const o = {
+        lyr, el: ban, kite, line, ph: rand(6), kx, ky, kw, kh, rbx, rby, rbw, rbh, fromLeft: fromLeft || tall, isKite: true,
+        retire() {
+          const go = (e) => anim(e, [{ opacity: 1, translate: '0 0' }, { opacity: 0, offset: 0.45 }, { opacity: 0, translate: `0px ${-H * 0.5}px` }], { duration: still ? 10 : 1100, easing: 'cubic-bezier(.5,0,.7,1)', fill: 'forwards' }).finished.then(() => e.remove(), () => e.remove());
+          [ban, kite, line].forEach(go);
+        },
+      };
+      if (chance(0.45)) gust(lyr, fromLeft ? 1 : -1);
+      return o;
+    });
+  }
+
   async function onLine(l) {
     const alive = seq.next();
     const chorus = !!l.isChorus;
@@ -534,24 +852,32 @@ export default function plane(root, ctx) {
     if (l.isGap) {
       if (nextP.water) { const f = makeFloat(-60, nearTop() + nearH() * rand(0.15, 0.4), pick(['#3f8a58', '#4e7e9a'])); f.leaving = true; f.vx = rand(40, 70); }
       if (P.night) for (let i = 0; i < 6; i++) lantern();
+      if (P.water) sweep();
       flock(3);
       return;
     }
+    const id = nextP.id;
     const kind = chorus && (turn || chance(0.5)) ? 'sky'
-      : nextP.id === 'ocean' ? 'bottle'
-      : nextP.id === 'coast' ? ((beachSand = !beachSand) ? 'sand' : 'bottle')
+      : id === 'ocean' || id === 'harbour' ? 'bottle'
+      : id === 'coast' ? ((beachSand = !beachSand) ? 'sand' : 'bottle')
+      : (id === 'desert' || id === 'lake') && chance(0.6) ? 'balloon'
+      : (id === 'fields' || id === 'rail') && chance(0.55) ? 'kite'
       : 'sheet';
     if (moving && !still) await new Promise((ok) => later(0.7, ok)); // come out of the cloud first
     if (!alive()) return;
-    const make = kind === 'sky' ? skyLine(l) : kind === 'bottle' ? bottleLine(l, chorus) : kind === 'sand' ? sandLine(l) : sheetLine(l, chorus);
+    const make = kind === 'sky' ? skyLine(l) : kind === 'bottle' ? bottleLine(l, chorus) : kind === 'sand' ? sandLine(l)
+      : kind === 'balloon' ? balloonLine(l) : kind === 'kite' ? kiteLine(l) : sheetLine(l, chorus);
     const c = await make;
     if (!alive()) { c.retire(); return; }
     cur = c;
     sun.style.opacity = c.sky ? 0.3 : 1;
     if (P.night && chorus) for (let i = 0; i < 4; i++) lantern();
+    if (P.water) later(kind === 'bottle' ? 1.1 : 0.3, sweep);
     if (said >= 0) c.lyr.light(said);
     if (!l.wordTimes?.length) c.lyr.light(c.lyr.spans.length - 1);
   }
+
+  function drop() { if (!cur) return; cur.el.remove(); cur.kite?.remove(); cur.line?.remove(); cur = null; }
 
   return {
     meta: 'light',
@@ -588,6 +914,21 @@ export default function plane(root, ctx) {
         p.el.style.transform = `translate(${(p.x * W).toFixed(1)}px, ${(p.y * H + Math.sin(t + p.y * 9) * 8).toFixed(1)}px) scale(${p.s}) rotate(${Math.sin(t * 0.8 + p.y * 5) * 6 - 6}deg)`;
       }
       if (P.glint) glint.style.backgroundPosition = `0 ${((t * 9) % 9).toFixed(1)}px`;
+      // snow over the village
+      if (P.snow && !still) {
+        snowY += dt;
+        const sx = Math.sin(t * 0.5) * 20;
+        snowfall.style.backgroundPosition = `${(sx - snowY * 10).toFixed(1)}px ${(snowY * 38).toFixed(1)}px, ${(17 + sx * 0.6).toFixed(1)}px ${(29 + snowY * 24).toFixed(1)}px, ${(40 - sx - snowY * 16).toFixed(1)}px ${(10 + snowY * 60).toFixed(1)}px`;
+      }
+      // a train along the track now and then
+      if (P.id === 'rail') {
+        const th = nearH() * 0.11, tw = th * 760 / 46;
+        if (trainX === -1) trainX = -tw * rand(0.2, 1);
+        trainX += dt * W * (still ? 0 : 0.14);
+        if (trainX > W * 1.1) trainX = -tw - rand(W * 0.3, W * 1.4);
+        // world is inset -4%, so offset by that
+        Object.assign(train.style, { width: tw + 'px', height: th + 'px', transform: `translate(${(trainX + 0.04 * W).toFixed(1)}px, ${(nearTop() + 0.04 * H + nearH() * 0.235 - th).toFixed(1)}px)` });
+      }
       // the bottles bob on the water and drift with it
       const ride = W * 0.12 * sp;
       const b = bs();
@@ -628,13 +969,29 @@ export default function plane(root, ctx) {
       // the current line rides along: sheets on the wind, sand drifting with the beach
       if (cur && !still) {
         if (cur.sheet) cur.el.style.transform = `translate(${(Math.sin(t * 0.7 + cur.ph) * 6).toFixed(1)}px, ${(Math.sin(t * 1.1 + cur.ph) * 9).toFixed(1)}px) rotate(${(cur.rot + Math.sin(t * 0.9 + cur.ph) * 1.6).toFixed(2)}deg)`;
-        else if (cur.sand && !cur.gone) { cur.x -= ride * dt * 0.35; cur.el.style.translate = `${cur.x.toFixed(1)}px 0`; }
+        else if (cur.sand && !cur.gone) { cur.x = Math.max(-W * 0.04, cur.x - ride * dt * 0.35); cur.el.style.translate = `${cur.x.toFixed(1)}px 0`; }
+        else if (cur.flyer) { cur.el.style.translate = `${(Math.sin(t * 0.4 + cur.ph) * 10).toFixed(1)}px ${(Math.sin(t * 0.7 + cur.ph) * 8).toFixed(1)}px`; cur.el.style.rotate = `${(Math.sin(t * 0.6 + cur.ph) * 1.6).toFixed(2)}deg`; cur.ban.style.transform = `skewY(${(Math.sin(t * 1.3 + cur.ph) * 1.2).toFixed(2)}deg)`; }
+        else if (cur.isKite) {
+          const c = cur, bx = Math.sin(t * 0.9 + c.ph) * 10, by = Math.sin(t * 1.4 + c.ph) * 8;
+          c.kite.style.translate = `${bx.toFixed(1)}px ${by.toFixed(1)}px`;
+          c.kite.style.rotate = `${(Math.sin(t * 1.1 + c.ph) * 7).toFixed(2)}deg`;
+          c.el.style.transform = `skewY(${(Math.sin(t * 1.6 + c.ph) * 1.6).toFixed(2)}deg) translateY(${(Math.sin(t * 1.2 + c.ph) * 4).toFixed(1)}px)`;
+          // the string runs to a flier below the screen, the tail to the ribbon's near end
+          const ax = c.kx + c.kw / 2 + bx, ay = c.ky + c.kh * 0.98 + by;
+          const gx = c.fromLeft ? W * 0.02 : W * 0.98;
+          c.line.querySelector('.str').setAttribute('d', `M${ax} ${ay - c.kh * 0.4} Q ${(ax + gx) / 2} ${H * 0.7} ${gx} ${H * 1.05}`);
+          const ex = c.fromLeft ? c.rbx : c.rbx + c.rbw, ey = c.rby + 4;
+          const w1 = Math.sin(t * 3 + c.ph) * 16, w2 = Math.cos(t * 2.4 + c.ph) * 14;
+          c.line.querySelector('.tail').setAttribute('d', `M${ax} ${ay} C ${ax + w1} ${ay + 40}, ${ex + w2} ${ey - 40}, ${ex} ${ey}`);
+          const bow = (k) => { const q = 1 - k, px = q * q * q * ax + 3 * q * q * k * (ax + w1) + 3 * q * k * k * (ex + w2) + k * k * k * ex, py = q * q * q * ay + 3 * q * q * k * (ay + 40) + 3 * q * k * k * (ey - 40) + k * k * k * ey; return `<path d="M${px - 7} ${py - 5} L${px + 7} ${py + 5} L${px + 7} ${py - 5} L${px - 7} ${py + 5}Z"/>`; };
+          c.line.querySelector('.bows').innerHTML = bow(0.3) + bow(0.6);
+        }
         else if (cur.el.classList.contains('note')) cur.el.style.translate = `${(Math.sin(t * 0.5 + cur.ph) * 4).toFixed(1)}px ${(Math.sin(t * 0.8 + cur.ph) * 5).toFixed(1)}px`;
       }
       if (!still) world.style.transform = `rotate(${(Math.sin(t * 0.25) * 1.4 * speed).toFixed(2)}deg) translateY(${(Math.sin(t * 0.4) * 1).toFixed(2)}%)`;
     },
-    onTrack() { cur?.el.remove(); cur = null; },
-    onReset() { cur?.el.remove(); cur = null; timers = []; },
+    onTrack() { drop(); },
+    onReset() { drop(); timers = []; },
     destroy() { seq.cancel(); ro.disconnect(); timers = []; root.getAnimations({ subtree: true }).forEach((a) => a.cancel()); },
   };
 }
