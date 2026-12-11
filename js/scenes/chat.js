@@ -8,7 +8,7 @@
 // loud lines echo big beside the phone. Now and then it leaves Messages
 // for a contact card, a call ringing in, a shared playlist or the camera
 // roll, each with the line in it.
-import { el, css, anim, rand, pick, chance, shuffle, clamp, sequencer, svg, fitRows, fontReady, useFonts } from './lib.js';
+import { el, css, anim, rand, pick, chance, shuffle, clamp, sequencer, svg, fitRows, fontReady, useFonts, paper, tape, tornPath, cutPath } from './lib.js';
 import { coversFor, GRADES } from './art.js';
 
 css('chat', `
@@ -237,9 +237,96 @@ css('chat', `
 .sc-chat .ph-cap small { display: block; color: #8e8e93; font-size: .56em; margin-bottom: .3em; font-weight: 400; }
 .sc-chat .ph-meta { position: absolute; top: calc(var(--w) * .16); left: 0; right: 0; text-align: center; font-size: .6em; color: #d1d1d6; }
 .sc-chat .echo.solid { -webkit-text-stroke: 0; } .sc-chat .echo.solid .lw.wait { color: rgba(255,255,255,.14); } .sc-chat .echo.solid .lw:not(.wait) { color: #fff; }
-.sc-chat .echo.tint { -webkit-text-stroke: 0; } .sc-chat .echo.tint .lw.wait { color: rgba(255,255,255,.12); } .sc-chat .echo.tint .lw:not(.wait) { color: color-mix(in srgb, var(--accent) 70%, #fff); text-shadow: 0 0 .25em color-mix(in srgb, var(--accent) 50%, transparent); }
+.sc-chat .echo.tint { -webkit-text-stroke: 0; } .sc-chat .echo.tint .lw.wait { color: rgba(255,255,255,.12); } .sc-chat .echo.tint .lw:not(.wait) { color: color-mix(in srgb, var(--accent) 70%, #fff); }
 .sc-chat .echo.shadow { -webkit-text-stroke: 0; } .sc-chat .echo.shadow .lw.wait { color: rgba(255,255,255,.12); } .sc-chat .echo.shadow .lw:not(.wait) { color: #fff; text-shadow: .06em .06em 0 color-mix(in srgb, var(--accent) 80%, #000); }
 @media (prefers-reduced-motion: reduce) { .sc-chat .cl-btns .yes b, .sc-chat .eqi u { animation: none; } }
+`);
+
+
+const INK = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160"><filter id="i"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.4 1.9"/></filter><rect width="100%" height="100%" filter="url(#i)"/></svg>')}")`;
+const SCRAPS = ['#1f8a86', '#d6336c', '#e8b73a', '#efe6d2', '#2f4fa8', '#f2c9b8', '#141414'];
+
+// the collage: the phone is black card mounted on cut newsprint and taped to a
+// board, with torn scraps of colour and the cover around it; the screen stays crisp
+css('chat-collage', `
+.sc-chat { background: #221b15; }
+.sc-chat .ground { position: absolute; inset: 0; --c: #2a2119; }
+.sc-chat .desk, .sc-chat .shine, .sc-chat .sbtn { display: none; }
+.sc-chat .scraps { position: absolute; inset: 0; pointer-events: none; }
+.sc-chat .kk-paperwrap { position: absolute; }
+.sc-chat .scrap { transition: translate 1.6s cubic-bezier(.22,1,.36,1), rotate 1.6s cubic-bezier(.22,1,.36,1); }
+.sc-chat .scrap .kk-paper { background-size: cover, 220px, 300px; background-position: center; }
+.sc-chat .scrap.pic .kk-paper::before { content: ''; position: absolute; inset: 0; background: var(--img) center / cover; filter: grayscale(1) contrast(1.4); mix-blend-mode: multiply; opacity: .9; }
+.sc-chat .scrap .word { position: absolute; left: 8%; bottom: 10%; font: 400 clamp(14px, 2.4vmin, 26px) / 1 'Special Elite', 'Courier New', monospace; color: #1a1714; letter-spacing: .02em; }
+.sc-chat .phone { background: none; box-shadow: none; border-radius: 0; filter: drop-shadow(0 .5vmin .6vmin rgba(10,6,2,.5)) drop-shadow(0 2.6vmin 3.4vmin rgba(10,6,2,.38)); }
+.sc-chat .mount { position: absolute; inset: -4.5% -8% -4.5% -8%; z-index: -1; }
+.sc-chat .mount .kk-paper { background-color: #ece3cf; }
+.sc-chat .mount .ruled { position: absolute; inset: 6% 7%; background: repeating-linear-gradient(transparent 0 calc(var(--w) * .07), rgba(31,138,134,.22) calc(var(--w) * .07) calc(var(--w) * .074)); clip-path: inherit; }
+.sc-chat .mount .scr { position: absolute; font: 400 calc(var(--w) * .07) / 1 'Permanent Marker', cursive; color: #d6336c; rotate: -8deg; white-space: nowrap; }
+.sc-chat .body { position: absolute; inset: 0; z-index: -1; border-radius: 16% 13% 15% 14% / 7.6% 7% 7.4% 7.8%; --c: #161413; }
+.sc-chat .body::after { content: ''; position: absolute; inset: 1.4%; border-radius: inherit; border: 1px dashed rgba(236,227,207,.16); }
+.sc-chat .phone > .kk-tape { z-index: 3; }
+.sc-chat .screen { box-shadow: 0 0 0 calc(var(--w) * .006) #050505; }
+.sc-chat .finger { position: absolute; z-index: 12; width: calc(var(--w) * .2); height: calc(var(--w) * .62); left: 50%; top: 115%; translate: -50% -4%; pointer-events: none; opacity: 0;
+  transition: left .42s cubic-bezier(.3,.7,.3,1), top .42s cubic-bezier(.3,.7,.3,1), opacity .3s, rotate .42s; transform-origin: 50% 0; rotate: -8deg; }
+.sc-chat .finger .skin { position: absolute; inset: 0; border-radius: 48% 48% 26% 26% / 18% 18% 6% 6%; --c: #e9b48f; }
+.sc-chat .finger .nail { position: absolute; left: 22%; right: 22%; top: 3.5%; height: 15%; border-radius: 46% 46% 30% 30%; background: #f6d9c6; box-shadow: inset 0 -.25em 0 rgba(160,90,60,.18); }
+.sc-chat .finger .knuckle { position: absolute; left: 28%; right: 30%; height: 1.5%; border-radius: 50%; background: rgba(140,70,40,.28); }
+.sc-chat .finger .cuff { position: absolute; left: -30%; right: -30%; top: 72%; bottom: -30%; --c: #2f4fa8; }
+.sc-chat .finger.on { opacity: 1; }
+.sc-chat .finger.press .skin { scale: .94; }
+.sc-chat .ripple { position: absolute; z-index: 11; width: calc(var(--w) * .16); aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; border: calc(var(--w) * .012) solid rgba(255,255,255,.85); pointer-events: none; }
+.sc-chat .msg.f-hand { font-family: 'Caveat', cursive; font-weight: 700; font-size: 1.32em; line-height: 1.02; letter-spacing: 0; }
+.sc-chat .msg.f-type { font-family: 'Special Elite', 'Courier New', monospace; letter-spacing: 0; }
+.sc-chat .echo { -webkit-text-stroke: 1.5px #efe6d2; }
+.sc-chat .echo .lw:not(.wait) { color: color-mix(in srgb, var(--accent) 55%, #efe6d2); }
+.sc-chat .echo.t-ransom, .sc-chat .echo.t-cutout, .sc-chat .echo.t-strip, .sc-chat .echo.t-stamp, .sc-chat .echo.t-marker { -webkit-text-stroke: 0; }
+.sc-chat .echo.t-ransom .lw, .sc-chat .echo.t-cutout .lw, .sc-chat .echo.t-strip .lw { display: inline-block; padding: .05em .16em .02em; margin: .05em .03em; background: var(--bg); color: var(--fg); rotate: var(--r); clip-path: var(--cp); transition: opacity .2s, translate .3s cubic-bezier(.3,1.4,.5,1); }
+.sc-chat .echo.t-ransom .lw.wait, .sc-chat .echo.t-cutout .lw.wait, .sc-chat .echo.t-strip .lw.wait { opacity: .16; translate: 0 .12em; color: var(--fg); }
+.sc-chat .echo.t-ransom .lw:not(.wait), .sc-chat .echo.t-cutout .lw:not(.wait), .sc-chat .echo.t-strip .lw:not(.wait) { color: var(--fg); }
+.sc-chat .echo.t-strip .lw { padding: .12em .3em .06em; margin: .12em .05em; }
+.sc-chat .echo.t-stamp { color: #e0473c; }
+.sc-chat .echo.t-stamp .in { display: inline-block; border: .07em solid currentColor; border-radius: .08em; padding: .12em .22em .06em; -webkit-mask: ${INK} 0 0 / 160px; mask: ${INK} 0 0 / 160px; }
+.sc-chat .echo.t-stamp .lw { transition: opacity .12s; } .sc-chat .echo.t-stamp .lw.wait { opacity: .12; color: currentColor; } .sc-chat .echo.t-stamp .lw:not(.wait) { color: currentColor; }
+.sc-chat .echo.t-marker .lw.wait { color: rgba(239,230,210,.12); } .sc-chat .echo.t-marker .lw:not(.wait) { color: var(--mk); }
+.sc-chat .hs { position: absolute; inset: 0; z-index: 7; overflow: hidden; color: #fff; display: flex; flex-direction: column; padding: calc(var(--w) * .16) calc(var(--w) * .05) 0; gap: calc(var(--w) * .04); }
+.sc-chat .hs-bg { position: absolute; inset: -10%; background: #2a2a2a center / cover; filter: saturate(1.25) brightness(.6) blur(3px); transform: scale(1.08); z-index: -1; }
+.sc-chat .hs-w { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--w) * .04); }
+.sc-chat .wg { border-radius: 1.1em; padding: .55em .7em; min-height: calc(var(--w) * .38); display: flex; flex-direction: column; font-size: .72em; line-height: 1.15; overflow: hidden; position: relative; }
+.sc-chat .wg small { font-size: .74em; font-weight: 600; opacity: .8; text-transform: uppercase; letter-spacing: .04em; }
+.sc-chat .wg.wide { grid-column: 1 / -1; min-height: calc(var(--w) * .3); }
+.sc-chat .wg.weather { background: linear-gradient(#3d7bd9, #1f4fa0); } .sc-chat .wg.weather b { font-size: 2.6em; font-weight: 300; line-height: 1; margin-top: auto; }
+.sc-chat .wg.cal { background: #fff; color: #111; } .sc-chat .wg.cal small { color: #e0473c; opacity: 1; } .sc-chat .wg.cal .d { font-size: 2.2em; font-weight: 300; line-height: 1; }
+.sc-chat .wg.cal .ev { margin-top: auto; border-left: .22em solid #d6336c; padding-left: .4em; font-weight: 600; }
+.sc-chat .wg.notes { background: #f7e27a; color: #2a220a; } .sc-chat .wg.notes small { color: #9a7a0a; opacity: 1; } .sc-chat .wg.notes .nt { font-weight: 600; margin-top: .3em; }
+.sc-chat .wg.music { background: #1d1d1f; flex-direction: row; gap: .6em; align-items: center; }
+.sc-chat .wg.music i { width: 34%; aspect-ratio: 1; border-radius: .5em; background: #444 center / cover; flex: none; }
+.sc-chat .wg.music .mt b { display: block; font-size: 1.05em; } .sc-chat .wg.music .mt span { opacity: .65; }
+.sc-chat .wg .lw.wait { opacity: .35; }
+.sc-chat .wg.lyr { box-shadow: 0 0 0 .14em #fff; }
+.sc-chat .wg.lyr .big { font-size: 1.5em; font-weight: 700; line-height: 1.08; letter-spacing: -.01em; }
+.sc-chat .hs-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: calc(var(--w) * .045) calc(var(--w) * .03); }
+.sc-chat .ap { display: flex; flex-direction: column; align-items: center; gap: .25em; min-width: 0; position: relative; }
+.sc-chat .ap i { width: 82%; aspect-ratio: 1; border-radius: 23%; display: grid; place-items: center; font: 700 calc(var(--w) * .07) / 1 'Archivo Black', sans-serif; font-style: normal; color: #fff; }
+.sc-chat .ap span { font-size: .5em; max-width: 112%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 3px rgba(0,0,0,.5); }
+.sc-chat .ap span.lw { font-weight: 700; font-size: .6em; transition: opacity .2s, color .2s; } .sc-chat .ap span.lw.wait { opacity: .35; }
+.sc-chat .ap span.lw:not(.wait) { color: #f7e27a; }
+.sc-chat .ap u { position: absolute; top: -.25em; right: 2%; min-width: 1.3em; height: 1.3em; border-radius: 99px; background: #ff3b30; color: #fff; font-size: .5em; font-weight: 700; text-decoration: none; display: grid; place-items: center; padding: 0 .3em; }
+.sc-chat .hs-dock { margin-top: auto; margin-bottom: calc(var(--w) * .05); padding: calc(var(--w) * .03); border-radius: 1.4em; background: rgba(255,255,255,.2); display: grid; grid-template-columns: repeat(4, 1fr); }
+.sc-chat .hs-dock span { display: none; }
+.sc-chat .ct { position: absolute; inset: 0; padding-top: calc(var(--w) * .14); background: #000; display: flex; flex-direction: column; }
+.sc-chat .ct h2 { margin: .1em 0 .2em; padding: 0 calc(var(--w) * .05); font-size: 1.45em; font-weight: 700; }
+.sc-chat .ct-rows { position: relative; flex: 1; overflow: hidden; }
+.sc-chat .ct-track { position: absolute; left: 0; right: 0; top: 0; }
+.sc-chat .ct-sec { padding: .15em calc(var(--w) * .05); font-size: .6em; font-weight: 700; color: #8e8e93; background: #111; }
+.sc-chat .ct-row { padding: .5em calc(var(--w) * .05); font-size: .8em; border-bottom: 1px solid rgba(255,255,255,.08); transition: background .2s; }
+.sc-chat .ct-row b { font-weight: 700; }
+.sc-chat .ct-row.star { font-size: 1.05em; font-weight: 600; line-height: 1.15; background: #1c1c1e; }
+.sc-chat .ct-row.hit { background: #3a3a3c; }
+.sc-chat .ct-abc { position: absolute; right: 1%; top: 18%; bottom: 8%; display: flex; flex-direction: column; justify-content: space-between; font-size: .42em; color: #0a84ff; font-weight: 600; }
+.sc-chat .ct-card { position: absolute; inset: 0; background: linear-gradient(#2c2c30, #000 50%); display: flex; flex-direction: column; align-items: center; padding-top: calc(var(--w) * .2); text-align: center; }
+.sc-chat .ct-card .cd-name { font-size: 1.5em; }
+@media (prefers-reduced-motion: reduce) { .sc-chat .finger, .sc-chat .scrap { transition: none; } }
 `);
 
 const TAPS = {
@@ -264,6 +351,15 @@ const ECHO_FACES = [
   { fam: "'Rubik Mono One'", w: 400, upper: true, cls: 'tint', lh: 1.02 },
   { fam: "'Shrikhand'", w: 400, cls: 'shadow', lh: 1.08 },
 ];
+const ECHO_TREATS = ['face', 'face', 'ransom', 'cutout', 'strip', 'stamp', 'marker'];
+const TREAT_FACE = {
+  ransom: { fam: "'Archivo Black'", w: 400, lh: 1.32 },
+  cutout: { fam: "'Anton'", w: 400, upper: true, lh: 1.22 },
+  strip: { fam: "'Special Elite'", w: 400, lh: 1.5 },
+  stamp: { fam: "'Rubik Mono One'", w: 400, upper: true, lh: 1.08 },
+  marker: { fam: "'Permanent Marker'", w: 400, lh: 1.05 },
+};
+const RANSOM_FACES = ["'Archivo Black'", "'Abril Fatface'", "'Special Elite'", "'Anton'", "'Bungee'", "'DM Serif Display'", "'Shrikhand'", "'Rubik Mono One'"];
 const PATHS = {
   phone: 'M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z',
   msg: 'M12 3C6.5 3 2 6.7 2 11.2c0 2.6 1.5 4.9 3.8 6.4L5 21l4-2.1c.9.2 1.9.3 3 .3 5.5 0 10-3.7 10-8.2S17.5 3 12 3z',
@@ -296,12 +392,24 @@ function words(parent, line, wait) {
 export default function chat(root, ctx) {
   root.classList.add('sc-chat');
   fontReady('Archivo Black', 400); // the echo is measured in it
-  el('div', 'desk', root);
+  el('div', 'ground kk-paper', root);
+  const scrapLayer = el('div', 'scraps', root);
   const echo = el('div', 'echo', root);
   const phone = el('div', 'phone', root);
-  [[18, 7], [27, 11], [40, 11]].forEach(([t, h], i) => Object.assign(el('div', 'sbtn', phone).style, { left: '-3px', top: t + '%', height: h + '%', ...(i === 0 ? { height: '5%' } : {}) }));
-  Object.assign(el('div', 'sbtn', phone).style, { right: '-3px', top: '30%', height: '15%' });
+  const mount = paper(phone, { cls: 'mount', color: '#ece3cf', cut: true });
+  el('div', 'ruled', mount.sheet);
+  const scrawl = el('div', 'scr', mount);
+  el('div', 'body kk-paper', phone);
   const screen = el('div', 'screen', phone);
+  tape(phone, { x: 8, y: 2, rot: -32, w: 'calc(var(--w) * .34)' });
+  tape(phone, { x: 92, y: 97.5, rot: -28, w: 'calc(var(--w) * .34)' });
+  if (chance(0.5)) tape(phone, { x: 94, y: 4, rot: 38, w: 'calc(var(--w) * .26)' });
+  // a cut-paper fingertip that taps, scrolls and swipes
+  const finger = el('div', 'finger', phone);
+  paper(finger, { cls: 'cuff', color: '#2f4fa8', torn: 't' }).style.inset = '';
+  el('div', 'skin kk-paper', finger);
+  el('div', 'nail', finger);
+  [30, 46].forEach((t) => { el('div', 'knuckle', finger).style.top = t + '%'; });
   el('div', 'island', screen);
   el('div', 'shine', screen);
   const status = el('div', 'sbar', screen);
@@ -368,6 +476,9 @@ export default function chat(root, ctx) {
   // ---- other apps: contact card, a call, a shared playlist, the camera roll
   const app = el('div', 'app', screen);
 
+  // ---- the home screen, reached by swiping up from the lock screen
+  const hs = el('div', 'hs', screen);
+
   // ---- the lock screen
   const lock = el('div', 'lock', screen);
   const lkBg = el('div', 'lk-bg', lock);
@@ -384,8 +495,8 @@ export default function chat(root, ctx) {
   let covers = [], current = null, rcpt = null, voice = null;
   let contacts = [], C = null, view = 'thread', mode = null, modeLines = 0, lastChorus = null, starContact = null, noteFrom = null;
   let paused = false, history = [];
-  let appContact = null, lastApp = null, facesReady = false;
-  useFonts('Instrument+Serif:ital@0;1', 'Bungee', 'Unbounded:wght@800', 'DM+Serif+Display', 'Rubik+Mono+One', 'Shrikhand')
+  let appContact = null, lastApp = null, facesReady = false, lastTreat = null, homeTarget = null;
+  useFonts('Instrument+Serif:ital@0;1', 'Bungee', 'Unbounded:wght@800', 'DM+Serif+Display', 'Rubik+Mono+One', 'Shrikhand', 'Special+Elite', 'Permanent+Marker', 'Caveat:wght@700', 'Anton', 'Abril+Fatface')
     .then(() => Promise.all(ECHO_FACES.map((f) => fontReady(f.fam, f.w)))).then(() => { facesReady = true; });
   const sent = new Map();
   const timeNow = () => new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
@@ -453,6 +564,75 @@ export default function chat(root, ctx) {
   function buzz() {
     if (reduce) return;
     A(phone, [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => ({ transform: i === 0 || i === 8 ? 'none' : `translateX(${i % 2 ? -1.2 : 1.2}%) rotate(${i % 2 ? -0.8 : 0.8}deg)` })), { duration: 420, easing: 'linear', fill: 'none' });
+  }
+
+  // ---- the finger: points at a spot of the phone (fractions), taps it with a ripple
+  const fpos = { x: 0.5, y: 1.15 };
+  function point(x, y, ms = 420) {
+    finger.style.transitionDuration = `${ms}ms, ${ms}ms, .3s, ${ms}ms`;
+    finger.classList.add('on');
+    finger.style.left = (x * 100).toFixed(2) + '%';
+    finger.style.top = (y * 100).toFixed(2) + '%';
+    finger.style.rotate = ((x - 0.5) * -26 - 4).toFixed(1) + 'deg';
+    fpos.x = x; fpos.y = y;
+  }
+  function fingerAway() { finger.classList.remove('on'); point(fpos.x > 0.5 ? 0.8 : 0.3, 1.2); finger.classList.remove('on'); }
+  function ripple(x, y) {
+    if (reduce) return;
+    const r = el('div', 'ripple', phone);
+    r.style.left = (x * 100) + '%'; r.style.top = (y * 100) + '%';
+    A(r, [{ transform: 'scale(.2)', opacity: 1 }, { transform: 'scale(1.4)', opacity: 0 }], { duration: 480, easing: 'cubic-bezier(.2,.8,.3,1)' }).finished.then(() => r.remove(), () => r.remove());
+  }
+  // where an element sits on the phone, as fractions of the phone
+  function spot(node) {
+    const pr = phone.getBoundingClientRect(), nr = node.getBoundingClientRect();
+    if (!pr.width) return { x: 0.5, y: 0.5 };
+    return { x: clamp((nr.left + nr.width / 2 - pr.left) / pr.width, 0.05, 0.95), y: clamp((nr.top + nr.height / 2 - pr.top) / pr.height, 0.05, 0.97) };
+  }
+  // move to the element, then press: calls done() at the moment of the tap
+  function tapOn(node, alive, done, lead = 420) {
+    if (!node?.isConnected) { done?.(); return; }
+    if (reduce) { done?.(); return; }
+    const s = spot(node);
+    point(s.x, s.y, lead);
+    later(() => {
+      if (!alive()) return;
+      const t = spot(node);
+      finger.classList.add('press'); ripple(t.x, t.y);
+      later(() => finger.classList.remove('press'), 140);
+      done?.();
+      later(() => { if (alive()) fingerAway(); }, 520);
+    }, lead + 60);
+  }
+  function swipeUp(alive, ms = 520) {
+    if (reduce) return;
+    point(0.5, 0.97, 260);
+    later(() => { if (alive()) point(0.52, 0.42, ms); }, 300);
+    later(() => { if (alive()) fingerAway(); }, 300 + ms + 120);
+  }
+
+  // ---- the board around the phone: torn scraps of colour and the cover, reshuffled at seams
+  const SCRAP_WORDS = ['side A', 'no. 7', 'replay', 'sat.', 'for u', 'track 4', 'kopi', 'live', 'again', 'xx'];
+  let scraps = [];
+  function layScraps() {
+    scrapLayer.textContent = '';
+    scraps = [];
+    const n = isTall() ? 4 : 7;
+    const cols = shuffle(SCRAPS.slice());
+    for (let i = 0; i < n; i++) {
+      const pic = i < 2 && imgsNow().length;
+      const w = paper(scrapLayer, { cls: 'scrap' + (pic ? ' pic' : ''), color: pic ? '#efe6d2' : cols[i % cols.length], torn: pick(['trbl', 'tb', 'rl', 'trl', 'brl']), dots: !pic && chance(0.4) ? 0.3 : 0 });
+      if (pic) w.sheet.style.setProperty('--img', `url("${pick(imgsNow())}")`);
+      const left = i % 2 ? rand(55, 92) : rand(-8, 30), top = rand(-10, 85);
+      Object.assign(w.style, { left: left + '%', top: top + '%', width: rand(14, 30) + 'vmax', height: rand(9, 22) + 'vmax', rotate: rand(-14, 14).toFixed(1) + 'deg' });
+      if (!pic && chance(0.35) && cols[i % cols.length] === '#efe6d2') el('div', 'word', w.sheet, pick(SCRAP_WORDS));
+      scraps.push(w);
+    }
+    if (chance(0.6)) tape(scrapLayer, { x: rand(10, 90), y: rand(10, 90), w: '12vmin' });
+  }
+  function shiftScraps() {
+    if (reduce) return;
+    scraps.forEach((w) => { w.style.translate = `${rand(-4, 4).toFixed(1)}vmin ${rand(-4, 4).toFixed(1)}vmin`; w.style.rotate = (parseFloat(w.style.rotate) + rand(-5, 5)).toFixed(1) + 'deg'; });
   }
 
   // ---- contacts
@@ -525,6 +705,14 @@ export default function chat(root, ctx) {
       if (reduce) app.style.display = 'none';
       else A(app, [{ transform: 'none', opacity: 1 }, { transform: 'scale(.94)', opacity: 0 }], { duration: 380, easing: 'cubic-bezier(.4,0,.2,1)' }).finished.then(() => { if (view !== 'app') app.style.display = 'none'; }, () => {});
     }
+    if (v === 'home') {
+      hs.style.display = '';
+      if (!reduce && was !== 'lock') A(hs, [{ transform: 'scale(1.12)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    } else if (was === 'home') {
+      // an app opening: the home screen pushes past the camera
+      if (reduce) hs.style.display = 'none';
+      else A(hs, [{ transform: 'none', opacity: 1 }, { transform: 'scale(1.25)', opacity: 0 }], { duration: 380, easing: 'cubic-bezier(.4,0,.2,1)' }).finished.then(() => { if (view !== 'home') hs.style.display = 'none'; }, () => {});
+    }
     if (v === 'inbox') {
       ib.style.display = '';
       if (!reduce && was === 'thread') A(ib, [{ transform: 'translateX(-30%)', opacity: 0.6 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' });
@@ -536,6 +724,7 @@ export default function chat(root, ctx) {
   ib.style.display = 'none';
   lock.style.display = 'none';
   app.style.display = 'none';
+  hs.style.display = 'none';
 
   // ---- thread messages
   function slideList(h) { if (!reduce && h) A(C.list, [{ transform: `translateY(${h}px)` }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2,.8,.3,1)' }); }
@@ -559,7 +748,7 @@ export default function chat(root, ctx) {
   }
   function bubble(side, text, { big = false, line = null, effect = null, from = null, quote = null } = {}) {
     const r = row(side, from);
-    const face = !line || big ? '' : pick(['', '', '', ' f-round', ' f-serif']);
+    const face = !line || big ? '' : pick(['', '', '', ' f-round', ' f-serif', ' f-hand', ' f-type']);
     const sms = side === 'me' && chance(0.12) ? ' sms' : '';
     const b = el('div', `msg tail kk-lyric${big ? ' big' : ''}${face}${sms}${effect === 'ink' ? ' ink' : ''}`);
     const spans = line ? words(b, line, line.wordTimes?.length || effect === 'ink') : (b.textContent = text, []);
@@ -730,20 +919,35 @@ export default function chat(root, ctx) {
     const sc = parseFloat(phone.style.scale) || 1;
     const room = (W - PW * sc) / 2 + Math.abs(tx) - W * 0.07;
     if (room < 170) return hide();
-    // a different face and treatment each time: outline, solid, glow, drop shadow
-    const f = facesReady ? pick(ECHO_FACES) : ECHO_FACES[0];
-    const fit = fitRows(f.upper ? line.text.toUpperCase() : line.text, { family: f.fam, weight: f.w, maxWidth: room, maxHeight: H * 0.72, maxSize: Math.min(130, H * 0.2), minSize: 20, lineHeight: f.lh });
+    // a different treatment each time, never the same twice running: the display
+    // faces, ransom-note scraps, cut-out letters, typed label strips, a rubber stamp, marker
+    const pool = facesReady ? ECHO_TREATS.filter((t) => t !== lastTreat) : ['face'];
+    const treat = pick(pool);
+    lastTreat = treat;
+    const f = treat === 'face' ? (facesReady ? pick(ECHO_FACES) : ECHO_FACES[0]) : TREAT_FACE[treat];
+    const pad = treat === 'face' || treat === 'marker' ? 1 : 0.86;
+    const fit = fitRows(f.upper ? line.text.toUpperCase() : line.text, { family: f.fam, weight: f.w, maxWidth: room * pad, maxHeight: H * 0.7, maxSize: Math.min(treat === 'stamp' ? 90 : 130, H * 0.2), minSize: 20, lineHeight: f.lh });
     if (fit.size < 30) return hide();
     echo.getAnimations().forEach((a) => a.cancel());
     echo.textContent = '';
-    echo.className = 'echo' + (f.cls ? ' ' + f.cls : '');
-    echoSpans = words(echo, line, !!line.wordTimes?.length);
+    echo.className = 'echo' + (treat === 'face' ? (f.cls ? ' ' + f.cls : '') : ' t-' + treat);
+    const holder = treat === 'stamp' ? el('span', 'in', echo) : echo;
+    echoSpans = words(holder, line, !!line.wordTimes?.length);
+    if (treat === 'ransom') echoSpans.forEach((sp) => {
+      const bg = pick(SCRAPS);
+      const fam = pick(RANSOM_FACES);
+      sp.style.cssText = `--bg:${bg};--fg:${bg === '#efe6d2' || bg === '#e8b73a' || bg === '#f2c9b8' ? '#1a1714' : '#f7f1e3'};--r:${rand(-6, 6).toFixed(1)}deg;--cp:${cutPath(3)};font-family:${fam};`;
+    });
+    if (treat === 'cutout') { const bg = pick(['#d6336c', '#1f8a86', '#2f4fa8', '#141414']); echoSpans.forEach((sp, i) => { sp.style.cssText = `--bg:${bg};--fg:#f7f1e3;--r:${(i % 2 ? 1 : -1) * rand(0.5, 3).toFixed(1)}deg;--cp:${tornPath('tb', 7, 9)};`; }); }
+    if (treat === 'strip') echoSpans.forEach((sp) => { sp.style.cssText = `--bg:#f4efe2;--fg:#1a1714;--r:${rand(-1.5, 1.5).toFixed(1)}deg;--cp:${tornPath('rl', 3, 12)};`; });
+    if (treat === 'marker') echo.style.setProperty('--mk', pick(['#e8b73a', '#efe6d2', '#f08fb0', '#7fd6cf']));
     const left = tx > 0;
     const blockH = fit.rows.length * fit.size * f.lh;
     Object.assign(echo.style, { width: room + 'px', left: left ? '4%' : 'auto', right: left ? 'auto' : '4%', top: rand(H * 0.06, Math.max(H * 0.06, H * 0.86 - blockH)) + 'px', textAlign: left ? 'left' : 'right',
-      font: `${f.italic ? 'italic ' : ''}${f.w} ${fit.size}px / ${f.lh} ${f.fam}`, textTransform: f.upper ? 'uppercase' : 'none', rotate: (chance(0.4) ? rand(-3, 3) : 0).toFixed(1) + 'deg' });
+      font: `${f.italic ? 'italic ' : ''}${f.w} ${fit.size}px / ${f.lh} ${f.fam}`, textTransform: f.upper ? 'uppercase' : 'none', rotate: (treat === 'stamp' ? rand(-9, -3) : chance(0.4) ? rand(-3, 3) : 0).toFixed(1) + 'deg' });
     echo.style.opacity = '0.95';
-    A(echo, [{ opacity: 0, transform: `translateY(${rand(10, 30)}px)` }, { opacity: 0.95, transform: 'none' }], { duration: 700, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'none' });
+    if (treat === 'stamp') A(echo, [{ opacity: 0, transform: 'scale(1.5)' }, { opacity: 0.95, transform: 'scale(.97)', offset: 0.6 }, { opacity: 0.95, transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.5,0,.6,1)', fill: 'none' });
+    else A(echo, [{ opacity: 0, transform: `translateY(${rand(10, 30)}px)` }, { opacity: 0.95, transform: 'none' }], { duration: 700, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'none' });
   }
 
   // ---- lock-screen notifications
@@ -823,7 +1027,7 @@ export default function chat(root, ctx) {
       const y = (starRow.r.offsetTop - target + ibRows.offsetTop + ib.offsetTop + starRow.r.offsetHeight / 2 + PW * 0.028) / (PH || 1);
       camera({ x: 0.5, y: clamp(y, 0.2, 0.8), zoom: 1.55, zoomTall: 1.14 });
     }, dur * 0.7);
-    later(() => { if (alive()) starRow.r.classList.add('tap'); }, Math.max(dur + 600, (line.duration || 2000) * 0.75));
+    later(() => { if (alive()) tapOn(starRow.r, alive, () => starRow.r.classList.add('tap')); }, Math.max(dur + 300, (line.duration || 2000) * 0.7));
     return spans;
   }
 
@@ -911,15 +1115,15 @@ export default function chat(root, ctx) {
     // picked up partway through, and the call timer runs
     later(() => {
       if (!alive()) return;
-      if (!reduce) A(yb, [{ transform: 'none' }, { transform: 'scale(.82)' }, { transform: 'none' }], { duration: 240 });
+      tapOn(yb, alive, () => { if (!reduce) A(yb, [{ transform: 'none' }, { transform: 'scale(.82)' }, { transform: 'none' }], { duration: 240 }); }, 380);
       later(() => {
         if (!alive()) return;
         app.classList.add('live'); noL.textContent = 'End';
         let t = 0;
         const tickCall = () => { if (!alive()) return; kind.textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; t++; later(tickCall, 1000); };
         tickCall();
-      }, 240);
-    }, Math.max(900, (line.duration || 2000) * 0.7));
+      }, reduce ? 240 : 700);
+    }, Math.max(900, (line.duration || 2000) * 0.6));
     appContact = c;
     return spans;
   }
@@ -988,14 +1192,155 @@ export default function chat(root, ctx) {
     return spans;
   }
 
+  // Contacts: the alphabet scrolls by, the finger taps the person named after the line, their card opens
+  function appContacts(line, alive) {
+    app.className = 'app';
+    const ct = el('div', 'ct', app);
+    const top = el('div', 'ap-top', ct); el('span', null, top, 'Lists'); el('span', null, top, '+');
+    el('h2', null, ct, 'Contacts');
+    el('div', 'ib-search', ct, '⌕  Search');
+    const rowsEl = el('div', 'ct-rows', ct);
+    const track = el('div', 'ct-track', rowsEl);
+    const abc = el('div', 'ct-abc', ct);
+    'ABCDEFGHIJKLMNOPQRSTUVWXYZ#'.split('').forEach((ch, i) => { if (i % 2 === 0 || !isTall()) el('span', null, abc, ch); });
+    const asName = line.text.length <= 36;
+    const c = asName ? makeContact(line.text) : freshContact();
+    c.lyric = asName;
+    const starName = c.name;
+    const names = shuffle(PEOPLE.concat(['Alex', 'Ben', 'Chloe', 'Dani', 'Eli', 'Farah', 'Gabe', 'Iris', 'Joel', 'Kim', 'Lucas', 'Maya', 'Nina', 'Omar', 'Pia', 'Quinn', 'Rosa', 'Sam', 'Tara', 'Uma', 'Vic', 'Yuki'])).slice(0, 22).map((n) => n.replace(/[^\p{L}\s()]/gu, '').trim()).filter(Boolean);
+    const all = names.map((n) => ({ n, star: false })).concat([{ n: starName, star: true }]);
+    all.sort((a, b) => a.n.localeCompare(b.n, undefined, { sensitivity: 'base' }));
+    let sec = '', starRow = null, spans = [];
+    for (const it of all) {
+      const L = (it.n.match(/\p{L}/u)?.[0] || '#').toUpperCase();
+      if (L !== sec) { sec = L; el('div', 'ct-sec', track, L); }
+      const r = el('div', 'ct-row' + (it.star ? ' star' : ''), track);
+      if (it.star) { starRow = r; if (asName) spans = words(r, line, wt(line)); else r.textContent = it.n; }
+      else { const parts = it.n.split(' '); r.append(parts.slice(0, -1).join(' ') + (parts.length > 1 ? ' ' : '')); el('b', null, r, parts.slice(-1)[0]); }
+    }
+    const target = Math.max(0, starRow.offsetTop - rowsEl.clientHeight * 0.4);
+    const dur = reduce ? 0 : 1000;
+    if (dur) A(track, [{ transform: 'translateY(0)' }, { transform: `translateY(${-target * 1.06}px)`, offset: 0.82 }, { transform: `translateY(${-target}px)` }], { duration: dur, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'forwards' });
+    else track.style.transform = `translateY(${-target}px)`;
+    // the finger flicks the list, then taps the row
+    if (!reduce) { point(0.55, 0.78, 200); later(() => { if (alive()) point(0.55, 0.4, 700); }, 220); later(() => { if (alive()) fingerAway(); }, 980); }
+    later(() => { if (alive()) focusOn(starRow, 1.4, 1.08); }, dur * 0.8);
+    later(() => {
+      if (!alive()) return;
+      tapOn(starRow, alive, () => {
+        starRow.classList.add('hit');
+        later(() => {
+          if (!alive()) return;
+          // the card slides in, the name carried over with however much has been sung
+          const card = el('div', 'ct-card', ct);
+          avatarOf(el('div', 'avatar cd-av', card), c);
+          const nm = el('div', 'cd-name', card);
+          const sung = spans.filter((x) => !x.classList.contains('wait')).length;
+          if (asName) {
+            const cs = words(nm, line, wt(line));
+            cs.forEach((x, i) => i < sung && x.classList.remove('wait'));
+            if (current && current.spans === spans) current.spans = cs;
+          } else nm.textContent = starName;
+          el('div', 'cd-sub', card, pick(['mobile', 'iPhone', 'home', 'work']));
+          const acts = el('div', 'cd-acts', card);
+          [['message', 'msg'], ['call', 'phone'], ['video', 'video'], ['mail', 'mail']].forEach(([t, k]) => { const a = el('div', null, acts); icon(a, '', PATHS[k]); el('span', null, a, t); });
+          if (!reduce) A(card, [{ transform: 'translateX(100%)' }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)' });
+          camera({ x: 0.5, y: 0.34, zoom: 1.35, zoomTall: 1.06 });
+          // and the message button gets tapped, so the next line opens their thread
+          later(() => { if (alive()) tapOn(acts.firstChild, alive, null, 360); }, 650);
+        }, 200);
+      });
+    }, Math.max(dur + 300, (line.duration || 2000) * 0.42));
+    appContact = c;
+    return spans;
+  }
+
+  // the home screen: the line is a calendar event, a note, the city on the weather,
+  // the song on the music widget, or spelled out a word per app across the grid
+  const APPS = [['Phone', '#30d158', 'P'], ['Mail', '#0a84ff', 'M'], ['Music', '#ff375f', '♪'], ['Photos', '#ff9f0a', '✿'], ['Camera', '#636366', 'C'], ['Maps', '#30b0c7', 'M'], ['Notes', '#e8b73a', 'N'], ['Clock', '#1c1c1e', '◷'],
+    ['Weather', '#3d7bd9', 'W'], ['Calendar', '#e0473c', '31'], ['Wallet', '#141414', 'W'], ['Podcasts', '#9b51e0', 'P'], ['Settings', '#8e8e93', '⚙'], ['Books', '#ff9f0a', 'B'], ['Health', '#ff375f', '♥'], ['Files', '#0a84ff', 'F']];
+  function buildHome(line, alive) {
+    hs.textContent = '';
+    const bg = el('div', 'hs-bg', hs);
+    const imgs = imgsNow();
+    bg.style.backgroundImage = imgs.length ? `url("${pick(imgs)}")` : `linear-gradient(${pick(COLORS).join(',')})`;
+    const tall = isTall();
+    const where = line.isGap ? 'none' : line.words.length >= 2 && line.words.length <= 8 && chance(0.3) ? 'apps' : pick(line.text.length <= 22 ? ['event', 'note', 'weather', 'music'] : ['event', 'note', 'music']);
+    let spans = [], focus = null;
+    const wrow = el('div', 'hs-w', hs);
+    const d = new Date();
+    // the widgets
+    const kinds = shuffle(['weather', 'cal', 'notes', 'music']);
+    const want = { event: 'cal', note: 'notes', weather: 'weather', music: 'music' }[where];
+    const pickW = want ? [want].concat(kinds.filter((k) => k !== want)).slice(0, 2) : kinds.slice(0, 2);
+    pickW.forEach((k, i) => {
+      const lyr = k === want;
+      const w = el('div', `wg ${k}${lyr ? ' lyr' : ''}${k === 'music' ? ' wide' : ''}`, wrow);
+      if (lyr) focus = w;
+      if (k === 'weather') {
+        const city = el('small', null, w); if (lyr) { city.className = 'big'; city.style.textTransform = 'none'; spans = words(city, line, wt(line)); } else city.textContent = pick(['Singapore', 'Taipei', 'Kuala Lumpur', 'Brooklyn', 'London']);
+        el('b', null, w, Math.floor(rand(18, 33)) + '°');
+        el('span', null, w, pick(['Thunderstorms', 'Mostly Cloudy', 'Clear', 'Showers', 'Haze']));
+      } else if (k === 'cal') {
+        el('small', null, w, d.toLocaleDateString([], { weekday: 'long' }));
+        el('div', 'd', w, String(d.getDate()));
+        const ev = el('div', 'ev', w);
+        if (lyr) { ev.classList.add('big'); spans = words(ev, line, wt(line)); } else ev.textContent = pick(['karaoke 9pm', 'dinner w Mei', 'gym', 'no plans']);
+      } else if (k === 'notes') {
+        el('small', null, w, 'Notes');
+        const nt = el('div', 'nt', w);
+        if (lyr) { nt.classList.add('big'); spans = words(nt, line, wt(line)); } else nt.textContent = history.length ? pick(history) : pick(ASIDES);
+      } else {
+        paint(el('i', null, w), imgs);
+        const mt = el('div', 'mt', w);
+        const b = el('b', null, mt);
+        if (lyr) { b.classList.add('big'); spans = words(b, line, wt(line)); } else b.textContent = ctx.track?.name || 'Now Playing';
+        el('span', null, mt, (ctx.track?.artists || '').split(',')[0] || 'Music');
+      }
+      if (k === 'music' && i === 0) wrow.appendChild(w);
+    });
+    // the grid of apps, with badges; sometimes the line, a word per app
+    const grid = el('div', 'hs-grid', hs);
+    const n = tall ? 12 : 8;
+    const appsUse = shuffle(APPS.slice()).slice(0, n);
+    const slots = where === 'apps' ? Math.min(line.words.length, n) : 0;
+    const lw = where === 'apps' ? words(document.createElement('div'), line, wt(line)) : [];
+    appsUse.forEach(([name, col, glyph], i) => {
+      const a = el('div', 'ap', grid);
+      const ic = el('i', null, a, glyph); ic.style.background = col;
+      if (i < slots) { a.appendChild(lw[i]); if (i === slots - 1 && line.words.length > n) lw[i].textContent = line.words.slice(n - 1).join(' '); }
+      else el('span', null, a, name);
+      if (chance(0.22)) el('u', null, a, String(Math.floor(rand(1, 24))));
+    });
+    if (where === 'apps') { spans = lw.slice(0, slots); for (let k = slots; k < lw.length; k++) spans.push(lw[slots - 1]); focus = grid; }
+    // the dock, Messages with a badge on it
+    const dock = el('div', 'hs-dock', hs);
+    let msgs = null;
+    [['Phone', '#30d158', 'P'], ['Messages', '#30d158', '✉'], ['Safari', '#0a84ff', 'S'], ['Music', '#ff375f', '♪']].forEach(([name, col, glyph]) => {
+      const a = el('div', 'ap', dock);
+      el('i', null, a, glyph).style.background = col;
+      el('span', null, a, name);
+      if (name === 'Messages') { msgs = a; el('u', null, a, String(Math.floor(rand(2, 30)))); }
+    });
+    homeTarget = msgs;
+    if (focus) later(() => { if (alive()) focusOnHome(focus); }, reduce ? 0 : 520);
+    else camera(null);
+    return spans;
+  }
+  function focusOnHome(node) {
+    let y = node.offsetHeight / 2, n = node;
+    while (n && n !== hs) { y += n.offsetTop; n = n.offsetParent; }
+    camera({ x: 0.5, y: clamp((y + PW * 0.028) / (PH || 1), 0.22, 0.78), zoom: 1.4, zoomTall: 1.08 });
+  }
+
   function buildApp(line, alive) {
-    const kinds = ['card', 'call', 'playlist', 'photos'].filter((k) => k !== lastApp);
+    const kinds = ['card', 'call', 'playlist', 'photos', 'contacts', 'contacts'].filter((k) => k !== lastApp);
     const kind = pick(kinds);
     lastApp = kind;
     app.textContent = '';
     app.style.transform = '';
     if (view === 'app' && !reduce) A(app, [{ opacity: 0, transform: 'translateX(8%)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)' });
-    return { card: appCard, call: appCall, playlist: appPlaylist, photos: appPhotos }[kind](line, alive);
+    return { card: appCard, call: appCall, playlist: appPlaylist, photos: appPhotos, contacts: appContacts }[kind](line, alive);
   }
 
   // ---- modes: what the phone is doing for this stretch of the song
@@ -1007,13 +1352,14 @@ export default function chat(root, ctx) {
       modeLines = 0;
       if (mode === null && ctx.mashup) return chorus ? 'group' : 'thread'; // in a mashup, open straight on a chat
       if (chorus) return chance(0.3) ? 'lock' : 'group';
-      return mode === null ? pick(['thread', 'inbox', 'lock', 'app']) : pick(['inbox', 'inbox', 'thread', 'lock', 'app', 'app']);
+      return mode === null ? pick(['thread', 'inbox', 'lock', 'app', 'home']) : pick(['inbox', 'inbox', 'thread', 'lock', 'app', 'app', 'home']);
     }
-    if (line.isGap) return chance(0.45) ? 'lock' : mode === 'inbox' || mode === 'app' ? 'thread' : mode;
+    if (line.isGap) return mode === 'home' ? 'home' : chance(0.45) ? 'lock' : mode === 'inbox' || mode === 'app' ? 'thread' : mode;
     if (mode === 'inbox') return 'thread';
+    if (mode === 'home') return modeLines >= 2 || chance(0.6) ? 'thread' : 'home';
     if (mode === 'app') return chance(0.2) ? 'app' : 'thread';
     if (mode === 'lock' && modeLines >= (chorus ? 4 : 2) && chance(0.6)) return 'unlock';
-    if (mode === 'thread' && modeLines >= 3 && chance(0.4)) return pick(['inbox', 'switch', 'lock', 'app', 'app']);
+    if (mode === 'thread' && modeLines >= 3 && chance(0.4)) return pick(['inbox', 'switch', 'lock', 'app', 'app', 'home']);
     if (mode === 'group' && modeLines >= 5 && chance(0.25)) return 'lock';
     if (mode === 'group' && modeLines >= 3 && chance(0.15)) return 'app';
     return mode;
@@ -1028,7 +1374,12 @@ export default function chat(root, ctx) {
     const prevMode = mode;
 
     // ---- moving between modes
+    const fromLock = prevMode === 'lock' && next !== 'lock';
+    if (fromLock) swipeUp(alive);
+    if (next !== mode && mode !== null && !line.isGap) shiftScraps();
+    if (next === 'unlock' && chance(0.5)) next = 'home';
     if (next === 'unlock') { next = 'thread'; openContact(noteFrom || C || freshContact(), 'none'); }
+    else if (next === 'thread' && prevMode === 'home') openContact(noteFrom && chance(0.5) ? noteFrom : freshContact(), 'none');
     else if (next === 'switch') { next = 'thread'; openContact(freshContact()); }
     else if (next === 'thread' && prevMode === 'inbox' && starContact) openContact(starContact, 'slide');
     else if (next === 'thread' && prevMode === 'app' && appContact) openContact(appContact, 'slide');
@@ -1036,7 +1387,10 @@ export default function chat(root, ctx) {
     else if (next === 'group' && (prevMode !== 'group' || !C?.group)) openContact(contacts.find((c) => c.group) || makeContact(pick(GROUPS), { group: true }), prevMode === 'thread' ? 'slide' : 'none');
     if (next !== mode) { mode = next; modeLines = 0; }
     modeLines++;
-    show(mode === 'group' ? 'thread' : mode);
+    // back out of a thread with a tap on the back arrow before the inbox shows
+    const viaBack = mode === 'inbox' && (prevMode === 'thread' || prevMode === 'group') && !reduce;
+    if (viaBack) tapOn(back, alive, () => { if (alive()) show('inbox'); }, 320);
+    else show(mode === 'group' ? 'thread' : mode);
     if (!line.isGap) { history.push(line.text); if (history.length > 30) history.shift(); }
 
     // ---- lock screen: each line is a notification, the phone buzzes on the table
@@ -1052,6 +1406,16 @@ export default function chat(root, ctx) {
       return;
     }
 
+    // ---- the home screen: the line's in a widget or across the apps, then Messages gets tapped
+    if (mode === 'home') {
+      const spans = buildHome(line, alive);
+      current = { spans };
+      setEcho(line.isChorus ? line : null);
+      if (!line.wordTimes?.length) spans.forEach((s) => s.classList.remove('wait'));
+      if (!line.isGap && homeTarget) later(() => { if (alive()) tapOn(homeTarget, alive); }, Math.max(1100, (line.duration || 2000) * 0.78));
+      return;
+    }
+
     // ---- another app: a contact card, a call, a playlist, the camera roll
     if (mode === 'app') {
       const spans = buildApp(line, alive);
@@ -1063,6 +1427,7 @@ export default function chat(root, ctx) {
 
     // ---- inbox: scroll to the contact named after the line
     if (mode === 'inbox') {
+      if (viaBack) { await wait(380); if (!alive()) return; }
       camera(null);
       const spans = buildInbox(line, alive);
       current = { spans };
@@ -1158,6 +1523,11 @@ export default function chat(root, ctx) {
     sent.clear(); rcpt = null; voice = null; current = null;
     notes.textContent = ''; ibTrack.textContent = '';
     view = 'thread'; lock.style.display = 'none'; ib.style.display = 'none'; app.style.display = 'none'; app.textContent = '';
+    hs.style.display = 'none'; hs.textContent = ''; homeTarget = null; lastTreat = null;
+    finger.classList.remove('on'); fingerAway();
+    layScraps();
+    scrawl.textContent = pick([ctx.track?.name ? ctx.track.name.slice(0, 22) : 'side A', 'call me', 'for later', 'xx', 'replay']);
+    Object.assign(scrawl.style, { top: '0.4%', left: rand(18, 46) + '%' });
     appContact = null; lastApp = null; pins.textContent = '';
     echo.getAnimations().forEach((a) => a.cancel());
     echo.style.opacity = '0';

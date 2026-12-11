@@ -13,7 +13,7 @@
 // printing out), the route map lighting up stop by stop, a passenger's phone
 // and newspaper, a tag sprayed on the carriage, the station announcement in
 // captions, and a different city out of the window at every stop.
-import { el, css, anim, rand, randi, pick, chance, sequencer, canvas, fontReady, room, lyric, useFonts, clamp } from './lib.js';
+import { el, css, anim, rand, randi, pick, chance, sequencer, canvas, fontReady, room, lyric, useFonts, clamp, tornPath, cutPath, tape } from './lib.js';
 import { artCycler, artFrame } from './art.js';
 
 const FAM = "'VT323', ui-monospace, monospace";
@@ -22,6 +22,8 @@ const ENAMEL = "'Overpass', system-ui, sans-serif";
 const STOPS = ['Kopitiam Square', 'Old Market', 'Harbour Road', 'Lantern St', 'Riverside', 'Clock Tower', 'Night Bazaar', 'Hill Park', 'Fountain Gate', 'Uncle’s Corner', 'Bay Front', 'Last Stop'];
 const ADS = [['Kopi O', 'kosong, always'], ['Night Owl FM', 'all hits, no sleep'], ['Lost & Found', 'level 2, desk 9'], ['Mind the gap', 'between us'], ['Teh tarik', 'pulled fresh']];
 const DOTS = 'radial-gradient(circle, #000 58%, transparent 62%) 0 0 / var(--dot) var(--dot)';
+const COATS = ['#2a3d66', '#7a3b2a', '#3d5a3a', '#e0242e', '#14a3a0', '#c9a24a', '#4a2f4f', '#f3efe6'];
+const SKINS = ['#c48a63', '#8a5a3c', '#e2b48f', '#5e3b28', '#d9a27a'];
 const LINES = ['#e2372b', '#1f8a4c', '#f2a900', '#2a64c8', '#8c3fb0'];
 const FLAP = "'Oswald', 'Archivo Black', sans-serif";
 const MONO = "'DM Mono', ui-monospace, monospace";
@@ -251,6 +253,50 @@ css('subway-x', `
 
 const SPEAKER = '<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg>';
 
+// ---- the collage layer: the carriage and the platform cut from card, enamel paper and tape
+const KK_GR = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="3" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .3  0 0 0 0 .26  0 0 0 0 .2  0 0 0 .6 0"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>')}")`;
+const KK_DOT = 'radial-gradient(circle, rgba(0,0,0,.5) 0 30%, transparent 34%) 0 0 / 4px 4px';
+css('subway-collage', `
+.sc-subway { --gr: ${KK_GR}; }
+.sc-subway::after { content: ''; position: absolute; inset: 0; z-index: 30; pointer-events: none; background: var(--gr); mix-blend-mode: multiply; opacity: .4; }
+.sc-subway .ceil { background-color: #e9e4d6 !important; background-image: var(--gr), repeating-linear-gradient(90deg, rgba(0,0,0,.06) 0 1px, transparent 1px 8%) !important; background-blend-mode: multiply; }
+.sc-subway .ceil::before { border-radius: 0; background: #fffbe8 !important; clip-path: ${cutPath(1)}; box-shadow: none; filter: drop-shadow(0 .3vmin .4vmin rgba(0,0,0,.2)); }
+.sc-subway .map::before { border-radius: 0; clip-path: ${tornPath('tb', 20)}; }
+.sc-subway .map i::before { box-shadow: 0 0 0 calc(var(--u) * .3) var(--line), .15vmin .3vmin .3vmin rgba(0,0,0,.3); }
+.sc-subway .map i.here::before { box-shadow: 0 0 0 calc(var(--u) * .35) var(--line), .15vmin .3vmin .4vmin rgba(0,0,0,.35); }
+.sc-subway .ad { border-radius: 0; clip-path: ${cutPath(1.2)}; box-shadow: none; filter: drop-shadow(.3vmin .5vmin .5vmin rgba(0,0,0,.35)); rotate: -.6deg; }
+.sc-subway .ad:last-child { rotate: .8deg; }
+.sc-subway .ad .pic { filter: contrast(1.1) saturate(.9); }
+.sc-subway .ad .pic::after { content: ''; position: absolute; inset: 0; background: ${KK_DOT}; opacity: .35; mix-blend-mode: multiply; }
+.sc-subway .ad::after { background: linear-gradient(transparent 50%, rgba(0,0,0,.7)); }
+.sc-subway .sign { border-radius: 0; background: #2c2e33 var(--gr); background-blend-mode: multiply; box-shadow: none; filter: drop-shadow(0 .5vmin .7vmin rgba(0,0,0,.35)); clip-path: ${cutPath(.8)}; }
+.sc-subway .matrix { border-radius: 0; }
+.sc-subway .lower { background: #a9ada3 var(--gr) !important; background-blend-mode: multiply; }
+.sc-subway .win { border-radius: 0; clip-path: polygon(1% 2%, 99% 0, 100% 97%, 0 100%); }
+.sc-subway .win::after { background: linear-gradient(115deg, rgba(255,255,255,.08), transparent 40%); }
+.sc-subway .mullion { background: #2b2d31 var(--gr); }
+.sc-subway .station .name, .sc-subway .pv .pname { border-radius: 0; clip-path: ${cutPath(1.5)}; background-color: #f7f5ee; background-image: var(--gr); background-blend-mode: multiply; box-shadow: inset 0 0 0 .14em var(--line); filter: drop-shadow(.2vmin .4vmin .4vmin rgba(0,0,0,.35)); }
+.sc-subway .pole { border-radius: 0; background: #c9ccc6 var(--gr); background-blend-mode: multiply; box-shadow: none; filter: drop-shadow(.4vmin .3vmin .4vmin rgba(0,0,0,.35)); clip-path: polygon(10% 0, 90% 0, 100% 100%, 0 100%); }
+.sc-subway .seat { background: #2f5f9e var(--gr); background-blend-mode: multiply; box-shadow: none; clip-path: ${tornPath('t', 3)}; }
+.sc-subway .seat::after { background: repeating-linear-gradient(45deg, rgba(255,210,63,.25) 0 2px, transparent 2px 9px), repeating-linear-gradient(-45deg, rgba(224,36,46,.2) 0 2px, transparent 2px 13px); }
+.sc-subway .rail { background: #d9dcd6 var(--gr); background-blend-mode: multiply; box-shadow: none; filter: drop-shadow(0 .3vmin .4vmin rgba(0,0,0,.3)); }
+.sc-subway .strap::before { background: #2a2a2a var(--gr); border-radius: 0; clip-path: polygon(0 0, 100% 0, 92% 100%, 8% 100%); }
+.sc-subway .strap::after { border-radius: 0; border: none; aspect-ratio: 1; background: #f2f2ee var(--gr); background-blend-mode: multiply;
+  clip-path: polygon(50% 0, 85% 15%, 100% 50%, 85% 85%, 50% 100%, 15% 85%, 0 50%, 15% 15%, 50% 0, 50% 22%, 30% 30%, 22% 50%, 30% 70%, 50% 78%, 70% 70%, 78% 50%, 70% 30%, 50% 22%); box-shadow: none; filter: drop-shadow(0 .4vmin .4vmin rgba(0,0,0,.35)); }
+.sc-subway .strap:nth-of-type(3n)::after { background-color: #ffd23f; }
+.sc-subway .pv .wall { background-color: #e7e1cf; background-blend-mode: multiply; }
+.sc-subway .pv .wall::before { content: ''; position: absolute; inset: 0; background: var(--gr); mix-blend-mode: multiply; }
+.sc-subway .pv .band { clip-path: ${tornPath('tb', 30)}; }
+.sc-subway .pv .edge { background: #5d5850 var(--gr); background-blend-mode: multiply; }
+.sc-subway .pv .edge::before { background: repeating-linear-gradient(90deg, #f2c400 0 3%, #2b2b2b 3% 4.5%); box-shadow: none; clip-path: ${tornPath('b', 40)}; }
+.sc-subway .pv .trn { border-radius: 0; clip-path: polygon(0 4%, 2% 0, 100% 0, 100% 100%, 0 100%); filter: drop-shadow(0 .6vmin .8vmin rgba(0,0,0,.4)); }
+.sc-subway .pv .board { border-radius: 0; background: #1d1f23 var(--gr); background-blend-mode: screen; box-shadow: none; filter: drop-shadow(.4vmin .8vmin 1vmin rgba(0,0,0,.45)); }
+.sc-subway .pv .board::after { display: none; }
+.sc-subway .pv .rod { background: #1b1a1b var(--gr); }
+.sc-subway .pv .lamp.on { box-shadow: none; }
+.sc-subway .kk-tape { z-index: 8; }
+`);
+
 export default function subway(root, ctx) {
   root.classList.add('sc-subway');
   const { stage } = room(root, { floor: false, light: false, grain: 0.1, vignette: 0.45 });
@@ -398,18 +444,31 @@ export default function subway(root, ctx) {
     const { g, w, h } = crowd;
     g.clearRect(0, 0, w, h);
     if (still || !w) return;
-    g.filter = 'blur(5px)'; g.globalAlpha = 0.75;
+    // passengers as cut-paper figures: coat, legs on pins, a head, a bag; a soft paper shadow under each
+    const poly = (pts, cx, base, H) => { g.beginPath(); pts.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](cx + x * H, base - y * H)); g.closePath(); g.fill(); };
     for (const p of people) {
       p.x += p.dir * p.v * dt; p.ph += dt * 6 * p.v / 0.05;
       if (p.x > 1.25 || p.x < -0.25) Object.assign(p, mkPerson(p.dir > 0 ? -0.2 : 1.2), { dir: p.dir });
+      p.coat ??= pick(COATS); p.skin ??= pick(SKINS); p.hat ??= chance(0.25);
       const H = h * 0.34 * p.s, cx = p.x * w, base = h * (1.08 + (p.s - 1) * 0.1);
-      g.fillStyle = `rgb(${p.shade},${p.shade - 1},${p.shade - 2})`;
-      const sw = Math.sin(p.ph) * H * 0.12;
-      g.fillRect(cx - H * 0.07 + sw * 0.5, base - H * 0.42, H * 0.06, H * 0.42);
-      g.fillRect(cx + H * 0.01 - sw * 0.5, base - H * 0.42, H * 0.06, H * 0.42);
-      g.beginPath(); g.ellipse(cx, base - H * 0.62, H * 0.13, H * 0.24, 0, 0, 7); g.fill();
-      g.beginPath(); g.arc(cx, base - H * 0.92, H * 0.075, 0, 7); g.fill();
-      if (p.bag) g.fillRect(cx - p.dir * H * 0.2, base - H * 0.5, H * 0.14, H * 0.18);
+      const sw = Math.sin(p.ph) * 0.12, d = p.dir;
+      for (const pass of [0, 1]) {
+        g.save();
+        if (!pass) { g.translate(H * 0.03, H * 0.025); g.filter = 'blur(3px)'; g.fillStyle = 'rgba(0,0,0,.35)'; }
+        const f = (c) => { if (pass) g.fillStyle = c; };
+        f('#1d1a1c');
+        poly([[-0.07 + sw * 0.5, 0], [-0.01 + sw * 0.5, 0], [-0.01, 0.44], [-0.08, 0.44]], cx, base, H);
+        poly([[0.01 - sw * 0.5, 0], [0.07 - sw * 0.5, 0], [0.08, 0.44], [0.01, 0.44]], cx, base, H);
+        f(p.coat);
+        poly([[-0.15, 0.36], [0.15, 0.36], [0.13, 0.78], [0.06, 0.84], [-0.06, 0.84], [-0.13, 0.78]], cx, base, H);
+        f(p.skin);
+        poly([[-0.065, 0.86], [-0.04, 0.99], [0.03, 1.0], [0.07, 0.93], [0.06, 0.85], [0, 0.83]], cx, base, H);
+        f('#17130f');
+        if (p.hat) poly([[-0.1, 0.96], [0.1, 0.96], [0.06, 1.05], [-0.06, 1.05]], cx, base, H);
+        else poly([[-0.07, 0.9], [-0.05, 1.01], [0.04, 1.02], [0.075, 0.95], [0.02, 0.97]], cx, base, H);
+        if (p.bag) { f(p.coat === '#e0242e' ? '#f3efe6' : '#e0242e'); poly([[-d * 0.2, 0.36], [-d * 0.06, 0.36], [-d * 0.07, 0.54], [-d * 0.21, 0.52]], cx, base, H); }
+        g.restore();
+      }
     }
     g.filter = 'none'; g.globalAlpha = 1;
   }

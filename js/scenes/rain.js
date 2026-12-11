@@ -10,18 +10,53 @@
 // doodle follows (an underline, a star, a heart). Drips run from the letters,
 // beads slide on the outside, and the old writing fogs back over.
 // Chorus = headlights sweep, lightning, the bus bell dings; gaps = a heart.
-import { css, el, rand, randi, pick, sequencer, fitRows, fontReady, canvas, clamp, chance, useFonts } from './lib.js';
+import { css, el, rand, randi, pick, sequencer, fitRows, fontReady, canvas, clamp, chance, useFonts, lyric, tornPath, cutPath, tape } from './lib.js';
+
+// ---- cut-paper kit (canvas): every object here is torn or cut paper ----
+const phash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+let grainTileC = null;
+function grainTile() {
+  if (grainTileC) return grainTileC;
+  const c = document.createElement('canvas'); c.width = c.height = 180;
+  const g = c.getContext('2d'), d = g.createImageData(180, 180);
+  for (let i = 0; i < d.data.length; i += 4) { const v = 200 + Math.random() * 55; d.data[i] = v; d.data[i + 1] = v * 0.98; d.data[i + 2] = v * 0.94; d.data[i + 3] = 255; }
+  g.putImageData(d, 0, 0);
+  g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = 0.6;
+  for (let i = 0; i < 70; i++) { const x = Math.random() * 180, y = Math.random() * 180; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.random() * 16 - 8, y + Math.random() * 8 - 4, x + Math.random() * 32 - 16, y + Math.random() * 6 - 3); g.stroke(); }
+  return (grainTileC = c);
+}
+/** paper grain over everything drawn so far on this canvas */
+function grainOver(g, W, H, a = 0.3) { g.save(); g.globalCompositeOperation = 'multiply'; g.globalAlpha = a; g.fillStyle = g.createPattern(grainTile(), 'repeat'); g.fillRect(0, 0, W, H); g.restore(); }
+/** a soft cut-paper shadow under the next fills (offset + blur, never a glow) */
+function lift(g, k = 1) { g.shadowColor = 'rgba(10,6,3,.45)'; g.shadowBlur = 5 * k; g.shadowOffsetX = 0.6 * k; g.shadowOffsetY = 2.4 * k; }
+function flat(g) { g.shadowColor = 'transparent'; g.shadowBlur = 0; g.shadowOffsetX = 0; g.shadowOffsetY = 0; }
+/** lineTo along a torn edge from (x0, y0) to (x1, y1); the same seed tears the same way every frame */
+function torn(g, x0, y0, x1, y1, amp, seed) {
+  const L = Math.hypot(x1 - x0, y1 - y0) || 1, n = Math.max(2, Math.round(L / Math.max(2, amp * 1.6)));
+  const nx = -(y1 - y0) / L, ny = (x1 - x0) / L;
+  for (let i = 1; i <= n; i++) { const q = i / n, j = i === n ? 0 : (phash(seed + i * 1.7) - 0.5) * 2 * amp; g.lineTo(x0 + (x1 - x0) * q + nx * j, y0 + (y1 - y0) * q + ny * j); }
+}
+/** a closed polygon with torn edges */
+function tornPoly(g, pts, amp, seed) { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; torn(g, a[0], a[1], b[0], b[1], amp, seed + i * 31); } g.closePath(); }
+/** a hand-cut disc: scissors never make a true circle */
+function cutDisc(g, x, y, r, seed, n = 24) { g.beginPath(); for (let i = 0; i <= n; i++) { const a = (i / n) * 6.283, rr = r * (1 + (phash(seed + (i % n)) - 0.5) * 0.08); const px = x + Math.cos(a) * rr, py = y + Math.sin(a) * rr; i ? g.lineTo(px, py) : g.moveTo(px, py); } g.closePath(); }
+/** halftone dots inside the current path */
+function dotsIn(g, x, y, w, h, step, col, a = 0.3) { g.save(); g.clip(); g.fillStyle = col; g.globalAlpha = a; let row = 0; for (let yy = y; yy < y + h; yy += step, row++) for (let xx = x + (row % 2 ? step / 2 : 0); xx < x + w; xx += step) { g.beginPath(); g.arc(xx, yy, step * 0.3, 0, 6.283); g.fill(); } g.restore(); }
+/** a cut-foil star with n points */
+function foilStar(g, x, y, r, n = 5, rot = -Math.PI / 2) { g.beginPath(); for (let i = 0; i < n * 2; i++) { const a = rot + (i / (n * 2)) * 6.283, rr = i % 2 ? r * 0.45 : r; i ? g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr) : g.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); }
+
 
 css('rain', `
 .sc-rain { background: #07080e; overflow: hidden; }
 .sc-rain canvas { position: absolute; inset: 0; }
 .sc-rain .lamp { position: absolute; right: -10%; top: -14%; width: 55%; aspect-ratio: 1; border-radius: 50%; pointer-events: none;
-  background: radial-gradient(circle, rgba(255,190,120,.16), rgba(255,170,100,.05) 40%, transparent 65%); mix-blend-mode: screen; }
+  background: rgba(255,180,110,.08); clip-path: polygon(50% 0, 80% 9%, 98% 34%, 96% 66%, 78% 92%, 48% 100%, 18% 90%, 2% 64%, 3% 32%, 22% 8%); mix-blend-mode: screen; }
+.sc-rain .lamp::after { content: ''; position: absolute; inset: 22%; background: rgba(255,190,120,.1); clip-path: inherit; }
 .sc-rain .frame { position: absolute; inset: 0; pointer-events: none; }
 .sc-rain .frame > * { position: absolute; }
 .sc-rain .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .sc-rain .curtain { position: absolute; inset: 0; background: #05060a; opacity: 0; pointer-events: none; }
-.sc-rain .hand { position: absolute; left: 0; top: 0; pointer-events: none; opacity: 0; transform-origin: 30% 1%; filter: drop-shadow(0 0 1.2vmin rgba(255,190,140,.18)); }
+.sc-rain .hand { position: absolute; left: 0; top: 0; pointer-events: none; opacity: 0; transform-origin: 30% 1%; filter: drop-shadow(.3vmin 1.2vmin 1vmin rgba(0,0,0,.55)); }
 .sc-rain .hand svg { display: block; width: 100%; height: 100%; overflow: visible; }
 
 /* bedroom: a wooden frame and sill, a plant and the cat */
@@ -38,6 +73,17 @@ css('rain', `
 .sc-rain .plant i { position: absolute; left: 15%; right: 15%; bottom: 0; height: 38%; background: linear-gradient(90deg, #8a4a2a, #b8653a 45%, #7a3f22); border-radius: 0 0 22% 22%; }
 .sc-rain .plant b { position: absolute; bottom: 34%; width: 22%; height: 62%; background: #2c4a2a; border-radius: 50% 50% 40% 40%; box-shadow: inset -.4vmin 0 0 rgba(0,0,0,.35); }
 
+/* everything inside is cut from paper and card */
+.sc-rain .frame .kk-paper { background-blend-mode: multiply, screen; }
+.sc-rain .cat svg, .sc-rain .plant { filter: drop-shadow(.2vmin .9vmin .8vmin rgba(0,0,0,.6)); }
+.sc-rain .f-bedroom .sill.kk-paper, .sc-rain .f-cafe .counter.kk-paper, .sc-rain .f-bus .panel.kk-paper, .sc-rain .f-car .dash.kk-paper { box-shadow: 0 -.4vmin 1.2vmin rgba(0,0,0,.55); }
+.sc-rain .plant i.kk-paper, .sc-rain .plant b.kk-paper { border-radius: 0; }
+/* a note torn from a pad and taped to the inside of the glass */
+.sc-rain .note { position: absolute; z-index: 6; pointer-events: none; filter: drop-shadow(.2vmin .8vmin .9vmin rgba(0,0,0,.55)); }
+.sc-rain .note .sheet { position: absolute; inset: 0; }
+.sc-rain .note .txt { position: absolute; inset: 9% 8% 10%; --lalign: center; color: var(--ink); }
+.sc-rain .note .txt .lw.wait { opacity: .22; }
+.sc-rain .note.ruled .sheet { background-image: repeating-linear-gradient(transparent 0 1.9em, rgba(60,110,180,.35) 1.9em calc(1.9em + 1px)) !important; }
 /* bus: a rubber-edged window, the grab rail, the seat in front, the STOP button */
 .sc-rain .f-bus .hole { left: 4%; right: 4%; top: 9%; bottom: 17%; border-radius: 3.2vmin; box-shadow: 0 0 0 100vmax #262a31, inset 0 0 0 1.3vmin #0d0e11, inset 0 0 4vmin rgba(0,0,0,.85); }
 .sc-rain .f-bus .panel { left: 0; right: 0; bottom: 0; height: 17%; background: linear-gradient(#30353d, #1b1e23); }
@@ -111,8 +157,9 @@ const PLACES = {
   cafe:    { glass: [0.05, 0.2, 0.9, 0.64], fog: '124,118,116', tint: ['90,80,80', '255,200,140'] },
 };
 
-const HAND = `<svg viewBox="0 0 100 170" aria-hidden="true">
-  <g fill="#17131a">
+const ROUGH = `<filter id="rain-rough" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".6" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter>`;
+const HAND = `<svg viewBox="0 0 100 170" aria-hidden="true">${ROUGH}
+  <g fill="#2a2024" filter="url(#rain-rough)">
     <rect x="22" y="0" width="17" height="84" rx="8.5"/>
     <rect x="38" y="46" width="16" height="44" rx="8"/>
     <rect x="53" y="52" width="15" height="40" rx="7.5"/>
@@ -121,11 +168,11 @@ const HAND = `<svg viewBox="0 0 100 170" aria-hidden="true">
     <rect x="18" y="68" width="62" height="70" rx="22"/>
   </g>
   <rect x="22" y="2" width="5" height="70" rx="2.5" fill="rgba(255,200,160,.16)"/>
-  <rect x="14" y="128" width="70" height="44" rx="6" fill="#3a2f4a"/>
-  <path d="M14 136 H84 M14 144 H84 M14 152 H84" stroke="rgba(0,0,0,.35)" stroke-width="2"/>
+  <g filter="url(#rain-rough)"><path d="M14 130 L84 127 L85 172 L13 172 Z" fill="#c84a3a"/>
+  <path d="M14 138 H84 M14 147 H84 M14 156 H84 M14 165 H84" stroke="#f3efe6" stroke-width="3.2" opacity=".85"/></g>
 </svg>`;
 
-const CAT = `<svg viewBox="0 0 100 100" aria-hidden="true"><g fill="#0c0a0e">
+const CAT = `<svg viewBox="0 0 100 100" aria-hidden="true"><filter id="rain-rough2" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".7" numOctaves="2" seed="8"/><feDisplacementMap in="SourceGraphic" scale="2.4"/></filter><g fill="#17131b" filter="url(#rain-rough2)">
   <path class="tail" d="M62 92 Q96 90 92 64 Q90 52 82 50 Q88 64 84 74 Q78 86 60 86 Z"/>
   <path d="M22 100 Q16 70 30 56 Q40 48 52 52 Q68 58 70 80 Q72 96 66 100 Z"/>
   <g class="head"><path d="M24 50 Q20 32 26 22 L30 10 L38 22 Q44 20 50 22 L58 10 L60 24 Q66 34 60 48 Q52 58 40 58 Q28 58 24 50 Z"/>
@@ -136,7 +183,7 @@ const CARDS = ['wifi: kopi2go', 'teh tarik $1.80', 'back in 5 min', 'kaya toast 
 
 export default function rain(root, ctx) {
   root.classList.add('sc-rain');
-  useFonts('Kalam:wght@700', 'Nothing+You+Could+Do', 'Gochi+Hand', 'Shadows+Into+Light', 'Reenie+Beanie', 'Covered+By+Your+Grace');
+  useFonts('Courier+Prime:wght@700', 'Kalam:wght@700', 'Nothing+You+Could+Do', 'Gochi+Hand', 'Shadows+Into+Light', 'Reenie+Beanie', 'Covered+By+Your+Grace');
   const city = canvas(root);
   const fog = canvas(root);
   const glass = canvas(root);
@@ -153,6 +200,7 @@ export default function rain(root, ctx) {
   let place = pick(['bedroom', 'bedroom', 'bus', 'car', 'cafe']), P = PLACES[place];
   let bg = null, fogTex = null, cur = null, runs = [], t = 0, kick = 0, sweep = -1, flash = 0, bolt = null, filled = false, refog = 0, lastSlot = -1;
   let cars = [], beads = [], walkers = [], said = -1, fogAcc = 0, here = 0, stayFor = randi(4, 6), lastChorus = false;
+  let note = null, noteLyr = null, sinceNote = 1;
   let scroll = 0, speed = 1, wiper = null, nextWipe = 2, curtainT = -1, handA = 0, catEl = null, stopEl = null, dialEl = null;
   // song-clock timers: they stand still while the song is paused
   let clock = 0, timers = [];
@@ -173,17 +221,21 @@ export default function rain(root, ctx) {
       el('i', null, plant);
       [[18, -14], [40, 4], [60, 16]].forEach(([l, r]) => { const b = el('b', null, plant); b.style.left = l + '%'; b.style.rotate = r + 'deg'; });
       catEl = el('div', 'cat', frame); catEl.innerHTML = CAT;
+      paperize([['.sill', '#5a3f2b', 't'], ['.plant i', '#b5623a', 'b']]);
     } else if (place === 'bus') {
       el('div', 'panel', frame); el('div', 'hole', frame); el('div', 'rail', frame);
       [18, 46, 74].forEach((x, i) => { const s = el('div', 'strap', frame); s.style.left = x + '%'; s.style.animationDelay = -i * 0.7 + 's'; });
       el('div', 'seat', frame);
       el('div', 'sign', frame, pick(STOPS));
       stopEl = el('div', 'stop', frame, 'STOP');
+      paperize([['.panel', '#2e333b', 't'], ['.seat', '#24305e', '']]);
+      const seat = frame.querySelector('.seat'); if (seat) seat.style.backgroundImage += ', repeating-linear-gradient(45deg, transparent 0 1.4vmin, rgba(184,50,74,.8) 1.4vmin 1.9vmin, transparent 1.9vmin 3vmin, rgba(228,179,58,.8) 3vmin 3.3vmin)';
     } else if (place === 'car') {
       el('div', 'roof', frame); el('div', 'pillar l', frame); el('div', 'pillar r', frame);
       el('div', 'dash', frame);
       [[30], [58]].forEach(([x]) => { const d = el('div', 'dial', frame); d.style.left = x + '%'; el('i', null, d); if (!dialEl) dialEl = d.firstChild; });
       el('div', 'mirror', frame); el('div', 'fresh', frame);
+      paperize([['.dash', '#1c1c22', 't'], ['.roof', '#141419', 'b']]);
     } else {
       el('div', 'edge', frame);
       const g = el('div', 'gold', frame, pick(['Kopi & Co.', 'Rainy Day Café', 'Toast & Teh', 'The Night Kitchen']));
@@ -194,6 +246,14 @@ export default function rain(root, ctx) {
       const st = el('div', 'steam', frame);
       [0, 1.8, 3.4].forEach((x, i) => { const s = el('s', null, st); s.style.left = x + 'vmin'; s.style.animationDelay = -i * 1.2 + 's'; });
       el('div', 'card', frame, pick(CARDS));
+      paperize([['.counter', '#6b4a32', 't'], ['.cup i', '#f3efe6', ''], ['.card', '#f5efe3', 'b']]);
+    }
+  }
+
+  // give the frame's pieces paper grain and a torn or scissor-cut edge
+  function paperize(list) {
+    for (const [sel, c, torn] of list) for (const e of frame.querySelectorAll(sel)) {
+      e.classList.add('kk-paper'); e.style.setProperty('--c', c); e.style.clipPath = torn ? tornPath(torn, 1.4) : cutPath(1);
     }
   }
 
@@ -203,30 +263,32 @@ export default function rain(root, ctx) {
       let x = -rand(20, 60);
       while (x < w) {
         const bw = rand(w * 0.05, w * 0.13), bh = rand(r.hMin, r.hMax) * h, top = r.base * h - bh;
-        g.fillStyle = r.col;
-        g.fillRect(x, top, bw, h - top);
-        if (chance(0.3)) g.fillRect(x + bw * 0.4, top - bh * 0.08, bw * 0.12, bh * 0.08);
+        g.fillStyle = r.col; lift(g, r.wsz * 0.5);
+        g.beginPath(); g.moveTo(x, h); g.lineTo(x, top); torn(g, x, top + rand(-2, 2), x + bw, top + rand(-2, 2), 1.4, x + top); g.lineTo(x + bw, h); g.fill();
+        if (chance(0.3)) { g.beginPath(); torn(g, x + bw * 0.4, top - bh * 0.08, x + bw * 0.52, top - bh * 0.08, 1, x); g.lineTo(x + bw * 0.52, top + 1); g.lineTo(x + bw * 0.4, top + 1); g.fill(); }
+        flat(g);
         const s = r.wsz * Math.max(1, w / 1000), gap = s * 2.2;
         for (let yy = top + s * 2; yy < r.base * h + 30; yy += gap) {
           for (let xx = x + s; xx < x + bw - s; xx += gap) {
             if (Math.random() > r.win) continue;
             g.fillStyle = `rgba(${pick(['255,214,150', '255,236,190', '200,220,255', '255,190,120'])},${rand(0.45, 0.95)})`;
-            g.fillRect(xx, yy, s, s * 1.3);
+            g.fillRect(xx + rand(-0.4, 0.4), yy, s * rand(0.85, 1.1), s * 1.3 * rand(0.85, 1.1));
           }
         }
         x += bw + rand(2, 14);
       }
     }
   }
+  // light is cellophane: three cut discs of tinted film stacked up, not a glow
   function glow(g, x, y, r, c, a = 0.9) {
-    const gr = g.createRadialGradient(x, y, 0, x, y, r);
-    gr.addColorStop(0, `rgba(${c},${a})`); gr.addColorStop(0.3, `rgba(${c},${a * 0.38})`); gr.addColorStop(1, `rgba(${c},0)`);
-    g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+    g.save(); g.globalCompositeOperation = 'screen';
+    [[1, 0.12], [0.55, 0.22], [0.22, 0.6]].forEach(([k, al], i) => { g.fillStyle = `rgba(${c},${(a * al).toFixed(3)})`; cutDisc(g, x, y, r * k, x * 0.37 + y + i, 14); g.fill(); });
+    g.restore();
   }
+  // the sky in three torn sheets of dark paper
   function skyGrad(g, w, h, a, b, c) {
-    const sky = g.createLinearGradient(0, 0, 0, h);
-    sky.addColorStop(0, a); sky.addColorStop(0.6, b); sky.addColorStop(1, c);
-    g.fillStyle = sky; g.fillRect(0, 0, w, h);
+    g.fillStyle = a; g.fillRect(0, 0, w, h);
+    [[b, 0.32], [c, 0.6]].forEach(([col, y], i) => { g.fillStyle = col; g.beginPath(); g.moveTo(0, h); g.lineTo(0, h * y); torn(g, 0, h * y, w, h * (y + 0.04), h * 0.012, 77 + i * 31); g.lineTo(w, h); g.fill(); });
   }
 
   function paintBedroom(g, w, h) {
@@ -325,6 +387,7 @@ export default function rain(root, ctx) {
     else if (place === 'bus') bg = paintStrip(w, h);
     else if (place === 'car') paintCarBg(g, w, h);
     else paintCafe(g, w, h);
+    grainOver(bg.getContext('2d'), bg.width, bg.height, 0.35);
     // the fog's own texture: brighter where the lights glow behind it
     fogTex = document.createElement('canvas');
     fogTex.width = w; fogTex.height = h;
@@ -337,9 +400,8 @@ export default function rain(root, ctx) {
     for (let i = 0; i < 40; i++) {
       const x = rand(w), y = rand(0.35, 1) * h, r = rand(30, 110) * (w / 1000 + 0.5);
       const c = place === 'car' && chance(0.4) ? '255,60,50' : pick(LIGHTS);
-      const lg = f.createRadialGradient(x, y, 0, x, y, r);
-      lg.addColorStop(0, `rgba(${c},.13)`); lg.addColorStop(1, `rgba(${c},0)`);
-      f.fillStyle = lg; f.fillRect(x - r, y - r, r * 2, r * 2);
+      f.fillStyle = `rgba(${c},.06)`; cutDisc(f, x, y, r, i * 13, 12); f.fill();
+      f.fillStyle = `rgba(${c},.06)`; cutDisc(f, x, y, r * 0.5, i * 17, 10); f.fill();
     }
     f.globalCompositeOperation = 'source-over';
     for (let i = 0; i < 1600; i++) {
@@ -426,6 +488,9 @@ export default function rain(root, ctx) {
     }
     if (catEl) catEl.querySelector('.head').style.transform = `rotate(${rand(-14, 10).toFixed(0)}deg)`;
     if (dialEl) dialEl.style.rotate = rand(-50, 30).toFixed(0) + 'deg';
+    note?.remove(); note = null;
+    sinceNote += 1;
+    if (sinceNote >= 3 && chance(0.4)) { sinceNote = 0; return noteLine(l, G, alive); }
     const face = pick(FACES);
     await fontReady(face.fam, face.w);
     if (!alive()) return;
@@ -456,6 +521,35 @@ export default function rain(root, ctx) {
       showHand: !still && chance(0.6), doodle: chance(l.isChorus ? 0.5 : 0.3) ? pick(['under', 'under', 'star', 'heart', 'smile']) : null, dk: 0,
     };
     if (!cur.timed) said = words.length - 1;
+  }
+
+  // a torn-off note on the glass, each one a different pad, ink and hand
+  const NOTES = [
+    { c: '#f3efe6', ink: '#1b1a2e', hero: '#ff2e88', fam: "'Permanent Marker'", w: 400, ruled: true },
+    { c: '#ffd84a', ink: '#2a2015', hero: '#c4161c', fam: "'Caveat'", w: 700 },
+    { c: '#ff6fa8', ink: '#2b0f1d', hero: '#ffffff', fam: "'Gochi Hand'", w: 400 },
+    { c: '#4fd0cc', ink: '#08292a', hero: '#ffffff', fam: "'Kalam'", w: 700 },
+    { c: '#f5efe3', ink: '#3b2a1e', hero: '#14a3a0', fam: "'Courier Prime', 'Courier New', monospace", w: 700, typed: true },
+  ];
+  let lastNote = -1;
+  async function noteLine(l, G, alive) {
+    let ni = randi(0, NOTES.length - 1); if (ni === lastNote) ni = (ni + 1) % NOTES.length; lastNote = ni;
+    const N = NOTES[ni];
+    await fontReady(N.fam, N.w);
+    if (!alive()) return;
+    sr.textContent = l.text;
+    const W = root.clientWidth, H = root.clientHeight, tall = W < H;
+    const nw = (tall ? 0.7 : 0.36) * W, nh = Math.min(nw * 0.85, H * 0.42);
+    const n = el('div', 'note' + (N.ruled ? ' ruled' : ''), root);
+    Object.assign(n.style, { width: nw + 'px', height: nh + 'px', left: G.x / fog.w * W + rand(0.05, 1) * Math.max(0, G.w / fog.w * W - nw) + 'px', top: G.y / fog.h * H + rand(0.05, 0.9) * Math.max(0, G.h / fog.h * H - nh) + 'px', rotate: rand(-6, 6).toFixed(1) + 'deg' });
+    const sh = el('div', 'sheet kk-paper', n); sh.style.setProperty('--c', N.c); sh.style.clipPath = tornPath(pick(['t', 'b', 'tb']), 2.2);
+    tape(n, { x: rand(30, 70), y: 0, w: '10vmin' });
+    if (chance(0.5)) tape(n, { x: 92, y: 88, rot: rand(30, 60), w: '7vmin' });
+    const box = el('div', 'txt', n); box.style.setProperty('--ink', N.ink); box.style.setProperty('--hero', N.hero);
+    const lyr = lyric(box, l, { family: N.fam, weight: N.w, lineHeight: 1.12, maxSize: nh * 0.3, gap: 0.24, upper: !!N.typed && chance(0.5) });
+    if (!still) n.animate([{ transform: 'translateY(-14%) rotate(-10deg) scale(1.08)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 520, easing: 'cubic-bezier(.2,.9,.3,1.2)' });
+    note = n; noteLyr = lyr;
+    if (!l.wordTimes?.length) lyr.light(lyr.spans.length - 1);
   }
 
   function ding() {
@@ -747,7 +841,7 @@ export default function rain(root, ctx) {
   return {
     meta: 'none',
     onLine,
-    onWord({ index }) { said = Math.max(said, index); },
+    onWord({ index }) { said = Math.max(said, index); if (note) noteLyr?.light(index); },
     onBeat(b) { kick = b.bar === 0 ? 1 : 0.5; },
     onTick({ dt }) {
       if (!dt) return;
@@ -788,8 +882,8 @@ export default function rain(root, ctx) {
       if (!still) drawGlass(dt);
       else if (t < 0.1) drawGlass(0);
     },
-    onTrack() { cur = null; filled = false; },
-    onReset() { cur = null; filled = false; runs = []; timers = []; curtainT = -1; curtain.style.opacity = 0; },
+    onTrack() { cur = null; filled = false; note?.remove(); note = null; },
+    onReset() { note?.remove(); note = null; cur = null; filled = false; runs = []; timers = []; curtainT = -1; curtain.style.opacity = 0; },
     destroy() { seq.cancel(); timers = []; city.destroy(); fog.destroy(); glass.destroy(); },
   };
 }

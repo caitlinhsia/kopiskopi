@@ -10,7 +10,7 @@
 // split-screen interview, tomorrow's front page spinning in, the website
 // with a cursor clicking through to the story, and the posts reacting.
 // The chorus fires the BREAKING NEWS sting; gaps go to the weather map.
-import { el, css, anim, rand, randi, pick, chance, shuffle, sequencer, fontReady, clamp, lyric, useFonts } from './lib.js';
+import { el, css, anim, rand, randi, pick, chance, shuffle, sequencer, fontReady, clamp, lyric, useFonts, tornPath, cutPath, tape } from './lib.js';
 import { artCycler, artFrame } from './art.js';
 
 const HEAD = "'Schibsted Grotesk', 'Inter Tight', sans-serif";
@@ -22,7 +22,8 @@ const SHOTS = ['wide', 'close', 'wide', 'graphic', 'close'];
 const SERIF = "'Playfair Display', Georgia, serif";
 const BLACK = "'UnifrakturMaguntia', 'Playfair Display', serif";
 const COND = "'IBM Plex Sans Condensed', 'Oswald', sans-serif";
-const STYLES = ['', '', 's-slant', 's-glass', 's-tab', 's-serif'];
+const STYLES = ['', 's-slant', 's-glass', 's-tab', 's-serif', 's-cut', 's-tape', 's-cut'];
+const SLIPS = ['#f6f1e6', '#ffcf2e', '#14a3a0', '#ff2e88', '#ffffff', '#e0242e', '#1d4fd8'];
 const SEGS = ['field', 'wxmap', 'split', 'paper', 'web', 'social'];
 const REACTS = ['not me crying on the bus', 'this line 😭😭😭', 'who hurt her', 'replaying this all night', 'the way i screamed', 'i am not ok', 'why is this so real', '3am and here i am again', 'literally me', 'ok but the bridge??', 'need a minute', 'sending this to my ex', 'chills. actual chills'];
 const HANDLES = [['kopi_kid', '#e0242e'], ['mei.writes', '#1d4fd8'], ['aunty_lin', '#2e9d5b'], ['nightowl', '#8c3fb0'], ['juniper', '#f08a24'], ['teh_tarik', '#0f8f96'], ['lou', '#c2125f']];
@@ -52,9 +53,6 @@ css('ticker', `
 .sc-ticker .desk .front::before { content: ''; position: absolute; left: 0; right: 0; top: 34%; height: 9%; background: linear-gradient(90deg, transparent, #d6202a 20%, #ff4a4a 50%, #d6202a 80%, transparent); box-shadow: 0 0 2vmin #d6202a; }
 .sc-ticker .desk .front b { position: absolute; left: 50%; top: 55%; translate: -50% 0; font: 700 3.6vmin ${STRAP}; color: #e8eef9; letter-spacing: .14em; white-space: nowrap; }
 .sc-ticker .anchor { position: absolute; z-index: 1; left: 72%; bottom: 35%; width: 15%; height: 30%; translate: -50% 0; }
-.sc-ticker .anchor .body { position: absolute; left: 0; right: 0; bottom: 0; height: 58%; border-radius: 45% 45% 0 0 / 60% 60% 0 0; background: linear-gradient(#141c2c, #0a0f19); box-shadow: inset 0 .8vmin 1.2vmin rgba(140,180,255,.25); }
-.sc-ticker .anchor .body::after { content: ''; position: absolute; left: 44%; right: 44%; top: 0; height: 60%; background: linear-gradient(#e8ecf3, #b8c0cf); clip-path: polygon(0 0, 100% 0, 50% 100%); }
-.sc-ticker .anchor .face { position: absolute; left: 31%; right: 31%; top: 0; height: 46%; border-radius: 46% 46% 44% 44%; background: radial-gradient(ellipse at 40% 35%, #3a2c26, #1a1310 70%); box-shadow: inset -.6vmin .4vmin 1vmin rgba(160,200,255,.25); transform-origin: 50% 100%; }
 .sc-ticker .ots { position: absolute; z-index: 3; isolation: isolate; left: 6%; top: 12%; width: 34%; aspect-ratio: 16 / 10; overflow: hidden; opacity: 0; transition: opacity .2s; box-shadow: 0 0 0 .3vmin #fff, 0 1.4vmin 3vmin rgba(0,0,0,.5); background: #0d1a33; }
 .sc-ticker .ots .cap { position: absolute; left: 0; bottom: 0; z-index: 3; padding: .3em .7em; background: #d6202a; color: #fff; font: 700 clamp(12px, 2.4vmin, 24px) ${STRAP}; letter-spacing: .06em; }
 .sc-ticker .full { position: absolute; z-index: 4; isolation: isolate; inset: 0; opacity: 0; overflow: hidden; background: #071226; }
@@ -262,6 +260,110 @@ css('ticker-seg', `
 @media (prefers-reduced-motion: reduce) { .sc-ticker .social .typ i { animation: none; } }
 `);
 
+
+// ---- the collage layer: the studio rebuilt from cut paper, card and newsprint
+const KK_GR = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="3" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .3  0 0 0 0 .26  0 0 0 0 .2  0 0 0 .6 0"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>')}")`;
+const KK_DOT = 'radial-gradient(circle, rgba(0,0,0,.5) 0 30%, transparent 34%) 0 0 / 4px 4px';
+css('ticker-collage', `
+.sc-ticker { --gr: ${KK_GR}; }
+.sc-ticker::after { content: ''; position: absolute; inset: 0; z-index: 20; pointer-events: none; background: var(--gr); mix-blend-mode: multiply; opacity: .45; }
+.sc-ticker .studio { background: #13295a var(--gr); background-blend-mode: multiply; }
+.sc-ticker .studio::before { background: ${KK_DOT}; opacity: .28; -webkit-mask: linear-gradient(transparent, #000 25%, transparent 75%); mask: linear-gradient(transparent, #000 25%, transparent 75%); }
+.sc-ticker .studio::after { content: ''; position: absolute; left: -5%; right: -5%; top: 54%; height: 12%; background: #1d4fd8 var(--gr); background-blend-mode: multiply; clip-path: ${tornPath('tb', 2.4)}; opacity: .8; }
+.sc-ticker .rig { background: #15161b var(--gr); background-blend-mode: multiply; box-shadow: 0 .5vmin .8vmin rgba(0,0,0,.45); clip-path: ${tornPath('b', 3)}; height: 7%; }
+.sc-ticker .spot { background: #2a2c33 var(--gr); border-radius: 0; clip-path: polygon(8% 0, 92% 0, 100% 100%, 0 100%); }
+.sc-ticker .spot::after { background: rgba(255, 246, 214, .1); mix-blend-mode: normal; clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%); }
+.sc-ticker .wall { background: #0e0f12 var(--gr); background-blend-mode: multiply; box-shadow: 0 .5vmin .8vmin rgba(0,0,0,.35), 0 2vmin 3vmin rgba(0,0,0,.3); gap: .8vmin; padding: .8vmin; }
+.sc-ticker .tv { box-shadow: 0 .2vmin .4vmin rgba(0,0,0,.5); }
+.sc-ticker .tv::after { background: ${KK_DOT}; opacity: .3; mix-blend-mode: multiply; }
+.sc-ticker .tv .logo { background: #e0242e var(--gr); background-blend-mode: multiply; font-family: ${STRAP}; }
+.sc-ticker .floor { background: #0b1430 var(--gr); background-blend-mode: multiply; clip-path: ${tornPath('t', 1.4)}; }
+.sc-ticker .floor::before { background: repeating-linear-gradient(90deg, rgba(255,255,255,.05) 0 2px, transparent 2px 9%); }
+.sc-ticker .desk { filter: drop-shadow(0 .5vmin .7vmin rgba(0,0,0,.4)) drop-shadow(0 2vmin 3vmin rgba(0,0,0,.25)); }
+.sc-ticker .desk .top { border-radius: 0; background: #efe8d8 var(--gr); clip-path: ellipse(50% 50% at 50% 50%); box-shadow: none; }
+.sc-ticker .desk .front { background: #10224a var(--gr); background-blend-mode: multiply; box-shadow: none; clip-path: polygon(0 0, 100% 0, 96% 100%, 4% 100%); border-radius: 0; }
+.sc-ticker .desk .front::before { background: #e0242e var(--gr); box-shadow: none; clip-path: ${tornPath('tb', 18)}; height: 11%; }
+.sc-ticker .desk .front b { font-family: ${STRAP}; color: #f6f1e6; }
+.sc-ticker .anchor .pp, .sc-ticker .rep .pp, .sc-ticker .mini .pp { position: absolute; inset: 0; }
+.pp { filter: drop-shadow(0 .3vmin .4vmin rgba(0,0,0,.35)); }
+.pp > * { position: absolute; background-color: var(--c); background-image: ${KK_GR}; background-blend-mode: multiply; }
+.pp .torso { left: 4%; right: 4%; bottom: 0; height: 58%; --c: var(--suit, #23262e); clip-path: polygon(14% 6%, 38% 0, 50% 22%, 62% 0, 86% 6%, 100% 30%, 100% 100%, 0 100%, 0 30%); }
+.pp .shirt { left: 38%; right: 38%; bottom: 36%; height: 21%; --c: var(--shirt, #f2ede2); clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.pp .tie { left: 46%; right: 46%; bottom: 30%; height: 22%; --c: var(--tie, #e0242e); clip-path: polygon(20% 0, 80% 0, 100% 70%, 50% 100%, 0 70%); }
+.pp .lap { bottom: 22%; height: 34%; width: 16%; --c: var(--suit2, #343844); }
+.pp .lap.l { left: 30%; clip-path: polygon(30% 0, 100% 60%, 70% 100%, 0 40%); }
+.pp .lap.r { right: 30%; clip-path: polygon(70% 0, 100% 40%, 30% 100%, 0 60%); }
+.pp .neck { left: 43%; right: 43%; top: 34%; height: 12%; --c: var(--skin2, #a36f4f); }
+.pp .noggin { left: 31%; right: 31%; top: 2%; height: 38%; transform-origin: 50% 90%; background: none; filter: none; }
+.pp .noggin > * { position: absolute; background-color: var(--c); background-image: ${KK_GR}; background-blend-mode: multiply; }
+.pp .noggin .skin { inset: 8% 6% 0; --c: var(--skin, #c48a63); clip-path: polygon(20% 2%, 80% 2%, 98% 30%, 94% 70%, 66% 98%, 34% 98%, 6% 70%, 2% 30%); }
+.pp .noggin .skin::after { content: ''; position: absolute; inset: 0; background: ${KK_DOT}; opacity: .35; mix-blend-mode: multiply; }
+.pp .noggin .hair { inset: -4% -4% 46%; --c: var(--hair, #191512); clip-path: var(--hcut, polygon(4% 100%, 0 40%, 18% 6%, 52% 0, 86% 8%, 100% 44%, 96% 100%, 80% 52%, 30% 44%, 14% 70%)); }
+.pp .noggin .ear { top: 40%; width: 12%; height: 22%; --c: var(--skin2, #a36f4f); border-radius: 50% 40% 40% 50%; }
+.pp .noggin .ear.l { left: -2%; } .pp .noggin .ear.r { right: -2%; }
+.pp .arm { bottom: 2%; width: 20%; height: 40%; --c: var(--suit2, #343844); transform-origin: 50% 8%; clip-path: polygon(20% 0, 80% 0, 100% 100%, 0 100%); }
+.pp .arm.l { left: 0; rotate: 10deg; } .pp .arm.r { right: 0; rotate: -10deg; }
+.sc-ticker .field { background: #10162a var(--gr); background-blend-mode: multiply; }
+.sc-ticker .field .bld { background-color: #1a2140; background-image: var(--gr); background-blend-mode: multiply; clip-path: ${cutPath(1.4)}; }
+.sc-ticker .field .lamp::before { background: radial-gradient(circle, #ffe2a6 0 22%, rgba(255,214,150,.18) 24% 60%, transparent 62%); }
+.sc-ticker .field .car { border-radius: 0; background: #1b1f2c var(--gr); clip-path: polygon(14% 0, 78% 0, 92% 40%, 100% 46%, 100% 100%, 0 100%, 0 46%, 8% 40%); }
+.sc-ticker .field .car i { border-radius: 0; box-shadow: none; clip-path: ${cutPath(6)}; background: #ff3b30; }
+.sc-ticker .field .rep .umb { border-radius: 0; background: #e0242e var(--gr); background-blend-mode: multiply; clip-path: polygon(0 100%, 6% 50%, 22% 16%, 50% 0, 78% 16%, 94% 50%, 100% 100%, 84% 84%, 67% 100%, 50% 84%, 33% 100%, 16% 84%); box-shadow: none; z-index: 2; }
+.sc-ticker .field .rep .flag { background: #e0242e var(--gr); clip-path: ${cutPath(3)}; box-shadow: none; z-index: 3; }
+.sc-ticker .field .rep .mic { z-index: 3; }
+.sc-ticker .wxmap { background: #1b4f8a var(--gr); background-blend-mode: multiply; }
+.sc-ticker .wxmap svg.land { filter: drop-shadow(0 .4vmin .5vmin rgba(0,0,0,.4)); }
+.sc-ticker .wxmap svg.land path { fill: #5aa36a; stroke: #f3efe6; stroke-width: 3; stroke-dasharray: 3 2; }
+.sc-ticker .wxmap .pin .lab { border-radius: 0; clip-path: ${cutPath(2.5)}; background-color: #f6f1e6; background-image: var(--gr); background-blend-mode: multiply; padding: .2em .55em; }
+.sc-ticker .wxmap .pin.hero .lab { background-color: #ffcf2e; }
+.sc-ticker .wxmap .pin:nth-child(3n) .lab { background-color: #fff; rotate: -3deg; } .sc-ticker .wxmap .pin:nth-child(3n+1) .lab { rotate: 2deg; }
+.sc-ticker .sting .sw { background: #e0242e var(--gr); background-blend-mode: multiply; box-shadow: none; clip-path: ${tornPath('tb', 9)}; }
+.sc-ticker .sting .sw.w2 { background: #f6f1e6 var(--gr); clip-path: ${tornPath('tb', 20)}; }
+.sc-ticker .sting .sw.w3 { background: #ffcf2e var(--gr); clip-path: ${tornPath('tb', 22)}; }
+.sc-ticker .sting .ring { border-style: dashed; background: ${KK_DOT}; opacity: .55; }
+.sc-ticker .paper .sheet { background: #efe7d2 var(--gr); clip-path: ${tornPath('b', 1.2)}; }
+.sc-ticker .paper { background: #2a1d14 var(--gr); background-blend-mode: multiply; }
+.sc-ticker .social .post, .sc-ticker .web .win { box-shadow: 0 .5vmin .8vmin rgba(0,0,0,.3), 0 2vmin 3vmin rgba(0,0,0,.25); }
+.sc-ticker .split .pane { background: #142a55 var(--gr); background-blend-mode: multiply; box-shadow: 0 0 0 .4vmin #f6f1e6, 0 1vmin 1.6vmin rgba(0,0,0,.4); }
+.sc-ticker .split .mini::before, .sc-ticker .split .mini::after { display: none; }
+.sc-ticker .logo-bug { background: #e0242e var(--gr); background-blend-mode: multiply; clip-path: ${cutPath(3)}; box-shadow: none; }
+.sc-ticker .bug .live { background: #e0242e var(--gr); }
+.sc-ticker .crawl { background: #f4c400 var(--gr); background-blend-mode: multiply; clip-path: ${tornPath('t', 14)}; }
+.sc-ticker .strip { background-color: rgba(8,14,30,.92); background-image: var(--gr); background-blend-mode: multiply; }
+.sc-ticker .third .head { box-shadow: 0 .5vmin .8vmin rgba(0,0,0,.3), 0 2vmin 3vmin rgba(0,0,0,.22); }
+.sc-ticker .head.navy, .sc-ticker .head.gold, .sc-ticker .head.red { background-image: var(--gr); background-blend-mode: multiply; }
+.sc-ticker .head.navy { background-color: #10244a; } .sc-ticker .head.gold { background-color: #f4c400; } .sc-ticker .head.red { background-color: #d6202a; }
+.sc-ticker .third .head:not(.navy):not(.gold):not(.red) { background: #f6f1e6 var(--gr); }
+/* headline as words cut from different papers */
+.sc-ticker .third.s-cut .head { background: transparent !important; box-shadow: none; --ghost: .45; }
+.sc-ticker .third.s-cut .head .lw { display: inline-block; padding: 0 .16em; margin: .04em .02em; background-color: var(--slip); background-image: var(--gr); background-blend-mode: multiply; color: var(--ink); clip-path: var(--cut); rotate: var(--rot); filter: drop-shadow(0 .2vmin .25vmin rgba(0,0,0,.35)); }
+/* headline on a torn strip of newsprint taped up */
+.sc-ticker .third.s-tape .head { background: #efe7d2 var(--gr) !important; color: #1a1712; clip-path: ${tornPath('lr', 2.5)}; rotate: -1.2deg; --hero: #c2125f !important; }
+.sc-ticker .third.s-tape .tag { background: #14a3a0; }
+`);
+
+// a person cut from paper: suit, shirt, tie, a halftone face, a hair piece, arms on pins
+const SKINS = [['#c48a63', '#a36f4f'], ['#8a5a3c', '#6f4630'], ['#e2b48f', '#c9966f'], ['#5e3b28', '#4a2d1e'], ['#d9a27a', '#b9805a']];
+const HAIRS = ['polygon(4% 100%, 0 40%, 18% 6%, 52% 0, 86% 8%, 100% 44%, 96% 100%, 80% 52%, 30% 44%, 14% 70%)',
+  'polygon(0 100%, 2% 30%, 30% 0, 74% 2%, 100% 30%, 100% 100%, 90% 60%, 60% 40%, 20% 46%, 8% 70%)',
+  'polygon(10% 60%, 8% 24%, 40% 0, 80% 8%, 96% 40%, 90% 64%, 70% 40%, 30% 38%)',
+  'polygon(-6% 140%, 0 30%, 26% 0, 76% 0, 104% 32%, 108% 140%, 90% 140%, 86% 50%, 50% 34%, 14% 50%, 10% 140%)'];
+function paperPerson(parent, o = {}) {
+  const p = el('div', 'pp', parent);
+  const [skin, skin2] = o.skin || pick(SKINS);
+  p.style.cssText = `--skin:${skin};--skin2:${skin2};--hair:${o.hair || pick(['#191512', '#2b1d14', '#5a3a22', '#0e0e10', '#7a4b2a'])};--suit:${o.suit || '#23262e'};--suit2:${o.suit2 || '#343844'};--shirt:${o.shirt || '#f2ede2'};--tie:${o.tie || pick(['#e0242e', '#14a3a0', '#1d4fd8', '#ff2e88'])};--hcut:${pick(HAIRS)}`;
+  if (o.arms !== false) { el('div', 'arm l', p); el('div', 'arm r', p); }
+  el('div', 'torso', p); el('div', 'shirt', p);
+  if (o.tie !== false) el('div', 'tie', p);
+  el('div', 'lap l', p); el('div', 'lap r', p);
+  el('div', 'neck', p);
+  const head = el('div', 'noggin', p);
+  el('div', 'ear l', head); el('div', 'ear r', head);
+  el('div', 'skin', head); el('div', 'hair', head);
+  p.head = head;
+  return p;
+}
+
 const WX = '<svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="4"/><path d="M9 1.5v2M9 14.5v2M1.5 9h2M14.5 9h2M3.8 3.8l1.4 1.4M12.8 12.8l1.4 1.4"/><path d="M10 20h9a3.5 3.5 0 0 0 0-7 5 5 0 0 0-9.4 1.6A2.8 2.8 0 0 0 10 20z"/></svg>';
 const LAND = '<svg class="land" viewBox="0 0 400 220" preserveAspectRatio="none"><path d="M40 120 C 50 70 110 50 150 66 C 190 40 250 40 290 62 C 340 60 372 90 360 126 C 350 160 300 176 250 168 C 210 186 150 184 110 168 C 70 170 34 150 40 120 Z"/><path d="M300 30 c 14 -8 36 -4 40 8 c 2 12 -18 18 -32 14 c -12 -2 -16 -16 -8 -22 z"/></svg>';
 
@@ -282,8 +384,7 @@ export default function ticker(root, ctx) {
   const rig = el('div', 'rig', set);
   [18, 38, 62, 82].forEach((x) => { const s = el('div', 'spot', rig); s.style.left = x + '%'; });
   const anchor = el('div', 'anchor', set);
-  el('div', 'body', anchor);
-  const head = el('div', 'face', anchor);
+  const head = paperPerson(anchor, { suit: pick(['#23262e', '#1e2a48', '#3a2530']), suit2: '#2f3a5c' }).head;
   const desk = el('div', 'desk', set);
   el('div', 'top', desk);
   el('b', '', el('div', 'front', desk), 'KOPI NEWS 24');
@@ -309,7 +410,7 @@ export default function ticker(root, ctx) {
   const belt = el('div', 'belt', crawl);
   const seq = sequencer();
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let third = null, map = null, beltAnim = null, mkAnim = null, lyr = null, said = -1, shotI = 0, camT = 0, camFrom = null, camTo = null, nod = 0, urlNow = null, lookNow = null;
+  let lastStyle = null, third = null, map = null, beltAnim = null, mkAnim = null, lyr = null, said = -1, shotI = 0, camT = 0, camFrom = null, camTo = null, nod = 0, urlNow = null, lookNow = null;
   const past = [];
   const fontsIn = useFonts('Oswald:wght@500;700');
 
@@ -422,7 +523,7 @@ export default function ticker(root, ctx) {
     el('i', '', car).style.left = '6%'; el('i', '', car).style.right = '6%';
     el('div', 'glow', inner);
     const rep = el('div', 'rep', inner);
-    el('div', 'coat', rep); el('div', 'hd', rep); if (chance(0.6)) el('div', 'umb', rep); el('div', 'mic', rep); el('div', 'flag', rep, 'KN');
+    paperPerson(rep, { suit: pick(['#6b4a2a', '#2e3b2a', '#3d2a3f']), suit2: '#4a3a2a', tie: false, shirt: '#d9d2c2' }); if (chance(0.6)) el('div', 'umb', rep); el('div', 'mic', rep); el('div', 'flag', rep, 'KN');
     const r1 = el('div', 'rain', e), r2 = el('div', 'rain r2', e);
     if (!still) {
       anim(r1, [{ transform: 'translate(0,0)' }, { transform: 'translate(-5%, 22%)' }], { duration: 600, iterations: Infinity });
@@ -470,7 +571,7 @@ export default function ticker(root, ctx) {
   function buildSplit() {
     const e = newSeg('split');
     const a = el('div', 'pane', e);
-    el('div', 'mini', a);
+    paperPerson(el('div', 'mini', a), { suit: '#1e2a48' });
     el('div', 'who', a, pick(['In the studio', 'Kopi News 24', 'Anchor desk']));
     const b = el('div', 'pane', e);
     artIn(el('div', 'pic', b), { scale: 1.25 });
@@ -608,7 +709,9 @@ export default function ticker(root, ctx) {
   // ---- a lower third, in one of several house styles
   async function makeThird(line, kind, o = {}) {
     const tall = tallNow();
-    const st = o.style ?? pick(STYLES);
+    let st = o.style ?? pick(STYLES);
+    if (o.style === undefined) while (st === lastStyle) st = pick(STYLES);
+    lastStyle = st;
     const pos = o.pos ?? (kind === 'graphic' && chance(0.6) ? 'up' : kind !== 'graphic' && !tall ? 'left' : '');
     const t = el('div', `third ${pos} ${st}${o.quote ? ' quote' : ''}`, root);
     const row = el('div', 'tagrow', t);
@@ -623,7 +726,9 @@ export default function ticker(root, ctx) {
     el('b', '', sub, new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
     el('span', '', sub, o.sub ?? (line.isChorus ? 'Reports say it’s happening again' : pick(SUBS)));
     third = t;
-    const face = st === 's-slant' || st === 's-tab' ? [STRAP, 700, true, false]
+    const face = st === 's-cut' ? pick([[STRAP, 700, true, false], [SERIF, 900, false, false], [HEAD, 800, false, false], [COND, 700, true, false]])
+      : st === 's-tape' ? pick([[SERIF, 900, false, true], [STRAP, 700, true, false]])
+      : st === 's-slant' || st === 's-tab' ? [STRAP, 700, true, false]
       : st === 's-glass' ? [COND, 700, false, false]
         : st === 's-serif' ? [SERIF, 700, false, true]
           : pick([[HEAD, 800, false, false], [HEAD, 800, false, false], [STRAP, 700, true, false], [SERIF, 900, false, false]]);
@@ -631,6 +736,11 @@ export default function ticker(root, ctx) {
     if (third !== t) { t.remove(); return; }
     lyr = lyric(hd, line, { family: face[0], weight: face[1], upper: face[2], lineHeight: 1.04, maxSize: clamp(root.clientHeight * 0.09, 24, 86) * rand(0.85, 1.05), gap: 0.24, fill: 0.92 });
     if (face[3]) hd.style.fontStyle = 'italic';
+    if (st === 's-cut') hd.querySelectorAll('.lw').forEach((w) => {
+      const slip = pick(SLIPS), dark = ['#14a3a0', '#ff2e88', '#e0242e', '#1d4fd8'].includes(slip);
+      w.style.cssText += `;--slip:${slip};--ink:${dark ? '#fff' : '#111014'};--rot:${rand(-4, 4).toFixed(1)}deg;--cut:${cutPath(4)}`;
+    });
+    if (st === 's-tape') { tape(t, { x: rand(8, 20), y: 30, w: '8vmin' }); tape(t, { x: rand(80, 92), y: 32, w: '8vmin' }); }
     if (said >= 0) lyr.light(said);
     anim(hd, [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 420, delay: 120, easing: 'cubic-bezier(.6,0,.2,1)', fill: 'backwards' });
     anim(row, [{ transform: 'translateX(-120%)' }, { transform: 'translateX(0)' }], { duration: 300, easing: 'cubic-bezier(.2,.9,.3,1)' });

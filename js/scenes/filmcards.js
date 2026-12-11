@@ -11,7 +11,7 @@
 // new stretch), an usher's torch sweeps the stalls, and the heads in the
 // rows nod, lean and jump. Cards come in more dress too: a Gatsby fan, an
 // art nouveau oval, a spinning newspaper extra, a run of filmstrip frames.
-import { el, css, anim, rand, pick, chance, sequencer, fontReady, room, lyric, useFonts, canvas } from './lib.js';
+import { el, css, anim, rand, pick, chance, sequencer, fontReady, room, lyric, useFonts, canvas, tornPath, cutPath, tape } from './lib.js';
 import { artCycler, artFrame } from './art.js';
 
 const DECO = "'Limelight', 'Playfair Display', serif";
@@ -154,6 +154,51 @@ css('filmcards', `
   background: linear-gradient(0deg, rgba(255,246,210,.6), rgba(255,246,210,.12) 60%, transparent); clip-path: polygon(47% 100%, 53% 100%, 78% 0, 22% 0); filter: blur(6px); }
 `);
 
+// ---- the collage layer: the picture house cut from card, crepe and foil paper
+const KK_GR = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="3" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .3  0 0 0 0 .26  0 0 0 0 .2  0 0 0 .6 0"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>')}")`;
+const KK_DOT = 'radial-gradient(circle, rgba(0,0,0,.55) 0 30%, transparent 34%) 0 0 / 4px 4px';
+css('filmcards-collage', `
+.sc-filmcards { --gr: ${KK_GR}; background: #1a0f0b ${KK_GR}; background-blend-mode: multiply; }
+.sc-filmcards::after { content: ''; position: absolute; inset: 0; z-index: 9; pointer-events: none; background: var(--gr); mix-blend-mode: multiply; opacity: .4; }
+.sc-filmcards .proscen { border-radius: 0; background: #2b1a10 var(--gr); background-blend-mode: multiply;
+  clip-path: polygon(0 100%, 0 18%, 6% 8%, 20% 2%, 50% 0, 80% 2%, 94% 8%, 100% 18%, 100% 100%);
+  box-shadow: inset 0 0 0 calc(var(--sw) * .012) #c9a45a, inset 0 0 0 calc(var(--sw) * .02) #3a2614; }
+.sc-filmcards .proscen::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, rgba(201,164,90,.18) 0 2px, transparent 2px 3.2%); clip-path: inherit; mix-blend-mode: screen; }
+.sc-filmcards .curtain { background: none; box-shadow: none; filter: drop-shadow(.4vmin .5vmin .6vmin rgba(0,0,0,.5)); }
+.sc-filmcards .curtain::after { display: none; }
+.sc-filmcards .curtain.l, .sc-filmcards .curtain.r { border-radius: 0; }
+.sc-filmcards .curtain i { position: absolute; top: -2%; bottom: 0; width: 34%; background-color: var(--c); background-image: var(--gr), repeating-linear-gradient(90deg, rgba(0,0,0,.18) 0 1px, transparent 1px 7px); background-blend-mode: multiply; }
+.sc-filmcards .valance { background: #7a121c var(--gr); background-blend-mode: multiply; box-shadow: none; filter: drop-shadow(0 .5vmin .6vmin rgba(0,0,0,.55)); }
+.sc-filmcards .fringe { background: repeating-linear-gradient(90deg, #c9a45a 0 3px, transparent 3px 7px); clip-path: ${tornPath('b', 40)}; opacity: .9; }
+.sc-filmcards .tie { border-radius: 0; background: #c9a45a var(--gr); background-blend-mode: multiply; clip-path: polygon(50% 0, 100% 30%, 80% 100%, 50% 80%, 20% 100%, 0 30%); box-shadow: none; filter: drop-shadow(.2vmin .4vmin .4vmin rgba(0,0,0,.5)); }
+.sc-filmcards .screen { box-shadow: 0 .6vmin 1vmin rgba(0,0,0,.5); }
+.sc-filmcards .card, .sc-filmcards .nouveau, .sc-filmcards .gatsby { background: #14110d var(--gr); background-blend-mode: screen; }
+.sc-filmcards .card::before, .sc-filmcards .gatsby::before, .sc-filmcards .nouveau::before { content: ''; position: absolute; inset: 0; background: ${KK_DOT}; opacity: .25; mix-blend-mode: multiply; pointer-events: none; }
+.sc-filmcards .burst { background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(242,234,214,.13) 0 6deg, transparent 6deg 12deg); }
+.sc-filmcards .paper { background: #e9e1cc var(--gr); clip-path: ${tornPath('trbl', 1)}; }
+.sc-filmcards .seats .head { background: #0a0807 var(--gr) !important; background-blend-mode: multiply; border-radius: 0; clip-path: var(--cut); filter: drop-shadow(0 -.25vmin 0 rgba(201,164,90,.25)); }
+.sc-filmcards .seats .head::after { border-radius: 0; clip-path: polygon(14% 0, 86% 0, 100% 100%, 0 100%); left: -40%; right: -40%; }
+.sc-filmcards .seats .head.hat::before { border-radius: 0; clip-path: polygon(0 100%, 10% 20%, 90% 20%, 100% 100%); background: #1a1410; }
+.sc-filmcards .seats .row.back .head { background-color: #1a1210 !important; }
+.sc-filmcards .pit .upright { background: #5a3420 var(--gr); background-blend-mode: multiply; border-radius: 0; clip-path: ${cutPath(1.6)}; box-shadow: none; filter: drop-shadow(0 .4vmin .5vmin rgba(0,0,0,.5)); }
+.sc-filmcards .pit .upright::before { background: repeating-linear-gradient(90deg, #f1e9d6 0 6%, #1b1612 6% 6.8%); box-shadow: none; clip-path: ${cutPath(2)}; }
+.sc-filmcards .pit .upright::after { background: #ffd98a; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.sc-filmcards .pit .pianist { filter: drop-shadow(.3vmin .4vmin .4vmin rgba(0,0,0,.55)); }
+.sc-filmcards .pit .pianist::before, .sc-filmcards .pit .pianist::after { display: none; }
+.sc-filmcards .pit .pianist i { position: absolute; background-color: var(--c); background-image: var(--gr); background-blend-mode: multiply; }
+.sc-filmcards .pit .pianist .bd { left: 4%; right: 0; bottom: 0; height: 62%; --c: #15121a; clip-path: polygon(18% 0, 70% 4%, 100% 100%, 0 100%, 6% 30%); }
+.sc-filmcards .pit .pianist .cl { left: 34%; width: 22%; bottom: 46%; height: 16%; --c: #f1e9d6; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.sc-filmcards .pit .pianist .bt { left: 40%; width: 12%; bottom: 52%; height: 8%; --c: #c2125f; clip-path: polygon(0 0, 50% 40%, 100% 0, 100% 100%, 50% 60%, 0 100%); }
+.sc-filmcards .pit .pianist .hd { left: 24%; width: 44%; top: 2%; aspect-ratio: .9; --c: #d9a27a; clip-path: polygon(22% 4%, 78% 2%, 98% 34%, 92% 72%, 62% 98%, 30% 96%, 4% 68%, 2% 30%); transform-origin: 50% 100%; }
+.sc-filmcards .pit .pianist .hd::after { content: ''; position: absolute; inset: 0; background: ${KK_DOT}; opacity: .3; }
+.sc-filmcards .pit .pianist .hr { left: 20%; width: 52%; top: 0; height: 18%; --c: #120e0c; clip-path: polygon(0 100%, 6% 30%, 40% 0, 90% 10%, 100% 70%, 70% 50%, 30% 60%); }
+.sc-filmcards .pit .pianist .ar { left: -6%; width: 30%; bottom: 30%; height: 14%; --c: #221e28; transform-origin: 100% 50%; clip-path: polygon(0 20%, 100% 0, 100% 100%, 0 80%); }
+.sc-filmcards .booth { box-shadow: 0 .5vmin .8vmin rgba(0,0,0,.5); background: #1e1612 var(--gr); }
+.sc-filmcards .booth .pj { background: #3a3530 var(--gr); border-radius: 0; clip-path: ${cutPath(3)}; }
+.sc-filmcards .booth .rl { background: radial-gradient(circle, #e9e1cc 0 9%, transparent 10%), repeating-conic-gradient(#2a2622 0 30deg, #0e0c0a 30deg 60deg); clip-path: ${cutPath(1.5)}; border-radius: 0; }
+.sc-filmcards .kk-filmtape { position: absolute; z-index: 7; }
+`);
+
 export default function filmcards(root, ctx) {
   root.classList.add('sc-filmcards');
   const { stage } = room(root, { wall: '#140d0a', floor: false, light: ['50%', '38%'], lightColor: 'rgba(255, 225, 170, .14)', vignette: 0.8 });
@@ -170,6 +215,15 @@ export default function filmcards(root, ctx) {
   el('div', 'vig', screen);
   const cue = el('div', 'cue', screen);
   const curtL = el('div', 'curtain l', hall), curtR = el('div', 'curtain r', hall);
+  // each curtain is four overlapping torn strips of crepe paper, cut to a swag at the hem
+  for (const [c, side] of [[curtL, 'l'], [curtR, 'r']]) {
+    const reds = ['#5a0b13', '#9a1c28', '#7a121c', '#b52a36'];
+    for (let i = 0; i < 4; i++) {
+      const st = el('i', '', c);
+      st.style.cssText = `${side === 'l' ? 'left' : 'right'}:${i * 22}%;--c:${reds[i]};clip-path:${tornPath('lrb', 1.8)};` +
+        `bottom:${rand(0, 6).toFixed(1)}%;rotate:${rand(-0.6, 0.6).toFixed(2)}deg`;
+    }
+  }
   el('div', 'tie', hall).style.left = 'calc(var(--tie, 15%))';
   el('div', 'tie', hall).style.right = 'calc(var(--tie, 15%))';
   el('div', 'valance', hall);
@@ -184,6 +238,8 @@ export default function filmcards(root, ctx) {
     while (x < 104) {
       const w = rand(3.6, 5.4) * (cls === 'row' ? 1.3 : 1);
       const h = el('div', 'head' + (chance(0.18) ? ' hat' : ''), row);
+      h.style.setProperty('--cut', pick(['polygon(20% 8%, 70% 0, 96% 30%, 100% 100%, 0 100%, 4% 34%)', 'polygon(10% 30%, 40% 2%, 80% 6%, 100% 40%, 96% 100%, 2% 100%)',
+        'polygon(0 100%, 6% 40%, 30% 6%, 60% 0, 90% 20%, 100% 60%, 100% 100%)', 'polygon(16% 20%, 30% 0, 50% 12%, 70% 0, 86% 22%, 100% 100%, 0 100%)']));
       Object.assign(h.style, { left: x + '%', width: w + 'vmin', height: w * 1.2 + 'vmin' });
       heads.push(h);
       x += w / 1.6 + rand(1.5, 4);
@@ -198,6 +254,9 @@ export default function filmcards(root, ctx) {
   const pit = el('div', 'pit', root);
   el('div', 'lamp', pit); el('div', 'upright', pit);
   const pianist = el('div', 'pianist', pit);
+  // the pianist, cut from card and pinned at the neck and shoulder
+  for (const c of ['ar', 'bd', 'cl', 'bt', 'hd', 'hr']) el('i', c, pianist);
+  const pHead = pianist.querySelector('.hd'), pArm = pianist.querySelector('.ar');
   // the usher's torch, now and then sweeping the stalls
   const torch = el('div', 'torch', root);
   let torchT = -1, torchDur = 4, torchX = 50, torchDir = 1;
@@ -443,7 +502,7 @@ export default function filmcards(root, ctx) {
     onBeat(b) {
       if (b.bar === 0) flick = 0.86;
       if (chance(0.45)) note();
-      if (!still) anim(pianist, [{ transform: 'translateY(0) rotate(0)' }, { transform: `translateY(3%) rotate(${pick([-4, 4])}deg)` }, { transform: 'translateY(0) rotate(0)' }], { duration: 300, easing: 'ease-out' });
+      if (!still) { anim(pianist, [{ transform: 'translateY(0) rotate(0)' }, { transform: `translateY(3%) rotate(${pick([-4, 4])}deg)` }, { transform: 'translateY(0) rotate(0)' }], { duration: 300, easing: 'ease-out' }); anim(pArm, [{ transform: 'rotate(0)' }, { transform: `rotate(${rand(-14, 10).toFixed(0)}deg)` }, { transform: 'rotate(0)' }], { duration: 260, easing: 'ease-out' }); anim(pHead, [{ transform: 'rotate(0)' }, { transform: `rotate(${pick([-8, 6])}deg)` }, { transform: 'rotate(0)' }], { duration: 420, easing: 'ease-out' }); }
       if (pushTo && chance(0.5)) react('nod');
     },
     onTick({ dt }) {

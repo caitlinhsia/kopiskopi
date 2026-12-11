@@ -9,6 +9,39 @@
 // and a meteor shower; gaps = a shooting star.
 import { el, css, anim, rand, pick, chance, sequencer, canvas, fontReady, lyric, clamp, useFonts } from './lib.js';
 
+// ---- cut-paper kit (canvas): every object here is torn or cut paper ----
+const phash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+let grainTileC = null;
+function grainTile() {
+  if (grainTileC) return grainTileC;
+  const c = document.createElement('canvas'); c.width = c.height = 180;
+  const g = c.getContext('2d'), d = g.createImageData(180, 180);
+  for (let i = 0; i < d.data.length; i += 4) { const v = 200 + Math.random() * 55; d.data[i] = v; d.data[i + 1] = v * 0.98; d.data[i + 2] = v * 0.94; d.data[i + 3] = 255; }
+  g.putImageData(d, 0, 0);
+  g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = 0.6;
+  for (let i = 0; i < 70; i++) { const x = Math.random() * 180, y = Math.random() * 180; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.random() * 16 - 8, y + Math.random() * 8 - 4, x + Math.random() * 32 - 16, y + Math.random() * 6 - 3); g.stroke(); }
+  return (grainTileC = c);
+}
+/** paper grain over everything drawn so far on this canvas */
+function grainOver(g, W, H, a = 0.3) { g.save(); g.globalCompositeOperation = 'multiply'; g.globalAlpha = a; g.fillStyle = g.createPattern(grainTile(), 'repeat'); g.fillRect(0, 0, W, H); g.restore(); }
+/** a soft cut-paper shadow under the next fills (offset + blur, never a glow) */
+function lift(g, k = 1) { g.shadowColor = 'rgba(10,6,3,.45)'; g.shadowBlur = 5 * k; g.shadowOffsetX = 0.6 * k; g.shadowOffsetY = 2.4 * k; }
+function flat(g) { g.shadowColor = 'transparent'; g.shadowBlur = 0; g.shadowOffsetX = 0; g.shadowOffsetY = 0; }
+/** lineTo along a torn edge from (x0, y0) to (x1, y1); the same seed tears the same way every frame */
+function torn(g, x0, y0, x1, y1, amp, seed) {
+  const L = Math.hypot(x1 - x0, y1 - y0) || 1, n = Math.max(2, Math.round(L / Math.max(2, amp * 1.6)));
+  const nx = -(y1 - y0) / L, ny = (x1 - x0) / L;
+  for (let i = 1; i <= n; i++) { const q = i / n, j = i === n ? 0 : (phash(seed + i * 1.7) - 0.5) * 2 * amp; g.lineTo(x0 + (x1 - x0) * q + nx * j, y0 + (y1 - y0) * q + ny * j); }
+}
+/** a closed polygon with torn edges */
+function tornPoly(g, pts, amp, seed) { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; torn(g, a[0], a[1], b[0], b[1], amp, seed + i * 31); } g.closePath(); }
+/** a hand-cut disc: scissors never make a true circle */
+function cutDisc(g, x, y, r, seed, n = 24) { g.beginPath(); for (let i = 0; i <= n; i++) { const a = (i / n) * 6.283, rr = r * (1 + (phash(seed + (i % n)) - 0.5) * 0.08); const px = x + Math.cos(a) * rr, py = y + Math.sin(a) * rr; i ? g.lineTo(px, py) : g.moveTo(px, py); } g.closePath(); }
+/** halftone dots inside the current path */
+function dotsIn(g, x, y, w, h, step, col, a = 0.3) { g.save(); g.clip(); g.fillStyle = col; g.globalAlpha = a; let row = 0; for (let yy = y; yy < y + h; yy += step, row++) for (let xx = x + (row % 2 ? step / 2 : 0); xx < x + w; xx += step) { g.beginPath(); g.arc(xx, yy, step * 0.3, 0, 6.283); g.fill(); } g.restore(); }
+/** a cut-foil star with n points */
+function foilStar(g, x, y, r, n = 5, rot = -Math.PI / 2) { g.beginPath(); for (let i = 0; i < n * 2; i++) { const a = rot + (i / (n * 2)) * 6.283, rr = i % 2 ? r * 0.45 : r; i ? g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr) : g.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); }
+
 const FACES = [
   { fam: "'Playfair Display', Georgia, serif", w: 400, italic: true },
   { fam: "'Cormorant Garamond', Georgia, serif", w: 500, italic: true },
@@ -42,6 +75,16 @@ css('stars', `
 .sc-stars .frost .lw.kw:not(.wait) { color: #fff; text-shadow: 0 0 .1em #fff, 0 0 .6em rgba(160,225,255,.95); }
 .sc-stars .crack { position: absolute; pointer-events: none; overflow: visible; }
 .sc-stars .crack path { fill: none; stroke: rgba(235,248,255,.95); stroke-width: 2; stroke-linecap: round; filter: drop-shadow(0 0 3px rgba(170,220,255,.9)); }
+/* cut-paper treatments for sky lines */
+.sc-stars .cons.t-paper { color: #f3efe6 !important; text-shadow: .03em .08em .1em rgba(0,0,0,.6) !important; }
+.sc-stars .cons.t-mag { color: #ff6aa8 !important; text-shadow: .03em .07em .1em rgba(0,0,0,.65) !important; }
+.sc-stars .cons.t-teal { color: #4fdcd6 !important; text-shadow: .03em .07em .1em rgba(0,0,0,.65) !important; }
+.sc-stars .cons.t-label { text-shadow: none !important; }
+.sc-stars .cons.t-label .lw { color: #1b1a2e !important; background: #f3efe6; padding: .02em .16em .06em; margin: .04em; box-shadow: .05em .12em .14em rgba(0,0,0,.55);
+  clip-path: polygon(0 6%, 12% 0, 30% 5%, 52% 0, 74% 4%, 100% 0, 98% 40%, 100% 94%, 80% 100%, 58% 95%, 36% 100%, 14% 96%, 0 100%, 2% 50%); }
+.sc-stars .cons.t-label .lw:nth-child(3n+2) { background: #ffd27a; rotate: 2deg; } .sc-stars .cons.t-label .lw:nth-child(3n) { rotate: -2deg; }
+.sc-stars .cons.t-label .lw.wait { opacity: .35; }
+.sc-stars .cons.t-cutout .lw { color: #0d1028 !important; -webkit-text-stroke: .025em #f3efe6; paint-order: stroke; text-shadow: .03em .08em 0 #ff2e88, .05em .14em .14em rgba(0,0,0,.5) !important; }
 /* looking through the telescope: everything outside the eyepiece goes black */
 .sc-stars .sky-c, .sc-stars .ground, .sc-stars .snow { transform-origin: 50% 42%; transition: scale 1.1s cubic-bezier(.6,0,.2,1); }
 .sc-stars.eye-on .sky-c { scale: 2.4; } .sc-stars.eye-on .ground { scale: 2.4; } .sc-stars.eye-on .snow { scale: 1.6; }
@@ -145,28 +188,33 @@ export default function stars(root, ctx) {
 
   // the northern lights, drawn small and stretched up so they come out soft
   const aur = document.createElement('canvas'), ag = aur.getContext('2d');
-  const AS = 0.25;
+  // the northern lights as long strips of tissue paper: green, sea-blue and
+  // violet, torn along the top, overlapping where the colours mix
+  const RIBBONS = [['80,224,160', 0.0, 0.3], ['70,190,235', 1.7, 0.24], ['168,120,250', 3.1, 0.2], ['80,224,160', 4.6, 0.16]];
   function drawAurora() {
-    const w = Math.max(40, Math.round(sky.w * AS)), h = Math.max(30, Math.round(sky.h * AS));
+    const w = sky.w, h = sky.h;
     if (aur.width !== w || aur.height !== h) { aur.width = w; aur.height = h; }
     ag.clearRect(0, 0, w, h);
-    ag.globalCompositeOperation = 'lighter';
-    const step = Math.max(1.5, w / 120);
-    for (let x = 0; x < w; x += step) {
-      const X = x / AS + cam.x * 0.15;
-      const base = h * 0.5 + Math.sin(X * 0.004 + t * 0.18) * h * 0.08 + Math.sin(X * 0.011 - t * 0.27) * h * 0.035;
-      const k = Math.max(0, Math.sin(X * 0.0055 + t * 0.35) * 0.5 + 0.5) ** 2 * glow;
-      if (k < 0.02) continue;
-      const tall = h * (0.24 + 0.12 * Math.sin(X * 0.008 + t * 0.4));
-      const gr = ag.createLinearGradient(0, base - tall, 0, base + h * 0.04);
-      gr.addColorStop(0, 'rgba(150,80,255,0)');
-      gr.addColorStop(0.55, `rgba(120,120,255,${0.16 * k})`);
-      gr.addColorStop(0.88, `rgba(90,255,170,${0.5 * k})`);
-      gr.addColorStop(1, 'rgba(90,255,170,0)');
-      ag.fillStyle = gr;
-      ag.fillRect(x, base - tall, step * 1.4, tall + h * 0.04);
-    }
-    ag.globalCompositeOperation = 'source-over';
+    if (!w) return;
+    const step = Math.max(10, w / 46);
+    RIBBONS.forEach(([c, ph, tallK], ri) => {
+      const k = Math.min(1, glow) * (0.7 + 0.3 * Math.sin(t * 0.3 + ph));
+      const top = [], bot = [];
+      for (let x = -step; x <= w + step; x += step) {
+        const X = x + cam.x * 0.15;
+        const base = h * (0.6 + ri * 0.05) + Math.sin(X * 0.004 + t * 0.18 + ph) * h * 0.07 + Math.sin(X * 0.011 - t * 0.27) * h * 0.03;
+        const tall = h * tallK * (0.75 + 0.35 * Math.sin(X * 0.007 + t * 0.4 + ph));
+        top.push([x, base - tall]); bot.push([x, base]);
+      }
+      ag.beginPath(); ag.moveTo(top[0][0], top[0][1]);
+      for (let i = 1; i < top.length; i++) torn(ag, top[i - 1][0], top[i - 1][1], top[i][0], top[i][1], h * 0.008, ri * 97 + i * 3 + Math.floor(cam.x * 0.15 / step) * 3);
+      for (let i = bot.length - 1; i >= 0; i--) ag.lineTo(bot[i][0], bot[i][1]);
+      ag.closePath();
+      ag.fillStyle = `rgba(${c},${(0.24 * k).toFixed(3)})`;
+      ag.fill();
+      // the fold line along each strip
+      ag.strokeStyle = `rgba(255,255,255,${(0.12 * k).toFixed(3)})`; ag.lineWidth = 1; ag.stroke();
+    });
   }
 
   // falling snow at every depth
@@ -290,6 +338,7 @@ export default function stars(root, ctx) {
     plani = p;
   }
 
+  let lastTreat = '';
   async function onLine(l) {
     const alive = seq.next();
     said = -1;
@@ -314,8 +363,13 @@ export default function stars(root, ctx) {
     const wx = cam.x + sx * W, wy = sy * H;
     const k = rand(0.75, 1.1), tint = pick(TINTS), glow = rand(0.3, 0.7);
     Object.assign(box.style, { left: wx + 'px', top: wy + 'px', width: sw * W + 'px', height: sh * H + 'px', '--ljust': pick(['flex-start', 'center', 'flex-end']), '--lalign': 'left', rotate: rand(-6, 6).toFixed(1) + 'deg', opacity: rand(0.82, 1).toFixed(2) });
-    if (!l.isChorus) { box.style.color = tint[0]; box.style.textShadow = `0 0 .06em #fff, 0 0 .4em rgba(${tint[1]},${glow})`; }
-    box.style.setProperty('--hero', l.isChorus ? '#ffd27a' : '#ffffff');
+    const TREAT = ['glow', 't-paper', 't-mag', 't-label', 't-teal', 't-cutout'];
+    let tr = l.isChorus ? pick(['glow', 't-label', 't-cutout']) : pick(TREAT);
+    if (tr === lastTreat) tr = TREAT[(TREAT.indexOf(tr) + 1) % TREAT.length];
+    lastTreat = tr;
+    if (tr !== 'glow') box.classList.add(tr);
+    if (!l.isChorus && tr === 'glow') { box.style.color = tint[0]; box.style.textShadow = `0 0 .06em #fff, 0 0 .4em rgba(${tint[1]},${glow})`; }
+    box.style.setProperty('--hero', tr === 't-mag' ? '#ffffff' : tr === 't-label' ? '#ff2e88' : tr === 't-cutout' ? '#14a3a0' : l.isChorus ? '#ffd27a' : '#ffffff');
     await Promise.all([fontReady(face.fam, face.w)]);
     if (!alive()) { box.remove(); return; }
     const lyr = lyric(box, l, { family: face.fam, weight: face.w, lineHeight: 1.12, maxSize: (tall ? 56 : 92) * k, gap: 0.26, upper: face.upper, fill: face.upper ? 0.8 : 0.92 });
@@ -379,9 +433,9 @@ export default function stars(root, ctx) {
         const tw = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(t * s.s + s.p));
         g.fillStyle = `rgba(${s.tint},${(tw * (0.4 + s.d * 0.6)).toFixed(3)})`;
         g.beginPath(); g.arc(ox, y, s.r, 0, 6.283); g.fill();
-        if (s.r > 1.5 && tw > 0.85) { // a soft cross on the brightest
-          g.fillStyle = `rgba(${s.tint},.25)`;
-          g.fillRect(ox - s.r * 3, y - 0.4, s.r * 6, 0.8); g.fillRect(ox - 0.4, y - s.r * 3, 0.8, s.r * 6);
+        if (s.r > 1.5) { // the brightest are little four-point foil stars
+          g.fillStyle = `rgba(${s.tint},${(0.5 + tw * 0.5).toFixed(3)})`;
+          foilStar(g, ox, y, s.r * 2.6, 4, s.p); g.fill();
         }
       }
     }
@@ -395,18 +449,19 @@ export default function stars(root, ctx) {
       const x = wx(off);
       if (x > W + 100 || x < -100) continue;
       const cw = H * 0.075, ch = H * 0.045, base = hz + H * 0.002;
-      f.fillStyle = '#2b1a14'; f.fillRect(x - cw / 2, base - ch, cw, ch);
+      lift(f, 1); f.fillStyle = '#5a3424'; f.beginPath(); torn(f, x - cw / 2, base - ch, x + cw / 2, base - ch, 1.2, off); f.lineTo(x + cw / 2, base); f.lineTo(x - cw / 2, base); f.fill(); flat(f);
+      dotsIn(f, x - cw / 2, base - ch, cw, ch, 3, '#2b1a14', 0.55);
       f.fillStyle = 'rgba(0,0,0,.35)'; for (let k = 1; k < 5; k++) f.fillRect(x - cw / 2, base - ch + (ch / 5) * k, cw, 1);
       // window and its glow
       const gx = x - cw * 0.18, gy = base - ch * 0.62;
-      const gl = f.createRadialGradient(gx, gy, 0, gx, gy, cw * 0.9);
-      gl.addColorStop(0, 'rgba(255,200,110,.45)'); gl.addColorStop(1, 'rgba(255,200,110,0)');
-      f.fillStyle = gl; f.fillRect(gx - cw, gy - cw, cw * 2, cw * 2);
+      // a square of amber cellophane taped over the window
+      f.save(); f.translate(gx, gy); f.rotate(-0.08); f.globalCompositeOperation = 'screen';
+      f.fillStyle = 'rgba(255,190,90,.28)'; f.fillRect(-cw * 0.34, -cw * 0.3, cw * 0.68, cw * 0.6); f.restore();
       f.fillStyle = '#ffd38a'; f.fillRect(gx - cw * 0.11, gy - ch * 0.17, cw * 0.22, ch * 0.34);
       f.fillStyle = '#2b1a14'; f.fillRect(gx - 0.5, gy - ch * 0.17, 1, ch * 0.34); f.fillRect(gx - cw * 0.11, gy - 0.5, cw * 0.22, 1);
       f.fillStyle = '#1a0f0b'; f.fillRect(x + cw * 0.14, base - ch * 0.7, cw * 0.18, ch * 0.7);
       // roof, snow on it, chimney
-      f.fillStyle = '#1a100c'; f.beginPath(); f.moveTo(x - cw * 0.62, base - ch); f.lineTo(x, base - ch - cw * 0.42); f.lineTo(x + cw * 0.62, base - ch); f.fill();
+      lift(f, 1); f.fillStyle = '#2a1812'; f.beginPath(); tornPoly(f, [[x - cw * 0.62, base - ch], [x, base - ch - cw * 0.42], [x + cw * 0.62, base - ch]], 1, off + 3); f.fill(); flat(f);
       f.fillStyle = '#e6eef6'; f.beginPath(); f.moveTo(x - cw * 0.64, base - ch + 1); f.lineTo(x, base - ch - cw * 0.44); f.lineTo(x + cw * 0.64, base - ch + 1); f.lineTo(x + cw * 0.5, base - ch - cw * 0.06); f.lineTo(x, base - ch - cw * 0.34); f.lineTo(x - cw * 0.5, base - ch - cw * 0.06); f.fill();
       const cx = x + cw * 0.3, cy = base - ch - cw * 0.3;
       f.fillStyle = '#3a2620'; f.fillRect(cx - cw * 0.05, cy - cw * 0.14, cw * 0.1, cw * 0.2);
@@ -416,9 +471,8 @@ export default function stars(root, ctx) {
         f.beginPath(); f.arc(cx + Math.sin(k * 4 + t * 0.6) * k * H * 0.02 - k * H * 0.04, cy - cw * 0.16 - k * H * 0.14, H * 0.005 * (1 + k * 4), 0, 6.283); f.fill();
       }
       // the window's light on the ice
-      const st = f.createLinearGradient(0, hz, 0, hz + H * 0.2);
-      st.addColorStop(0, 'rgba(255,200,110,.22)'); st.addColorStop(1, 'rgba(255,200,110,0)');
-      f.fillStyle = st; f.fillRect(gx - cw * 0.08, hz + H * 0.02, cw * 0.16, H * 0.2);
+      f.save(); f.globalCompositeOperation = 'screen'; f.fillStyle = 'rgba(255,190,90,.16)';
+      f.beginPath(); torn(f, gx - cw * 0.1, hz + H * 0.02, gx + cw * 0.1, hz + H * 0.02, 1, off); torn(f, gx + cw * 0.14, hz + H * 0.2, gx - cw * 0.14, hz + H * 0.2, 2, off + 1); f.fill(); f.restore();
     }
   }
   // a stone viaduct between the trees; every so often a night train crosses it
@@ -469,8 +523,14 @@ export default function stars(root, ctx) {
   // an owl on a branch in the near pine, blinking, turning its head on the beat
   function drawOwl(f, W, H, hz, dt) {
     const tall = W < H, px = W * (tall ? 0.95 : 0.965), top = H * (tall ? 0.42 : 0.3);
+    // a near pine cut from dark card, each tier torn and set at its own tilt, snow torn from white paper
+    for (let k = 0; k < 7; k++) {
+      const y = top + (H - top) * (k / 7), w = W * (tall ? 0.05 : 0.038) * (0.4 + k * 0.18), lean = Math.sin(k * 2.3) * w * 0.12 + Math.sin(t * 0.7 + k) * w * 0.02;
+      lift(f, 1.3); f.fillStyle = k % 2 ? '#0a1420' : '#07101a';
+      f.beginPath(); tornPoly(f, [[px + lean, y - H * 0.04], [px + w, y + H * 0.06 + (k % 2 ? 2 : -2)], [px - w * 0.95, y + H * 0.055]], 2.2, 300 + k * 17); f.fill(); flat(f);
+      f.fillStyle = '#d9e4ec'; f.beginPath(); tornPoly(f, [[px + lean, y - H * 0.036], [px + w * 0.55, y + H * 0.03], [px + w * 0.1, y + H * 0.018], [px - w * 0.35, y + H * 0.028]], 1.5, 400 + k * 11); f.fill();
+    }
     f.fillStyle = '#040910';
-    for (let k = 0; k < 7; k++) { const y = top + (H - top) * (k / 7), w = W * (tall ? 0.05 : 0.038) * (0.4 + k * 0.18); f.beginPath(); f.moveTo(px, y - H * 0.04); f.lineTo(px + w, y + H * 0.06); f.lineTo(px - w, y + H * 0.06); f.fill(); f.fillStyle = 'rgba(200,220,240,.4)'; f.beginPath(); f.moveTo(px, y - H * 0.035); f.lineTo(px + w * 0.6, y + H * 0.035); f.lineTo(px - w * 0.2, y + H * 0.02); f.fill(); f.fillStyle = '#040910'; }
     const by = top + (H - top) * 0.28, s = Math.min(W, H) * 0.028, ox = px - W * (tall ? 0.07 : 0.05);
     f.fillRect(ox - s, by + s * 1.25, (px - ox) + s, s * 0.22);
     f.fillStyle = '#16120f'; f.beginPath(); f.ellipse(ox, by, s * 0.75, s * 1.15, 0, 0, 6.283); f.fill();
@@ -490,12 +550,20 @@ export default function stars(root, ctx) {
     const { g, w: W, h: H } = sky;
     if (!W) return;
     // deep night: darker up top, a little bluer at the horizon
-    const bg = g.createLinearGradient(0, 0, 0, H);
-    bg.addColorStop(0, '#03040b'); bg.addColorStop(0.55, '#0a0d24'); bg.addColorStop(0.85, '#1b2148'); bg.addColorStop(1, '#2a2a4a');
-    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    // deep night as layered sheets of paper, each a shade lighter toward the horizon
+    g.fillStyle = '#090a1d'; g.fillRect(0, 0, W, H);
+    const bands = [[0.34, '#0e1130'], [0.5, '#141842'], [0.6, '#1c2152'], [0.7, '#262b5e']];
+    lift(g, 1.4);
+    bands.forEach(([y0, c], i) => {
+      const y = H * y0 - cam.y * 0.2;
+      g.fillStyle = c; g.beginPath(); g.moveTo(-10, H + 10); g.lineTo(-10, y);
+      torn(g, -10, y, W + 10, y + H * 0.01 * (i % 2 ? 1 : -1), H * 0.007, 400 + i * 53);
+      g.lineTo(W + 10, H + 10); g.closePath(); g.fill();
+    });
+    flat(g);
     // milky way (parallax 0.35)
     const mx = ((-cam.x * 0.35) % TILE + TILE) % TILE - TILE;
-    g.globalAlpha = 0.9;
+    g.globalAlpha = 0.6;
     for (let x = mx; x < W; x += TILE) g.drawImage(milky, x, -cam.y * 0.35, TILE, H);
     g.globalAlpha = 1;
     drawStars(g, far, W, H);
@@ -503,16 +571,15 @@ export default function stars(root, ctx) {
     drawStars(g, near, W, H);
     // the moon, low and still
     const mx0 = W * (W < H ? 0.84 : 0.9), my0 = H * (HZ() - (W < H ? 0.05 : 0.08)), mr = Math.min(W, H) * 0.035; // low over the trees, below where lines are written
-    const halo = g.createRadialGradient(mx0, my0, mr, mx0, my0, mr * 6);
-    halo.addColorStop(0, 'rgba(200,225,255,.22)'); halo.addColorStop(1, 'rgba(200,225,255,0)');
-    g.fillStyle = halo; g.fillRect(mx0 - mr * 6, my0 - mr * 6, mr * 12, mr * 12);
-    const disc = g.createRadialGradient(mx0 - mr * 0.3, my0 - mr * 0.3, 0, mx0, my0, mr);
-    disc.addColorStop(0, '#fffdf2'); disc.addColorStop(0.6, '#dfe6e8'); disc.addColorStop(1, '#b9c4c8');
-    g.fillStyle = disc; g.beginPath(); g.arc(mx0, my0, mr, 0, 6.283); g.fill();
+    lift(g, 1.2);
+    g.fillStyle = '#efe6cc'; cutDisc(g, mx0, my0, mr, 11); g.fill();
+    flat(g);
+    cutDisc(g, mx0, my0, mr, 11); dotsIn(g, mx0 - mr, my0 - mr, mr * 2, mr * 2, Math.max(3, mr * 0.22), '#7d7a8c', 0.28);
+    g.fillStyle = 'rgba(150,145,160,.35)'; cutDisc(g, mx0 + mr * 0.28, my0 - mr * 0.2, mr * 0.28, 19, 12); g.fill(); cutDisc(g, mx0 - mr * 0.35, my0 + mr * 0.3, mr * 0.18, 23, 10); g.fill();
     // the aurora, low over the shore
     drawAurora();
     g.globalCompositeOperation = 'screen';
-    g.drawImage(aur, 0, H * (HZ() - 0.62), W, H * 0.62);
+    g.drawImage(aur, 0, H * (HZ() - 0.62) - H * 0.25, W, H);
     g.globalCompositeOperation = 'source-over';
     // the constellations, fixed to the sky (parallax 1)
     for (const f of figures) {
@@ -524,16 +591,20 @@ export default function stars(root, ctx) {
       for (let k = 1; k < all.length; k++) {
         const a = all[k - 1], b = all[k];
         const p = b.on;
-        g.strokeStyle = `rgba(${col},${(0.45 * f.alpha).toFixed(3)})`;
+        g.strokeStyle = `rgba(${col},${(0.55 * f.alpha).toFixed(3)})`; g.setLineDash([5, 3]);
         g.beginPath(); g.moveTo(a.x - cam.x, a.y - cam.y); g.lineTo(a.x + (b.x - a.x) * p - cam.x, a.y + (b.y - a.y) * p - cam.y); g.stroke();
       }
+      lift(g, 0.8);
       for (const n of all) {
-        const x = n.x - cam.x, y = n.y - cam.y, r = n.r * (0.6 + 0.4 * n.on) * (1 + kick * 0.25);
-        const gr = g.createRadialGradient(x, y, 0, x, y, r * 5);
-        gr.addColorStop(0, `rgba(255,255,255,${f.alpha})`); gr.addColorStop(0.2, `rgba(${col},${0.8 * f.alpha})`); gr.addColorStop(1, `rgba(${col},0)`);
-        g.fillStyle = gr; g.beginPath(); g.arc(x, y, r * 5, 0, 6.283); g.fill();
+        const x = n.x - cam.x, y = n.y - cam.y, r = n.r * 2.1 * (0.5 + 0.5 * n.on) * (1 + kick * 0.25);
+        g.globalAlpha = f.alpha;
+        g.fillStyle = f.chorus ? '#f2c45a' : (n.r > 2.6 ? '#f3efe6' : '#cfd6f2');
+        foilStar(g, x, y, r, n.r > 2.4 ? 5 : 4, -Math.PI / 2 + n.r); g.fill();
+        g.globalAlpha = 1;
       }
+      flat(g);
     }
+    g.setLineDash([]);
     // remove figures that have scrolled off and faded
     figures = figures.filter((f) => {
       const gone = f.dying && (f.alpha <= 0 || f.nodes.flat().every((n) => n.x - cam.x < -200));
@@ -559,51 +630,64 @@ export default function stars(root, ctx) {
     // the shore and the frozen lake, on their own canvas so they sit over the words
     const f = fg.g, hz = HZ() * H;
     f.clearRect(0, 0, W, H);
-    const tree = (x, base, th, tw, tiers, fill, snowC) => {
+    const tree = (x, base, th, tw, tiers, fill, snowC, seed = 0) => {
       f.fillStyle = fill;
       f.fillRect(x - tw * 0.06, base - th * 0.12, tw * 0.12, th * 0.14);
+      const amp = Math.max(1, th * 0.025);
       for (let k = 0; k < tiers; k++) {
         const t0 = k / tiers, top = base - th + th * t0 * 0.85, bot = top + th * 0.34, ww = tw * (0.35 + t0 * 0.75) / 2;
-        f.fillStyle = fill; f.beginPath(); f.moveTo(x, top); f.lineTo(x + ww, bot); f.lineTo(x - ww, bot); f.fill();
-        f.fillStyle = snowC; f.beginPath(); f.moveTo(x, top); f.lineTo(x + ww * 0.75, top + (bot - top) * 0.75); f.lineTo(x + ww * 0.2, top + (bot - top) * 0.62); f.lineTo(x - ww * 0.55, top + (bot - top) * 0.7); f.fill();
+        const lean = (phash(seed + k) - 0.5) * ww * 0.3;
+        f.fillStyle = fill; tornPoly(f, [[x + lean * 0.4, top], [x + ww + lean, bot], [x - ww + lean, bot + amp * (phash(seed + k * 3) - 0.5)]], amp, seed + k * 13); f.fill();
+        f.fillStyle = snowC; tornPoly(f, [[x + lean * 0.4, top], [x + ww * 0.72 + lean, top + (bot - top) * 0.72], [x - ww * 0.5 + lean, top + (bot - top) * 0.66]], amp * 0.7, seed + k * 7 + 5); f.fill();
       }
     };
-    const rowOf = (list, par, fill, snowC, lift) => {
+    const rowOf = (list, par, fill, snowC, rise, shadow = 0) => {
+      if (shadow) lift(f, shadow); else flat(f);
       for (const p of list) {
         const x = ((p.x - cam.x * par) % (TILE * 2) + TILE * 2) % (TILE * 2);
         if (x > W + 60) continue;
         const th = p.h * H;
-        tree(x, hz - lift, th, th * p.w * 2, p.tiers, fill, snowC);
+        tree(x, hz - rise, th, th * p.w * 2, p.tiers, fill, snowC, Math.round(p.x));
       }
     };
     f.fillStyle = '#1a3550'; f.fillRect(0, hz - H * 0.012, W, H * 0.02);
-    rowOf(farPines, 0.4, '#1d3a57', '#6489a8', H * 0.008);
+    rowOf(farPines, 0.4, '#1d3a57', '#7b9cb8', H * 0.008);
+    flat(f);
     drawViaduct(f, W, H, hz, dt);
-    rowOf(nearPines, 1, '#07121f', '#2c4a66', -H * 0.004);
+    rowOf(nearPines, 1, '#0b1726', '#c9d9e6', -H * 0.004, 1);
+    flat(f);
     drawCabin(f, W, H, hz);
     // snow along the shore
-    f.fillStyle = '#d6e6f2';
+    lift(f, 1.2); f.fillStyle = '#e4ecf1';
     f.beginPath(); f.moveTo(0, hz + H * 0.02);
     for (let x = 0; x <= W + 12; x += 12) f.lineTo(x, hz - H * 0.002 + Math.sin((x + cam.x) * 0.02) * H * 0.004 + Math.sin((x + cam.x) * 0.007) * H * 0.006);
-    f.lineTo(W, hz + H * 0.02); f.fill();
+    f.lineTo(W, hz + H * 0.02); f.fill(); flat(f);
     // the lake
-    const lk = f.createLinearGradient(0, hz + H * 0.015, 0, H);
-    lk.addColorStop(0, '#2c4f6d'); lk.addColorStop(0.3, '#1a3550'); lk.addColorStop(1, '#0b1b2e');
-    f.fillStyle = lk; f.fillRect(0, hz + H * 0.015, W, H);
+    f.fillStyle = '#2c4f6d'; f.fillRect(0, hz + H * 0.015, W, H);
+    [['#24435f', 0.06], ['#1a3550', 0.15], ['#132a42', 0.27], ['#0b1b2e', 0.42]].forEach(([c, d], i) => {
+      const y = hz + H * d, sx = Math.round(cam.x * (0.6 + i * 0.15)) % 400;
+      lift(f, 0.8); f.fillStyle = c; f.beginPath(); f.moveTo(-10, H + 10); f.lineTo(-10, y);
+      torn(f, -10 - sx, y, W + 400 - sx, y + H * 0.01, H * 0.006, 40 + i * 13 + Math.floor(cam.x * (0.6 + i * 0.15) / 400) * 0);
+      f.lineTo(W + 10, H + 10); f.fill();
+    });
+    flat(f);
     // the sky mirrored in the ice
     f.save(); f.globalAlpha = 0.45; f.globalCompositeOperation = 'screen';
     f.translate(0, hz + H * 0.015); f.scale(1, -0.6);
     f.drawImage(aur, 0, -H * 0.62, W, H * 0.62);
     f.restore();
-    const streak = f.createLinearGradient(mx0 - mr * 2, 0, mx0 + mr * 2, 0);
-    streak.addColorStop(0, 'rgba(220,235,255,0)'); streak.addColorStop(0.5, 'rgba(220,235,255,.16)'); streak.addColorStop(1, 'rgba(220,235,255,0)');
-    f.fillStyle = streak; f.fillRect(mx0 - mr * 2, hz + H * 0.02, mr * 4, H);
+    // the moon's path on the ice: torn strips of pale cellophane
+    f.save(); f.globalCompositeOperation = 'screen';
+    for (let i = 0; i < 6; i++) { const y = hz + H * (0.03 + i * i * 0.012), w = mr * (0.5 + i * 0.35);
+      f.fillStyle = `rgba(225,235,255,${0.2 - i * 0.025})`; f.beginPath(); torn(f, mx0 - w, y, mx0 + w, y, 1.5, i * 7); torn(f, mx0 + w * 0.9, y + H * 0.008, mx0 - w * 0.9, y + H * 0.008, 1.5, i * 9); f.fill(); }
+    f.restore();
     // scratches and old cracks in the ice
     f.strokeStyle = 'rgba(255,255,255,.07)'; f.lineWidth = 1;
     for (let i = 0; i < 6; i++) { const y = hz + H * (0.05 + i * 0.045); f.beginPath(); f.moveTo(W * ((i * 0.37) % 1) - 40, y); f.lineTo(W * ((i * 0.37) % 1) + W * 0.35, y + H * 0.03); f.stroke(); }
 
     drawTracks(f, W, H, hz);
     drawOwl(f, W, H, hz, dt);
+    grainOver(f, W, H, 0.22);
     // snow over everything
     const sg = snow.g;
     sg.clearRect(0, 0, W, H);
@@ -612,8 +696,10 @@ export default function stars(root, ctx) {
       fl.y += fl.v * dt; fl.x += (wind * (0.4 + fl.z) + Math.sin(t + fl.ph) * 6) * dt;
       if (fl.y > H + 10) Object.assign(fl, flake(false));
       if (fl.x < -10) fl.x = W + 10; else if (fl.x > W + 10) fl.x = -10;
-      sg.fillStyle = `rgba(240,248,255,${fl.r > 5 ? 0.16 : 0.3 + fl.z * 0.5})`;
-      sg.beginPath(); sg.arc(fl.x, fl.y, fl.r, 0, 6.283); sg.fill();
+      sg.fillStyle = `rgba(243,239,230,${fl.r > 5 ? 0.2 : 0.35 + fl.z * 0.5})`;
+      const a = fl.ph + t * (0.6 + fl.z), r = fl.r * 1.2;
+      sg.beginPath(); sg.moveTo(fl.x + Math.cos(a) * r, fl.y + Math.sin(a) * r); sg.lineTo(fl.x + Math.cos(a + 2) * r * 0.8, fl.y + Math.sin(a + 2) * r * 0.8);
+      sg.lineTo(fl.x + Math.cos(a + 3.3) * r, fl.y + Math.sin(a + 3.3) * r); sg.lineTo(fl.x + Math.cos(a + 4.6) * r * 0.7, fl.y + Math.sin(a + 4.6) * r * 0.7); sg.fill();
     }
 
     skyl.style.transform = `translate(${-cam.x}px, ${-cam.y}px)`;
