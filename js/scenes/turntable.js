@@ -271,7 +271,7 @@ css('turntable', `
 .sc-turntable .dk .remote { position: absolute; z-index: 3; bottom: 3.5vh; left: calc(5vw + var(--dw) + 1.2vw); width: calc(var(--dw) * .1); aspect-ratio: .3; rotate: -68deg; transform-origin: 50% 50%;
   border-radius: 30% / 10%; background: linear-gradient(90deg, #1d1e22, #34363c 50%, #1d1e22); box-shadow: 4px 8px 12px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.18);
   display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 9%; gap: 3% 10%; padding: 22% 14% 10%; box-sizing: border-box; }
-.sc-turntable.tall .dk .remote { display: none; }
+.sc-turntable .dk .remote { display: none; } /* read as a stray slash over the liner lyric in the paper look */
 .sc-turntable .dk .remote::before { content: ''; position: absolute; left: 40%; top: 4%; width: 20%; aspect-ratio: 1; border-radius: 50%; background: #3a120d; }
 .sc-turntable .dk .remote.ir::before { background: #ff6040; box-shadow: 0 0 10px #ff6040; }
 .sc-turntable .dk .remote i { border-radius: 40%; background: #55585f; box-shadow: inset 0 -1px 0 rgba(0,0,0,.4); transition: background .1s; }
@@ -561,7 +561,7 @@ export default function turntable(root, ctx) {
     marker: { family: "'Permanent Marker', cursive", weight: 400, style: 'normal', lh: 1.08, gap: 0.26, max: 120, cls: 'f-marker' },
     ransom: { family: "'Archivo Black', sans-serif", weight: 400, style: 'normal', lh: 1.38, gap: 0.34, max: 96, cls: 'f-ransom' },
     strip: { family: "'Special Elite', 'Courier Prime', monospace", weight: 400, style: 'normal', lh: 1.62, gap: 0.42, max: 62, cls: 'f-strip' },
-    sten: { family: "'Stardos Stencil', 'Black Ops One', sans-serif", weight: 700, style: 'normal', lh: 1, gap: 0.24, max: 140, upper: true, cls: 'f-sten' },
+    sten: { family: "'Stardos Stencil', 'Black Ops One', sans-serif", weight: 700, style: 'normal', lh: 1, gap: 0.36, max: 140, upper: true, cls: 'f-sten' },
   };
   let chorusFace = 'caps';
   let face = 'ital', since = 0, lastChorus = null, trackNo = 1;
@@ -609,7 +609,9 @@ export default function turntable(root, ctx) {
     txt.style.alignContent = vAlign;
     held = { ang: rand(-3.5, 3.5), dx: rand(-4, 4), dy: rand(-3, 3), t0: clock };
     const from = face === 'caps' ? { opacity: 0, transform: 'scaleY(1.4)', filter: 'blur(6px)' } : face === 'mono' ? { opacity: 0, clipPath: 'inset(0 100% 0 0)' } : { opacity: 0, transform: 'translateY(.4em)' };
-    const to = { opacity: 1, transform: 'none', filter: 'blur(0)', clipPath: 'inset(0 0 0 0)' };
+    // land at the liner's own resting opacity: under the phone or the bars it stays faded, not full for the length of the entrance
+    const rest = liner.classList.contains('hush') ? 0.06 : liner.classList.contains('quiet') ? 0.28 : 1;
+    const to = { opacity: rest, transform: 'none', filter: rest < 1 ? 'blur(1px)' : 'blur(0)', clipPath: 'inset(0 0 0 0)' };
     anim(txt, [from, to], { duration: face === 'mono' ? 700 : 420, easing: face === 'mono' ? 'steps(18)' : 'cubic-bezier(.2,.8,.2,1)', fill: 'none' });
     if (said >= 0) lyr.light(said);
   }

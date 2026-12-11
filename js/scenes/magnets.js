@@ -637,6 +637,8 @@ export default function magnets(root, ctx) {
     const lbl = el('div', 'lbl', tub);
     lyr = lyric(lbl, l, { entrance: 'rise', family: fam, weight: fam.includes('Fredoka') ? 700 : 400, lineHeight: 1.05, maxSize: 70, gap: 0.24, fill: 0.95, hero: false });
     if (said >= 0) lyr.light(said);
+    // then close in on the tub itself: the freezer alone is too wide to read the label from
+    look(rectOf(tub), 0.14, 2.8);
   }
 
   /* ---------- the leftovers ---------- */

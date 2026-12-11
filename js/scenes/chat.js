@@ -876,6 +876,7 @@ export default function chat(root, ctx) {
   const clearScraps = () => scrapLayer.querySelectorAll('.away').forEach((w) => w.classList.remove('away'));
   // ---- the big echo of the line beside the phone (wide screens, louder lines)
   let echoSpans = [];
+  let echoN = 0;
   function setEcho(line) {
     echoSpans = [];
     const hide = () => {
@@ -923,11 +924,18 @@ export default function chat(root, ctx) {
     echo.style.opacity = '0.95';
     // nothing sits under the words: scraps they would land on step aside
     clearScraps();
-    const er = echo.getBoundingClientRect(), gap = 12;
-    scrapLayer.querySelectorAll('.scrap, .kk-tape').forEach((w) => {
-      const r = w.getBoundingClientRect();
-      if (r.right > er.left - gap && r.left < er.right + gap && r.bottom > er.top - gap && r.top < er.bottom + gap) w.classList.add('away');
-    });
+    const mine = ++echoN;
+    const dodge = () => {
+      if (mine !== echoN || echo.style.opacity === '0') return;
+      const er = echo.getBoundingClientRect(), gap = 12;
+      scrapLayer.querySelectorAll('.scrap, .kk-tape').forEach((w) => {
+        const r = w.getBoundingClientRect();
+        if (r.right > er.left - gap && r.left < er.right + gap && r.bottom > er.top - gap && r.top < er.bottom + gap) w.classList.add('away');
+      });
+    };
+    dodge();
+    // scraps still gliding to a new spot are measured where they are now: look again once they land
+    later(dodge, 700); later(dodge, 1700);
     if (treat === 'stamp') A(echo, [{ opacity: 0, transform: 'scale(1.5)' }, { opacity: 0.95, transform: 'scale(.97)', offset: 0.6 }, { opacity: 0.95, transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.5,0,.6,1)', fill: 'none' });
     else A(echo, [{ opacity: 0, transform: `translateY(${rand(10, 30)}px)` }, { opacity: 0.95, transform: 'none' }], { duration: 700, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'none' });
   }

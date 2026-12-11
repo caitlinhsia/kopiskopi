@@ -421,7 +421,7 @@ export default function graffiti(root, ctx) {
       p.style.filter = 'saturate(.55) brightness(.75)';
       const paste = p.classList.contains('paste');
       const tall = W < H;
-      p.style.opacity = paste ? (i >= pieces.length - 2 ? '.16' : '.08') : tall ? (i >= pieces.length - 1 ? '.14' : '.06') : i >= pieces.length - 2 ? '.4' : '.2';
+      p.style.opacity = paste ? (i >= pieces.length - 2 ? '.16' : '.08') : tall ? (i >= pieces.length - 1 ? '.14' : '.06') : i >= pieces.length - 2 ? '.2' : '.1';
     });
     while (pieces.length > 5) buff(pieces.shift());
   }
@@ -462,13 +462,13 @@ export default function graffiti(root, ctx) {
     const words = S.upper ? line.words.map((w) => w.toUpperCase()) : line.words;
     const tall = W < H;
     const boxed = style === 'paste' || style === 'gig' || style === 'sticker' || style === 'ransom' || style === 'dymo';
-    const maxW = W * (tall ? (style === 'sticker' ? 0.7 : 0.82) : big ? 0.8 : style === 'sticker' ? rand(0.3, 0.38) : boxed ? rand(0.36, 0.5) : rand(0.4, 0.68));
+    const maxW = W * (tall ? (style === 'sticker' ? 0.7 : 0.82) : big ? 0.8 : style === 'sticker' ? rand(0.3, 0.38) : style === 'ransom' ? rand(0.48, 0.6) : boxed ? rand(0.36, 0.5) : rand(0.4, 0.68));
     const maxH = H * (big ? 0.44 : style === 'sticker' ? 0.2 : rand(0.22, 0.32));
     const { size, rows } = fitRows(words.join(' '), { family: S.fam, weight: S.w, maxWidth: maxW * (boxed ? 0.85 : 1), maxHeight: maxH, maxSize: H * (big ? 0.2 : rand(0.1, 0.15)), lineHeight: S.lh });
     const hgt = rows.length * size * S.lh + (style === 'paste' ? size * 0.8 : style === 'gig' ? size * 1.6 : style === 'sticker' ? size * 1.9 : 0);
     const pos = big ? { x: (W - maxW) / 2, y: H * 0.22 } : spot(maxW, hgt);
     const p = el('div', 'piece kk-lyric ' + style, world);
-    Object.assign(p.style, { left: pos.x + 'px', top: pos.y + 'px', width: maxW + 'px', height: hgt * 1.1 + 'px', font: `${S.w} ${size}px / ${S.lh} ${S.fam}`, overflow: 'visible', alignContent: 'center' });
+    Object.assign(p.style, { left: pos.x + 'px', top: pos.y + 'px', width: maxW + 'px', height: hgt * (style === 'ransom' ? 1.6 : 1.1) + 'px', font: `${S.w} ${size}px / ${S.lh} ${S.fam}`, overflow: 'visible', alignContent: 'center' });
     p.style.setProperty('--col', col);
     p.style.setProperty('--col2', pick(COLORS.filter((x) => x !== col)));
     if (style === 'sticker') p.style.setProperty('--col2', pick(['#d6202a', '#1d3fd6', '#0a8a4a', '#7a1fd1', '#e0115f']));
