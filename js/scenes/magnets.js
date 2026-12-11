@@ -392,6 +392,8 @@ export default function magnets(root, ctx) {
   let now = 0, timers = [];
   const later = (s, fn) => timers.push({ at: now + s, fn });
   const wait = (s) => new Promise((ok) => later(s, ok));
+  // a font that is slow to arrive must not hold the line back: after 1.2s it goes up in the fallback face
+  const fontIn = (f, w) => Promise.race([fontReady(f, w), new Promise((ok) => setTimeout(ok, 1200))]);
 
   const pics = artCycler(ctx, (url, look, info) => {
     const swap = () => { art.src = url; applyLook(art, look); };
@@ -516,7 +518,7 @@ export default function magnets(root, ctx) {
     const style = l.words.join(' ').length > 46 ? pick(['tiles', 'poetry', 'cutout'].filter((s) => s !== lastStyle)) : pick(styles);
     lastStyle = style;
     const fam = { tiles: SERIF, poetry: SANS, dymo: DYMO, toy: TOY }[style] || treatOpts(style).family;
-    await fontReady(fam.split(',')[0].replace(/'/g, ''), { tiles: 700, poetry: 700, dymo: 700, toy: 700 }[style] || treatOpts(style).weight);
+    await fontIn(fam.split(',')[0].replace(/'/g, ''), { tiles: 700, poetry: 700, dymo: 700, toy: 700 }[style] || treatOpts(style).weight);
     return { style, fam };
   }
   function clearTxt() {
@@ -529,6 +531,10 @@ export default function magnets(root, ctx) {
     const { style, fam } = await magnetsFor(l);
     if (!alive()) return;
     clearTxt();
+    // a menu or drawing still up would sit under the magnets, words over words: the hand takes it down
+    const stale = take || drawing;
+    if (stale) { if (stale === take) take = null; else drawing = null; reach(rectOf(stale), { drag: stale }); }
+    (take || drawing)?.remove(); take = drawing = null;
     txt = el('div', 'txt ' + style, face);
     const wPct = rand(66, 86), hPct = rand(34, 50);
     txt.style.left = rand(6, 94 - wPct - 6) + '%';
@@ -559,7 +565,7 @@ export default function magnets(root, ctx) {
   /* ---------- the shopping list ---------- */
   async function onList(l, alive) {
     const fam = pick(HANDS);
-    await fontReady(fam.split(',')[0].replace(/'/g, ''), 400);
+    await fontIn(fam.split(',')[0].replace(/'/g, ''), 400);
     if (!alive()) return;
     // earlier items get ticked and crossed off; only the last few stay
     listItems.forEach((it) => { it.classList.add('done'); it.style.height = '15%'; });
@@ -579,7 +585,7 @@ export default function magnets(root, ctx) {
   /* ---------- a kid's drawing ---------- */
   async function onDrawing(l, alive) {
     const fam = pick(CRAYON);
-    await fontReady(fam.split(',')[0].replace(/'/g, ''), 400);
+    await fontIn(fam.split(',')[0].replace(/'/g, ''), 400);
     if (!alive()) return;
     // the old drawing gets pulled off while the new one goes up, so the door is never empty
     if (drawing) { const old = drawing; drawing = null; reach(rectOf(old), { drag: old }); }
@@ -600,7 +606,7 @@ export default function magnets(root, ctx) {
 
   /* ---------- the takeaway menu ---------- */
   async function onTake(l, alive) {
-    await Promise.all([fontReady('Alfa Slab One', 400), fontReady('Oswald', 500)]);
+    await Promise.all([fontIn('Alfa Slab One', 400), fontIn('Oswald', 500)]);
     if (!alive()) return;
     if (take) { const old = take; take = null; reach(rectOf(old), { drag: old }); }
     const p = el('div', 'paper take', face);
@@ -629,7 +635,7 @@ export default function magnets(root, ctx) {
   /* ---------- the freezer ---------- */
   async function onFreezer(l, alive) {
     const fam = pick(["'Pacifico', cursive", "'Fredoka', sans-serif", "'Gloria Hallelujah', cursive"]);
-    await fontReady(fam.split(',')[0].replace(/'/g, ''), fam.includes('Fredoka') ? 700 : 400);
+    await fontIn(fam.split(',')[0].replace(/'/g, ''), fam.includes('Fredoka') ? 700 : 400);
     if (!alive()) return;
     look(rectOf(freezer), 0.06, 2.2);
     // the door swings open at once: the line can't wait for a hand to find the handle
@@ -648,7 +654,7 @@ export default function magnets(root, ctx) {
 
   /* ---------- the leftovers ---------- */
   async function onLeftovers(l, alive) {
-    await fontReady('Permanent Marker', 400);
+    await fontIn('Permanent Marker', 400);
     if (!alive()) return;
     look(rectOf(inside), 0.04, 1.6);
     if (!isOpen()) setOpen(true);
@@ -681,7 +687,7 @@ export default function magnets(root, ctx) {
   async function chorus(l, alive) {
     const words = l.words;
     const fams = [...new Set(Object.values(FOOD).map((f) => f.fam))];
-    await Promise.all(fams.map((f) => fontReady(f, 700)));
+    await Promise.all(fams.map((f) => fontIn(f, 700)));
     if (!alive()) return;
     leftover?.remove(); leftover = null;
     items.forEach((it) => drop(it));
