@@ -16,7 +16,7 @@
 //   stub   a gig ticket with the line as the act; the stub tears off
 // Words not sung yet wait in a faint ghost and print solid as they're sung.
 // Gaps set the song title instead.
-import { el, css, anim, sequencer, measure, fontReady, useFonts, chance, pick, palette, rand, lyric } from './lib.js';
+import { el, css, anim, sequencer, measure, fontReady, useFonts, chance, pick, palette, rand, lyric, tornPath, cutPath, tape } from './lib.js';
 import { artCycler } from './art.js';
 
 const FAM = "'Inter Tight', 'Schibsted Grotesk', system-ui, sans-serif";
@@ -88,6 +88,15 @@ css('poster', `
 .sc-poster .bill .bm { position: absolute; left: 7%; right: 7%; display: flex; justify-content: space-between; font: 700 clamp(9px, 1.5vmin, 15px) / 1.2 ${FAM}; letter-spacing: .14em; text-transform: uppercase; }
 .sc-poster .bill .bp { position: absolute; left: 0; right: 0; background: center / cover no-repeat; filter: grayscale(1) contrast(1.5); mix-blend-mode: multiply; }
 .sc-poster .scrap { position: absolute; pointer-events: none; }
+.sc-poster .pwall { background: #7a6a58; }
+.sc-poster .pwall::before { background: repeating-linear-gradient(0deg, rgba(0,0,0,.14) 0 2px, transparent 2px 6vmin), repeating-linear-gradient(90deg, rgba(0,0,0,.1) 0 2px, transparent 2px 12vmin), radial-gradient(ellipse at 30% 20%, rgba(255,240,215,.18), transparent 60%) !important; }
+.sc-poster .bill { box-shadow: none; filter: drop-shadow(.3vmin .5vmin .6vmin rgba(0,0,0,.4)); }
+.sc-poster .bill.old { filter: saturate(.75) brightness(.9) drop-shadow(.2vmin .3vmin .3vmin rgba(0,0,0,.3)); }
+.sc-poster .pin { position: absolute; pointer-events: none; z-index: 3; }
+.sc-poster .pin .staple { position: absolute; top: 2%; width: 3vmin; height: .6vmin; background: linear-gradient(#e8e8e4, #8d8d88); box-shadow: .1vmin .2vmin .2vmin rgba(0,0,0,.45); translate: -50% 0; }
+.sc-poster .zpage { box-shadow: none; filter: drop-shadow(.6vmin 1vmin 1.4vmin rgba(0,0,0,.45)); }
+.sc-poster .sbg .card { border-radius: 0; box-shadow: none; filter: drop-shadow(.5vmin .8vmin 1vmin rgba(0,0,0,.4)); }
+.sc-poster .sbg .card i { border-radius: 0; }
 /* the zine */
 .sc-poster .zpage { position: absolute; background: #f4f2ec; box-shadow: 0 1.4vmin 4vmin rgba(0,0,0,.5); transform-origin: 0 50%; overflow: hidden; }
 .sc-poster .zpage::after { content: ''; position: absolute; inset: 0; pointer-events: none; background-image: ${GRAIN}; opacity: .55; mix-blend-mode: multiply; }
@@ -579,7 +588,7 @@ export default function poster(root, ctx) {
     const x = old ? rand(-0.2, 0.85) * W : m + rand(0, Math.max(0, W - 2 * m - bw));
     const y = old ? rand(-0.2, 0.6) * H : m * 0.6 + rand(0, Math.max(0, H - bottom - m * 0.6 - bh));
     const b = el('div', 'bill' + (old ? ' old' : ''), pwall);
-    b.style.cssText = `left:${x}px; top:${y}px; width:${bw}px; height:${bh}px; background:${d.bg(pal)}; color:${d.ink(pal)}; rotate:${rand(-4, 4).toFixed(1)}deg;`;
+    b.style.cssText = `left:${x}px; top:${y}px; width:${bw}px; height:${bh}px; background:${d.bg(pal)}; color:${d.ink(pal)}; rotate:${rand(-4, 4).toFixed(1)}deg; clip-path:${chance(0.6) ? tornPath(pick(['b', 'rb', 'lb', 'trbl']), 1.4) : cutPath(0.8)};`;
     if (d.photo && pic) { const ph = el('div', 'bp', b); ph.style.cssText = `top:0; height:46%; background-image:url("${pic.url}");`; }
     const top = d.photo ? 0.5 : 0.12;
     const bt = el('div', 'bt', b);
@@ -594,6 +603,15 @@ export default function poster(root, ctx) {
     list = ly.spans.map((sp) => [sp]);
     // the oldest ones get covered and some get a strip torn off
     if (old && chance(0.5)) tear(b, false);
+    // pinned up: tape on the top corners, or a pair of staples
+    if (!old) {
+      const holder = el('div', 'pin', pwall);
+      holder.style.cssText = `left:${x}px; top:${y}px; width:${bw}px; height:${bh}px; rotate:${b.style.rotate};`;
+      if (chance(0.6)) { tape(holder, { x: 10, y: 0, rot: rand(-30, -15), w: '9vmin' }); tape(holder, { x: 90, y: 0, rot: rand(15, 30), w: '9vmin' }); }
+      else for (const sx of [12, 88]) { const st = el('i', 'staple', holder); st.style.left = sx + '%'; }
+      b.pin = holder;
+    }
+    bills.forEach((o) => { if (o !== b && o.pin) { o.pin.remove(); o.pin = null; } });
     bills.push(b);
     while (bills.length > 7) bills.shift().remove();
     return { b, list };

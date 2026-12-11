@@ -120,7 +120,7 @@ css('ticker-seg', `
 .sc-ticker .seg { position: absolute; inset: 0; z-index: 5; overflow: hidden; }
 .sc-ticker .third.s-slant .head { background: #0b0b0b; color: #ffcf2e; transform: skewX(-8deg); --hero: #fff !important; }
 .sc-ticker .third.s-slant .tag { background: #ffcf2e; color: #0b0b0b; transform: skewX(-8deg); }
-.sc-ticker .third.s-glass .head { background: rgba(8,18,40,.6); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); color: #fff; border-left: .7vmin solid #d6202a; --hero: #ffcf2e !important; }
+.sc-ticker .third.s-glass .head { background: #0e1d3d var(--gr); background-blend-mode: multiply; color: #fff; border-left: .7vmin solid #d6202a; --hero: #ffcf2e !important; }
 .sc-ticker .third.s-glass .tag { background: rgba(255,255,255,.9); color: #b0141d; }
 .sc-ticker .third.s-tab .tagrow .tag { font-size: clamp(16px, 3.4vmin, 34px); padding: .2em .9em; }
 .sc-ticker .third.s-tab .head { border-top: .8vmin solid #d6202a; background: #fff; }
@@ -333,7 +333,7 @@ css('ticker-collage', `
 .sc-ticker .third .head { box-shadow: 0 .5vmin .8vmin rgba(0,0,0,.3), 0 2vmin 3vmin rgba(0,0,0,.22); }
 .sc-ticker .head.navy, .sc-ticker .head.gold, .sc-ticker .head.red { background-image: var(--gr); background-blend-mode: multiply; }
 .sc-ticker .head.navy { background-color: #10244a; } .sc-ticker .head.gold { background-color: #f4c400; } .sc-ticker .head.red { background-color: #d6202a; }
-.sc-ticker .third .head:not(.navy):not(.gold):not(.red) { background: #f6f1e6 var(--gr); }
+.sc-ticker .third:not([class*="s-"]) .head:not(.navy):not(.gold):not(.red) { background: #f6f1e6 var(--gr); }
 /* headline as words cut from different papers */
 .sc-ticker .third.s-cut .head { background: transparent !important; box-shadow: none; --ghost: .45; }
 .sc-ticker .third.s-cut .head .lw { display: inline-block; padding: 0 .16em; margin: .04em .02em; background-color: var(--slip); background-image: var(--gr); background-blend-mode: multiply; color: var(--ink); clip-path: var(--cut); rotate: var(--rot); filter: drop-shadow(0 .2vmin .25vmin rgba(0,0,0,.35)); }

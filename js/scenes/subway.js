@@ -295,6 +295,13 @@ css('subway-collage', `
 .sc-subway .pv .rod { background: #1b1a1b var(--gr); }
 .sc-subway .pv .lamp.on { box-shadow: none; }
 .sc-subway .kk-tape { z-index: 8; }
+.sc-subway .tvm { border-radius: 0 !important; background: #4a4d55 var(--gr) !important; background-blend-mode: multiply; box-shadow: none !important; clip-path: ${cutPath(.8)}; filter: drop-shadow(.5vmin .9vmin 1vmin rgba(0,0,0,.45)); }
+.sc-subway .tvm .scr { border-radius: 0; background: #0f2a4a var(--gr); background-blend-mode: screen; box-shadow: none; }
+.sc-subway .tvm .btn { border-radius: 0; background-image: var(--gr); background-blend-mode: multiply; box-shadow: none; clip-path: ${cutPath(2)}; }
+.sc-subway .tvm .btn:nth-child(odd) { rotate: -.5deg; } .sc-subway .tvm .btn:nth-child(even) { rotate: .6deg; }
+.sc-subway .tvm .btn.on { background-image: var(--gr); filter: drop-shadow(0 .3vmin .3vmin rgba(0,0,0,.4)); }
+.sc-subway .tvm .tix { border-radius: 0; background: #fdfbf3 var(--gr); clip-path: ${tornPath('b', 18)}; }
+.sc-subway .tvm .slot { border-radius: 0; }
 `);
 
 export default function subway(root, ctx) {
