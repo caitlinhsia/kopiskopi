@@ -15,7 +15,7 @@ const BIG = new Set(['poster', 'bignight', 'graffiti', 'subway', 'filmcards', 't
 const AHEAD = 2; // scenes of each kind loaded ahead, so a switch every line or two never waits
 const stayFor = () => (Math.random() < 0.5 ? 1 : 2); // lines each scene gets before the next one takes over
 // scenes whose first line is a set-up shot (the departure board, the title on the board) always get two
-const TWO = new Set(['subway', 'chalkboard']);
+const TWO = new Set(['subway', 'chalkboard', 'chat']);
 
 const TRANSITIONS = [
   // iris: the next scene opens from the middle of the screen
@@ -45,6 +45,7 @@ export default function mashup(root, ctx) {
   let said = -1;        // words of the current line already sung
   let latest = null;    // the line playing now (it can move on while a scene loads)
   let paused = false;
+  const recent = [];    // the last few scenes shown
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const safe = (inst, fn, ...a) => { try { return inst?.[fn]?.(...a); } catch (e) { console.error('[mashup]', e); } };
@@ -52,7 +53,13 @@ export default function mashup(root, ctx) {
   function choose(big) {
     const queued = new Set([...ready.big, ...ready.small].map((x) => x.id));
     let opts = pool.filter((id) => BIG.has(id) === big && !used.has(id) && id !== cur?.id && !queued.has(id));
-    if (!opts.length) { pool.forEach((id) => BIG.has(id) === big && used.delete(id)); opts = pool.filter((id) => BIG.has(id) === big && id !== cur?.id && !queued.has(id)); }
+    if (!opts.length) {
+      // a new round: start it with scenes that weren't on in the last few switches
+      pool.forEach((id) => BIG.has(id) === big && used.delete(id));
+      opts = pool.filter((id) => BIG.has(id) === big && id !== cur?.id && !queued.has(id));
+      const fresh = opts.filter((id) => !recent.includes(id));
+      if (fresh.length) opts = fresh;
+    }
     if (!opts.length) opts = pool.filter((id) => BIG.has(id) === big);
     const id = pick(opts);
     used.add(id);
@@ -97,6 +104,7 @@ export default function mashup(root, ctx) {
     const { layer, inst } = next;
     layer.style.visibility = '';
     document.body.dataset.meta = inst.meta || 'light';
+    recent.unshift(next.id); recent.length = Math.min(recent.length, 4);
     const old = cur;
     cur = next;
     since = 0;
