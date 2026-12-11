@@ -100,8 +100,8 @@ css('papertext', `
 /* stamped ink: thuds down hard, ink patchy */
 .pt-stamp { rotate: var(--pt-rot); }
 .pt-stamp .lw { color: var(--pt-ink) !important; border: .09em solid currentColor; padding: .06em .18em 0; margin-bottom: .1em; letter-spacing: .06em;
-  -webkit-mask: ${SPECK} 0 0 / 7em 7em; mask: ${SPECK} 0 0 / 7em 7em; mix-blend-mode: multiply; }
-.pt-stamp .lw.wait { opacity: 0; transform: scale(1.9); filter: blur(2px); }
+  -webkit-mask: ${SPECK} 0 0 / 7em 7em; mask: ${SPECK} 0 0 / 7em 7em; opacity: .9; }
+.pt-stamp .lw.wait { opacity: 0; transform: scale(1.9); }
 .pt-stamp .lw:not(.wait) { transition: opacity .06s, transform .14s cubic-bezier(.5,0,.8,.4), filter .1s; }
 /* label maker: white letters pressed into coloured tape */
 .pt-label .lw { background: var(--pt-tape) ${GRAIN}; color: #fff !important; padding: .1em .38em .04em; letter-spacing: .1em; font-size: .9em;
@@ -110,8 +110,8 @@ css('papertext', `
 .pt-label .lw:not(.wait) { transition: opacity .1s, transform .3s steps(6), clip-path .3s steps(6); }
 /* stencil: sprayed through a cut plate, soft overspray */
 .pt-stencil .lw { color: var(--pt-ink) !important; text-shadow: 0 0 .06em var(--pt-ink); -webkit-mask: ${SPECK} 0 0 / 5em 5em; mask: ${SPECK} 0 0 / 5em 5em; }
-.pt-stencil .lw.wait { opacity: 0; filter: blur(8px); transform: scale(1.06); }
-.pt-stencil .lw:not(.wait) { transition: opacity .25s, filter .35s, transform .35s; }
+.pt-stencil .lw.wait { opacity: 0; transform: scale(1.06); }
+.pt-stencil .lw:not(.wait) { transition: opacity .25s, transform .35s; }
 /* marker: scrawled quickly, a highlighter swipe on the loud word */
 .pt-marker .lw { color: var(--pt-ink); }
 .pt-marker .lw.hero:not(.wait) { background: linear-gradient(transparent 52%, rgba(255,226,60,.85) 52% 90%, transparent 90%); }

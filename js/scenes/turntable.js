@@ -25,7 +25,7 @@ import { artCycler, artFrame } from './art.js';
 // the collage: the room, the furniture and the gear are cut from card and paper
 // (grain, torn and scissor edges, tape, soft paper shadows). Dials and screens stay crisp.
 const TGRAIN = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="220" height="220"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .35  0 0 0 0 .3  0 0 0 0 .25  0 0 0 .55 0"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>')}")`;
-const TCUT = 'drop-shadow(0 .3vmin .4vmin rgba(10,6,2,.45)) drop-shadow(0 1.6vmin 2.2vmin rgba(10,6,2,.32))';
+const TSH = '0 .4vmin .8vmin rgba(10,6,2,.42), 0 1.6vmin 3vmin rgba(10,6,2,.28)';
 const PAPER = (c) => `background: ${c}; background-image: ${TGRAIN}; background-blend-mode: multiply;`;
 
 css('turntable', `
@@ -281,43 +281,42 @@ css('turntable-collage', `
 .sc-turntable .dk::before { ${PAPER('#2c2e3a')} box-shadow: none; clip-path: var(--torn, none); }
 .sc-turntable .tt-scraps { position: absolute; inset: 0 0 38% 0; pointer-events: none; }
 .sc-turntable.tall .tt-scraps { inset: 0 0 52% 0; }
-.sc-turntable .tt-scraps i { position: absolute; ${PAPER('var(--c)')} opacity: .8; filter: ${TCUT}; }
-.sc-turntable .tt-scraps i.pic { background: var(--img) center / cover; filter: ${TCUT} grayscale(1) contrast(1.3); opacity: .55; }
+.sc-turntable .tt-scraps i { position: absolute; ${PAPER('var(--c)')} opacity: .8; }
+.sc-turntable .tt-scraps i.pic { background: var(--img) center / cover; filter: grayscale(1) contrast(1.3); opacity: .55; }
 .sc-turntable .tt-scraps b { position: absolute; font: 400 clamp(14px, 2.6vmin, 28px) / 1 'Permanent Marker', cursive; color: #efe6d2; rotate: -6deg; opacity: .8; }
 .sc-turntable .dk .mote { display: none; }
-.sc-turntable .dk .sleeve { box-shadow: none; filter: ${TCUT}; border-radius: 0; clip-path: var(--cut); }
+.sc-turntable .dk .sleeve { box-shadow: none; border-radius: 0; clip-path: var(--cut); }
 .sc-turntable .dk .sleeve::after, .sc-turntable .dk .crate .slv::after { background: none; }
-.sc-turntable .dk .deck { ${PAPER('#3a2516')} box-shadow: none; filter: ${TCUT}; border-radius: 6% 5% 6.5% 5.5% / 6% 6.4% 5.5% 6%; }
+.sc-turntable .dk .deck { ${PAPER('#3a2516')} box-shadow: ${TSH}; border-radius: 6% 5% 6.5% 5.5% / 6% 6.4% 5.5% 6%; }
 .sc-turntable .dk .deck::after { content: ''; position: absolute; inset: 1%; border-radius: inherit; border: 1px dashed rgba(240,220,190,.2); pointer-events: none; }
 .sc-turntable .dk .plate { ${PAPER('#c4c0b8')} box-shadow: none; }
-.sc-turntable .dk .hifi { ${PAPER('#30333a')} box-shadow: none; filter: ${TCUT}; border-radius: 2.4% 1.8% 2.6% 2% / 6% 5% 7% 6%; }
+.sc-turntable .dk .hifi { ${PAPER('#30333a')} box-shadow: ${TSH}; border-radius: 2.4% 1.8% 2.6% 2% / 6% 5% 7% 6%; }
 .sc-turntable .dk .hifi::before { background: none; border: 1px dashed rgba(255,255,255,.14); inset: 1.5%; }
 .sc-turntable .dk .vu { ${PAPER('#f0dca0')} box-shadow: inset 0 0 0 2px #1d1e22; }
 .sc-turntable .dk .vu .pk.on, .sc-turntable .dk .door.rec::after, .sc-turntable .dk .dial .nd, .sc-turntable .dk .remote.ir::before, .sc-turntable .dk .remote i.on, .sc-turntable .wk.playing .led { box-shadow: none; }
 .sc-turntable .dk .glass::after { background: none; }
 .sc-turntable .dk .door { ${PAPER('#17181b')} box-shadow: inset 0 0 0 1px #000; }
-.sc-turntable .dk .crate .slv { box-shadow: none; filter: drop-shadow(0 -1px 2px rgba(0,0,0,.35)); border-radius: 0; }
-.sc-turntable .dk .crate .box { ${PAPER('#9a6a3a')} background-image: ${TGRAIN}, repeating-linear-gradient(0deg, rgba(0,0,0,.25) 0 1px, transparent 1px 33%); box-shadow: none; filter: ${TCUT}; clip-path: var(--torn, none); }
+.sc-turntable .dk .crate .slv { box-shadow: 0 -1px 3px rgba(0,0,0,.35); border-radius: 0; }
+.sc-turntable .dk .crate .box { ${PAPER('#9a6a3a')} background-image: ${TGRAIN}, repeating-linear-gradient(0deg, rgba(0,0,0,.25) 0 1px, transparent 1px 33%); box-shadow: none; clip-path: var(--torn, none); }
 .sc-turntable .dk .crate .box::before { box-shadow: none; }
-.sc-turntable .dk .remote { ${PAPER('#25262b')} box-shadow: none; filter: ${TCUT}; }
+.sc-turntable .dk .remote { ${PAPER('#25262b')} box-shadow: ${TSH}; }
 .sc-turntable .dk .remote i { box-shadow: none; }
-.sc-turntable .buzz { ${PAPER('#141416')} box-shadow: none; filter: ${TCUT}; border-radius: 14% 12% 13% 13% / 7% 6.4% 7% 6.6%; }
+.sc-turntable .buzz { ${PAPER('#141416')} box-shadow: ${TSH}; border-radius: 14% 12% 13% 13% / 7% 6.4% 7% 6.6%; }
 .sc-turntable .buzz .note { box-shadow: none; }
 .sc-turntable .buzz .top i { background: #30c85a; }
 .sc-turntable .wk .bed { ${PAPER('color-mix(in srgb, var(--accent) 30%, #3b4a63)')} background-image: ${TGRAIN}, repeating-linear-gradient(32deg, rgba(255,255,255,.05) 0 3px, transparent 3px 11px); }
 .sc-turntable .wk .bed::after { background: none; }
-.sc-turntable .wk .body { ${PAPER('color-mix(in srgb, var(--accent) 24%, #c9cad0)')} box-shadow: none; filter: ${TCUT}; border-radius: 5% 4% 5.5% 4.4% / 7% 6% 7.6% 6.4%; }
+.sc-turntable .wk .body { ${PAPER('color-mix(in srgb, var(--accent) 24%, #c9cad0)')} box-shadow: ${TSH}; border-radius: 5% 4% 5.5% 4.4% / 7% 6% 7.6% 6.4%; }
 .sc-turntable .wk .body::after { content: ''; position: absolute; inset: 1.6%; border-radius: inherit; border: 1px dashed rgba(0,0,0,.18); pointer-events: none; }
 .sc-turntable .wk .trim { ${PAPER('#1e1f24')} box-shadow: none; font-family: 'Special Elite', 'Courier Prime', monospace; }
 .sc-turntable .wk .trim b { font-family: 'Permanent Marker', cursive; font-style: normal; font-weight: 400; }
 .sc-turntable .wk .grip { ${PAPER('#9a9da5')} box-shadow: none; }
 .sc-turntable .wk .wheel { box-shadow: none; }
-.sc-turntable .wk .key { ${PAPER('#e4e2dc')} box-shadow: none; filter: drop-shadow(0 -1px 1px rgba(0,0,0,.25)); }
+.sc-turntable .wk .key { ${PAPER('#e4e2dc')} box-shadow: 0 -1px 2px rgba(0,0,0,.25); }
 .sc-turntable .wk .key.play { ${PAPER('#e0553a')} }
 .sc-turntable .wk .screw { background: #8a8a8a; }
 .sc-turntable .wk .window::after { background: none; }
 .sc-turntable .wk .base { ${PAPER('#26272c')} }
-.sc-turntable .wk .phones { filter: ${TCUT}; }
 /* new hands on the liner notes: marker, ransom-note scraps, typed label strips, a stencil */
 .sc-turntable .dk .liner .txt.f-marker .lw:not(.wait) { color: var(--mk, #ffe08a); }
 .sc-turntable .dk .liner .txt.f-ransom, .sc-turntable .dk .liner .txt.f-strip { text-shadow: none; }

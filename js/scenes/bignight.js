@@ -37,10 +37,10 @@ css('bignight', `
   background: linear-gradient(90deg, #0a0a0e, #1d1c24 40%, #0a0a0e); box-shadow: 0 .3vmin .8vmin rgba(0,0,0,.6); }
 .sc-bignight .nav { position: absolute; left: 50%; top: calc(4% + min(17vw, 26vh) / 3.4 + 1vmin); translate: -50% 0; display: flex; align-items: center; gap: .6em; padding: .45em .8em;
   border-radius: .5em; background: rgba(8,10,18,.72); box-shadow: inset 0 0 0 1px rgba(120,190,255,.25); color: #cfe6ff;
-  font: 500 clamp(10px, 1.6vmin, 15px) / 1 'DM Mono', monospace; letter-spacing: .06em; white-space: nowrap; backdrop-filter: blur(3px); }
+  font: 500 clamp(10px, 1.6vmin, 15px) / 1 'DM Mono', monospace; letter-spacing: .06em; white-space: nowrap; }
 .sc-bignight .nav i { width: 0; height: 0; border: .4em solid transparent; border-bottom: .75em solid #5fd0ff; border-top: 0; translate: 0 -.1em; }
 .sc-bignight .nav b { font-weight: 500; color: #fff; }
-.sc-bignight .streak { position: absolute; z-index: 4; height: .4vmin; min-height: 2px; border-radius: 99px; pointer-events: none; filter: blur(1px); }
+.sc-bignight .streak { position: absolute; z-index: 4; height: .4vmin; min-height: 2px; border-radius: 99px; pointer-events: none; opacity: .8; }
 .sc-bignight .radio { position: absolute; left: 50%; bottom: 1.2%; translate: -50% 0; width: min(30vw, 44vh); padding: .5em .8em; border-radius: .4em; background: #06080a; box-shadow: inset 0 0 0 1px #1f262b, 0 0 1.4vmin rgba(80,220,200,.18);
   font: 400 clamp(11px, 1.9vmin, 17px) / 1.15 'VT323', monospace; color: #7ff5dc; text-shadow: 0 0 .3em rgba(80,240,210,.7); overflow: hidden; z-index: 2; }
 .sc-bignight .radio .st { display: flex; justify-content: space-between; color: #ffb547; text-shadow: 0 0 .3em rgba(255,170,60,.7); font-size: .8em; letter-spacing: .08em; }
@@ -86,7 +86,6 @@ css('bignight', `
 .sc-bignight .ticket .beam { position: absolute; left: 6%; right: 6%; top: 20%; height: .25em; background: #ff2b2b; box-shadow: 0 0 1em #ff2b2b; }
 .sc-bignight .ticket .ok { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(40,200,110,.92); color: #fff; font: 400 2em / 1 'Bebas Neue', sans-serif; letter-spacing: .08em; opacity: 0; }
 .sc-bignight .grainy { position: absolute; inset: 0; z-index: 8; pointer-events: none; mix-blend-mode: multiply; opacity: .4; --c: #fff; }
-.sc-bignight .car { filter: drop-shadow(0 0 0 transparent); }
 .sc-bignight .pillar, .sc-bignight .mirror, .sc-bignight .dash > .kk-paper { filter: none; }
 .sc-bignight .pillar.l { box-shadow: none; }
 .sc-bignight .dash { background: none !important; filter: drop-shadow(0 -.5vmin .8vmin rgba(0,0,0,.6)); }
@@ -120,7 +119,6 @@ export default function bignight(root, ctx) {
   el('div', 'mirror kk-paper', car).style.setProperty('--c', '#1a1824');
   const dashEl = el('div', 'dash', car);
   const dashCard = el('div', 'kk-paper', dashEl); Object.assign(dashCard.style, { position: 'absolute', inset: '30% 0 0', clipPath: tornPath('t', 8, 2.5) }); dashCard.style.setProperty('--c', '#070709');
-  el('div', 'grainy kk-paper', root);
   const wiper = el('div', 'wiper', car);
   const nav = el('div', 'nav', car);
   useFonts('VT323', 'Barlow+Condensed:wght@700', 'Bebas+Neue');
@@ -164,8 +162,8 @@ export default function bignight(root, ctx) {
       // pulling out onto the highway: the street rushes past, the road opens up ahead
       streaks(from === 'arena' ? 6 : 14);
       return [
-        anim(n, [{ transform: 'scale(.72)', opacity: 0, filter: 'blur(4px)' }, { transform: 'scale(1)', opacity: 1, filter: 'blur(0)' }], { duration: 1000, easing: 'cubic-bezier(.2,.7,.2,1)' }),
-        anim(o, [{ transform: 'scale(1)', opacity: 1, filter: 'blur(0)' }, { transform: from === 'arena' ? 'translateY(22%) scale(.9)' : 'scale(2.3)', opacity: 0, filter: 'blur(7px)' }], { duration: 900, easing: 'cubic-bezier(.5,0,.8,.4)' }),
+        anim(n, [{ transform: 'scale(.72)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: 1000, easing: 'cubic-bezier(.2,.7,.2,1)' }),
+        anim(o, [{ transform: 'scale(1)', opacity: 1 }, { transform: from === 'arena' ? 'translateY(22%) scale(.9)' : 'scale(2.3)', opacity: 0 }], { duration: 900, easing: 'cubic-bezier(.5,0,.8,.4)' }),
       ];
     }
     if (to === 'arena') {
@@ -185,7 +183,7 @@ export default function bignight(root, ctx) {
     }
     return [
       anim(n, [{ transform: 'translateX(-22%) rotate(-2deg) scale(1.15)', opacity: 0 }, { opacity: 1, offset: 0.3 }, { transform: 'none', opacity: 1 }], { duration: 1200, easing: ease }),
-      anim(o, [{ transform: 'none' }, { transform: 'translateX(30%) rotate(3deg) scale(1.5)', opacity: 0, filter: 'blur(5px)' }], { duration: 1000, easing: ease }),
+      anim(o, [{ transform: 'none' }, { transform: 'translateX(30%) rotate(3deg) scale(1.5)', opacity: 0 }], { duration: 1000, easing: ease }),
     ];
   }
 
@@ -222,7 +220,7 @@ export default function bignight(root, ctx) {
     const want = !line.isGap && !line.isChorus && cur !== 'arena' && sinceText >= 3 && line.words.length <= 12 && chance(0.33);
     mount.classList.toggle('lit', want);
     phoneLine = want;
-    stops.city.layer.style.filter = stops.road.layer.style.filter = want ? 'brightness(.5) blur(1.5px)' : '';
+    stops.city.layer.style.filter = stops.road.layer.style.filter = want ? 'brightness(.45)' : '';
     if (!want) return;
     sinceText = 0;
     const d = new Date();

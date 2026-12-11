@@ -257,17 +257,21 @@ css('chat-collage', `
 .sc-chat .scrap { transition: translate 1.6s cubic-bezier(.22,1,.36,1), rotate 1.6s cubic-bezier(.22,1,.36,1), opacity .45s; }
 .sc-chat .scrap.away, .sc-chat .scraps .kk-tape.away { opacity: 0; }
 .sc-chat .scrap .kk-paper { background-size: cover, 220px, 300px; background-position: center; }
-.sc-chat .scrap.pic .kk-paper::before { content: ''; position: absolute; inset: 0; background: var(--img) center / cover; filter: grayscale(1) contrast(1.4); mix-blend-mode: multiply; opacity: .9; }
+.sc-chat .scrap.pic .kk-paper::before { content: ''; position: absolute; inset: 0; background: var(--img) center / cover; filter: grayscale(1) contrast(1.4) sepia(.15); opacity: .92; }
 .sc-chat .scrap .word { position: absolute; left: 8%; bottom: 10%; font: 400 clamp(14px, 2.4vmin, 26px) / 1 'Special Elite', 'Courier New', monospace; color: #1a1714; letter-spacing: .02em; }
-.sc-chat .phone { background: none; box-shadow: none; border-radius: 0; filter: drop-shadow(0 .5vmin .6vmin rgba(10,6,2,.5)) drop-shadow(0 2.6vmin 3.4vmin rgba(10,6,2,.38)); }
+.sc-chat .phone { background: none; box-shadow: none; border-radius: 0; }
+.sc-chat .mount { filter: none; }
+.sc-chat .mount .kk-paper { border-radius: 2.6% 2% 3% 2.4% / 1.6% 2% 1.8% 2.2%; box-shadow: 0 .4vmin .8vmin rgba(10,6,2,.42), 0 1.6vmin 3vmin rgba(10,6,2,.28); }
 .sc-chat .mount { position: absolute; inset: -4.5% -8% -4.5% -8%; z-index: -1; }
 .sc-chat .mount .kk-paper { background-color: #ece3cf; }
-.sc-chat .mount .ruled { position: absolute; inset: 6% 7%; background: repeating-linear-gradient(transparent 0 calc(var(--w) * .07), rgba(31,138,134,.22) calc(var(--w) * .07) calc(var(--w) * .074)); clip-path: inherit; }
+.sc-chat .mount .ruled { position: absolute; inset: 6% 7%; background: repeating-linear-gradient(transparent 0 calc(var(--w) * .07), rgba(31,138,134,.22) calc(var(--w) * .07) calc(var(--w) * .074)); }
 .sc-chat .mount .scr { position: absolute; font: 400 calc(var(--w) * .07) / 1 'Permanent Marker', cursive; color: #d6336c; rotate: -8deg; white-space: nowrap; }
 .sc-chat .body { position: absolute; inset: 0; z-index: -1; border-radius: 16% 13% 15% 14% / 7.6% 7% 7.4% 7.8%; --c: #161413; }
 .sc-chat .body::after { content: ''; position: absolute; inset: 1.4%; border-radius: inherit; border: 1px dashed rgba(236,227,207,.16); }
 .sc-chat .phone > .kk-tape { z-index: 3; }
 .sc-chat .screen { box-shadow: 0 0 0 calc(var(--w) * .006) #050505; }
+.sc-chat .note { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(38,38,42,.9); box-shadow: none; }
+.sc-chat .lk-foot i { backdrop-filter: none; background: rgba(30,30,34,.7); }
 .sc-chat .ripple { position: absolute; z-index: 11; width: calc(var(--w) * .13); aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: rgba(255,255,255,.35); pointer-events: none; }
 .sc-chat .msg.f-hand { font-family: 'Caveat', cursive; font-weight: 700; font-size: 1.32em; line-height: 1.02; letter-spacing: 0; }
 .sc-chat .msg.f-type { font-family: 'Special Elite', 'Courier New', monospace; letter-spacing: 0; }
@@ -389,7 +393,7 @@ export default function chat(root, ctx) {
   const scrapLayer = el('div', 'scraps', root);
   const echo = el('div', 'echo', root);
   const phone = el('div', 'phone', root);
-  const mount = paper(phone, { cls: 'mount', color: '#ece3cf', cut: true });
+  const mount = paper(phone, { cls: 'mount', color: '#ece3cf', cut: false });
   el('div', 'ruled', mount.sheet);
   const scrawl = el('div', 'scr', mount);
   el('div', 'body kk-paper', phone);
@@ -618,6 +622,8 @@ export default function chat(root, ctx) {
     if (group && c.members.length < 3) c.members = ['Mei', 'Jun', 'Priya'].map((n, i) => ({ name: n, ini: initials(n), color: SENDER_COLORS[i] }));
     face(c);
     contacts.push(c);
+    // old threads nobody's looking at any more leave the DOM
+    while (contacts.length > 14) { const i = contacts.findIndex((k) => k !== C && k !== c && !k.group && k !== noteFrom && k !== appContact && k !== starContact); if (i < 0) break; contacts[i].list.remove(); contacts.splice(i, 1); }
     return c;
   }
   function freshContact() {

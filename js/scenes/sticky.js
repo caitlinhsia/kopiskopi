@@ -45,7 +45,7 @@ css('sticky', `
   linear-gradient(135deg, #bd8d58, #9a6a38 60%, #8a5c2f); }
 .sc-sticky .light { position: absolute; inset: -20%; pointer-events: none; background: radial-gradient(ellipse 50% 45% at var(--lx, 40%) var(--ly, 25%), rgba(255,230,180,.32), transparent 70%), radial-gradient(ellipse at 50% 50%, transparent 40%, rgba(0,0,0,.62)); }
 .sc-sticky .item { position: absolute; left: 0; top: 0; translate: -50% -50%; transform-origin: 50% 0; }
-.sc-sticky .item .shade { position: absolute; inset: 0; border-radius: 2px; background: rgba(0,0,0,.42); filter: blur(calc(var(--lift, 1) * 10px)); translate: calc(var(--lift, 1) * 6px) calc(var(--lift, 1) * 16px); z-index: -1; transition: filter .5s, translate .5s; z-index: -2; }
+.sc-sticky .item .shade { position: absolute; inset: 0; border-radius: 2px; background: rgba(0,0,0,.2); box-shadow: 0 0 calc(var(--lift, 1) * 12px) calc(var(--lift, 1) * 2px) rgba(0,0,0,.3); translate: calc(var(--lift, 1) * 6px) calc(var(--lift, 1) * 16px); z-index: -1; transition: translate .5s; z-index: -2; }
 .sc-sticky .note { display: flex; color: #1d1b2b; }
 .sc-sticky .note .face { position: absolute; inset: 0; }
 .sc-sticky .square .face { background: linear-gradient(172deg, color-mix(in srgb, var(--c) 90%, #fff) 0%, var(--c) 28%, color-mix(in srgb, var(--c) 86%, #000) 100%); clip-path: polygon(0 0, 100% 0, 100% 100%, 9% 100%, 0 91%); }
@@ -91,7 +91,7 @@ css('sticky', `
 .sc-sticky .note .txt { --hero: #c4161c; }
 .sc-sticky .strings path { fill: none; stroke-linecap: round; }
 .sc-sticky .strings .s { stroke: #c4161c; stroke-width: 4; }
-.sc-sticky .strings .sh { stroke: rgba(0,0,0,.35); stroke-width: 5; filter: blur(3px); }
+.sc-sticky .strings .sh { stroke: rgba(0,0,0,.18); stroke-width: 6; }
 .sc-sticky .under { position: absolute; left: 7%; width: 80%; height: 5px; bottom: 9%; pointer-events: none; border-radius: 4px 6px 3px 5px; background: #1d1b2b; opacity: .88;
   transform-origin: 0 50%; transform: rotate(-1.6deg) scaleX(0); clip-path: polygon(0 20%, 100% 0, 100% 100%, 0 80%); }
 .sc-sticky .under.go { transition: transform .5s ease-out; transform: rotate(-1.6deg) scaleX(1); }

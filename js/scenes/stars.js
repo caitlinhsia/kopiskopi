@@ -25,7 +25,7 @@ function grainTile() {
 /** paper grain over everything drawn so far on this canvas */
 function grainOver(g, W, H, a = 0.3) { g.save(); g.globalCompositeOperation = 'multiply'; g.globalAlpha = a; g.fillStyle = g.createPattern(grainTile(), 'repeat'); g.fillRect(0, 0, W, H); g.restore(); }
 /** a soft cut-paper shadow under the next fills (offset + blur, never a glow) */
-function lift(g, k = 1) { g.shadowColor = 'rgba(10,6,3,.45)'; g.shadowBlur = 5 * k; g.shadowOffsetX = 0.6 * k; g.shadowOffsetY = 2.4 * k; }
+function lift(g, k = 1) { g.shadowColor = 'rgba(10,6,3,.42)'; g.shadowBlur = 1.6 * k; g.shadowOffsetX = 0.5 * k; g.shadowOffsetY = 2 * k; }
 function flat(g) { g.shadowColor = 'transparent'; g.shadowBlur = 0; g.shadowOffsetX = 0; g.shadowOffsetY = 0; }
 /** lineTo along a torn edge from (x0, y0) to (x1, y1); the same seed tears the same way every frame */
 function torn(g, x0, y0, x1, y1, amp, seed) {
@@ -65,14 +65,14 @@ css('stars', `
 @keyframes kk-cons-in { from { opacity: 0; } }
 .sc-stars .cons.it { font-style: italic; }
 .sc-stars .cons .lw:not(.wait) { animation: kk-star-in 1.1s cubic-bezier(.2,.8,.2,1); }
-@keyframes kk-star-in { 0% { opacity: 0; filter: blur(12px); letter-spacing: .25em; } 45% { opacity: 1; filter: blur(2px) brightness(1.8); } 100% { filter: none; letter-spacing: normal; } }
+@keyframes kk-star-in { 0% { opacity: 0; letter-spacing: .25em; } 45% { opacity: 1; } 100% { filter: none; letter-spacing: normal; } }
 .sc-stars .cons.chorus { color: #fff1cf; text-shadow: 0 0 .06em #fff, 0 0 .45em rgba(255,196,90,.7); }
 .sc-stars .cons.gone { opacity: 0; }
 .sc-stars .etched { position: absolute; left: 7%; right: 7%; transform: perspective(60vh) rotateX(40deg); transform-origin: 50% 100%; pointer-events: none; }
 .sc-stars .frost { position: absolute; inset: 0; --ghost: .08; --gblur: 2px; color: rgba(225,242,255,.94);
   text-shadow: 0 -.03em 0 rgba(0,15,35,.75), 0 .03em 0 rgba(255,255,255,.55), 0 0 .3em rgba(160,215,255,.45); }
 .sc-stars .frost .lw:not(.wait) { animation: kk-frost-in .9s cubic-bezier(.2,.7,.2,1); }
-@keyframes kk-frost-in { from { opacity: 0; filter: blur(8px) brightness(2.2); letter-spacing: .15em; } 50% { filter: blur(1px) brightness(1.4); } }
+@keyframes kk-frost-in { from { opacity: 0; letter-spacing: .15em; } }
 .sc-stars .frost .lw.kw:not(.wait) { color: #fff; text-shadow: 0 0 .1em #fff, 0 0 .6em rgba(160,225,255,.95); }
 .sc-stars .crack { position: absolute; pointer-events: none; overflow: visible; }
 .sc-stars .crack path { fill: none; stroke: rgba(235,248,255,.95); stroke-width: 2; stroke-linecap: round; filter: drop-shadow(0 0 3px rgba(170,220,255,.9)); }
@@ -101,12 +101,12 @@ css('stars', `
 /* chorus lines can be written in the northern lights themselves */
 .sc-stars .aw { position: absolute; left: 6%; right: 6%; top: 7%; height: 46%; z-index: 2; --ghost: .12; color: transparent; transition: opacity .22s, filter .22s; animation: kk-cons-in .35s .28s ease-out backwards;
   background: linear-gradient(0deg, #4dffb0 10%, #59e3ff 45%, #b98cff 80%, rgba(185,140,255,.2)); background-size: 100% 220%; -webkit-background-clip: text; background-clip: text;
-  filter: drop-shadow(0 0 .25em rgba(80,255,180,.55)) drop-shadow(0 -.4em .6em rgba(150,120,255,.35)); animation: kk-aw 5s ease-in-out infinite alternate; }
+  animation: kk-aw 5s ease-in-out infinite alternate; }
 .sc-stars .aw .lw { color: transparent !important; }
 .sc-stars .aw .lw.wait { opacity: .12; }
 @keyframes kk-aw { from { background-position: 0 0; transform: skewX(-3deg); } to { background-position: 0 100%; transform: skewX(3deg); } }
 .sc-stars.paused .aw { animation-play-state: paused; }
-.sc-stars .aw.gone { opacity: 0; filter: blur(8px); }
+.sc-stars .aw.gone { opacity: 0; }
 /* writing in the snow on the ice, with someone doing the writing */
 .sc-stars .frost.snowy { color: #2f4c6b; --ghost: .1; text-shadow: 0 -.035em 0 rgba(255,255,255,.75), 0 .05em .06em rgba(10,25,45,.6);
   background: radial-gradient(ellipse 58% 62% at 50% 55%, rgba(226,238,248,.9), rgba(226,238,248,.55) 55%, transparent 75%); }
@@ -669,7 +669,7 @@ export default function stars(root, ctx) {
     f.fillStyle = '#2c4f6d'; f.fillRect(0, hz + H * 0.015, W, H);
     [['#24435f', 0.06], ['#1a3550', 0.15], ['#132a42', 0.27], ['#0b1b2e', 0.42]].forEach(([c, d], i) => {
       const y = hz + H * d, sx = Math.round(cam.x * (0.6 + i * 0.15)) % 400;
-      lift(f, 0.8); f.fillStyle = c; f.beginPath(); f.moveTo(-10, H + 10); f.lineTo(-10, y);
+      flat(f); f.fillStyle = c; f.beginPath(); f.moveTo(-10, H + 10); f.lineTo(-10, y);
       torn(f, -10 - sx, y, W + 400 - sx, y + H * 0.01, H * 0.006, 40 + i * 13 + Math.floor(cam.x * (0.6 + i * 0.15) / 400) * 0);
       f.lineTo(W + 10, H + 10); f.fill();
     });

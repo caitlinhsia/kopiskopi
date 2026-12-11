@@ -503,28 +503,28 @@ css('popups', `
 // the collage: the room, the desk and every gadget are cut from card and paper
 // (grain, torn and scissor edges, tape, soft paper shadows); the screens stay crisp
 const PGRAIN = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="220" height="220"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .35  0 0 0 0 .3  0 0 0 0 .25  0 0 0 .55 0"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>')}")`;
-const PCUT = 'drop-shadow(0 .3vmin .4vmin rgba(10,6,2,.42)) drop-shadow(0 1.4vmin 2vmin rgba(10,6,2,.3))';
+const PSH = '0 .4vmin .8vmin rgba(10,6,2,.42), 0 1.6vmin 3vmin rgba(10,6,2,.28)';
 css('popups-collage', `
 .sc-popups .pp-ground { position: absolute; inset: 0; background-color: #1b2233; background-image: ${PGRAIN}; background-blend-mode: multiply; }
 .sc-popups .pp-ground i { position: absolute; background-color: var(--c); background-image: ${PGRAIN}; background-blend-mode: multiply; }
 .sc-popups .pp-ground i.dots::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle, rgba(0,0,0,.45) 0 32%, transparent 36%) 0 0 / 6px 6px; mix-blend-mode: multiply; opacity: .35; }
 .sc-popups .slab { background: #5b4330; background-image: ${PGRAIN}, repeating-linear-gradient(91deg, rgba(0,0,0,.12) 0 calc(var(--mw) * .01), transparent calc(var(--mw) * .01) calc(var(--mw) * .04)); background-blend-mode: multiply; box-shadow: none; clip-path: var(--torn); }
 .sc-popups .slab::before { display: none; }
-.sc-popups .lampglow { background: #f6dfa6; background-image: ${PGRAIN}; background-blend-mode: multiply; border-radius: 0; opacity: .14; clip-path: polygon(38% 0, 62% 0, 100% 100%, 0 100%); mix-blend-mode: screen; }
-.sc-popups .wallart { border: calc(var(--mw) * .01) solid #f2ede2; box-shadow: none; filter: ${PCUT} grayscale(.25) contrast(1.1); clip-path: var(--cut); }
+.sc-popups .lampglow { background: #f6dfa6; border-radius: 0; opacity: .08; clip-path: polygon(38% 0, 62% 0, 100% 100%, 0 100%); }
+.sc-popups .wallart { border: calc(var(--mw) * .01) solid #f2ede2; box-shadow: none; filter: grayscale(.25) contrast(1.1); clip-path: var(--cut); }
 .sc-popups .wallart::before, .sc-popups .wallart::after { background: rgba(236,226,196,.78); background-image: ${PGRAIN}; clip-path: polygon(0 10%, 5% 0, 100% 4%, 96% 50%, 100% 96%, 4% 100%, 0 60%); }
-.sc-popups .mon { background: #e2dac7; background-image: ${PGRAIN}; background-blend-mode: multiply; box-shadow: none; filter: ${PCUT}; border-radius: 4% 3.4% 5.4% 4.6% / 5% 4.4% 6.4% 5.8%; }
+.sc-popups .mon { background: #e2dac7; background-image: ${PGRAIN}; background-blend-mode: multiply; box-shadow: ${PSH}; border-radius: 4% 3.4% 5.4% 4.6% / 5% 4.4% 6.4% 5.8%; }
 .sc-popups .mon::after { background: #b9b09b; box-shadow: none; }
 .sc-popups .mon::before { content: ''; position: absolute; inset: 1.2%; border-radius: inherit; border: 1px dashed rgba(60,50,30,.28); pointer-events: none; }
 .sc-popups .pled { box-shadow: none; }
 .sc-popups .crt { background: #1d1b17; box-shadow: inset 0 0 0 2px #6e6654; }
-.sc-popups .note { background: #ffe873; background-image: ${PGRAIN}; background-blend-mode: multiply; box-shadow: none; filter: drop-shadow(1px 3px 3px rgba(0,0,0,.35)); clip-path: var(--torn); font-family: 'Permanent Marker', ${COMIC}; font-weight: 400; }
-.sc-popups .mpad { background: #1b2a4a; background-image: ${PGRAIN}; background-blend-mode: multiply; box-shadow: none; filter: ${PCUT}; border-radius: 9% 6% 8% 7%; }
+.sc-popups .note { background: #ffe873; background-image: ${PGRAIN}; background-blend-mode: multiply; box-shadow: none; clip-path: var(--torn); font-family: 'Permanent Marker', ${COMIC}; font-weight: 400; }
+.sc-popups .mpad { background: #1b2a4a; background-image: ${PGRAIN}; background-blend-mode: multiply; box-shadow: ${PSH}; border-radius: 9% 6% 8% 7%; }
 .sc-popups .mouse { background: #e6dfcf; background-image: ${PGRAIN}; background-blend-mode: multiply; box-shadow: 0 2px 0 rgba(0,0,0,.25); }
-.sc-popups .rig { filter: ${PCUT}; }
-.sc-popups .dock { background: #23272c; background-image: ${PGRAIN}; background-blend-mode: multiply; box-shadow: none; filter: ${PCUT}; }
+.sc-popups .phone { box-shadow: ${PSH} !important; }
+.sc-popups .dock { background: #23272c; background-image: ${PGRAIN}; background-blend-mode: multiply; box-shadow: ${PSH}; }
 .sc-popups .dock::after { box-shadow: none; }
-.sc-popups .phone { background: #3a4249; background-image: ${PGRAIN}; background-blend-mode: multiply; box-shadow: none; }
+.sc-popups .phone { background: #3a4249; background-image: ${PGRAIN}; background-blend-mode: multiply; }
 .sc-popups .phone::before { display: none; }
 .sc-popups .phone::after { content: ''; position: absolute; inset: 2.5%; border-radius: inherit; border: 1px dashed rgba(255,255,255,.18); pointer-events: none; }
 .sc-popups .ant { background: #1e2327; background-image: ${PGRAIN}; box-shadow: none; }
@@ -535,15 +535,16 @@ css('popups-collage', `
 .sc-popups .phone.lit .key { box-shadow: 0 calc(var(--kw) * .05) 0 #7b7f80; }
 .sc-popups .key.on { background: #c9f08c; background-image: ${PGRAIN}; box-shadow: 0 calc(var(--kw) * .01) 0 #7b7f80; }
 .sc-popups .lcd.lit { box-shadow: inset 0 0 calc(var(--pw) * .04) rgba(40,70,10,.45); }
-.sc-popups .dev { background: #2a2e34; background-image: ${PGRAIN}; background-blend-mode: multiply; box-shadow: none; filter: ${PCUT}; }
+.sc-popups .dev { background: #2a2e34; background-image: ${PGRAIN}; background-blend-mode: multiply; box-shadow: ${PSH}; }
 .sc-popups .dev::before { background: none; border: 1px dashed rgba(255,255,255,.16); inset: 3%; }
 .sc-popups .clip { background: #16181b; }
 .sc-popups .pwin { box-shadow: none; }
 .sc-popups .plcd.lit, .sc-popups .plcd.amber.lit, .sc-popups .plcd.ice.lit { box-shadow: inset 0 0 calc(var(--dw) * .05) rgba(20,40,10,.3); }
-.sc-popups .pool { background: #d8ff9c; border-radius: 0; clip-path: var(--torn); opacity: 0; mix-blend-mode: soft-light; }
-.sc-popups .pgr.lit .pool { opacity: .5; }
+.sc-popups .pool { background: #d8ff9c; border-radius: 0; clip-path: var(--torn); opacity: 0; mix-blend-mode: normal; }
+.sc-popups .pgr.lit .pool { opacity: .22; }
 .sc-popups .pgr.amber .pool { background: #ffd68a; } .sc-popups .pgr.ice .pool { background: #bfeaff; }
 .sc-popups .world > .kk-tape { z-index: 6; }
+.sc-popups .cursor { filter: none; }
 .sc-popups .scrib { position: absolute; z-index: 1; font: 400 calc(var(--mw) * .03) / 1.05 'Permanent Marker', cursive; color: #efe6d2; rotate: -4deg; white-space: nowrap; opacity: .85; pointer-events: none; }
 .sc-popups .scrib.lyr { color: #ffe873; font-size: calc(var(--mw) * .045); white-space: normal; width: calc(var(--mw) * .9); }
 `);

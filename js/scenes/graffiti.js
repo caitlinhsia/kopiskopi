@@ -80,23 +80,23 @@ css('graffiti', `
 .sc-graffiti .flash { position: absolute; inset: 0; pointer-events: none; z-index: 8; background: #fff; opacity: 0; }
 .sc-graffiti .glass { z-index: 7; }
 .sc-graffiti .piece { position: absolute; z-index: 2; --ghost: 1; transform-origin: 50% 50%; }
-.sc-graffiti .piece .lw { color: var(--col); filter: blur(.35px); }
-.sc-graffiti .piece .lw.wait { clip-path: inset(-30% 100% -30% -10%); opacity: 1; transform: none; filter: blur(.35px); }
+.sc-graffiti .piece .lw { color: var(--col); }
+.sc-graffiti .piece .lw.wait { clip-path: inset(-30% 100% -30% -10%); opacity: 1; transform: none; filter: none; }
 .sc-graffiti .piece .lw.on { clip-path: inset(-30% -10% -30% -10%); transition: clip-path var(--wd, .3s) linear; }
 .sc-graffiti .piece.tag .lw { text-shadow: 0 0 .05em var(--col), .03em .04em 0 rgba(0,0,0,.4); }
 .sc-graffiti .piece.spray .lw { text-shadow: 0 0 .08em var(--col), 0 0 .3em color-mix(in srgb, var(--col) 40%, transparent); }
 .sc-graffiti .piece.drip .lw { text-shadow: .03em .05em 0 rgba(0,0,0,.45); }
-.sc-graffiti .piece.stencil .lw { color: var(--col); text-shadow: 0 0 .04em var(--col); filter: blur(.5px); letter-spacing: .04em; }
+.sc-graffiti .piece.stencil .lw { color: var(--col); text-shadow: 0 0 .04em var(--col); letter-spacing: .04em; }
 .sc-graffiti .piece.throw .lw { -webkit-text-stroke: .06em #111; paint-order: stroke fill; letter-spacing: .02em;
   text-shadow: .05em .05em 0 #111, .09em .09em 0 #111, .12em .12em 0 var(--col2), 0 0 .3em color-mix(in srgb, var(--col) 50%, transparent); }
 .sc-graffiti .piece.paste { padding: .4em .5em; background: #efe7d2; box-shadow: .04em .08em .2em rgba(0,0,0,.5);
   background-image: linear-gradient(170deg, rgba(255,255,255,.4), transparent 40%), repeating-linear-gradient(95deg, rgba(0,0,0,.035) 0 1px, transparent 1px 6px); }
 .sc-graffiti .piece.paste .lw { color: #141414; filter: none; }
 .sc-graffiti .piece.paste .lw:nth-child(3n) { color: var(--col); }
-.sc-graffiti .board { position: absolute; z-index: 1; background: var(--col); opacity: 0; filter: blur(14px); border-radius: 6px; }
+.sc-graffiti .board { position: absolute; z-index: 1; background: radial-gradient(closest-side, var(--col), transparent); opacity: 0; border-radius: 6px; }
 .sc-graffiti .drp { position: absolute; width: var(--dw, 5px); border-radius: 0 0 4px 4px; background: var(--col); height: 0; opacity: .9; }
 .sc-graffiti .drp::after { content: ''; position: absolute; bottom: -3px; left: -1px; right: -1px; height: 7px; border-radius: 50%; background: var(--col); }
-.sc-graffiti .mist { position: absolute; width: 5px; height: 5px; border-radius: 50%; background: var(--col); filter: blur(1.5px); pointer-events: none; z-index: 2; }
+.sc-graffiti .mist { position: absolute; width: 5px; height: 5px; border-radius: 50%; background: radial-gradient(closest-side, var(--col), transparent); pointer-events: none; z-index: 2; }
 .sc-graffiti .can { position: absolute; width: 4vmin; height: 10vmin; min-width: 26px; min-height: 64px; z-index: 6; pointer-events: none; transform-origin: 50% 0; transition: left .14s linear, top .14s linear, opacity .3s;
   background: linear-gradient(90deg, #555, #eee 38%, #9a9a9a 60%, #555); border-radius: 18% 18% 10% 10% / 10% 10% 5% 5%; box-shadow: 1vmin 1.6vmin 2vmin rgba(0,0,0,.55); }
 .sc-graffiti .can::before { content: ''; position: absolute; left: 32%; top: -14%; width: 36%; height: 15%; background: linear-gradient(90deg, #111, #444, #111); border-radius: 30% 30% 0 0; }
@@ -190,7 +190,7 @@ const CUT = 'polygon(1% 2%, 49% 0, 99% 1.5%, 100% 50%, 98.5% 99%, 50% 100%, 0 98
 const SH = 'drop-shadow(0 .5vmin .7vmin rgba(15,8,4,.32))';
 css('graffiti-paper', `
 .sc-graffiti .wall::after { background: ${PG}, ${DOT}, linear-gradient(transparent 70%, rgba(20,8,4,.35)); background-blend-mode: multiply; opacity: .55; mix-blend-mode: multiply; }
-.sc-graffiti .surf::after { content: ''; position: absolute; inset: 0; background: ${PG}; mix-blend-mode: multiply; opacity: .5; pointer-events: none; }
+.sc-graffiti .surf::after { content: ''; position: absolute; inset: 0; background: ${PG}; opacity: .35; pointer-events: none; }
 .sc-graffiti .surf.s-shutter::after { content: ''; inset: auto; }
 .sc-graffiti .ground { background: #1a1512; background-image: ${PG}; box-shadow: none; clip-path: polygon(0 6%, 4% 2%, 9% 7%, 15% 1%, 22% 6%, 30% 2%, 37% 8%, 45% 3%, 52% 7%, 60% 1%, 68% 6%, 75% 2%, 83% 8%, 90% 3%, 96% 7%, 100% 2%, 100% 100%, 0 100%); }
 .sc-graffiti .pipe { background: #5c5e63; background-image: ${PG}, linear-gradient(90deg, transparent 62%, rgba(0,0,0,.28) 62%); box-shadow: none; filter: ${SH}; clip-path: polygon(8% 0, 92% 0, 100% 100%, 0 100%); }
@@ -200,10 +200,10 @@ css('graffiti-paper', `
 .sc-graffiti .cone { opacity: .5; }
 .sc-graffiti .shop .sign { background: #141518; background-image: ${PG}; border: 0; filter: ${SH}; clip-path: ${CUT}; }
 .sc-graffiti .shop .awning { filter: ${SH}; }
-.sc-graffiti .shop .awning::after { background: ${PG}; mix-blend-mode: multiply; opacity: .7; }
+.sc-graffiti .shop .awning::after { background: ${PG}; opacity: .5; }
 .sc-graffiti .shop .open { color: #ff2e88; text-shadow: .03em .05em .04em rgba(0,0,0,.55); opacity: 1; }
 .sc-graffiti .shop .kick { background: #24201e; background-image: ${PG}; }
-.sc-graffiti .shop .frame::after { content: ''; position: absolute; inset: 0; background: ${PG}, ${DOT}; mix-blend-mode: multiply; opacity: .55; pointer-events: none; z-index: 1; }
+.sc-graffiti .shop .frame::after { content: ''; position: absolute; inset: 0; background: ${PG}, ${DOT}; opacity: .55; pointer-events: none; z-index: 1; }
 .sc-graffiti .bottle { background: var(--bc); background-image: ${PG}, linear-gradient(90deg, transparent 58%, rgba(0,0,0,.3) 58%); border-radius: 0; filter: ${SH}; opacity: 1; }
 .sc-graffiti .crate { background: #6a4a2c; background-image: ${PG}, repeating-linear-gradient(transparent 0 23%, #2a1c10 23% 26%); border: 0; box-shadow: none; filter: ${SH}; clip-path: ${CUT}; }
 .sc-graffiti .dump .body { background: #2a6a43; background-image: ${PG}, repeating-linear-gradient(90deg, transparent 0 18%, rgba(0,0,0,.22) 18% 19.5%); box-shadow: none; filter: ${SH}; border-radius: 0; }
@@ -564,7 +564,7 @@ export default function graffiti(root, ctx) {
 
   function mist(x, y, w, h, col) {
     if (still.matches) return;
-    for (let k = 0; k < 10; k++) {
+    for (let k = 0; k < 6; k++) {
       const m = el('div', 'mist', world);
       m.style.setProperty('--col', col);
       const o = rand(0.15, 0.5);

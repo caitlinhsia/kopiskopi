@@ -23,7 +23,7 @@ function grainTile() {
 /** paper grain over everything drawn so far on this canvas */
 function grainOver(g, W, H, a = 0.3) { g.save(); g.globalCompositeOperation = 'multiply'; g.globalAlpha = a; g.fillStyle = g.createPattern(grainTile(), 'repeat'); g.fillRect(0, 0, W, H); g.restore(); }
 /** a soft cut-paper shadow under the next fills (offset + blur, never a glow) */
-function lift(g, k = 1) { g.shadowColor = 'rgba(10,6,3,.45)'; g.shadowBlur = 5 * k; g.shadowOffsetX = 0.6 * k; g.shadowOffsetY = 2.4 * k; }
+function lift(g, k = 1) { g.shadowColor = 'rgba(10,6,3,.45)'; g.shadowBlur = 1.6 * k; g.shadowOffsetX = 0.6 * k; g.shadowOffsetY = 2.4 * k; }
 function flat(g) { g.shadowColor = 'transparent'; g.shadowBlur = 0; g.shadowOffsetX = 0; g.shadowOffsetY = 0; }
 /** lineTo along a torn edge from (x0, y0) to (x1, y1); the same seed tears the same way every frame */
 function torn(g, x0, y0, x1, y1, amp, seed) {
@@ -72,7 +72,7 @@ css('stadium', `
 .sc-stadium .meter { display: flex; gap: .3em; margin-top: .6em; } .sc-stadium .meter i { width: 1.4em; height: .8em; background: #333; font-size: var(--fs); }
 .sc-stadium .meter i.on { background: var(--mc); }
 .sc-stadium .crowdbox { position: absolute; left: -4%; right: -4%; bottom: 0; height: 44%; background: radial-gradient(ellipse at 50% 0%, rgba(120,110,220,.4), transparent 70%); }
-.sc-stadium .crowdbox canvas { position: absolute; inset: 0; filter: drop-shadow(0 -.4vmin .6vmin rgba(0,0,0,.55)); }
+.sc-stadium .crowdbox canvas { position: absolute; inset: 0; }
 .sc-stadium .kiss { position: absolute; inset: 4%; border: .5vmin solid #ff5c8a; border-radius: 2vmin; box-shadow: inset 0 0 3vmin rgba(255,92,138,.5), 0 0 3vmin rgba(255,92,138,.5); pointer-events: none; z-index: 2; }
 .sc-stadium .kiss b { position: absolute; left: 50%; top: -.1em; translate: -50% -50%; padding: 0 .5em; background: #0d0614; color: #ff8fb0; font: 400 calc(var(--fs) * .5) 'Pacifico', cursive; white-space: nowrap; }
 .sc-stadium .live { position: absolute; right: 3%; top: 5%; z-index: 2; display: flex; align-items: center; gap: .4em; font: 700 calc(var(--fs) * .2) 'Inter Tight', sans-serif; letter-spacing: .12em; color: #fff; }

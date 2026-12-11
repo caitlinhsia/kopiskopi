@@ -32,7 +32,7 @@ css('neonsign', `
 .sc-neonsign .sky { position: absolute; inset: 0 0 30% 0; background: radial-gradient(circle at 78% 14%, #f4ecd8 0 1.6vmin, transparent 1.7vmin), #0b0a18; }
 .sc-neonsign .sky::before { content: ''; position: absolute; inset: 30% 0 0; background: #1c1430; clip-path: var(--tear1); }
 .sc-neonsign .sky::after { content: ''; position: absolute; inset: 60% 0 0; background: #3a1f34; clip-path: var(--tear2); }
-.sc-neonsign .bld { clip-path: var(--tearb); filter: drop-shadow(0 -.3vmin .5vmin rgba(0,0,0,.5)); }
+.sc-neonsign .bld { clip-path: var(--tearb); }
 .sc-neonsign .wall { clip-path: var(--tearw); }
 .sc-neonsign .far { position: absolute; left: -5%; right: -5%; bottom: 30%; height: 70%; will-change: transform; }
 .sc-neonsign .bld { position: absolute; bottom: 0; background-color: #0d0c14;

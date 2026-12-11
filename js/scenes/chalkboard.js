@@ -132,8 +132,8 @@ css('chalkboard', `
 .sc-chalkboard .ln.caps { text-transform: uppercase; letter-spacing: .04em; }
 .sc-chalkboard .ln .tag { position: absolute; left: 0; bottom: 100%; font: 400 .42em/1 'Kalam', cursive; color: var(--c, ${WHITE}); opacity: .85; white-space: nowrap; filter: url(#chalk-rough); text-transform: none; letter-spacing: 0; }
 .sc-chalkboard .ln .therefore { position: absolute; right: 100%; top: 0; margin-right: .2em; font: 700 1em/1 'Cabin Sketch', cursive; color: var(--c, ${WHITE}); filter: url(#chalk-rough); }
-.sc-chalkboard .ln.gone { opacity: .08; filter: blur(5px); transition: opacity .5s, filter .5s; }
-.sc-chalkboard svg.doodle.gone { opacity: .08; filter: blur(5px); transition: opacity .5s, filter .5s; }
+.sc-chalkboard .ln.gone { opacity: .06; transition: opacity .5s; }
+.sc-chalkboard svg.doodle.gone { opacity: .06; transition: opacity .5s; }
 .sc-chalkboard .topic { position: absolute; left: 50%; top: 42%; translate: -50% -50%; width: 80%; z-index: 2; text-align: center; color: ${WHITE}; filter: url(#chalk-rough); transition: opacity .8s ease; pointer-events: none; }
 .sc-chalkboard .topic small { display: block; font: 400 3vmin/1.2 'Kalam', cursive; opacity: .75; margin-bottom: .6em; }
 .sc-chalkboard .topic b { display: block; font: 700 7.5vmin/1.05 'Kalam', cursive; }
@@ -172,7 +172,7 @@ css('chalkboard', `
 .sc-chalkboard .txt { position: absolute; --ghost: .12; --gblur: 1.5px; color: var(--ink); }
 .sc-chalkboard .txt .lw.wait { transform: none; }
 .sc-chalkboard .txt .lw:not(.wait) { animation: kk-cl-ink .5s ease-out; }
-@keyframes kk-cl-ink { from { filter: blur(2px); opacity: .3; } to { filter: blur(0); opacity: 1; } }
+@keyframes kk-cl-ink { from { opacity: .3; } to { opacity: 1; } }
 .sc-chalkboard .txt.chorus .lw:not(.wait) { text-shadow: 0 0 .25em rgba(255,110,30,.5); }
 .sc-chalkboard .pen { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 5; opacity: 0; pointer-events: none; transition: opacity .25s, left .2s cubic-bezier(.4,0,.2,1), top .2s cubic-bezier(.4,0,.2,1); }
 .sc-chalkboard .pen::before { content: ''; position: absolute; left: -.5vmin; bottom: 0; width: 1.4vmin; height: 15vmin; border-radius: .7vmin .7vmin .2vmin .2vmin;
@@ -962,7 +962,7 @@ export default function chalkboard(root, ctx) {
     const dur = still.matches ? 1 : 800;
     if (c.kind === 'notice') out(c.el, [{ transform: `rotate(${c.rot}deg)` }, { transform: `translateY(130%) rotate(${c.rot + rand(-30, 30)}deg)`, opacity: 0.4 }], { duration: dur, easing: 'cubic-bezier(.5,0,.9,.5)' });
     else if (c.kind === 'locker') out(c.el, [{ transform: `rotate(${c.rot}deg)` }, { transform: `rotate(${c.rot + 90}deg) scale(.15)`, opacity: 0 }], { duration: dur, easing: 'ease-in' });
-    else out(c.el, [{ opacity: 1, filter: 'blur(0)' }, { opacity: 0, filter: 'blur(8px)', transform: 'translateX(4%)' }], { duration: dur });
+    else out(c.el, [{ opacity: 1 }, { opacity: 0, transform: 'translateX(4%)' }], { duration: dur });
   }
   async function roomLine(line, alive) {
     const kind = rkind = pick(['notice', 'locker', 'window', 'notice', 'locker'].filter((k) => k !== rkind));

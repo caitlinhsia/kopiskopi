@@ -13,7 +13,7 @@ import { coversFor } from './art.js';
 // the collage: the desk, the wall, the machine and the phone are cut from card and
 // paper (grain, cut edges, tape, soft paper shadows) instead of chrome and glow
 const WGRAIN = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="220" height="220"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .35  0 0 0 0 .3  0 0 0 0 .25  0 0 0 .55 0"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>')}")`;
-const WCUT = 'drop-shadow(0 4px 5px rgba(10,6,2,.45)) drop-shadow(0 18px 26px rgba(10,6,2,.32))';
+const WSH = '0 4px 8px rgba(10,6,2,.4), 0 18px 30px rgba(10,6,2,.28)';
 const WP = (c) => `background: ${c}; background-image: ${WGRAIN}; background-blend-mode: multiply;`;
 
 css('typewriter', `
@@ -252,10 +252,10 @@ css('typewriter-collage', `
 .sc-typewriter .lamp::before { ${WP('#2a5a46')} }
 .sc-typewriter .lamp::after { background: #fff1c2; filter: none; border-radius: 50% / 40%; opacity: .9; }
 .sc-typewriter .shadow { background: rgba(0,0,0,.28); filter: none; clip-path: ellipse(48% 34% at 50% 50%); }
-.sc-typewriter .paper { box-shadow: none; filter: ${WCUT}; background-image: ${WGRAIN} !important; background-blend-mode: multiply; }
+.sc-typewriter .paper { box-shadow: ${WSH}; background-image: ${WGRAIN} !important; background-blend-mode: multiply; }
 .sc-typewriter .platen { ${WP('#1d1d1d')} box-shadow: none; }
 .sc-typewriter .platen::before, .sc-typewriter .platen::after { ${WP('#3a3a3a')} box-shadow: none; }
-.sc-typewriter .lever { ${WP('#c9c6be')} box-shadow: none; filter: drop-shadow(0 4px 3px rgba(0,0,0,.4)); }
+.sc-typewriter .lever { ${WP('#c9c6be')} box-shadow: 0 5px 5px rgba(0,0,0,.4); }
 .sc-typewriter .lever::before { ${WP('#b8b4ab')} }
 .sc-typewriter .body { ${WP('#25483a')} }
 .sc-typewriter .body::before { background: rgba(240,230,210,.35); height: 2px; }
@@ -268,16 +268,13 @@ css('typewriter-collage', `
 .sc-typewriter .space { ${WP('#d8d2c2')} box-shadow: 0 8px 0 rgba(0,0,0,.55); }
 .sc-typewriter .bar { background: #bdb8ad; }
 .sc-typewriter .ding { text-shadow: none; font-family: 'Permanent Marker', cursive; color: #ffe08a; }
-.sc-typewriter .dy .book { ${WP('#6e2a63')} box-shadow: none; filter: ${WCUT}; border-radius: 12px 9px 11px 10px; }
-.sc-typewriter .ph { ${WP('#141416')} box-shadow: none; filter: ${WCUT}; border-radius: 16% 14% 15% 15% / 7.6% 7% 7.4% 7.6%; }
+.sc-typewriter .dy .book { ${WP('#6e2a63')} box-shadow: ${WSH}; border-radius: 12px 9px 11px 10px; }
+.sc-typewriter .ph { ${WP('#141416')} box-shadow: ${WSH}; border-radius: 16% 14% 15% 15% / 7.6% 7% 7.4% 7.6%; }
 .sc-typewriter .ph .note .hd i { background: #2fc556; }
 .sc-typewriter .wall { ${WP('#2c2620')} background-image: ${WGRAIN}, repeating-linear-gradient(90deg, rgba(255,255,255,.035) 0 3px, transparent 3px 60px); }
 .sc-typewriter .wall::after { ${WP('#5b3e28')} box-shadow: none; }
 .sc-typewriter .wall .lights { background: radial-gradient(circle at 50% 70%, #ffe7a3 0 7%, transparent 7.5%) 0 0 / 4.2% 100% repeat-x; filter: none; }
-.sc-typewriter .wall .board { box-shadow: none; filter: ${WCUT}; }
-.sc-typewriter .wall .note { box-shadow: none; filter: drop-shadow(0 6px 6px rgba(0,0,0,.4)); }
-.sc-typewriter .wall .scrib { box-shadow: none; filter: drop-shadow(0 4px 4px rgba(0,0,0,.35)); }
-.sc-typewriter .dy .snap { box-shadow: none; filter: drop-shadow(1px 4px 4px rgba(0,0,0,.3)); }
+.sc-typewriter .wall .board { box-shadow: ${WSH}; }
 .sc-typewriter .tw-tape { position: absolute; z-index: 7; }
 /* type that reads: a heavier strike on every face, and dry rows only a little faded */
 .sc-typewriter .row { -webkit-text-stroke: .5px currentColor; }
@@ -687,7 +684,7 @@ export default function typewriter(root, ctx) {
     if (tall) {
       // a phone: frame the typed columns edge to edge so the line reads large,
       // with the type point a little below the middle and only the top of the keys showing
-      s = Math.min((W * 0.94) / (MAX_COLS * cw), avail / 760);
+      s = Math.min((W * 0.9) / (MAX_COLS * cw), avail / 760);
       cx = target.x + cw * (3 + MAX_COLS / 2);
       top = avail * 0.6 - 535 * s;
     } else {
@@ -705,7 +702,9 @@ export default function typewriter(root, ctx) {
     if (!view || dt === null) view = want;
     else {
       const k = 1 - Math.exp(-dt * 3.2);
-      view = { s: view.s + (want.s - view.s) * k, x: view.x + (want.x - view.x) * k, y: view.y + (want.y - view.y) * k };
+      // on a phone the page is framed edge to edge, so x keeps up with the carriage
+      const kx = tall ? 1 - Math.exp(-dt * 30) : k;
+      view = { s: view.s + (want.s - view.s) * k, x: view.x + (want.x - view.x) * kx, y: view.y + (want.y - view.y) * k };
     }
     rig.style.transform = `translate(${view.x.toFixed(1)}px, ${view.y.toFixed(1)}px) scale(${view.s.toFixed(4)})`;
   }

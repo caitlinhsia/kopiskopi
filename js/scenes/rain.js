@@ -50,13 +50,13 @@ css('rain', `
 .sc-rain { background: #07080e; overflow: hidden; }
 .sc-rain canvas { position: absolute; inset: 0; }
 .sc-rain .lamp { position: absolute; right: -10%; top: -14%; width: 55%; aspect-ratio: 1; border-radius: 50%; pointer-events: none;
-  background: rgba(255,180,110,.08); clip-path: polygon(50% 0, 80% 9%, 98% 34%, 96% 66%, 78% 92%, 48% 100%, 18% 90%, 2% 64%, 3% 32%, 22% 8%); mix-blend-mode: screen; }
+  background: rgba(255,180,110,.06); clip-path: polygon(50% 0, 80% 9%, 98% 34%, 96% 66%, 78% 92%, 48% 100%, 18% 90%, 2% 64%, 3% 32%, 22% 8%); }
 .sc-rain .lamp::after { content: ''; position: absolute; inset: 22%; background: rgba(255,190,120,.1); clip-path: inherit; }
 .sc-rain .frame { position: absolute; inset: 0; pointer-events: none; }
 .sc-rain .frame > * { position: absolute; }
 .sc-rain .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .sc-rain .curtain { position: absolute; inset: 0; background: #05060a; opacity: 0; pointer-events: none; }
-.sc-rain .hand { position: absolute; left: 0; top: 0; pointer-events: none; opacity: 0; transform-origin: 30% 1%; filter: drop-shadow(.3vmin 1.2vmin 1vmin rgba(0,0,0,.55)); }
+.sc-rain .hand { position: absolute; left: 0; top: 0; pointer-events: none; opacity: 0; transform-origin: 30% 1%; will-change: transform, opacity; }
 .sc-rain .hand svg { display: block; width: 100%; height: 100%; overflow: visible; }
 
 /* bedroom: a wooden frame and sill, a plant and the cat */
@@ -387,7 +387,7 @@ export default function rain(root, ctx) {
     else if (place === 'bus') bg = paintStrip(w, h);
     else if (place === 'car') paintCarBg(g, w, h);
     else paintCafe(g, w, h);
-    { const bgc = bg.getContext('2d'); bgc.fillStyle = 'rgba(4,4,10,.45)'; bgc.fillRect(0, 0, bg.width, bg.height); grainOver(bgc, bg.width, bg.height, 0.35); }
+    { const bgc = bg.getContext('2d'); bgc.fillStyle = 'rgba(4,4,10,.3)'; bgc.fillRect(0, 0, bg.width, bg.height); grainOver(bgc, bg.width, bg.height, 0.35); }
     // the fog's own texture: brighter where the lights glow behind it
     fogTex = document.createElement('canvas');
     fogTex.width = w; fogTex.height = h;
@@ -740,6 +740,8 @@ export default function rain(root, ctx) {
       if (place === 'bedroom') { traffic(g, w, h, dt, 0.945, 0.925); walk(g, w, h, 0.985, 0.035, dt); }
       else { traffic(g, w, h, dt, 0.8, 0.77); walk(g, w, h, 0.97, 0.26, dt); }
     }
+    // keep the outside dark, so letters cleared through the fog read crisp against it
+    g.fillStyle = 'rgba(4,4,10,.32)'; g.fillRect(0, 0, w, h);
     // headlights sweeping across the room for the chorus
     if (sweep >= 0) {
       sweep += dt / 2;

@@ -78,7 +78,7 @@ css('magnets', `
 .sc-magnets .lamp { position: absolute; left: 50%; top: 2%; width: 22%; height: 3%; translate: -50% 0; border-radius: 99px; background: #fffbe8; box-shadow: 0 0 30px 10px rgba(255,250,220,.7); opacity: 0; }
 .sc-magnets .shelf { position: absolute; left: 0; right: 0; height: 1.6%; background: linear-gradient(rgba(255,255,255,.8), rgba(170,205,220,.6)); box-shadow: 0 10px 18px -6px rgba(40,70,90,.45); }
 .sc-magnets .crisper { position: absolute; left: 4%; right: 4%; bottom: 3%; height: 15%; border-radius: 4px; background: linear-gradient(rgba(220,240,250,.55), rgba(180,210,225,.75)); box-shadow: inset 0 2px 0 rgba(255,255,255,.8); }
-.sc-magnets .mist { position: absolute; width: 40%; aspect-ratio: 2; border-radius: 50%; background: radial-gradient(rgba(255,255,255,.75), transparent 70%); filter: blur(10px); pointer-events: none; }
+.sc-magnets .mist { position: absolute; width: 40%; aspect-ratio: 2; border-radius: 50%; background: radial-gradient(closest-side, rgba(255,255,255,.7), transparent); pointer-events: none; }
 /* the freezer's inside: frost, ice trays, the tub */
 .sc-magnets .fin { top: 2%; height: 25%; background: radial-gradient(ellipse 80% 60% at 50% 20%, #ffffff, #dcecf5 60%, #b7d0de);
   box-shadow: inset 0 0 0 calc(var(--fw) * .012) #eef4f7, inset 0 14px 30px rgba(60,90,110,.35); }
@@ -251,7 +251,7 @@ css('magnets-paper', `
 .sc-magnets .take header { background: #c4161c; background-image: ${PG}; }
 .sc-magnets .left { background: rgba(236,242,244,.95); background-image: ${PG}, ${SIDE}; box-shadow: none; filter: ${SH}; }
 .sc-magnets .left .tape { background: #efe2b8; background-image: ${PG}; box-shadow: none; clip-path: polygon(0 6%, 3% 0, 100% 2%, 98% 50%, 100% 96%, 4% 100%, 0 94%, 2% 50%); }
-.sc-magnets .txt.tiles .lw { background: #fbfaf5; background-image: ${PG}; box-shadow: none; filter: drop-shadow(0 .05em .06em rgba(0,0,0,.35)); clip-path: ${CUT}; }
+.sc-magnets .txt.tiles .lw { background: #fbfaf5; background-image: ${PG}; box-shadow: none; filter: none; clip-path: ${CUT}; }
 .sc-magnets .txt.poetry .lw { background: #181818; background-image: ${PG}; box-shadow: none; filter: drop-shadow(0 .05em .07em rgba(0,0,0,.4)); }
 .sc-magnets .txt.dymo .lw { background: var(--tape, #c4161c); background-image: ${PG}; border-radius: 0; box-shadow: none; filter: drop-shadow(0 .05em .07em rgba(0,0,0,.35)); clip-path: polygon(0 0, 100% 0, 97% 50%, 100% 100%, 0 100%, 3% 50%); }
 .sc-magnets .txt.toy .lw b { text-shadow: 0 .05em .05em rgba(0,0,0,.35); }
@@ -286,8 +286,7 @@ css('magnets-paper', `
 .sc-magnets .txt.sheet-marker { background: #fbfaf5; background-image: ${PG}; padding: 3%; box-shadow: 0 .3vmin .6vmin rgba(0,0,0,.25); }
 .sc-magnets .txt.sheet-marker .lw { color: var(--pt-ink); }
 .sc-magnets .txt.sheet-stamp { background: #efe6cf; background-image: ${PG}; padding: 3%; }
-.sc-magnets .txt.pt .lw { filter: drop-shadow(0 .05em .06em rgba(0,0,0,.3)); }
-.sc-magnets .txt.pt-stamp .lw, .sc-magnets .txt.pt-marker .lw { filter: none; }
+.sc-magnets .txt.pt .lw { filter: none; }
 `);
 
 // a kid's crayon picture: a sun, a house, a rainbow or people, a flower

@@ -105,27 +105,28 @@ css('plane', `
 .sc-plane .sky .band .kk-paper { transition: --c .5s; }
 .sc-plane .sun { transition: opacity .8s; position: absolute; left: 66%; width: 18vmin; aspect-ratio: 1; translate: -50% -50%; }
 .sc-plane .sun .kk-paper { position: absolute; inset: 0; }
-.sc-plane .sun .ring { position: absolute; inset: -22%; opacity: .32; mix-blend-mode: screen; }
+.sc-plane .sun .ring { position: absolute; inset: -22%; opacity: .3; }
 .sc-plane .grainy { position: absolute; inset: 0; z-index: 7; pointer-events: none; mix-blend-mode: multiply; opacity: .4; --c: #fff; }
 .sc-plane .stars { position: absolute; inset: 0 0 40% 0; opacity: 0; transition: opacity .5s;
   background: radial-gradient(circle, #fff 1px, transparent 1.5px) 0 0 / 53px 47px, radial-gradient(circle, rgba(255,255,255,.6) 1px, transparent 1.5px) 21px 13px / 31px 37px; }
-.sc-plane .glint { position: absolute; left: 66%; top: 57%; width: 26vmin; height: 43%; translate: -50% 0; opacity: 0; pointer-events: none; mix-blend-mode: screen;
+.sc-plane .glint { position: absolute; left: 66%; top: 57%; width: 26vmin; height: 43%; translate: -50% 0; opacity: 0; pointer-events: none;
   background: repeating-linear-gradient(transparent 0 7px, rgba(var(--gl), .5) 7px 9px);
   -webkit-mask: radial-gradient(50% 100% at 50% 0, #000, transparent); mask: radial-gradient(50% 100% at 50% 0, #000, transparent); }
 .sc-plane .land { position: absolute; left: 0; display: flex; will-change: transform; }
-.sc-plane .land svg { height: 100%; flex: none; display: block; filter: url(#pl-torn); }
-.sc-plane .land { filter: drop-shadow(0 -.3vmin .5vmin rgba(20,12,8,.28)) drop-shadow(0 -1.2vmin 1.6vmin rgba(20,12,8,.12)); }
+.sc-plane .land img { height: 100%; flex: none; display: block; }
+.sc-plane .land img + img { margin-left: -2px; }
+.sc-plane .lhlamp { position: absolute; left: -.6vmin; top: -.6vmin; width: 1.2vmin; height: 1.2vmin; border-radius: 50%; background: #ffe7a0; box-shadow: 0 0 1.4vmin .4vmin rgba(255,231,160,.6); pointer-events: none; display: none; }
 .sc-plane .land svg + svg { margin-left: -2px; }
 .sc-plane .cloud { position: absolute; pointer-events: none; background: rgba(255,253,246,.62); }
 .sc-plane .cloud::after { content: ''; position: absolute; inset: 30% 10% 0 18%; background: rgba(255,255,255,.4); clip-path: inherit; }
 .sc-plane .tiny { position: absolute; left: 0; top: 0; width: 4vmin; pointer-events: none; opacity: .9; }
-.sc-plane .tiny svg, .sc-plane .lead svg { width: 100%; display: block; filter: drop-shadow(0 .6vmin .6vmin rgba(0,0,0,.25)); }
+.sc-plane .tiny svg, .sc-plane .lead svg { width: 100%; display: block; }
 .sc-plane .lead { position: absolute; left: 0; top: 0; width: 12vmin; z-index: 5; pointer-events: none; }
 .sc-plane .gull { position: absolute; left: 0; top: 0; width: 3vmin; z-index: 1; pointer-events: none; }
 .sc-plane .gull svg { width: 100%; display: block; overflow: visible; }
 .sc-plane .lantern { position: absolute; left: 0; top: 0; width: 1.5vmin; height: 2vmin; border-radius: 40% 40% 28% 28%; z-index: 2; pointer-events: none;
   border-radius: 0; clip-path: polygon(20% 0, 80% 0, 100% 30%, 92% 88%, 70% 100%, 30% 100%, 8% 88%, 0 30%);
-  background: repeating-linear-gradient(transparent 0 22%, rgba(140,50,10,.45) 22% 27%), #ffa63d; filter: drop-shadow(0 0 .5vmin rgba(255,170,70,.6)); }
+  background: repeating-linear-gradient(transparent 0 22%, rgba(140,50,10,.45) 22% 27%), #ffa63d; }
 .sc-plane .fog { position: absolute; inset: -10%; z-index: 8; pointer-events: none; opacity: 0;
   background: radial-gradient(30% 40% at 30% 40%, #fff, transparent), radial-gradient(35% 40% at 70% 60%, #f6f8fc, transparent),
     radial-gradient(ellipse at 50% 50%, rgba(255,255,255,.97), rgba(236,241,248,.92) 60%, rgba(222,230,242,.85)); }
@@ -152,14 +153,14 @@ css('plane', `
 
 /* sea: bottles and their notes */
 .sc-plane .float { position: absolute; left: 0; top: 0; width: var(--bs); height: calc(var(--bs) * 2.6); transform-origin: 50% 70%; z-index: 3; will-change: transform; }
-.sc-plane .float svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 .4vmin .3vmin rgba(0,0,0,.35)); }
+.sc-plane .float svg { width: 100%; height: 100%; overflow: visible; }
 .sc-plane .cork { transform-box: fill-box; transform-origin: 50% 100%; }
-.sc-plane .note { position: absolute; z-index: 4; display: grid; grid-template-rows: auto 1fr auto; filter: drop-shadow(0 1.4vmin 1.6vmin rgba(0,0,0,.45)); }
+.sc-plane .note { position: absolute; z-index: 4; display: grid; grid-template-rows: auto 1fr auto; }
 .sc-plane .note .roll { height: calc(var(--nh) * .07); border-radius: 50% / 50%; margin: 0 -2%; position: relative; z-index: 1; }
-.sc-plane .note .pg { position: relative; padding: 5% 8%; display: flex; }
+.sc-plane .note .pg { position: relative; padding: 5% 8%; display: flex; box-shadow: 0 1.4vmin 1.6vmin rgba(0,0,0,.4); }
 .sc-plane .note .txt { --ghost: .14; --ljust: center; --lalign: center; }
 .sc-plane .note .txt .lw:not(.wait) { animation: pl-wet .5s ease-out; }
-@keyframes pl-wet { from { filter: blur(2px); opacity: .2; } to { filter: none; opacity: 1; } }
+@keyframes pl-wet { from { opacity: .2; } to { opacity: 1; } }
 .sc-plane .note.parch .pg { background: radial-gradient(ellipse at 50% 40%, #f1dfb4, #e2c38a 70%, #b98a4e); box-shadow: inset 0 0 3vmin rgba(110,60,20,.55); }
 .sc-plane .note.parch .roll { background: linear-gradient(#a37843, #e6c993 40%, #b48650); }
 .sc-plane .note.lined .pg { background: repeating-linear-gradient(transparent 0 calc(var(--lh) - 1px), rgba(70,110,200,.35) calc(var(--lh) - 1px) var(--lh)), #fbfaf4; }
@@ -181,7 +182,7 @@ css('plane', `
 .sc-plane .skyline { position: absolute; z-index: 4; display: flex; color: #fff; --ghost: 0; --ljust: center; --lalign: center;
   text-shadow: 0 0 .18em rgba(255,255,255,.9), 0 0 .5em rgba(255,255,255,.5), 0 .04em .06em rgba(20,30,70,.45); }
 .sc-plane .skyline .lw:not(.wait) { animation: pl-smoke .6s ease-out; }
-@keyframes pl-smoke { from { clip-path: inset(-30% 100% -30% 0); filter: blur(3px); } to { clip-path: inset(-30% -10% -30% 0); filter: none; } }
+@keyframes pl-smoke { from { clip-path: inset(-30% 100% -30% 0); } to { clip-path: inset(-30% -10% -30% 0); } }
 
 /* postcards and scraps of map */
 .sc-plane .sheet.post { background: linear-gradient(90deg, transparent 53.2%, rgba(90,70,50,.4) 53.2%, rgba(90,70,50,.4) 53.5%, transparent 53.5%), linear-gradient(#fbf6e9, #f1e8d2); }
@@ -197,7 +198,7 @@ css('plane', `
 
 /* balloons and kites carry the line on a banner */
 .sc-plane .flyer { position: absolute; z-index: 4; transform-origin: 50% 0; pointer-events: none; }
-.sc-plane .flyer svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 1vmin 1.2vmin rgba(20,10,30,.28)); }
+.sc-plane .flyer svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .sc-plane .flyer .ropes { position: absolute; inset: 0; filter: none; }
 .sc-plane .banner { position: absolute; z-index: 4; display: flex; padding: 3% 6%; color: var(--ink); box-shadow: 0 1vmin 1.6vmin rgba(20,10,30,.28); transform-origin: 50% 0; }
 .sc-plane .banner.cloth { background: repeating-linear-gradient(90deg, rgba(0,0,0,.035) 0 3px, transparent 3px 7px), linear-gradient(#fbf3df, #efe1c0); }
@@ -210,10 +211,10 @@ css('plane', `
 /* the rest of the journey */
 .sc-plane .streak { position: absolute; left: 0; top: 0; height: 2px; width: 22vmin; border-radius: 2px; background: linear-gradient(90deg, transparent, rgba(255,255,255,.85), transparent); z-index: 6; pointer-events: none; }
 .sc-plane .hand { position: absolute; left: 0; top: 0; width: 15vmin; z-index: 5; pointer-events: none; }
-.sc-plane .hand svg, .sc-plane .postbox svg { width: 100%; display: block; filter: drop-shadow(0 1vmin 1.2vmin rgba(0,0,0,.35)); }
+.sc-plane .hand svg, .sc-plane .postbox svg { width: 100%; display: block; }
 .sc-plane .postbox { position: absolute; bottom: 3%; width: 12vmin; z-index: 5; pointer-events: none; }
-.sc-plane .beam { position: absolute; left: 0; top: 0; width: 170vmax; height: 20vmin; translate: 0 -50%; transform-origin: 0 50%; z-index: 5; pointer-events: none; mix-blend-mode: screen; opacity: 0;
-  background: linear-gradient(90deg, rgba(255,244,200,.8), rgba(255,240,190,.3) 35%, transparent 80%); clip-path: polygon(0 48%, 100% 0, 100% 100%, 0 52%); filter: blur(2px); }
+.sc-plane .beam { position: absolute; left: 0; top: 0; width: 170vmax; height: 20vmin; translate: 0 -50%; transform-origin: 0 50%; z-index: 5; pointer-events: none; opacity: 0;
+  background: linear-gradient(90deg, rgba(255,244,200,.8), rgba(255,240,190,.3) 35%, transparent 80%); clip-path: polygon(0 48%, 100% 0, 100% 100%, 0 52%); }
 .sc-plane .train { position: absolute; left: 0; top: 0; z-index: 2; pointer-events: none; display: none; }
 .sc-plane .train svg { display: block; width: 100%; height: 100%; }
 .sc-plane .snowfall { position: absolute; inset: 0; z-index: 6; pointer-events: none; opacity: 0; transition: opacity .8s;
@@ -387,14 +388,19 @@ function cloudPath() {
   return `polygon(${pts.join(',')})`;
 }
 
+// each land layer becomes a still image with its torn edge and cut-paper shadow baked in,
+// so moving it never re-runs the filter
+const TORN_DEFS = `<defs><filter id="t" x="-2%" y="-8%" width="104%" height="116%"><feTurbulence type="fractalNoise" baseFrequency=".03 .05" numOctaves="3" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="7" xChannelSelector="R" yChannelSelector="G" result="d"/><feDropShadow in="d" dx="0" dy="-3" stdDeviation="3" flood-color="#140c08" flood-opacity=".3"/></filter></defs>`;
+function asImg(svg) {
+  const s = svg.replace('xmlns="http://www.w3.org/2000/svg">', `xmlns="http://www.w3.org/2000/svg">${TORN_DEFS}<g filter="url(#t)">`).replace(/<\/svg>$/, '</g></svg>');
+  return `<img alt="" src="data:image/svg+xml,${encodeURIComponent(s)}">`;
+}
+
 export default function plane(root, ctx) {
   root.classList.add('sc-plane');
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   useFonts('Kalam:wght@400;700', 'Patrick+Hand', 'Reenie+Beanie', 'La+Belle+Aurore', 'Gochi+Hand', 'Nanum+Pen+Script', 'Gaegu:wght@700', 'Mynerve');
   const sky = el('div', 'sky', root);
-  // the filter that tears every land layer's edges like hand-torn paper
-  const defs = el('div', null, root);
-  defs.innerHTML = `<svg width="0" height="0" style="position:absolute"><filter id="pl-torn" x="-2%" y="-6%" width="104%" height="112%"><feTurbulence type="fractalNoise" baseFrequency=".035 .06" numOctaves="3" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="7" xChannelSelector="R" yChannelSelector="G"/></filter></svg>`;
   // the sky is four sheets of coloured paper, each torn along its lower edge
   const bands = [100, 80, 62, 35].map((hgt) => {
     const b = el('div', 'band kk-cut', sky); b.style.height = hgt + '%';
@@ -409,6 +415,7 @@ export default function plane(root, ctx) {
   const world = el('div', null, root);
   Object.assign(world.style, { position: 'absolute', inset: '-4%' });
   const glint = el('div', 'glint', root);
+  const lhLamp = el('div', 'lhlamp', root);
   const fx = el('div', null, root); // bottles, sand, lanterns, gulls
   Object.assign(fx.style, { position: 'absolute', inset: 0 });
   const clouds = Array.from({ length: 6 }, (_, i) => {
@@ -427,7 +434,6 @@ export default function plane(root, ctx) {
   lead.innerHTML = PLANE;
   lead.style.opacity = 0;
   const fog = el('div', 'fog', root);
-  el('div', 'grainy kk-paper', root);
   const beam = el('div', 'beam', root);
   const snowfall = el('div', 'snowfall', root);
   const train = el('div', 'train', world);
@@ -454,8 +460,9 @@ export default function plane(root, ctx) {
     const seed = Math.floor(rand(1, 99999));
     lands.forEach((o) => { o.far.remove(); o.near.remove(); });
     const far = el('div', 'land', world), near = el('div', 'land', world);
-    far.innerHTML = farSVG(P, seed) + farSVG(P, seed);
-    near.innerHTML = placeSVG(P, seed) + placeSVG(P, seed);
+    const fs = asImg(farSVG(P, seed)), ns = asImg(placeSVG(P, seed));
+    far.innerHTML = fs + fs;
+    near.innerHTML = ns + ns;
     // the lighthouse sits where farSVG's first random number put it
     lands = [{ far, near, x: rand(0, 5), lx: P.water ? 260 + rng(seed)() * 400 : null }];
     world.appendChild(train); // the train runs in front of the land
@@ -477,8 +484,8 @@ export default function plane(root, ctx) {
     for (const L of lands) {
       Object.assign(L.far.style, { top: f.far * 100 + '%', height: '48%', width: tw * 2 + 'px' });
       Object.assign(L.near.style, { top: f.near * 100 + '%', height: (1.04 - f.near) * 100 + '%', width: tw * 2 + 'px' });
-      L.far.querySelectorAll('svg').forEach((s) => (s.style.width = tw + 'px'));
-      L.near.querySelectorAll('svg').forEach((s) => (s.style.width = tw + 'px'));
+      L.far.querySelectorAll('img').forEach((s) => (s.style.width = tw + 'px'));
+      L.near.querySelectorAll('img').forEach((s) => (s.style.width = tw + 'px'));
       L.tw = tw;
     }
     glint.style.top = (-0.04 + 1.08 * (f.far + 0.12)) * 100 + '%';
@@ -606,7 +613,7 @@ export default function plane(root, ctx) {
           const wt = nearTop() + nearH() * 0.22, wh = bot - wt + H * 0.04;
           Object.assign(wv.style, { top: wt + 'px', height: wh + 'px' });
           anim(wv, [{ clipPath: 'inset(0 0 100% 0)', opacity: 0.9 }, { clipPath: 'inset(0 0 0% 0)', opacity: 1, offset: 0.45 }, { clipPath: 'inset(0 0 70% 0)', opacity: 0 }], { duration: 1800, easing: 'ease-in-out' }).finished.then(() => wv.remove(), () => wv.remove());
-          anim(box, [{ opacity: 1, filter: 'blur(0)' }, { opacity: 1, offset: 0.35 }, { opacity: 0, filter: 'blur(3px)' }], { duration: 1300, easing: 'ease-in', fill: 'forwards' }).finished.then(() => box.remove(), () => box.remove());
+          anim(box, [{ opacity: 1 }, { opacity: 1, offset: 0.35 }, { opacity: 0 }], { duration: 1300, easing: 'ease-in', fill: 'forwards' }).finished.then(() => box.remove(), () => box.remove());
         },
       };
       return o;
@@ -693,7 +700,7 @@ export default function plane(root, ctx) {
       return {
         lyr, el: box, sky: true,
         retire() {
-          anim(box, [{ opacity: 1, filter: 'blur(0)', transform: 'none' }, { opacity: 0, filter: 'blur(10px)', transform: 'translate(-4%, -6%) scale(1.06)' }], { duration: still ? 10 : 420, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards' }).finished.then(() => box.remove(), () => box.remove());
+          anim(box, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translate(-4%, -6%) scale(1.06)' }], { duration: still ? 10 : 420, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards' }).finished.then(() => box.remove(), () => box.remove());
         },
       };
     });
@@ -941,7 +948,7 @@ export default function plane(root, ctx) {
         L.x += dt * sp;
         L.near.style.transform = `translateX(${-((L.x * W * 0.12) % L.tw).toFixed(1)}px)`;
         L.far.style.transform = `translateX(${-((L.x * W * 0.035) % L.tw).toFixed(1)}px)`;
-        if (P.water) { const lamp = L.far.querySelectorAll('.lamp'); const a = 0.35 + 0.65 * Math.max(0, Math.sin(t * 2.2)); lamp.forEach((e) => (e.style.opacity = a.toFixed(2))); }
+        if (P.water) { const at = lampAt(); lhLamp.style.display = at ? '' : 'none'; if (at) lhLamp.style.transform = `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px)`; lhLamp.style.opacity = (0.35 + 0.65 * Math.max(0, Math.sin(t * 2.2))).toFixed(2); } else lhLamp.style.display = 'none';
       }
       for (const c of clouds) {
         c.x -= c.speed * dt * v * (0.4 + speed * 0.6);
