@@ -299,7 +299,7 @@ css('kk-room', `
 .kk-room > .kk-floor { position: absolute; left: -20%; right: -20%; bottom: -12%; height: var(--fh, 46%); background: var(--floor, linear-gradient(#3a2a1e, #1c130c));
   transform: perspective(700px) rotateX(42deg); transform-origin: bottom; box-shadow: inset 0 30px 60px rgba(0,0,0,.35); }
 .kk-room > .kk-stage { position: absolute; inset: 0; display: grid; place-items: center; perspective: 1600px; }
-.kk-room > .kk-grain { position: absolute; inset: 0; pointer-events: none; background: ${GRAIN}; opacity: var(--grain, .14); mix-blend-mode: overlay; }
+.kk-room > .kk-grain { position: absolute; inset: 0; pointer-events: none; background: ${GRAIN}; opacity: calc(var(--grain, .14) * .55); }
 .kk-room > .kk-vig { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(0,0,0,var(--vig, .55))); }
 .kk-obj { position: relative; transform-style: preserve-3d; transition: transform .6s cubic-bezier(.2,.8,.2,1); }
 .kk-lyric { overflow: hidden; min-height: 0; display: flex; flex-wrap: wrap; align-content: center; justify-content: var(--ljust, center); text-align: var(--lalign, center); }
@@ -426,8 +426,8 @@ const PAPER_DOTS = 'radial-gradient(circle at 50% 50%, rgba(0,0,0,.55) 0 32%, tr
 
 css('kk-collage', `
 .kk-paper { background-color: var(--c, #f3efe6); background-image: ${PGRAIN}, ${PAPER_FIBRE}; background-blend-mode: multiply, screen; }
-.kk-cut { filter: drop-shadow(0 .25vmin .35vmin rgba(20,14,8,.32)) drop-shadow(0 .9vmin 1.6vmin rgba(20,14,8,.18)); }
-.kk-lift { filter: drop-shadow(0 .6vmin .8vmin rgba(20,14,8,.3)) drop-shadow(0 2.2vmin 3vmin rgba(20,14,8,.22)); }
+.kk-cut { filter: drop-shadow(0 .45vmin .7vmin rgba(20,14,8,.34)); }
+.kk-lift { filter: drop-shadow(0 1.1vmin 1.6vmin rgba(20,14,8,.36)); }
 .kk-halftone { position: relative; }
 .kk-halftone::after { content: ''; position: absolute; inset: 0; background: ${PAPER_DOTS}; mix-blend-mode: multiply; opacity: var(--dots, .35); pointer-events: none; }
 .kk-photo { filter: grayscale(1) contrast(1.35) brightness(1.05); mix-blend-mode: multiply; }

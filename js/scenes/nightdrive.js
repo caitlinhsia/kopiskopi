@@ -166,8 +166,8 @@ export default function nightdrive(root, ctx) {
   function build() {
     cv = el('canvas', 'gl', root);
     root.insertBefore(cv, root.firstChild);
-    renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: (window.devicePixelRatio || 1) < 1.5, alpha: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     scene = new THREE.Scene();
     scene.background = skyTexture();
