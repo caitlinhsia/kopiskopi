@@ -160,8 +160,9 @@ export function useFonts(...specs) {
   }));
 }
 
+// never wait more than 1.2s: on a slow connection a late font must not leave a sung line off screen
 export const fontReady = (family, weight = 400) =>
-  document.fonts.load(`${weight} 40px ${family}`).catch(() => {});
+  Promise.race([document.fonts.load(`${weight} 40px ${family}`).catch(() => {}), new Promise((ok) => setTimeout(ok, 1200))]);
 
 /**
  * "Writes" text on row by row with a left→right wipe (looks like handwriting
