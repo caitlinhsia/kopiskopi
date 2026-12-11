@@ -196,9 +196,8 @@ css('typewriter', `
 .sc-typewriter .tin b { display: block; width: 46px; height: 10px; margin: 6px auto 0; border-radius: 2px; }
 /* red pen on the typed page */
 .sc-typewriter .redx { position: absolute; height: 3px; background: #c4161c; border-radius: 2px; rotate: -2deg; z-index: 2; }
-.sc-typewriter .redw { position: absolute; white-space: nowrap; font: 400 calc(var(--fs) * 1.25)/1 'Reenie Beanie', 'Caveat', cursive; color: #c4161c; rotate: -5deg; z-index: 2; }
+.sc-typewriter .redw { position: absolute; white-space: nowrap; font: 400 calc(var(--fs) * 1.5)/1 'Reenie Beanie', 'Caveat', cursive; color: #c4161c; rotate: -4deg; z-index: 2; }
 .sc-typewriter .redm { position: absolute; font: 700 calc(var(--fs) * 1.1)/1 'Caveat', cursive; color: #c4161c; rotate: -10deg; }
-.sc-typewriter .redw::after { content: '^'; position: absolute; left: 30%; top: 80%; font-size: .8em; }
 
 /* a postcard or an envelope on the desk, and the stack of sent ones */
 .sc-typewriter .dy .post { position: absolute; left: 50%; top: var(--btop); width: var(--qw); height: var(--qh); translate: -50% -50%; z-index: 6; perspective: 1600px; }
@@ -491,9 +490,16 @@ export default function typewriter(root, ctx) {
     return alive ? alive() : true;
   }
 
-  // the red pen: a word on the typed page is struck through and rewritten above it
-  function redPen(row) {
-    if (!row?.isConnected) return;
+  // the red pen: a word on the typed page is struck through and the fix goes
+  // out in the right margin on the same line, with an arrow, so it never sits
+  // on top of the row above
+  function redPen(rows) {
+    rows = rows.filter((r) => r?.isConnected);
+    if (!rows.length) return;
+    // the row with the most room left at its end
+    const room = (r) => MAX_COLS + 2 - r.querySelectorAll('.ch').length;
+    const row = rows.reduce((a, b) => (room(b) > room(a) ? b : a));
+    const space = room(row) - 1.6; // in columns, after the arrow
     const words = [];
     let cur = [];
     for (const c of row.querySelectorAll('.ch')) {
@@ -502,22 +508,27 @@ export default function typewriter(root, ctx) {
     }
     if (cur.length) words.push(cur);
     const cand = words.filter((w) => w.length >= 3);
-    if (!cand.length) return;
+    if (!cand.length || space < 3) return;
     const w = pick(cand);
     const was = w.map((c) => c.textContent).join('').toLowerCase();
-    const bank = wordBank.filter((x) => x !== was);
-    const fix = bank.length && chance(0.6) ? pick(bank) : pick(FIXES.filter((x) => x !== was));
+    // the handwriting runs about one typed column per letter at this size
+    const fits = (x) => x !== was && x.length <= space;
+    const bank = wordBank.filter(fits), spare = FIXES.filter(fits);
+    if (!bank.length && !spare.length) return;
+    const fix = bank.length && (chance(0.6) || !spare.length) ? pick(bank) : pick(spare);
     const x0 = w[0].offsetLeft, x1 = w[w.length - 1].offsetLeft + w[w.length - 1].offsetWidth;
+    const last = [...row.querySelectorAll('.ch')].pop();
+    const end = last.offsetLeft + last.offsetWidth;
     const line = el('div', 'redx', row);
     Object.assign(line.style, { left: x0 - 4 + 'px', width: x1 - x0 + 8 + 'px', top: LH * 0.48 + 'px' });
-    const word = el('div', 'redw', row, fix);
-    Object.assign(word.style, { left: x0 + 'px', top: -LH * 0.62 + 'px' });
+    const word = el('div', 'redw', row, '→ ' + fix);
+    Object.assign(word.style, { left: end + cw * 0.6 + 'px', top: '0px', lineHeight: LH + 'px' });
     const d = still.matches ? 0 : 1;
     anim(line, [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 260 * d, easing: 'ease-out', fill: 'backwards' });
     anim(word, [{ clipPath: 'inset(-30% 100% -30% 0)' }, { clipPath: 'inset(-30% -10% -30% 0)' }], { duration: 520 * d, delay: 300 * d, easing: 'ease-out', fill: 'backwards' });
     if (chance(0.4)) {
       const m = el('div', 'redm', row, pick(['!!', '♡', '?', '✓', 'yes']));
-      m.style.left = -cw * 2.4 + 'px';
+      Object.assign(m.style, { left: -cw * 2.4 + 'px', top: '0px', lineHeight: LH + 'px' });
       anim(m, [{ opacity: 0, transform: 'scale(1.6)' }, { opacity: 1, transform: 'none' }], { duration: 260 * d, delay: 800 * d, fill: 'backwards' });
     }
   }
@@ -595,7 +606,7 @@ export default function typewriter(root, ctx) {
     while (wordBank.length > 40) wordBank.shift();
     // an editor's pass in red, when there's time left in the line
     const left = line.duration - (tq.t - t0) * 1000;
-    if (!line.isChorus && left > 1100 && chance(0.28)) { await wait(Math.min(400, left * 0.2)); if (alive()) redPen(pick(lineRows)); }
+    if (!line.isChorus && left > 1100 && chance(0.28)) { await wait(Math.min(400, left * 0.2)); if (alive()) redPen(lineRows); }
   }
 
   // the next line came before this one was finished: bang the rest out at once

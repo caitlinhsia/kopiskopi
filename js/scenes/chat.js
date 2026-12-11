@@ -905,7 +905,9 @@ export default function chat(root, ctx) {
     const yes = el('div', 'yes', btns); const yb = el('b', null, yes); icon(yb, '', PATHS.phone); el('span', null, yes, 'Accept');
     const ring = (k) => { if (!alive() || app.classList.contains('live')) return; buzz(); if (k < 9) later(() => ring(k + 1), 1150); };
     ring(0);
-    camera({ x: 0.5, y: 0.32, zoom: 1.3, zoomTall: 1.06, dx: chance(0.5) ? -0.1 : 0.1 });
+    // the whole call screen stays in frame, buttons and all: lean in only as far as the height allows
+    const fit = (root.clientHeight * 0.96) / (PH || 1);
+    camera({ x: 0.5, y: 0.5, zoom: clamp(fit, 0.9, 1.2), zoomTall: clamp(fit, 0.9, 1.04), dx: chance(0.5) ? -0.1 : 0.1 });
     // picked up partway through, and the call timer runs
     later(() => {
       if (!alive()) return;
