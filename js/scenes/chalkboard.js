@@ -949,6 +949,7 @@ export default function chalkboard(root, ctx) {
     if (!quick) await wait(on ? 1.1 : 0.8);
   }
   async function ohpLine(line, alive) {
+    console.error('OHP start', line.words?.join(' ').slice(0,20), ohpOn, performance.now()|0);
     cur = null; chalk.style.opacity = 0;
     if (!ohpOn) { frameOn(W / 2, H / 2, 1); await screenDown(true); if (!alive()) return; }
     const old = proj.querySelector('.film:not(.away)');
@@ -956,6 +957,7 @@ export default function chalkboard(root, ctx) {
     const hand = pick(MARKERS);
     await fontReady(hand.fam, hand.w);
     if (!alive()) return;
+    console.error('OHP film', alive(), performance.now()|0);
     const film = el('div', 'film', proj);
     film.style.rotate = rand(-2, 2).toFixed(1) + 'deg';
     const box = el('div', 'ctxt', film);
@@ -1241,6 +1243,7 @@ export default function chalkboard(root, ctx) {
 
   async function onLine(line) {
     const alive = seq.next();
+    console.error('LINE', line.isGap?'GAP':line.words?.join(' ').slice(0,20), mode, ohpOn, performance.now()|0);
     said = -1;
     if (!line.isGap) topic.classList.add('gone');
     liveLyr = null;
