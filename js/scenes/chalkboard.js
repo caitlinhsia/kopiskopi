@@ -130,7 +130,7 @@ css('chalkboard', `
 /* the whole line is up from the start as faint ghost chalk, so a sung line is never missing; each word is chalked over it as it's sung */
 .sc-chalkboard .ln .lw.wait { clip-path: none; opacity: .24; transform: none; }
 .sc-chalkboard .ln .lw.on { animation: cb-wipe var(--wd, .35s) linear both; }
-@keyframes cb-wipe { from { clip-path: inset(-20% 100% -20% 0); } to { clip-path: inset(-20% 0 -20% 0); } }
+@keyframes cb-wipe { from { clip-path: inset(-20% 100% -20% -10%); } to { clip-path: inset(-20% -25% -20% -10%); } }
 .sc-chalkboard .ln.caps { text-transform: uppercase; letter-spacing: .04em; }
 .sc-chalkboard .ln .tag { position: absolute; left: 0; bottom: 100%; font: 400 .42em/1 'Kalam', cursive; color: var(--c, ${WHITE}); opacity: .85; white-space: nowrap; filter: url(#chalk-rough); text-transform: none; letter-spacing: 0; }
 .sc-chalkboard .ln .therefore { position: absolute; right: 100%; top: 0; margin-right: .2em; font: 700 1em/1 'Cabin Sketch', cursive; color: var(--c, ${WHITE}); filter: url(#chalk-rough); }
@@ -233,8 +233,8 @@ css('chalkboard', `
   background: linear-gradient(90deg, transparent 49.6%, rgba(0,0,0,.08) 50%, transparent 50.4%), linear-gradient(transparent 32.9%, rgba(0,0,0,.08) 33.3%, transparent 33.7%, transparent 66.3%, rgba(0,0,0,.08) 66.7%, transparent 67.1%), repeating-linear-gradient(transparent 0 2.6vmin, rgba(60,90,150,.18) 2.6vmin calc(2.6vmin + 1px)), #fffbe8; }
 .sc-chalkboard .lnote .from { position: absolute; right: 7%; bottom: 5%; font: 400 1em/1 'Nanum Pen Script', cursive; color: #b3261e; }
 .sc-chalkboard .wtxt { position: absolute; z-index: 4; --ghost: 1; color: #fbf7ee; text-shadow: 0 0 .05em rgba(255,255,255,.6), 0 .04em .12em rgba(30,10,40,.6); }
-.sc-chalkboard .wtxt .lw.wait { clip-path: inset(-20% 100% -20% 0); opacity: 1; transform: none; }
-.sc-chalkboard .wtxt .lw { clip-path: inset(-20% 0 -20% 0); transition: clip-path .35s linear; }
+.sc-chalkboard .wtxt .lw.wait { clip-path: inset(-20% 100% -20% -10%); opacity: 1; transform: none; }
+.sc-chalkboard .wtxt .lw { clip-path: inset(-20% -25% -20% -10%); transition: clip-path .35s linear; }
 /* ---- the teacher's desk ---- */
 .sc-chalkboard .tdesk { position: absolute; inset: 0; background: radial-gradient(ellipse 60% 60% at 50% 45%, rgba(255,200,130,.3), transparent 72%), repeating-linear-gradient(91deg, rgba(0,0,0,.14) 0 2px, transparent 2px 13px), linear-gradient(170deg, #5a3a22, #3e2816 70%, #26180d); }
 .sc-chalkboard .tdesk::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 90% 85% at 50% 50%, transparent 50%, rgba(0,0,0,.6)); pointer-events: none; }
@@ -269,8 +269,8 @@ css('chalkboard', `
 .sc-chalkboard .screen.down .proj { opacity: 1; }
 .sc-chalkboard .film { position: absolute; inset: 5% 6%; border: 1px solid rgba(70,90,120,.35); background: rgba(190,210,235,.12); }
 .sc-chalkboard .film .ctxt { --ghost: 0; }
-.sc-chalkboard .film .lw.wait { clip-path: inset(-20% 100% -20% 0); opacity: 1; transform: none; animation: none; }
-.sc-chalkboard .film .lw { clip-path: inset(-20% 0 -20% 0); transition: clip-path .3s linear; }
+.sc-chalkboard .film .lw.wait { clip-path: inset(-20% 100% -20% -10%); opacity: 1; transform: none; animation: none; }
+.sc-chalkboard .film .lw { clip-path: inset(-20% -25% -20% -10%); transition: clip-path .3s linear; }
 .sc-chalkboard .beam { position: absolute; left: 22%; right: 22%; bottom: 0; height: 80%; z-index: 8; pointer-events: none; opacity: 0; transition: opacity .8s; mix-blend-mode: screen;
   clip-path: polygon(44% 100%, 56% 100%, 100% 0, 0 0); background: linear-gradient(to top, rgba(255,250,220,.32), rgba(255,250,220,.05)); }
 .sc-chalkboard .ohp { position: absolute; left: 50%; bottom: -2vmin; width: 22vmin; height: 12vmin; translate: -50% 260%; z-index: 9; transition: translate .9s cubic-bezier(.3,0,.2,1);
@@ -668,7 +668,7 @@ export default function chalkboard(root, ctx) {
     if (!alive()) return;
     // how this line goes up: plain, block capitals, a numbered question, therefore, or framed
     // giant: one word huge in coloured chalk; rainbow: a chalk colour per word; tiny: small print in a corner, the camera leans right in
-    const style = big ? 'big' : pick(['plain', 'caps', 'q', 'maths', 'frame', 'giant', 'rainbow', 'tiny'].filter((x) => x !== lastBoard));
+    const style = big ? 'big' : pick(['plain', 'caps', 'q', 'maths', 'frame', 'giant', 'rainbow'].concat(W < H ? [] : ['tiny']).filter((x) => x !== lastBoard));
     lastBoard = style;
     const hand = big ? BIG : style === 'caps' ? pick(CAPS) : HANDS[handIdx = (handIdx + 1 + Math.floor(rand(0, HANDS.length - 1))) % HANDS.length];
     await fontReady(hand.fam, hand.w);
