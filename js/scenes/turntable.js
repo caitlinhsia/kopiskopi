@@ -595,11 +595,13 @@ export default function turntable(root, ctx) {
     const tall = root.classList.contains('tall');
     for (let i = 0; i < 24; i++) {
       const [tx, ty] = layoutAt(txt);
-      const maxB = Math.min(ty + txt.clientHeight, root.clientHeight * (tall ? 0.88 : 0.94));
-      const maxR = Math.min(tx + txt.clientWidth, root.clientWidth * 0.97);
+      // spans may hug the box edge (bottom/right alignment), so compare raw edges
+      // against the box, and keep the safety margin only against the frame edge
+      const boxB = ty + txt.clientHeight + 1, boxR = tx + txt.clientWidth + 1;
+      const frameB = root.clientHeight * (tall ? 0.9 : 0.95), frameR = root.clientWidth * 0.97;
       let b = 0, r = 0, t = Infinity;
-      for (const sp of l.spans) { const [x, y] = layoutAt(sp); b = Math.max(b, y + sp.offsetHeight * 1.04); r = Math.max(r, x + sp.offsetWidth * 1.07); t = Math.min(t, y); }
-      if (b <= maxB && r <= maxR && t >= ty - 1) break;
+      for (const sp of l.spans) { const [x, y] = layoutAt(sp); b = Math.max(b, y + sp.offsetHeight); r = Math.max(r, x + sp.offsetWidth); t = Math.min(t, y); }
+      if (b <= boxB && r <= boxR && b <= frameB && r <= frameR && t >= ty - 1) break;
       size *= 0.92;
       txt.style.fontSize = size + 'px';
     }
@@ -631,6 +633,7 @@ export default function turntable(root, ctx) {
     txt.style.fontStyle = style;
     txt.style.alignContent = vAlign;
     fitLiner(lyr);
+    { const mine = lyr; const refit = () => { if (lyr === mine) fitLiner(mine); }; document.fonts?.ready.then(refit); later(refit, 260); }
     held = { ang: rand(-3.5, 3.5), dx: rand(-2, 2), dy: rand(-1.5, 1.5), t0: clock };
     const from = face === 'caps' ? { opacity: 0, transform: 'scaleY(1.4)', filter: 'blur(6px)' } : face === 'mono' ? { opacity: 0, clipPath: 'inset(0 100% 0 0)' } : { opacity: 0, transform: 'translateY(.4em)' };
     // land at the liner's own resting opacity: under the phone or the bars it stays faded, not full for the length of the entrance
