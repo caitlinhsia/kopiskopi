@@ -333,9 +333,12 @@ export default function filmcards(root, ctx) {
   }
 
   // a splice: a white frame with a punched cue mark, two frames long
+  // it ends invisible by its own animation, so a sung line is never left behind a white frame
   function splice() {
+    if (still) return;
     const f = el('div', 'splice', screen);
-    later(() => f.remove(), 110);
+    anim(f, [{ opacity: 1 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }], { duration: 120, fill: 'forwards' }).finished.then(() => f.remove(), () => f.remove());
+    later(() => f.remove(), 200);
   }
   // reel change: the porthole swings in, the reels swap over
   function reelChange() {
@@ -575,7 +578,7 @@ export default function filmcards(root, ctx) {
       if (timers.length) {
         const due = [];
         timers = timers.filter((x) => { x.t -= dt; if (x.t <= 0) { due.push(x.fn); return false; } return true; });
-        due.forEach((fn) => fn());
+        due.forEach((fn) => { try { fn(); } catch (e) { console.error(e); } });
       }
       // the reels turn; the porthole slips away again after a reel change
       reelAng += dt * 260;

@@ -78,6 +78,7 @@ css('ticker', `
 .sc-ticker .tag { display: inline-block; padding: .3em .8em; background: #d6202a; color: #fff; font: 700 clamp(13px, 2.4vmin, 24px) ${STRAP}; letter-spacing: .1em; }
 .sc-ticker .tag.blue { background: #1d4fd8; }
 .sc-ticker .loc { display: inline-block; padding: .3em .8em; background: #0b1220; color: #fff; font: 500 clamp(12px, 2vmin, 20px) ${STRAP}; letter-spacing: .08em; }
+.sc-ticker .lw.hero:not(.wait) { font-weight: inherit; --hero-scale: 1.04; }
 .sc-ticker .head { position: relative; height: var(--hh, 18vh); padding: .3em .6em; background: linear-gradient(#ffffff, #e6ebf3); color: #0b1220; --ljust: flex-start; --lalign: left; --ghost: .28; letter-spacing: -.01em; box-shadow: 0 1.2vmin 3vmin rgba(0,0,0,.45); }
 .sc-ticker .head::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: .5vmin; background: #d6202a; display: none; }
 .sc-ticker .sub { display: flex; gap: 1em; align-items: center; padding: .4em .8em; background: #0b1220; color: #cfd8e6; font: 500 clamp(12px, 1.9vmin, 18px) ${HEAD}; }
@@ -707,6 +708,13 @@ export default function ticker(root, ctx) {
     after(dur * 0.6, () => { hr.classList.add('on'); anim(hr, [{ transform: 'scale(1)' }, { transform: 'scale(1.35)' }, { transform: 'scale(1)' }], 300); likes && (likes.rate *= 3); });
   }
 
+  // the lower-third line must always fit its bar: if a sung word ever pushes it wider, step the size down
+  function keepIn() {
+    const hd = third?.querySelector('.head .kk-lyric') || third?.querySelector('.head');
+    if (!hd) return;
+    let fs = parseFloat(hd.style.fontSize) || 0;
+    for (let i = 0; i < 8 && fs > 12 && (hd.scrollWidth > hd.clientWidth + 1 || hd.scrollHeight > hd.clientHeight + 1); i++) { fs *= 0.93; hd.style.fontSize = fs + 'px'; }
+  }
   // ---- a lower third, in one of several house styles
   async function makeThird(line, kind, o = {}) {
     const tall = tallNow();
@@ -744,6 +752,7 @@ export default function ticker(root, ctx) {
     });
     if (st === 's-tape') { tape(t, { x: rand(8, 20), y: 30, w: '8vmin' }); tape(t, { x: rand(80, 92), y: 32, w: '8vmin' }); }
     if (said >= 0) lyr.light(said);
+    keepIn(); setTimeout(keepIn, 400);
     anim(hd, [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 420, delay: 120, easing: 'cubic-bezier(.6,0,.2,1)', fill: 'backwards' });
     anim(row, [{ transform: 'translateX(-120%)' }, { transform: 'translateX(0)' }], { duration: 300, easing: 'cubic-bezier(.2,.9,.3,1)' });
     anim(sub, [{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 450, fill: 'backwards' });
@@ -828,7 +837,7 @@ export default function ticker(root, ctx) {
   return {
     meta: 'none',
     onLine(l) { said = -1; return onLine(l); },
-    onWord({ index }) { said = index; lyr?.light(index); nod = 1; },
+    onWord({ index }) { said = index; lyr?.light(index); nod = 1; keepIn(); },
     onBeat(b) { if (b.bar === 0) anim(live, [{ filter: 'brightness(1.6)' }, { filter: 'brightness(1)' }], 300); },
     onTick({ dt }) {
       if (!dt) return;

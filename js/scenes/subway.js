@@ -174,6 +174,8 @@ css('subway-x', `
 .sc-subway .tvm .scr { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 3%; padding: 3.5%; border-radius: calc(var(--u) * .8); background: linear-gradient(#123257, #0a1b31); box-shadow: inset 0 0 calc(var(--u) * 2) #000; }
 .sc-subway .tvm .q { color: #9fd0ff; font: 500 clamp(11px, calc(var(--u) * 1.7), 19px) ${SANS}; display: flex; justify-content: space-between; }
 .sc-subway .tvm .q b { color: #fff; }
+.sc-subway .tvm .dest { position: relative; flex: none; height: 30%; color: #fff; --ljust: flex-start; --lalign: left; --ghost: .3; --hero: #ffd23f; border-bottom: 1px solid rgba(159,208,255,.3); }
+.sc-subway.tall .tvm .dest, .sc-subway .tvm.tall .dest { height: 34%; }
 .sc-subway .tvm .btns { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(var(--bc, 2), 1fr); grid-auto-rows: 1fr; gap: calc(var(--u) * .8); }
 .sc-subway .tvm .btn { position: relative; display: flex; align-items: center; justify-content: space-between; gap: .4em; padding: 0 .6em; border-radius: calc(var(--u) * .6); overflow: hidden;
   background: linear-gradient(#24578f, #1a416d); color: #fff; font: 700 var(--bs, 22px) / 1 ${SANS}; box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 2px 0 #0a1a2c; transition: background .15s, transform .15s, opacity .3s; opacity: .55; }
@@ -622,6 +624,8 @@ export default function subway(root, ctx) {
     const scr = el('div', 'scr', t);
     const q = el('div', 'q', scr);
     q.append('Choose your destination'); el('b', '', q, pick(['Single', 'Return', 'Night pass', 'Day rover']));
+    // the destination as it's chosen, big across the top of the screen: the line itself
+    const dest = el('div', 'dest', scr);
     const btns = el('div', 'btns', scr);
     const slot = el('div', 'slot', t);
     const words = wordsOf(l), tall = tallNow();
@@ -643,7 +647,8 @@ export default function subway(root, ctx) {
       anim(tp, [{ transform: 'scale(.3)', opacity: 1 }, { transform: 'scale(1.4)', opacity: 0 }], { duration: 380 }).finished.then(() => tp.remove(), () => tp.remove());
     };
     let lit = -1;
-    tvmLyr = { light(i) { for (let k = lit + 1; k <= i && k < bEls.length; k++) { bEls[k].classList.add('on'); tapAt(bEls[k]); } lit = Math.max(lit, i); } };
+    const destLyr = lyric(dest, l, { family: SANS, weight: 700, lineHeight: 1.08, maxSize: clamp(root.clientHeight * 0.075, 18, 72), gap: 0.26, fill: 0.92, entrance: false });
+    tvmLyr = { light(i) { destLyr.light(i); for (let k = lit + 1; k <= i && k < bEls.length; k++) { bEls[k].classList.add('on'); tapAt(bEls[k]); } lit = Math.max(lit, i); } };
     if (!l.wordTimes?.length) tvmLyr.light(99);
     // and the ticket prints
     after(clamp((l.duration || 3000) / 1000 * 0.72, 1, 5), () => {
