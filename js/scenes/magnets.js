@@ -490,7 +490,7 @@ export default function magnets(root, ctx) {
     for (let i = 0; i < n; i++) {
       const m = el('div', 'mist', box);
       m.style.left = rand(-10, 70) + '%'; m.style.top = rand(10, 80) + '%';
-      anim(m, [{ opacity: 0, transform: 'scale(.6)' }, { opacity: 0.9, offset: 0.3 }, { opacity: 0, transform: `translate(${rand(-30, 10)}%, ${rand(30, 80)}%) scale(1.6)` }], { duration: rand(2200, 3600), delay: i * 120, easing: 'ease-out' })
+      anim(m, [{ opacity: 0, transform: 'scale(.6)' }, { opacity: 0.45, offset: 0.3 }, { opacity: 0, transform: `translate(${rand(-30, 10)}%, ${rand(30, 80)}%) scale(1.6)` }], { duration: rand(2200, 3600), delay: i * 120, easing: 'ease-out' })
         .finished.then(() => m.remove(), () => m.remove());
     }
   }
@@ -714,7 +714,7 @@ export default function magnets(root, ctx) {
     rows.forEach((row, r) => {
       const total = row.reduce((a, b) => a + b.iw, 0) + pd * (row.length - 1);
       let x = (IW - total) / 2;
-      const base = shelves[r + (rows.length < maxRows ? 1 : 0)] ?? shelves[r];
+      const base = shelves[r];
       row.forEach(({ i, iw }) => {
         const k = kinds[i], f = FOOD[k];
         const { ih } = dims(i, fs);
@@ -733,6 +733,13 @@ export default function magnets(root, ctx) {
       });
     });
     float.classList.add('kk-lyric');
+    // frame the words themselves, not the whole fridge: an empty shelf is no use on screen
+    if (items.length) {
+      const rs = items.map((it) => rectOf(it.e));
+      const x0 = Math.min(...rs.map((r) => r.x)), y0 = Math.min(...rs.map((r) => r.y));
+      const x1 = Math.max(...rs.map((r) => r.x + r.w)), y1 = Math.max(...rs.map((r) => r.y + r.h));
+      look({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 }, 0.1, 2.4);
+    }
     if (said >= 0) for (let k = 0; k <= said; k++) light(k);
     if (!l.wordTimes?.length) words.forEach((_, k) => light(k));
   }
