@@ -310,13 +310,13 @@ css('subway-collage', `
 .sc-subway .notice .nt-head { position: absolute; left: 0; right: 0; top: 0; padding: .45em .8em; background: #15130f; color: #f5f0e2; font: 700 clamp(10px, 2vmin, 20px) / 1 ${SANS}; letter-spacing: .16em; }
 .sc-subway .notice .nt-txt { position: absolute; left: 6%; right: 6%; top: 20%; bottom: 15%; }
 .sc-subway .notice .nt-foot { position: absolute; left: 6%; right: 6%; bottom: 4%; font: 500 clamp(8px, 1.3vmin, 13px) / 1.2 ${SANS}; color: #6a6355; }
-.sc-subway .aboard { position: absolute; z-index: 8; left: 4%; bottom: 4%; width: 32%; height: 44%; background: #1f3a2e var(--gr); background-blend-mode: multiply; color: #f4f1e6;
+.sc-subway .aboard { position: absolute; z-index: 8; right: 4%; bottom: 4%; width: 32%; height: 44%; rotate: 1.5deg; background: #1f3a2e var(--gr); background-blend-mode: multiply; color: #f4f1e6;
   border: 1.4vmin solid #8a5a33; box-shadow: .5vmin .9vmin 1.2vmin rgba(0,0,0,.45); --ghost: .16; --hero: #ffd23f; }
 .sc-subway .aboard::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 30% 40%, rgba(255,255,255,.08), transparent 60%); pointer-events: none; }
 .sc-subway .aboard .ab-head { position: absolute; left: 6%; right: 6%; top: 5%; font: 700 clamp(14px, 3.4vmin, 34px) / 1 ${CHALK}; color: #f7c9d6; text-decoration: underline; text-underline-offset: .15em; }
 .sc-subway .aboard .ab-txt { position: absolute; left: 6%; right: 6%; top: 20%; bottom: 16%; }
 .sc-subway .aboard .ab-sig { position: absolute; right: 6%; bottom: 4%; font: 700 clamp(11px, 2.2vmin, 22px) / 1 ${CHALK}; color: #bfe3d6; }
-.sc-subway.tall .aboard { left: 5%; width: 90%; bottom: 6%; height: 34%; }
+.sc-subway.tall .aboard { right: 5%; width: 90%; bottom: 13%; height: 32%; rotate: 0deg; }
 `);
 
 export default function subway(root, ctx) {
