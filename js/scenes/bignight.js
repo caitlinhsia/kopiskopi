@@ -10,7 +10,7 @@
 // the road the windscreen stays put in front of us: the pillars, the dash,
 // rain beading on the glass and a wiper that clears it, and the sat-nav
 // counting down to the stadium.
-import { el, css, anim, rand, pick, canvas, clamp, useFonts, fitRows, chance } from './lib.js';
+import { el, css, anim, rand, pick, canvas, clamp, useFonts, fitRows, chance, tornPath } from './lib.js';
 import city from './neonsign.js';
 import road from './nightdrive.js';
 import arena from './stadium.js';
@@ -85,6 +85,11 @@ css('bignight', `
 .sc-bignight .ticket .bars { width: 70%; height: 46%; background: repeating-linear-gradient(90deg, #111 0 2px, transparent 2px 4px, #111 4px 5px, transparent 5px 8px, #111 8px 11px, transparent 11px 12px); }
 .sc-bignight .ticket .beam { position: absolute; left: 6%; right: 6%; top: 20%; height: .25em; background: #ff2b2b; box-shadow: 0 0 1em #ff2b2b; }
 .sc-bignight .ticket .ok { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(40,200,110,.92); color: #fff; font: 400 2em / 1 'Bebas Neue', sans-serif; letter-spacing: .08em; opacity: 0; }
+.sc-bignight .grainy { position: absolute; inset: 0; z-index: 8; pointer-events: none; mix-blend-mode: multiply; opacity: .4; --c: #fff; }
+.sc-bignight .car { filter: drop-shadow(0 0 0 transparent); }
+.sc-bignight .pillar, .sc-bignight .mirror, .sc-bignight .dash > .kk-paper { filter: none; }
+.sc-bignight .pillar.l { box-shadow: none; }
+.sc-bignight .dash { background: none !important; filter: drop-shadow(0 -.5vmin .8vmin rgba(0,0,0,.6)); }
 .sc-bignight .white { position: absolute; inset: 0; z-index: 6; pointer-events: none; background: radial-gradient(ellipse at 50% 30%, #fffdf2, rgba(255,240,210,.85) 40%, rgba(255,230,190,.4)); opacity: 0; }
 `);
 
@@ -110,9 +115,12 @@ export default function bignight(root, ctx) {
   const car = el('div', 'car', root);
   const beads = canvas(car);
   el('div', 'roof', car);
-  el('div', 'pillar l', car); el('div', 'pillar r', car);
-  el('div', 'mirror', car);
-  el('div', 'dash', car);
+  // the car's inside is black card: torn pillars and dash with a soft cut-paper shadow
+  for (const side of ['l', 'r']) { const pw = el('div', 'pillar ' + side, car); pw.classList.add('kk-paper'); pw.style.setProperty('--c', '#0b0a10'); }
+  el('div', 'mirror kk-paper', car).style.setProperty('--c', '#1a1824');
+  const dashEl = el('div', 'dash', car);
+  const dashCard = el('div', 'kk-paper', dashEl); Object.assign(dashCard.style, { position: 'absolute', inset: '30% 0 0', clipPath: tornPath('t', 8, 2.5) }); dashCard.style.setProperty('--c', '#070709');
+  el('div', 'grainy kk-paper', root);
   const wiper = el('div', 'wiper', car);
   const nav = el('div', 'nav', car);
   useFonts('VT323', 'Barlow+Condensed:wght@700', 'Bebas+Neue');

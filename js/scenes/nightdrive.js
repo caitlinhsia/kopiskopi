@@ -7,6 +7,40 @@
 // everything). Chorus = an EXIT ONLY panel; gaps = the sign shows the song.
 import { el, css, sequencer, fontReady, fitRows, measure, palette, lyric, pick, chance, threeLib, gsapLib } from './lib.js';
 
+
+// ---- cut-paper kit (canvas): every object here is torn or cut paper ----
+const phash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+let grainTileC = null;
+function grainTile() {
+  if (grainTileC) return grainTileC;
+  const c = document.createElement('canvas'); c.width = c.height = 180;
+  const g = c.getContext('2d'), d = g.createImageData(180, 180);
+  for (let i = 0; i < d.data.length; i += 4) { const v = 200 + Math.random() * 55; d.data[i] = v; d.data[i + 1] = v * 0.98; d.data[i + 2] = v * 0.94; d.data[i + 3] = 255; }
+  g.putImageData(d, 0, 0);
+  g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = 0.6;
+  for (let i = 0; i < 70; i++) { const x = Math.random() * 180, y = Math.random() * 180; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.random() * 16 - 8, y + Math.random() * 8 - 4, x + Math.random() * 32 - 16, y + Math.random() * 6 - 3); g.stroke(); }
+  return (grainTileC = c);
+}
+/** paper grain over everything drawn so far on this canvas */
+function grainOver(g, W, H, a = 0.3) { g.save(); g.globalCompositeOperation = 'multiply'; g.globalAlpha = a; g.fillStyle = g.createPattern(grainTile(), 'repeat'); g.fillRect(0, 0, W, H); g.restore(); }
+/** a soft cut-paper shadow under the next fills (offset + blur, never a glow) */
+function lift(g, k = 1) { g.shadowColor = 'rgba(10,6,3,.45)'; g.shadowBlur = 5 * k; g.shadowOffsetX = 0.6 * k; g.shadowOffsetY = 2.4 * k; }
+function flat(g) { g.shadowColor = 'transparent'; g.shadowBlur = 0; g.shadowOffsetX = 0; g.shadowOffsetY = 0; }
+/** lineTo along a torn edge from (x0, y0) to (x1, y1); the same seed tears the same way every frame */
+function torn(g, x0, y0, x1, y1, amp, seed) {
+  const L = Math.hypot(x1 - x0, y1 - y0) || 1, n = Math.max(2, Math.round(L / Math.max(2, amp * 1.6)));
+  const nx = -(y1 - y0) / L, ny = (x1 - x0) / L;
+  for (let i = 1; i <= n; i++) { const q = i / n, j = i === n ? 0 : (phash(seed + i * 1.7) - 0.5) * 2 * amp; g.lineTo(x0 + (x1 - x0) * q + nx * j, y0 + (y1 - y0) * q + ny * j); }
+}
+/** a closed polygon with torn edges */
+function tornPoly(g, pts, amp, seed) { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; torn(g, a[0], a[1], b[0], b[1], amp, seed + i * 31); } g.closePath(); }
+/** a hand-cut disc: scissors never make a true circle */
+function cutDisc(g, x, y, r, seed, n = 24) { g.beginPath(); for (let i = 0; i <= n; i++) { const a = (i / n) * 6.283, rr = r * (1 + (phash(seed + (i % n)) - 0.5) * 0.08); const px = x + Math.cos(a) * rr, py = y + Math.sin(a) * rr; i ? g.lineTo(px, py) : g.moveTo(px, py); } g.closePath(); }
+/** halftone dots inside the current path */
+function dotsIn(g, x, y, w, h, step, col, a = 0.3) { g.save(); g.clip(); g.fillStyle = col; g.globalAlpha = a; let row = 0; for (let yy = y; yy < y + h; yy += step, row++) for (let xx = x + (row % 2 ? step / 2 : 0); xx < x + w; xx += step) { g.beginPath(); g.arc(xx, yy, step * 0.3, 0, 6.283); g.fill(); } g.restore(); }
+/** a cut-foil star with n points */
+function foilStar(g, x, y, r, n = 5, rot = -Math.PI / 2) { g.beginPath(); for (let i = 0; i < n * 2; i++) { const a = rot + (i / (n * 2)) * 6.283, rr = i % 2 ? r * 0.45 : r; i ? g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr) : g.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); }
+
 const FAM = "'Overpass', 'Inter Tight', sans-serif";
 
 css('nightdrive', `
@@ -81,9 +115,10 @@ export default function nightdrive(root, ctx) {
     const c = document.createElement('canvas');
     c.width = c.height = 128;
     const g = c.getContext('2d');
-    const r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-    r.addColorStop(0, inner); r.addColorStop(0.25, outer); r.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = r; g.fillRect(0, 0, 128, 128);
+    // cellophane, not a glow: cut discs of tinted film stacked up
+    g.globalAlpha = 0.28; g.fillStyle = outer; cutDisc(g, 64, 64, 60, 3, 16); g.fill();
+    g.globalAlpha = 0.5; cutDisc(g, 64, 64, 36, 5, 14); g.fill();
+    g.globalAlpha = 1; g.fillStyle = inner; cutDisc(g, 64, 64, 14, 7, 10); g.fill();
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
     return tex;
@@ -96,13 +131,18 @@ export default function nightdrive(root, ctx) {
     let x = 0;
     while (x < c.width) {
       const w = 30 + Math.random() * 90, h = 40 + Math.random() * 170 * (1 - Math.abs(x / c.width - 0.5));
-      g.fillStyle = '#06070d';
-      g.fillRect(x, c.height - h, w, h);
-      for (let wy = c.height - h + 8; wy < c.height - 6; wy += 9) for (let wx = x + 5; wx < x + w - 5; wx += 8) {
-        if (Math.random() < 0.28) { g.fillStyle = `rgba(255,${190 + Math.random() * 50 | 0},${110 + Math.random() * 60 | 0},${0.35 + Math.random() * 0.5})`; g.fillRect(wx, wy, 3, 4); }
+      g.fillStyle = Math.random() < 0.5 ? '#0b0c16' : '#121426'; lift(g, 1.2);
+      g.beginPath(); g.moveTo(x, c.height); g.lineTo(x, c.height - h); torn(g, x, c.height - h, x + w, c.height - h + (Math.random() - 0.5) * 4, 1.5, x); g.lineTo(x + w, c.height); g.fill(); flat(g);
+      // windows printed as halftone dots, in patches like lit floors
+      for (let wy = c.height - h + 8; wy < c.height - 6; wy += 9) {
+        if (Math.random() > 0.35) continue;
+        const col = `rgba(255,${190 + Math.random() * 50 | 0},${110 + Math.random() * 60 | 0},${0.5 + Math.random() * 0.4})`;
+        g.fillStyle = col;
+        for (let wx = x + 5; wx < x + w - 5; wx += 5) if (Math.random() < 0.7) { g.beginPath(); g.arc(wx, wy, 1.5, 0, 6.283); g.fill(); }
       }
       x += w + Math.random() * 6;
     }
+    grainOver(g, c.width, c.height, 0.5);
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
     return tex;
@@ -280,8 +320,9 @@ export default function nightdrive(root, ctx) {
     for (let y = 4; y < 64; y += 10) for (let x = 4; x < 64; x += 10) {
       const on = Math.random();
       g.fillStyle = on < 0.35 ? `rgba(255,${200 + Math.random() * 40 | 0},140,${0.55 + Math.random() * 0.4})` : on < 0.42 ? 'rgba(170,210,255,.6)' : '#15171e';
-      g.fillRect(x, y, 6, 6);
+      g.beginPath(); g.arc(x + 3, y + 3, 2.8, 0, 6.283); g.fill();
     }
+    grainOver(g, 64, 64, 0.4);
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace;
     return t;

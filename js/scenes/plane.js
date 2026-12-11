@@ -17,7 +17,7 @@
 //          plane zipping along under each word as it's sung
 // At night, paper lanterns drift up; over water, gulls and a lighthouse whose
 // beam sweeps across the line; snow falls on the village.
-import { el, css, anim, rand, pick, clamp, chance, sequencer, fontReady, useFonts, lyric } from './lib.js';
+import { el, css, anim, rand, pick, clamp, chance, sequencer, fontReady, useFonts, lyric, tornPath, cutPath } from './lib.js';
 
 const PLANE = `<svg viewBox="0 0 100 50"><path d="M2 26 98 4 40 30z" fill="#fbfaf4"/><path d="M40 30 98 4 52 46z" fill="#d8d3c5"/><path d="M40 30 52 46 46 33z" fill="#aea898"/></svg>`;
 const GULL = `<svg viewBox="0 0 20 8"><path d="M0 6 Q5 0 10 6 Q15 0 20 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>`;
@@ -32,7 +32,6 @@ let uid = 0;
 const BALLOON = (a, b) => { const id = 'bl' + (uid++); return `<svg viewBox="0 0 100 150" preserveAspectRatio="xMidYMid meet"><defs><radialGradient id="${id}" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></radialGradient></defs>
   <path d="M50 2 C 80 2 98 26 96 52 C 94 76 70 92 62 108 L38 108 C 30 92 6 76 4 52 C 2 26 20 2 50 2Z" fill="${a}"/>
   <path d="${lens(-46, -28)}" fill="${b}"/><path d="${lens(-8, 8)}" fill="${b}"/><path d="${lens(28, 46)}" fill="${b}"/>
-  <path d="M50 2 C 80 2 98 26 96 52 C 94 76 70 92 62 108 L38 108 C 30 92 6 76 4 52 C 2 26 20 2 50 2Z" fill="url(#${id})"/>
   <path d="M39 108 L41 122 M61 108 L59 122 M46 108 L46 122 M54 108 L54 122" stroke="#5a3a20" stroke-width="1.2"/>
   <path d="M46 112 q4 -9 8 0 q-4 5 -8 0z" fill="#ffb347"/><rect x="38" y="122" width="24" height="16" rx="2" fill="#9a6a3a"/><path d="M38 127 h24 M38 132 h24 M44 122 v16 M50 122 v16 M56 122 v16" stroke="#6e4826" stroke-width="1"/></svg>`; };
 const BALLOON_COLS = [['#e8483f', '#f6d55c'], ['#3d6fb6', '#f4efe2'], ['#2e9a7a', '#f2b33d'], ['#8a4fb4', '#f39ab5'], ['#f08a3c', '#2b4d8c']];
@@ -96,26 +95,37 @@ const PLACES = [
 ];
 const MOONLIT = { sky: ['#03050f', '#0a1230', '#18234a', '#2a3560'], sun: '#e1e8ff', sunY: 22, far: '#16224a', near: '#070d22', gull: '#0a0d1a', glint: '200,215,255', night: true, beam: true };
 
+// plain paper grain without the fibre streaks (they read as brushed metal on a big sky)
+const PL_GRAIN = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="3" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .35  0 0 0 0 .3  0 0 0 0 .25  0 0 0 .5 0"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>')}")`;
 css('plane', `
+.sc-plane .sky .kk-paper, .sc-plane .grainy { background-image: ${PL_GRAIN}; background-blend-mode: multiply; }
 .sc-plane { overflow: hidden; }
 .sc-plane .sky { position: absolute; inset: 0; transition: background .5s ease; }
-.sc-plane .sun { transition: opacity .8s; position: absolute; left: 66%; width: 20vmin; aspect-ratio: 1; border-radius: 50%; translate: -50% -50%; filter: blur(1px); }
+.sc-plane .sky .band { position: absolute; left: -2%; right: -2%; top: 0; }
+.sc-plane .sky .band .kk-paper { transition: --c .5s; }
+.sc-plane .sun { transition: opacity .8s; position: absolute; left: 66%; width: 18vmin; aspect-ratio: 1; translate: -50% -50%; }
+.sc-plane .sun .kk-paper { position: absolute; inset: 0; }
+.sc-plane .sun .ring { position: absolute; inset: -22%; opacity: .32; mix-blend-mode: screen; }
+.sc-plane .grainy { position: absolute; inset: 0; z-index: 7; pointer-events: none; mix-blend-mode: multiply; opacity: .55; --c: #fff; }
 .sc-plane .stars { position: absolute; inset: 0 0 40% 0; opacity: 0; transition: opacity .5s;
   background: radial-gradient(circle, #fff 1px, transparent 1.5px) 0 0 / 53px 47px, radial-gradient(circle, rgba(255,255,255,.6) 1px, transparent 1.5px) 21px 13px / 31px 37px; }
 .sc-plane .glint { position: absolute; left: 66%; top: 57%; width: 26vmin; height: 43%; translate: -50% 0; opacity: 0; pointer-events: none; mix-blend-mode: screen;
   background: repeating-linear-gradient(transparent 0 7px, rgba(var(--gl), .5) 7px 9px);
   -webkit-mask: radial-gradient(50% 100% at 50% 0, #000, transparent); mask: radial-gradient(50% 100% at 50% 0, #000, transparent); }
 .sc-plane .land { position: absolute; left: 0; display: flex; will-change: transform; }
-.sc-plane .land svg { height: 100%; flex: none; display: block; }
+.sc-plane .land svg { height: 100%; flex: none; display: block; filter: url(#pl-torn); }
+.sc-plane .land { filter: drop-shadow(0 -.3vmin .5vmin rgba(20,12,8,.28)) drop-shadow(0 -1.2vmin 1.6vmin rgba(20,12,8,.12)); }
 .sc-plane .land svg + svg { margin-left: -2px; }
-.sc-plane .cloud { position: absolute; border-radius: 50%; background: radial-gradient(closest-side, rgba(255,255,255,.9), rgba(255,255,255,0)); pointer-events: none; }
+.sc-plane .cloud { position: absolute; pointer-events: none; background: rgba(255,253,246,.62); }
+.sc-plane .cloud::after { content: ''; position: absolute; inset: 30% 10% 0 18%; background: rgba(255,255,255,.4); clip-path: inherit; }
 .sc-plane .tiny { position: absolute; left: 0; top: 0; width: 4vmin; pointer-events: none; opacity: .9; }
 .sc-plane .tiny svg, .sc-plane .lead svg { width: 100%; display: block; filter: drop-shadow(0 .6vmin .6vmin rgba(0,0,0,.25)); }
 .sc-plane .lead { position: absolute; left: 0; top: 0; width: 12vmin; z-index: 5; pointer-events: none; }
 .sc-plane .gull { position: absolute; left: 0; top: 0; width: 3vmin; z-index: 1; pointer-events: none; }
 .sc-plane .gull svg { width: 100%; display: block; overflow: visible; }
 .sc-plane .lantern { position: absolute; left: 0; top: 0; width: 1.5vmin; height: 2vmin; border-radius: 40% 40% 28% 28%; z-index: 2; pointer-events: none;
-  background: radial-gradient(circle at 50% 72%, #fff3c4, #ffb347 45%, #d4561d); box-shadow: 0 0 2.2vmin .9vmin rgba(255,165,70,.45); }
+  border-radius: 0; clip-path: polygon(20% 0, 80% 0, 100% 30%, 92% 88%, 70% 100%, 30% 100%, 8% 88%, 0 30%);
+  background: repeating-linear-gradient(transparent 0 22%, rgba(140,50,10,.45) 22% 27%), #ffa63d; filter: drop-shadow(0 0 .5vmin rgba(255,170,70,.6)); }
 .sc-plane .fog { position: absolute; inset: -10%; z-index: 8; pointer-events: none; opacity: 0;
   background: radial-gradient(30% 40% at 30% 40%, #fff, transparent), radial-gradient(35% 40% at 70% 60%, #f6f8fc, transparent),
     radial-gradient(ellipse at 50% 50%, rgba(255,255,255,.97), rgba(236,241,248,.92) 60%, rgba(222,230,242,.85)); }
@@ -332,7 +342,8 @@ function farSVG(p, seed) {
     let o = '';
     for (let x = -100; x < 1700; x += 150 + r() * 120) {
       const w = 140 + r() * 120, top = 40 + r() * 140, h = 400 - top;
-      o += `<polygon points="${x - w},400 ${x},${top} ${x + w},400" fill="${r() < 0.5 ? p.far : '#6b7fa0'}"/><polygon points="${x - w * 0.22},${top + h * 0.22} ${x},${top} ${x + w * 0.22},${top + h * 0.22} ${x + w * 0.08},${top + h * 0.17} ${x - w * 0.06},${top + h * 0.24}" fill="#f3f6fb"/>`;
+      const rid = [[x - w, 400], [x - w * 0.62, top + h * (0.45 + r() * 0.1)], [x - w * 0.4, top + h * (0.32 + r() * 0.1)], [x - w * 0.18, top + h * (0.12 + r() * 0.08)], [x - w * 0.06, top + h * 0.06], [x, top], [x + w * 0.1, top + h * 0.1], [x + w * 0.22, top + h * (0.08 + r() * 0.1)], [x + w * 0.45, top + h * (0.35 + r() * 0.1)], [x + w * 0.7, top + h * (0.5 + r() * 0.1)], [x + w, 400]];
+      o += `<polygon points="${rid.map((q) => q.map((v) => v.toFixed(0)).join(',')).join(' ')}" fill="${r() < 0.5 ? p.far : '#6b7fa0'}"/><polygon points="${x - w * 0.22},${top + h * 0.22} ${x},${top} ${x + w * 0.22},${top + h * 0.22} ${x + w * 0.08},${top + h * 0.17} ${x - w * 0.06},${top + h * 0.24}" fill="#f3f6fb"/>`;
     }
     return `<svg viewBox="0 0 1600 400" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">${o}</svg>`;
   }
@@ -358,8 +369,22 @@ function farSVG(p, seed) {
       <circle class="lamp" cx="${lx}" cy="${hz - 82}" r="6" fill="#ffe7a0"/></svg>`;
   }
   let d = 'M0 400 L0 200';
-  for (let x = 0; x <= 1600; x += 80) d += ` L${x} ${150 + r() * 120}`;
+  let y0 = 210;
+  for (let x = 0; x <= 1600; x += 40) { y0 = Math.max(120, Math.min(300, y0 + (r() - 0.5) * 50)); d += ` L${x} ${y0.toFixed(0)}`; }
   return `<svg viewBox="0 0 1600 400" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><path d="${d} L1600 400Z" fill="${p.far}"/></svg>`;
+}
+
+// a tissue-paper cloud: a flat bottom and a run of torn bumps over the top
+function cloudPath() {
+  const pts = ['2% 100%'];
+  const n = 4 + Math.floor(Math.random() * 3);
+  for (let i = 0; i <= n * 12; i++) {
+    const u = i / (n * 12), k = (u * n) % 1, bump = Math.sqrt(Math.sin(k * Math.PI));
+    const env = Math.sin(u * Math.PI) ** 0.6;
+    pts.push(`${(2 + u * 96).toFixed(1)}% ${(100 - (30 + bump * 45) * env - Math.random() * 3).toFixed(1)}%`);
+  }
+  pts.push('98% 100%');
+  return `polygon(${pts.join(',')})`;
 }
 
 export default function plane(root, ctx) {
@@ -367,8 +392,20 @@ export default function plane(root, ctx) {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   useFonts('Kalam:wght@400;700', 'Patrick+Hand', 'Reenie+Beanie', 'La+Belle+Aurore', 'Gochi+Hand', 'Nanum+Pen+Script', 'Gaegu:wght@700', 'Mynerve');
   const sky = el('div', 'sky', root);
+  // the filter that tears every land layer's edges like hand-torn paper
+  const defs = el('div', null, root);
+  defs.innerHTML = `<svg width="0" height="0" style="position:absolute"><filter id="pl-torn" x="-2%" y="-6%" width="104%" height="112%"><feTurbulence type="fractalNoise" baseFrequency=".035 .06" numOctaves="3" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="7" xChannelSelector="R" yChannelSelector="G"/></filter></svg>`;
+  // the sky is four sheets of coloured paper, each torn along its lower edge
+  const bands = [100, 80, 62, 35].map((hgt) => {
+    const b = el('div', 'band kk-cut', sky); b.style.height = hgt + '%';
+    const sh = el('div', 'kk-paper', b); Object.assign(sh.style, { position: 'absolute', inset: 0, clipPath: hgt < 100 ? tornPath('b', 3.2, 3) : 'none' });
+    return sh;
+  });
   const stars = el('div', 'stars', root);
   const sun = el('div', 'sun', root);
+  const sunRing = el('div', 'ring kk-paper', sun); sunRing.style.clipPath = 'polygon(50% 0, 69% 4%, 85% 15%, 96% 31%, 100% 50%, 96% 69%, 85% 85%, 69% 96%, 50% 100%, 31% 96%, 15% 85%, 4% 69%, 0 50%, 4% 31%, 15% 15%, 31% 4%)';
+  const sunDisc = el('div', 'kk-paper kk-halftone', sun); sunDisc.style.setProperty('--dots', '.12');
+  sunDisc.style.clipPath = `polygon(${Array.from({ length: 28 }, (_, i) => { const a = (i / 28) * 6.283, rr = 49 + rand(-1.3, 1.3); return `${(50 + Math.cos(a) * rr).toFixed(1)}% ${(50 + Math.sin(a) * rr).toFixed(1)}%`; }).join(',')})`;
   const world = el('div', null, root);
   Object.assign(world.style, { position: 'absolute', inset: '-4%' });
   const glint = el('div', 'glint', root);
@@ -378,7 +415,7 @@ export default function plane(root, ctx) {
     const near = i >= 4;
     const c = el('div', 'cloud', near ? root : world);
     const w = near ? rand(50, 80) : rand(18, 34);
-    Object.assign(c.style, { width: w + 'vmax', height: w * 0.32 + 'vmax', top: (near ? rand(78, 92) : rand(5, 40)) + '%', filter: `blur(${near ? 14 : 4}px)`, opacity: near ? 0.3 : 0.8, zIndex: near ? 6 : 0 });
+    Object.assign(c.style, { width: w + 'vmax', height: w * 0.32 + 'vmax', top: (near ? rand(78, 92) : rand(5, 40)) + '%', opacity: near ? 0.4 : 0.85, zIndex: near ? 6 : 0, clipPath: cloudPath() });
     return { el: c, x: rand(-0.3, 1.2), speed: near ? 0.16 : rand(0.012, 0.03), w };
   });
   const tinies = Array.from({ length: 3 }, () => {
@@ -390,6 +427,7 @@ export default function plane(root, ctx) {
   lead.innerHTML = PLANE;
   lead.style.opacity = 0;
   const fog = el('div', 'fog', root);
+  el('div', 'grainy kk-paper', root);
   const beam = el('div', 'beam', root);
   const snowfall = el('div', 'snowfall', root);
   const train = el('div', 'train', world);
@@ -406,8 +444,8 @@ export default function plane(root, ctx) {
   function setPlace(i) {
     const base = PLACES[((i % PLACES.length) + PLACES.length) % PLACES.length];
     P = base.id === 'ocean' && chance(0.45) ? { ...base, ...MOONLIT } : base;
-    sky.style.background = `linear-gradient(${P.sky[0]} 0%, ${P.sky[1]} 35%, ${P.sky[2]} 62%, ${P.sky[3]} 80%)`;
-    sun.style.background = `radial-gradient(circle, #fff, ${P.sun} 50%, transparent 72%)`;
+    [P.sky[3], P.sky[2], P.sky[1], P.sky[0]].forEach((c, i) => bands[i].style.setProperty('--c', c));
+    sunDisc.style.setProperty('--c', P.sun); sunRing.style.setProperty('--c', P.sun);
     sun.style.top = P.sunY + '%';
     stars.style.opacity = P.night ? 1 : 0;
     glint.style.opacity = P.glint ? 0.8 : 0;

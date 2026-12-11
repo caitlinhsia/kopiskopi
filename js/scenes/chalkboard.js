@@ -610,11 +610,14 @@ export default function chalkboard(root, ctx) {
     return best;
   }
 
+  let doomed = [];
   async function write(line, alive) {
     const BW = board.clientWidth, BH = board.clientHeight;
     const big = !!line.isChorus;
     let live = lines.filter((x) => x.isConnected && !x.classList.contains('gone') && x.tagName === 'DIV');
-    if (big && live.length) { erase(live); live = []; await wait(0.75); }
+    // what has to go comes off when the new line's first word goes up, so the board is never bare
+    if (doomed.length) { erase(doomed); doomed = []; }
+    if (big && live.length) { doomed = live; live = []; }
     else if (live.length >= 3) { erase([live[0]]); live = live.slice(1); await wait(0.3); }
     if (!alive()) return;
     // how this line goes up: plain, block capitals, a numbered question, therefore, or framed
@@ -633,7 +636,7 @@ export default function chalkboard(root, ctx) {
     if (big) pos = { x: (BW - maxW) / 2, y: (BH - hgt) / 2 };
     else {
       pos = spot(BW, BH, maxW, hgt);
-      if (pos.overlap > 0 && live.length) { const old = live[0]; const r = rel(old); erase([old]); pos = { x: clamp(r.x, BW * 0.06, BW * 0.95 - maxW), y: clamp(r.y, BH * 0.1, BH * 0.9 - hgt) }; await wait(0.35); if (!alive()) return; }
+      if (pos.overlap > 0 && live.length) { const old = live[0]; const r = rel(old); doomed.push(old); pos = { x: clamp(r.x, BW * 0.06, BW * 0.95 - maxW), y: clamp(r.y, BH * 0.1, BH * 0.9 - hgt) }; }
     }
     const holder = el('div', 'ln' + (style === 'caps' ? ' caps' : ''), board);
     Object.assign(holder.style, { left: pos.x + 'px', top: pos.y + 'px', width: maxW + 'px', height: hgt * 1.12 + 'px' });
@@ -671,6 +674,7 @@ export default function chalkboard(root, ctx) {
 
   function reveal(i, ms = 300) {
     if (!cur || i <= cur.lit) return;
+    if (doomed.length) { erase(doomed); doomed = []; }
     for (let k = cur.lit + 1; k <= i; k++) {
       const s = cur.spans[k];
       if (!s) continue;
@@ -1234,7 +1238,7 @@ export default function chalkboard(root, ctx) {
     if (!chorus && chance(0.15)) later(rand(0.4, 1.4), () => alive() && plane(planeWord(line)));
     if (mode === 'board') {
       if (!chorus && (ohpOn ? chance(0.5) : chance(0.2))) { await ohpLine(line, alive); return; }
-      if (ohpOn) { await screenDown(false); if (!alive()) return; }
+      if (ohpOn) screenDown(false, true);
       if (chorus && loud && !still.matches) for (let i = 0; i < 24; i++) embers.push({ x: rand(W), y: H + 10, vx: rand(-30, 30), vy: rand(-200, -90), life: 0, max: rand(1.5, 3.5), s: rand(1, 3) });
       await write(line, alive);
     } else if (mode === 'desk') {
@@ -1249,7 +1253,7 @@ export default function chalkboard(root, ctx) {
   const clearAll = () => {
     board.querySelectorAll('.ln, .doodle, .smear').forEach((g) => g.remove());
     dpersp.querySelectorAll('.sheet').forEach((s) => s.remove());
-    lines = []; cur = null; front = null; fire = null; embers = []; smoke = []; ash = []; tongues = []; heat = 0;
+    lines = []; doomed = []; cur = null; front = null; fire = null; embers = []; smoke = []; ash = []; tongues = []; heat = 0;
     chalk.style.opacity = 0; pen.style.opacity = 0; spen.style.opacity = 0; redpen.style.opacity = 0;
     proj.replaceChildren(); screenDown(false, true);
     rshot.querySelectorAll('.notice, .lnote, .wtxt').forEach((e) => e.remove());

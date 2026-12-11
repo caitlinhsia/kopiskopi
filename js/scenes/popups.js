@@ -21,7 +21,7 @@
 //    wallpaper gets changed or a file gets dragged to the Recycle Bin.
 //  - Gaps hang the computer ("Not Responding") and you play snake, or the
 //    screensaver comes on (starfield, pipes, a marquee of the last line).
-import { el, css, anim, rand, pick, chance, sequencer, fontReady, room, lyric, useFonts, fitRows, clamp, svg } from './lib.js';
+import { el, css, anim, rand, pick, chance, sequencer, fontReady, room, lyric, useFonts, fitRows, clamp, svg, tornPath, cutPath, tape } from './lib.js';
 import { coversFor } from './art.js';
 
 // period faces only: what a 1999 PC had (with metric-matched web clones as fallbacks)
@@ -499,19 +499,79 @@ css('popups', `
 @media (prefers-reduced-motion: reduce) { .sc-popups .pcur, .sc-popups .addr .thr.busy::after, .sc-popups .dp-led i.blink { animation: none; } .sc-popups .world { transition: none; } }
 `);
 
+
+// the collage: the room, the desk and every gadget are cut from card and paper
+// (grain, torn and scissor edges, tape, soft paper shadows); the screens stay crisp
+const PGRAIN = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="220" height="220"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .35  0 0 0 0 .3  0 0 0 0 .25  0 0 0 .55 0"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>')}")`;
+const PCUT = 'drop-shadow(0 .3vmin .4vmin rgba(10,6,2,.42)) drop-shadow(0 1.4vmin 2vmin rgba(10,6,2,.3))';
+css('popups-collage', `
+.sc-popups .pp-ground { position: absolute; inset: 0; background-color: #1b2233; background-image: ${PGRAIN}; background-blend-mode: multiply; }
+.sc-popups .pp-ground i { position: absolute; background-color: var(--c); background-image: ${PGRAIN}; background-blend-mode: multiply; }
+.sc-popups .pp-ground i.dots::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle, rgba(0,0,0,.45) 0 32%, transparent 36%) 0 0 / 6px 6px; mix-blend-mode: multiply; opacity: .35; }
+.sc-popups .slab { background: #5b4330; background-image: ${PGRAIN}, repeating-linear-gradient(91deg, rgba(0,0,0,.12) 0 calc(var(--mw) * .01), transparent calc(var(--mw) * .01) calc(var(--mw) * .04)); background-blend-mode: multiply; box-shadow: none; clip-path: var(--torn); }
+.sc-popups .slab::before { display: none; }
+.sc-popups .lampglow { background: #f6dfa6; background-image: ${PGRAIN}; background-blend-mode: multiply; border-radius: 0; opacity: .14; clip-path: polygon(38% 0, 62% 0, 100% 100%, 0 100%); mix-blend-mode: screen; }
+.sc-popups .wallart { border: calc(var(--mw) * .01) solid #f2ede2; box-shadow: none; filter: ${PCUT} grayscale(.25) contrast(1.1); clip-path: var(--cut); }
+.sc-popups .wallart::before, .sc-popups .wallart::after { background: rgba(236,226,196,.78); background-image: ${PGRAIN}; clip-path: polygon(0 10%, 5% 0, 100% 4%, 96% 50%, 100% 96%, 4% 100%, 0 60%); }
+.sc-popups .mon { background: #e2dac7; background-image: ${PGRAIN}; background-blend-mode: multiply; box-shadow: none; filter: ${PCUT}; border-radius: 4% 3.4% 5.4% 4.6% / 5% 4.4% 6.4% 5.8%; }
+.sc-popups .mon::after { background: #b9b09b; box-shadow: none; }
+.sc-popups .mon::before { content: ''; position: absolute; inset: 1.2%; border-radius: inherit; border: 1px dashed rgba(60,50,30,.28); pointer-events: none; }
+.sc-popups .pled { box-shadow: none; }
+.sc-popups .crt { background: #1d1b17; box-shadow: inset 0 0 0 2px #6e6654; }
+.sc-popups .note { background: #ffe873; background-image: ${PGRAIN}; background-blend-mode: multiply; box-shadow: none; filter: drop-shadow(1px 3px 3px rgba(0,0,0,.35)); clip-path: var(--torn); font-family: 'Permanent Marker', ${COMIC}; font-weight: 400; }
+.sc-popups .mpad { background: #1b2a4a; background-image: ${PGRAIN}; background-blend-mode: multiply; box-shadow: none; filter: ${PCUT}; border-radius: 9% 6% 8% 7%; }
+.sc-popups .mouse { background: #e6dfcf; background-image: ${PGRAIN}; background-blend-mode: multiply; box-shadow: 0 2px 0 rgba(0,0,0,.25); }
+.sc-popups .rig { filter: ${PCUT}; }
+.sc-popups .dock { background: #23272c; background-image: ${PGRAIN}; background-blend-mode: multiply; box-shadow: none; filter: ${PCUT}; }
+.sc-popups .dock::after { box-shadow: none; }
+.sc-popups .phone { background: #3a4249; background-image: ${PGRAIN}; background-blend-mode: multiply; box-shadow: none; }
+.sc-popups .phone::before { display: none; }
+.sc-popups .phone::after { content: ''; position: absolute; inset: 2.5%; border-radius: inherit; border: 1px dashed rgba(255,255,255,.18); pointer-events: none; }
+.sc-popups .ant { background: #1e2327; background-image: ${PGRAIN}; box-shadow: none; }
+.sc-popups .ear { box-shadow: none; }
+.sc-popups .bezel { background: #121517; box-shadow: none; }
+.sc-popups .brand { color: #c9d1d6; font-family: 'Special Elite', ${COURIER}; letter-spacing: .2em; }
+.sc-popups .key { background: #e9e6dd; background-image: ${PGRAIN}; background-blend-mode: multiply; box-shadow: 0 calc(var(--kw) * .05) 0 #7b7f80; }
+.sc-popups .phone.lit .key { box-shadow: 0 calc(var(--kw) * .05) 0 #7b7f80; }
+.sc-popups .key.on { background: #c9f08c; background-image: ${PGRAIN}; box-shadow: 0 calc(var(--kw) * .01) 0 #7b7f80; }
+.sc-popups .lcd.lit { box-shadow: inset 0 0 calc(var(--pw) * .04) rgba(40,70,10,.45); }
+.sc-popups .dev { background: #2a2e34; background-image: ${PGRAIN}; background-blend-mode: multiply; box-shadow: none; filter: ${PCUT}; }
+.sc-popups .dev::before { background: none; border: 1px dashed rgba(255,255,255,.16); inset: 3%; }
+.sc-popups .clip { background: #16181b; }
+.sc-popups .pwin { box-shadow: none; }
+.sc-popups .plcd.lit, .sc-popups .plcd.amber.lit, .sc-popups .plcd.ice.lit { box-shadow: inset 0 0 calc(var(--dw) * .05) rgba(20,40,10,.3); }
+.sc-popups .pool { background: #d8ff9c; border-radius: 0; clip-path: var(--torn); opacity: 0; mix-blend-mode: soft-light; }
+.sc-popups .pgr.lit .pool { opacity: .5; }
+.sc-popups .pgr.amber .pool { background: #ffd68a; } .sc-popups .pgr.ice .pool { background: #bfeaff; }
+.sc-popups .world > .kk-tape { z-index: 6; }
+.sc-popups .scrib { position: absolute; z-index: 1; font: 400 calc(var(--mw) * .03) / 1.05 'Permanent Marker', cursive; color: #efe6d2; rotate: -4deg; white-space: nowrap; opacity: .85; pointer-events: none; }
+.sc-popups .scrib.lyr { color: #ffe873; font-size: calc(var(--mw) * .045); white-space: normal; width: calc(var(--mw) * .9); }
+`);
+
 export default function popups(root, ctx) {
   root.classList.add('sc-popups');
   useFonts('Arimo:wght@400;700', 'Tinos:ital,wght@0,400;0,700;1,400', 'Cousine:wght@400;700', 'Gelasio:ital,wght@0,400;0,700;1,400', 'Anton', 'Comic+Neue:wght@700', 'Pixelify+Sans:wght@400..700', 'Silkscreen', 'VT323');
   const { stage } = room(root, { wall: '#141922', light: ['30%', '-25%'], lightColor: 'rgba(150, 190, 230, .2)', floor: false, vignette: 0.6 });
+  // the wall behind it: dark card with torn scraps of old posters
+  const ground = el('div', 'pp-ground');
+  stage.insertBefore(ground, stage.firstChild);
+  ['#2f4fa8', '#d6336c', '#e8b73a', '#1f8a86', '#efe6d2'].forEach((c, i) => {
+    const g = el('i', chance(0.4) ? 'dots' : '', ground);
+    g.style.cssText = `--c:${c};left:${i * 21 + rand(-6, 6)}%;top:${rand(-8, 40)}%;width:${rand(12, 26)}%;height:${rand(16, 34)}%;rotate:${rand(-10, 10).toFixed(1)}deg;clip-path:${tornPath('trbl', 3, 6)};opacity:.5`;
+  });
   const world = el('div', 'world', stage);
   const slab = el('div', 'slab', world);
+  slab.style.setProperty('--torn', tornPath('t', 0.25, 1.2));
   const lamp = el('div', 'lampglow', world);
   const wallart = el('div', 'wallart', world);
+  wallart.style.setProperty('--cut', cutPath(1.5));
 
   // ---- the computer
   const mon = el('div', 'mon kk-obj', world);
   el('div', 'pled', mon);
-  el('div', 'note', mon, pick(['call jess!!', 'pw: kopi99', 'tape the radio fri', 'dont forget ♡', 'ICQ 4417092']));
+  el('div', 'note', mon, pick(['call jess!!', 'pw: kopi99', 'tape the radio fri', 'dont forget ♡', 'ICQ 4417092'])).style.setProperty('--torn', tornPath('b', 6, 8));
+  tape(mon, { x: 4, y: 3, rot: -35, w: 'calc(var(--mw) * .1)' });
+  tape(mon, { x: 96, y: 96, rot: -30, w: 'calc(var(--mw) * .09)' });
   const crt = el('div', 'crt', mon);
   const desk = el('div', 'desk', crt);
   const icons = el('div', 'icons', desk);
@@ -561,7 +621,7 @@ export default function popups(root, ctx) {
 
   // ---- the pager on the desk
   const pgr = el('div', 'pgr', world);
-  el('div', 'pool', pgr);
+  el('div', 'pool', pgr).style.setProperty('--torn', tornPath('trbl', 5, 7));
   const dev = el('div', 'dev', pgr);
   el('div', 'clip', dev);
   const plcd = el('div', 'plcd', el('div', 'pwin', dev));

@@ -16,6 +16,7 @@
 // slides open on the case files, one tab for every line so far.
 import { el, css, anim, rand, pick, chance, clamp, sequencer, fontReady, lyric, useFonts, noise } from './lib.js';
 import { coversFor, look, applyLook } from './art.js';
+import { nextTreat, treatOpts, dress, tear } from './papertext.js';
 
 const SVGNS = 'http://www.w3.org/2000/svg';
 const HANDS = [
@@ -182,6 +183,16 @@ css('sticky-paper', `
 .sc-sticky .drawer .folder { background-color: #e0c27c; background-image: ${PG} !important; clip-path: polygon(0 4%, 30% 4%, 34% 0, 60% 0, 64% 4%, 100% 4%, 100% 100%, 0 100%); }
 .sc-sticky .drawer .face2 { background: #5b331a; background-image: ${PG}, ${SIDE}; }
 .sc-sticky .cord { background: #999; }
+.sc-sticky .mtape { position: absolute; width: 34%; height: 13%; translate: -50% -50%; z-index: 4; background: rgba(238,228,196,.8); background-image: ${PG};
+  clip-path: polygon(0 10%, 4% 0, 9% 12%, 14% 2%, 100% 0, 97% 30%, 100% 55%, 96% 80%, 100% 100%, 6% 96%, 0 100%, 3% 70%, 0 45%, 4% 25%); }
+.sc-sticky .staple { position: absolute; z-index: 4; width: 9%; height: 1.1%; min-height: 3px; border-radius: 1px; background: #a8adb2; box-shadow: 0 1px 1px rgba(0,0,0,.45), inset 0 1px 0 #e4e7ea; }
+.sc-sticky .note.square .face::after { display: none; }
+.sc-sticky .note .txt.pt { --ghost: 0; }
+.sc-sticky .photo.duo .img img { filter: grayscale(1) contrast(1.5) brightness(1.08) !important; mix-blend-mode: multiply; }
+.sc-sticky .photo.duo .img { background: var(--duo); }
+.sc-sticky .photo.duo .img::after { content: ''; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: multiply; opacity: .5;
+  background: radial-gradient(circle, #000 0 30%, transparent 34%) 0 0 / 4px 4px; }
+.sc-sticky .photo.duo .milk { display: none; }
 `);
 
 export default function sticky(root, ctx) {
@@ -222,7 +233,7 @@ export default function sticky(root, ctx) {
   const seq = sequencer();
   let items = [], cur = null, n = 0, z = 1, last = null, lastChorusItem = null, sinceCover = 0, covers = [], t = 0;
   let cam = { x: 0, y: 0, s: 1, r: 0 }, want = { x: 0, y: 0, zoom: 1, r: 0 }, said = -1, wide = 0, inChorus = false, burst = 0;
-  let timers = [], map = null, lastKind = '', history = [], lensOn = false, lensAt = null, lensTo = null, kick = 0, cases = 0;
+  let timers = [], map = null, lastKind = '', lastTreat = '', history = [], lensOn = false, lensAt = null, lensTo = null, kick = 0, cases = 0;
   // delays on the song's clock, so pausing holds them
   const later = (sec, fn) => timers.push({ at: t + (still.matches ? 0 : sec), fn });
 
@@ -251,6 +262,20 @@ export default function sticky(root, ctx) {
     return p;
   }
 
+  /** A strip of masking tape across the top of an item. */
+  function tape(node, x, y, rot) {
+    const t = el('div', 'mtape', node);
+    t.style.left = x + '%'; t.style.top = y + '%'; t.style.rotate = rot + 'deg';
+    return t;
+  }
+  /** One or two staples through the corner. */
+  function staple(node) {
+    for (let i = 0, n = chance(0.5) ? 2 : 1; i < n; i++) {
+      const s = el('div', 'staple', node);
+      s.style.left = (pick([6, 82]) + i * 6) + '%'; s.style.top = rand(3, 7) + '%'; s.style.rotate = rand(-30, 30) + 'deg';
+    }
+  }
+
   /** Puts an element up on the board: it arrives lifted and is pressed flat. */
   function mount(node, w, h, { x, y, rot = rand(-6, 6), lift = true } = {}) {
     node.style.width = w + 'px'; node.style.height = h + 'px';
@@ -261,8 +286,15 @@ export default function sticky(root, ctx) {
     node.prepend(shade);
     if (lift && !still.matches) {
       node.style.setProperty('--lift', '3');
-      anim(node, [{ transform: 'translateY(-40px) scale(1.12) rotate(-8deg)', opacity: 0 }, { transform: 'scale(.98)', opacity: 1, offset: 0.65 }, { transform: 'none', opacity: 1 }],
-        { duration: 520, easing: 'cubic-bezier(.3,.9,.3,1)' });
+      // slapped on, fluttered down from above, or slid in from the side and pressed
+      const ins = [
+        [{ transform: 'translateY(-40px) scale(1.12) rotate(-8deg)', opacity: 0 }, { transform: 'scale(.98)', opacity: 1, offset: 0.65 }, { transform: 'none', opacity: 1 }],
+        [{ transform: 'translateY(-60vh) rotate(24deg)', opacity: 1 }, { transform: 'translate(3vw, -30vh) rotate(-14deg)', offset: 0.35 }, { transform: 'translate(-2vw, -8vh) rotate(9deg)', offset: 0.7 }, { transform: 'none' }],
+        [{ transform: `translateX(${pick([-1, 1]) * 70}vw) rotate(${rand(-30, 30)}deg)` }, { transform: 'scale(1.05)', offset: 0.75 }, { transform: 'none' }],
+        [{ transform: 'scale(2.2) rotate(-12deg)', opacity: 0 }, { transform: 'scale(.94)', opacity: 1, offset: 0.55 }, { transform: 'scale(1.02)', offset: 0.8 }, { transform: 'none' }],
+      ];
+      const k = Math.floor(rand(0, ins.length));
+      anim(node, ins[k], { duration: [520, 1100, 640, 560][k], easing: k === 1 ? 'ease-in-out' : 'cubic-bezier(.3,.9,.3,1)' });
       later(0.06, () => node.style.setProperty('--lift', '1'));
       if (chance(0.6)) handPin(x, y - h / 2 + 22, rot);
     }
@@ -301,6 +333,8 @@ export default function sticky(root, ctx) {
     img.alt = ''; img.src = url;
     applyLook(img, look({ mood: ctx.song?.mood, tilt: 2 }), { ms: 0 });
     develop(box, rand(1600, 3200));
+    // some prints are photocopies: halftone, one ink on the paper
+    if (chance(0.5)) { node.classList.add('duo'); box.style.setProperty('--duo', pick(['#ff2e88', '#14a3a0', '#1d3f8f', '#c4161c', '#e0a400'])); }
     if (chance(0.5)) el('div', 'cap', node, pick(['who?', 'last seen', '?!', 'again', 'here', 'why', ctx.track?.artists || '']).slice(0, 18));
     const pos = near || spot(w, h);
     const it = mount(node, w, h, { ...pos, rot: rand(-8, 8) });
@@ -459,7 +493,11 @@ export default function sticky(root, ctx) {
     if (kind === 'clip') return clipNote(line);
     if (kind === 'bag') return bagNote(line);
     const node = el('div', `item note ${kind}`, board);
-    el('div', 'face', node);
+    const face = el('div', 'face', node);
+    // coloured paper torn off a pad: the white core shows along the tear
+    if (kind === 'square') tear(face, pick(['t', 'b', 'tb', 'trbl']), 1.6);
+    else if (kind === 'torn') tear(face, 'tl', 2.6);
+    else if (kind === 'card' && chance(0.5)) tear(face, pick(['r', 'b']), 1.4);
     const txt = el('div', 'txt', node);
     let w = N, h = N;
     if (kind === 'card' || kind === 'typed') { w = N * 1.45; h = N * 0.9; txt.style.padding = '74px 34px 22px'; }
@@ -471,7 +509,9 @@ export default function sticky(root, ctx) {
     const it = mount(node, w, h, { ...spot(w, h), rot: kind === 'tape' ? rand(-9, 9) : rand(-6, 6) });
     if (kind === 'tape') it.pin.y = it.y;
     else if (kind === 'card' && chance(0.5)) { const wt = el('div', 'washi', node); wt.style.setProperty('--wc', 'rgba(240,170,190,.8)'); it.pin.y = it.y - h / 2; }
+    else if (!chorus && chance(0.3)) { tape(node, 50, 0, rand(-12, 12)); it.pin.y = it.y - h / 2; }
     else pinEl(node, chorus ? '#fff' : undefined);
+    if ((kind === 'card' || kind === 'typed') && chance(0.6)) staple(node);
     if (kind === 'typed') { node.classList.add('card'); el('div', 'no', node, `#${String(n * 7 + 13).padStart(3, '0')}`); }
     it.txt = txt;
     it.hand = chorus ? HANDS[0] : kind === 'typed' ? TYPED : pick(HANDS);
@@ -572,7 +612,15 @@ export default function sticky(root, ctx) {
     }
     await Promise.race([fontReady(it.hand.fam.split(',')[0], it.hand.w), new Promise((r) => setTimeout(r, 1200))]);
     if (!alive()) return;
-    it.lyr = lyric(it.txt, line, { family: it.hand.fam, weight: it.hand.w, lineHeight: it.hand.lh, upper: !!it.hand.upper, maxSize: it.lensy ? 120 : 150, fill: rand(0.84, 0.94) });
+    // plain notes are sometimes made of other things: cut-out letters, a stamp, label tape, a stencil
+    const plain = it.el.classList.contains('note') && !/\b(pol|clip|bag|map)\b/.test(it.el.className);
+    const tr = plain && chance(0.6) ? nextTreat(lastTreat, line.isChorus ? ['ransom', 'stamp', 'stencil', 'poster', 'cutout'] : ['ransom', 'stamp', 'label', 'stencil', 'marker', 'cutout', 'caption', 'poster']) : null;
+    lastTreat = tr || 'hand';
+    const base = { family: it.hand.fam, weight: it.hand.w, lineHeight: it.hand.lh, upper: !!it.hand.upper, maxSize: it.lensy ? 120 : 150, fill: rand(0.84, 0.94) };
+    if (tr) await Promise.race([fontReady(treatOpts(tr).family.split(',')[0], treatOpts(tr).weight), new Promise((r) => setTimeout(r, 1200))]);
+    if (!alive()) return;
+    it.lyr = lyric(it.txt, line, tr ? { ...treatOpts(tr, base), entrance: false } : base);
+    if (tr) dress(it.txt, tr);
     if (line.isChorus && !it.el.classList.contains('pol')) {
       const u = el('div', 'under', null);
       it.el.appendChild(u);

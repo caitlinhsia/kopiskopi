@@ -5,11 +5,50 @@
 // camera tilts up past the floodlights to the sky, where fireworks burst and
 // the sparks settle into the words. The crowd bobs on the beat, phone
 // lights up and swaying. Gaps = MAKE SOME NOISE, a noise meter and a finale.
-import { el, css, anim, rand, pick, sequencer, fitRows, fontReady, canvas, clamp, textPoints, measure, useFonts } from './lib.js';
+import { el, css, anim, rand, pick, sequencer, fitRows, fontReady, canvas, clamp, textPoints, measure, useFonts, tornPath } from './lib.js';
+
+// ---- cut-paper kit (canvas): every object here is torn or cut paper ----
+const phash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+let grainTileC = null;
+function grainTile() {
+  if (grainTileC) return grainTileC;
+  const c = document.createElement('canvas'); c.width = c.height = 180;
+  const g = c.getContext('2d'), d = g.createImageData(180, 180);
+  for (let i = 0; i < d.data.length; i += 4) { const v = 200 + Math.random() * 55; d.data[i] = v; d.data[i + 1] = v * 0.98; d.data[i + 2] = v * 0.94; d.data[i + 3] = 255; }
+  g.putImageData(d, 0, 0);
+  g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = 0.6;
+  for (let i = 0; i < 70; i++) { const x = Math.random() * 180, y = Math.random() * 180; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.random() * 16 - 8, y + Math.random() * 8 - 4, x + Math.random() * 32 - 16, y + Math.random() * 6 - 3); g.stroke(); }
+  return (grainTileC = c);
+}
+/** paper grain over everything drawn so far on this canvas */
+function grainOver(g, W, H, a = 0.3) { g.save(); g.globalCompositeOperation = 'multiply'; g.globalAlpha = a; g.fillStyle = g.createPattern(grainTile(), 'repeat'); g.fillRect(0, 0, W, H); g.restore(); }
+/** a soft cut-paper shadow under the next fills (offset + blur, never a glow) */
+function lift(g, k = 1) { g.shadowColor = 'rgba(10,6,3,.45)'; g.shadowBlur = 5 * k; g.shadowOffsetX = 0.6 * k; g.shadowOffsetY = 2.4 * k; }
+function flat(g) { g.shadowColor = 'transparent'; g.shadowBlur = 0; g.shadowOffsetX = 0; g.shadowOffsetY = 0; }
+/** lineTo along a torn edge from (x0, y0) to (x1, y1); the same seed tears the same way every frame */
+function torn(g, x0, y0, x1, y1, amp, seed) {
+  const L = Math.hypot(x1 - x0, y1 - y0) || 1, n = Math.max(2, Math.round(L / Math.max(2, amp * 1.6)));
+  const nx = -(y1 - y0) / L, ny = (x1 - x0) / L;
+  for (let i = 1; i <= n; i++) { const q = i / n, j = i === n ? 0 : (phash(seed + i * 1.7) - 0.5) * 2 * amp; g.lineTo(x0 + (x1 - x0) * q + nx * j, y0 + (y1 - y0) * q + ny * j); }
+}
+/** a closed polygon with torn edges */
+function tornPoly(g, pts, amp, seed) { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; torn(g, a[0], a[1], b[0], b[1], amp, seed + i * 31); } g.closePath(); }
+/** a hand-cut disc: scissors never make a true circle */
+function cutDisc(g, x, y, r, seed, n = 24) { g.beginPath(); for (let i = 0; i <= n; i++) { const a = (i / n) * 6.283, rr = r * (1 + (phash(seed + (i % n)) - 0.5) * 0.08); const px = x + Math.cos(a) * rr, py = y + Math.sin(a) * rr; i ? g.lineTo(px, py) : g.moveTo(px, py); } g.closePath(); }
+/** halftone dots inside the current path */
+function dotsIn(g, x, y, w, h, step, col, a = 0.3) { g.save(); g.clip(); g.fillStyle = col; g.globalAlpha = a; let row = 0; for (let yy = y; yy < y + h; yy += step, row++) for (let xx = x + (row % 2 ? step / 2 : 0); xx < x + w; xx += step) { g.beginPath(); g.arc(xx, yy, step * 0.3, 0, 6.283); g.fill(); } g.restore(); }
+/** a cut-foil star with n points */
+function foilStar(g, x, y, r, n = 5, rot = -Math.PI / 2) { g.beginPath(); for (let i = 0; i < n * 2; i++) { const a = rot + (i / (n * 2)) * 6.283, rr = i % 2 ? r * 0.45 : r; i ? g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr) : g.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); }
+
+// a halftone dot screen, laid over the crowd so they read as cut-out newsprint photos
+let dotTileC = null;
+function dotTile() { if (dotTileC) return dotTileC; const c = document.createElement('canvas'); c.width = c.height = 6; const g = c.getContext('2d'); g.fillStyle = 'rgba(0,0,0,.5)'; g.beginPath(); g.arc(3, 3, 1.5, 0, 6.283); g.fill(); return (dotTileC = c); }
 
 css('stadium', `
 .sc-stadium { background: radial-gradient(1px 1px at 12% 18%, #fff8, transparent), radial-gradient(1px 1px at 33% 9%, #fff6, transparent), radial-gradient(1.4px 1.4px at 58% 22%, #fff9, transparent), radial-gradient(1px 1px at 76% 12%, #fff7, transparent), radial-gradient(1px 1px at 88% 30%, #fff5, transparent), radial-gradient(1px 1px at 45% 34%, #fff5, transparent), radial-gradient(ellipse at 50% 120%, #3a2a62, #110d2c 45%, #04030c 80%); overflow: hidden; }
-.sc-stadium .world { position: absolute; inset: 0; transform-origin: 50% 30%; background: radial-gradient(ellipse at 50% 0%, #2a2350, #0b0a18 65%); }
+.sc-stadium .world { position: absolute; inset: 0; transform-origin: 50% 30%; background: #0b0a18; }
+.sc-stadium .world::before { content: ''; position: absolute; inset: 0 0 40%; background: #1c1838; clip-path: var(--tear1); }
+.sc-stadium .world::after { content: ''; position: absolute; inset: 0 0 64%; background: #2a2350; clip-path: var(--tear2); }
 .sc-stadium .rim { position: absolute; left: -10%; right: -10%; bottom: 100%; height: 9%; background: linear-gradient(#16132a, #0b0a18); border-radius: 50% 50% 0 0 / 100% 100% 0 0; box-shadow: 0 -.4vmin 0 #2a2546, 0 -2vmin 5vmin rgba(150,140,255,.18); }
 .sc-stadium .tower { position: absolute; bottom: 100%; width: 1.4vmin; height: 34vmin; background: linear-gradient(90deg, #0c0b16, #2a2840, #0c0b16); }
 .sc-stadium .tower b { position: absolute; left: 50%; top: -5vmin; width: 13vmin; height: 6vmin; translate: -50% 0; border-radius: .6vmin; background: radial-gradient(circle, #fffbe8 0 35%, #ffe7a0 45%, transparent 60%) 0 0 / 2.6vmin 2vmin, #22202e; box-shadow: 0 0 6vmin 2vmin rgba(255,240,200,.35); }
@@ -18,7 +57,7 @@ css('stadium', `
 .sc-stadium .flash { position: absolute; inset: 0; z-index: 2; pointer-events: none; mix-blend-mode: screen; opacity: 0; }
 .sc-stadium .world.push { transition: transform 9s linear; }
 .sc-stadium .beam { position: absolute; top: -10%; width: 14vmin; height: 130%; background: linear-gradient(rgba(190,205,255,.2), transparent 80%); transform-origin: 50% 0; filter: blur(5px); mix-blend-mode: screen; }
-.sc-stadium .haze { position: absolute; inset: 30% -10% 20%; background: radial-gradient(ellipse at 50% 60%, rgba(140,130,255,.16), transparent 65%); filter: blur(10px); }
+.sc-stadium .haze { position: absolute; inset: 40% -10% 30%; background: rgba(140,130,255,.08); clip-path: polygon(0 40%, 12% 22%, 30% 30%, 46% 12%, 64% 26%, 80% 10%, 100% 30%, 100% 80%, 0 80%); }
 .sc-stadium .screen { position: absolute; left: 50%; top: 6%; width: min(84vw, 116vh); aspect-ratio: 16 / 7.4; translate: -50% 0; background: #040406; border-radius: .6vmin;
   box-shadow: 0 0 0 1vmin #1d1d24, 0 0 0 1.4vmin #33333d, 0 3vmin 6vmin rgba(0,0,0,.6), 0 0 9vmin rgba(120,140,255,.3); overflow: hidden; }
 .sc-stadium .screen::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle, transparent 50%, rgba(0,0,0,.45) 51%) 0 0 / 4px 4px; pointer-events: none; z-index: 3; }
@@ -33,7 +72,7 @@ css('stadium', `
 .sc-stadium .meter { display: flex; gap: .3em; margin-top: .6em; } .sc-stadium .meter i { width: 1.4em; height: .8em; background: #333; font-size: var(--fs); }
 .sc-stadium .meter i.on { background: var(--mc); }
 .sc-stadium .crowdbox { position: absolute; left: -4%; right: -4%; bottom: 0; height: 44%; background: radial-gradient(ellipse at 50% 0%, rgba(120,110,220,.4), transparent 70%); }
-.sc-stadium .crowdbox canvas { position: absolute; inset: 0; }
+.sc-stadium .crowdbox canvas { position: absolute; inset: 0; filter: drop-shadow(0 -.4vmin .6vmin rgba(0,0,0,.55)); }
 .sc-stadium .kiss { position: absolute; inset: 4%; border: .5vmin solid #ff5c8a; border-radius: 2vmin; box-shadow: inset 0 0 3vmin rgba(255,92,138,.5), 0 0 3vmin rgba(255,92,138,.5); pointer-events: none; z-index: 2; }
 .sc-stadium .kiss b { position: absolute; left: 50%; top: -.1em; translate: -50% -50%; padding: 0 .5em; background: #0d0614; color: #ff8fb0; font: 400 calc(var(--fs) * .5) 'Pacifico', cursive; white-space: nowrap; }
 .sc-stadium .live { position: absolute; right: 3%; top: 5%; z-index: 2; display: flex; align-items: center; gap: .4em; font: 700 calc(var(--fs) * .2) 'Inter Tight', sans-serif; letter-spacing: .12em; color: #fff; }
@@ -102,6 +141,7 @@ export default function stadium(root, ctx) {
   const hist = []; // lines already sung, for the setlist
   let floor = null;
   const world = el('div', 'world', root);
+  world.style.setProperty('--tear1', tornPath('b', 3, 2.5)); world.style.setProperty('--tear2', tornPath('b', 4, 2.5));
   el('div', 'haze', world);
   const beams = [8, 28, 72, 92].map((x, i) => { const b = el('div', 'beam', world); b.style.left = x + '%'; b._i = i; return b; });
   const towers = [4, 96].map((x) => { const tw = el('div', 'tower', world); tw.style.left = `calc(${x}% - .7vmin)`; el('b', '', tw); return tw; });
@@ -485,22 +525,23 @@ export default function stadium(root, ctx) {
           g.fillRect(x - s * 0.55 + sway * 0.5, y - s * 1.9, s * 0.18, s * 1.6);
           if (phone) {
             const px = x - s * 0.62 + sway * 0.5, py = y - s * 2.3;
-            const gl = g.createRadialGradient(px + s * 0.16, py + s * 0.2, 0, px + s * 0.16, py + s * 0.2, s * 0.9);
-            gl.addColorStop(0, 'rgba(255,250,230,.22)'); gl.addColorStop(1, 'rgba(255,250,230,0)');
-            g.fillStyle = gl; g.fillRect(px - s * 1.3, py - s * 1.3, s * 2.9, s * 2.9);
+            g.fillStyle = 'rgba(255,250,230,.13)'; cutDisc(g, px + s * 0.16, py + s * 0.2, s * 0.9, p.ph * 10, 12); g.fill();
             g.fillStyle = 'rgba(255,252,236,.97)'; g.fillRect(px, py, s * 0.32, s * 0.45);
             g.fillStyle = body;
           }
           if (arms > 0.5) g.fillRect(x + s * 0.4 - sway * 0.5, y - s * 1.9, s * 0.18, s * 1.6);
         }
         if (p.sign && p.row > 1) signs.push({ p, x, y, s, body });
-        g.beginPath(); g.arc(x, y - s * 0.4, s * 0.42, 0, 7); g.fill();
-        g.beginPath(); g.ellipse(x, y + s * 0.6, s * 0.75, s * 0.6, 0, Math.PI, 0); g.fill();
-        g.fillRect(x - s * 0.75, y + s * 0.6, s * 1.5, h);
+        cutDisc(g, x, y - s * 0.4, s * 0.42, p.ph * 31, 11); g.fill();
+        g.beginPath(); g.moveTo(x - s * 0.8, h); g.lineTo(x - s * 0.78, y + s * 0.5);
+        tornPoly(g, [[x - s * 0.78, y + s * 0.5], [x - s * 0.45, y + s * 0.08], [x + s * 0.4, y + s * 0.06], [x + s * 0.76, y + s * 0.48]], s * 0.04, p.ph * 7);
+        g.lineTo(x + s * 0.78, h); g.closePath(); g.fill();
         // the screen's glow catching the tops of heads
         g.fillStyle = 'rgba(160,150,255,.12)';
         g.beginPath(); g.arc(x, y - s * 0.5, s * 0.36, Math.PI * 1.1, Math.PI * 1.9); g.fill();
       }
+      // print the whole crowd through a halftone screen
+      g.save(); g.globalCompositeOperation = 'source-atop'; g.fillStyle = g.createPattern(dotTile(), 'repeat'); g.fillRect(0, 0, w, h); g.restore();
       for (const { p, x, y, s, body } of signs) {
         {
           const sg = p.sign, maxW = s * 3.4;
@@ -512,8 +553,7 @@ export default function stadium(root, ctx) {
           const sx = x + Math.sin(t * 1.3 + p.ph) * s * 0.15;
           g.save(); g.translate(sx, y - s * 2.15); g.rotate(sg.tilt + Math.sin(t * 1.1 + p.ph) * 0.05);
           g.fillStyle = body; g.fillRect(-sw * 0.38, sh * 0.3, s * 0.16, s * 1.2); g.fillRect(sw * 0.3, sh * 0.3, s * 0.16, s * 1.2);
-          g.fillStyle = sg.bg; g.fillRect(-sw / 2, -sh / 2, sw, sh);
-          g.fillStyle = 'rgba(160,150,255,.18)'; g.fillRect(-sw / 2, -sh / 2, sw, sh * 0.2);
+          lift(g, 0.8); g.fillStyle = sg.bg; g.beginPath(); tornPoly(g, [[-sw / 2, -sh / 2], [sw / 2, -sh / 2], [sw / 2, sh / 2], [-sw / 2, sh / 2]], s * 0.03, p.ph * 13); g.fill(); flat(g);
           g.fillStyle = sg.ink; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(sg.text, 0, sh * 0.04);
           g.restore();
         }

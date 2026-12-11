@@ -568,7 +568,9 @@ export default function chat(root, ctx) {
 
   // ---- the finger: points at a spot of the phone (fractions), taps it with a ripple
   const fpos = { x: 0.5, y: 1.15 };
+  let fTok = 0;
   function point(x, y, ms = 420) {
+    fTok++;
     finger.style.transitionDuration = `${ms}ms, ${ms}ms, .3s, ${ms}ms`;
     finger.classList.add('on');
     finger.style.left = (x * 100).toFixed(2) + '%';
@@ -576,7 +578,9 @@ export default function chat(root, ctx) {
     finger.style.rotate = ((x - 0.5) * -26 - 4).toFixed(1) + 'deg';
     fpos.x = x; fpos.y = y;
   }
-  function fingerAway() { finger.classList.remove('on'); point(fpos.x > 0.5 ? 0.8 : 0.3, 1.2); finger.classList.remove('on'); }
+  function fingerAway() { point(fpos.x > 0.5 ? 0.8 : 0.3, 1.25, 380); finger.classList.remove('on'); }
+  // put the finger away later, unless it has been sent somewhere else since
+  function awayAfter(ms) { const t = fTok; later(() => { if (fTok === t) fingerAway(); }, ms); }
   function ripple(x, y) {
     if (reduce) return;
     const r = el('div', 'ripple', phone);
@@ -596,19 +600,18 @@ export default function chat(root, ctx) {
     const s = spot(node);
     point(s.x, s.y, lead);
     later(() => {
-      if (!alive()) return;
+      if (!alive() || !node.isConnected) { awayAfter(0); return; }
       const t = spot(node);
       finger.classList.add('press'); ripple(t.x, t.y);
       later(() => finger.classList.remove('press'), 140);
       done?.();
-      later(() => { if (alive()) fingerAway(); }, 520);
+      awayAfter(520);
     }, lead + 60);
   }
   function swipeUp(alive, ms = 520) {
     if (reduce) return;
     point(0.5, 0.97, 260);
-    later(() => { if (alive()) point(0.52, 0.42, ms); }, 300);
-    later(() => { if (alive()) fingerAway(); }, 300 + ms + 120);
+    later(() => { point(0.52, 0.42, ms); awayAfter(ms + 120); }, 300);
   }
 
   // ---- the board around the phone: torn scraps of colour and the cover, reshuffled at seams
@@ -1223,7 +1226,7 @@ export default function chat(root, ctx) {
     if (dur) A(track, [{ transform: 'translateY(0)' }, { transform: `translateY(${-target * 1.06}px)`, offset: 0.82 }, { transform: `translateY(${-target}px)` }], { duration: dur, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'forwards' });
     else track.style.transform = `translateY(${-target}px)`;
     // the finger flicks the list, then taps the row
-    if (!reduce) { point(0.55, 0.78, 200); later(() => { if (alive()) point(0.55, 0.4, 700); }, 220); later(() => { if (alive()) fingerAway(); }, 980); }
+    if (!reduce) { point(0.55, 0.78, 200); later(() => { point(0.55, 0.4, 700); awayAfter(760); }, 220); }
     later(() => { if (alive()) focusOn(starRow, 1.4, 1.08); }, dur * 0.8);
     later(() => {
       if (!alive()) return;

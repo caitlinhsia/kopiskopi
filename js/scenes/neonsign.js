@@ -7,7 +7,7 @@
 // moves on to a new stretch the camera tracks along the street to it, the
 // slats turn over and the line goes up in poster type, LED, hand paint or
 // neon. Everything mirrors in the wet road, rippling with the rain.
-import { el, css, anim, rand, pick, chance, sequencer, fitRows, fontReady, canvas, clamp, useFonts, lyric, palette } from './lib.js';
+import { el, css, anim, rand, pick, chance, sequencer, fitRows, fontReady, canvas, clamp, useFonts, lyric, palette, tornPath } from './lib.js';
 import { artCycler, artFrame } from './art.js';
 
 const COLORS = ['#ff4fa3', '#45d6ff', '#ffb43d', '#7dff6a', '#b18cff', '#ff5a3c', '#fff2c4'];
@@ -29,7 +29,11 @@ css('neonsign', `
 .sc-neonsign .world { position: absolute; top: -2%; bottom: -2%; left: -4%; width: 216%; transform-origin: 25% 60%; will-change: transform; }
 .sc-neonsign .blk { position: absolute; top: 0; bottom: 0; width: 50%; }
 .sc-neonsign .blk.b { left: 50%; }
-.sc-neonsign .sky { position: absolute; inset: 0 0 30% 0; background: radial-gradient(circle at 78% 14%, #f4ecd8 0 1.6vmin, rgba(244,236,216,.15) 2vmin, transparent 9vmin), linear-gradient(#0b0a18, #1c1430 55%, #3a1f34); }
+.sc-neonsign .sky { position: absolute; inset: 0 0 30% 0; background: radial-gradient(circle at 78% 14%, #f4ecd8 0 1.6vmin, transparent 1.7vmin), #0b0a18; }
+.sc-neonsign .sky::before { content: ''; position: absolute; inset: 30% 0 0; background: #1c1430; clip-path: var(--tear1); }
+.sc-neonsign .sky::after { content: ''; position: absolute; inset: 60% 0 0; background: #3a1f34; clip-path: var(--tear2); }
+.sc-neonsign .bld { clip-path: var(--tearb); filter: drop-shadow(0 -.3vmin .5vmin rgba(0,0,0,.5)); }
+.sc-neonsign .wall { clip-path: var(--tearw); }
 .sc-neonsign .far { position: absolute; left: -5%; right: -5%; bottom: 30%; height: 70%; will-change: transform; }
 .sc-neonsign .bld { position: absolute; bottom: 0; background-color: #0d0c14;
   background-image: repeating-linear-gradient(90deg, transparent 0 9px, rgba(0,0,0,.9) 9px 16px), repeating-linear-gradient(transparent 0 10px, rgba(0,0,0,.9) 10px 22px), linear-gradient(var(--win, rgba(255,200,120,.16)), var(--win, rgba(255,200,120,.16))); }
@@ -167,6 +171,7 @@ const ARROW = '<svg viewBox="0 0 40 40"><path d="M20 4 v28 M10 22 l10 10 l10 -10
 
 export default function neonsign(root, ctx) {
   root.classList.add('sc-neonsign');
+  [['--tear1', 't', 3], ['--tear2', 't', 4], ['--tearb', 't', 2], ['--tearw', 't', 1.2]].forEach(([k, sd, r]) => root.style.setProperty(k, tornPath(sd, r, 2.5)));
   const defs = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   defs.setAttribute('class', 'defs');
   defs.innerHTML = '<filter id="kk-neon-ripple"><feTurbulence type="fractalNoise" baseFrequency="0.004 0.06" numOctaves="2" seed="1"/><feDisplacementMap in="SourceGraphic" scale="14"/></filter>';
