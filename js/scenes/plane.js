@@ -96,7 +96,7 @@ const PLACES = [
 const MOONLIT = { sky: ['#03050f', '#0a1230', '#18234a', '#2a3560'], sun: '#e1e8ff', sunY: 22, far: '#16224a', near: '#070d22', gull: '#0a0d1a', glint: '200,215,255', night: true, beam: true };
 
 // plain paper grain without the fibre streaks (they read as brushed metal on a big sky)
-const PL_GRAIN = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="3" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .35  0 0 0 0 .3  0 0 0 0 .25  0 0 0 .5 0"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>')}")`;
+const PL_GRAIN = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="3" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .35  0 0 0 0 .3  0 0 0 0 .25  0 0 0 .28 0"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>')}")`;
 css('plane', `
 .sc-plane .sky .kk-paper, .sc-plane .grainy { background-image: ${PL_GRAIN}; background-blend-mode: multiply; }
 .sc-plane { overflow: hidden; }
@@ -106,7 +106,7 @@ css('plane', `
 .sc-plane .sun { transition: opacity .8s; position: absolute; left: 66%; width: 18vmin; aspect-ratio: 1; translate: -50% -50%; }
 .sc-plane .sun .kk-paper { position: absolute; inset: 0; }
 .sc-plane .sun .ring { position: absolute; inset: -22%; opacity: .32; mix-blend-mode: screen; }
-.sc-plane .grainy { position: absolute; inset: 0; z-index: 7; pointer-events: none; mix-blend-mode: multiply; opacity: .55; --c: #fff; }
+.sc-plane .grainy { position: absolute; inset: 0; z-index: 7; pointer-events: none; mix-blend-mode: multiply; opacity: .4; --c: #fff; }
 .sc-plane .stars { position: absolute; inset: 0 0 40% 0; opacity: 0; transition: opacity .5s;
   background: radial-gradient(circle, #fff 1px, transparent 1.5px) 0 0 / 53px 47px, radial-gradient(circle, rgba(255,255,255,.6) 1px, transparent 1.5px) 21px 13px / 31px 37px; }
 .sc-plane .glint { position: absolute; left: 66%; top: 57%; width: 26vmin; height: 43%; translate: -50% 0; opacity: 0; pointer-events: none; mix-blend-mode: screen;
@@ -415,7 +415,7 @@ export default function plane(root, ctx) {
     const near = i >= 4;
     const c = el('div', 'cloud', near ? root : world);
     const w = near ? rand(50, 80) : rand(18, 34);
-    Object.assign(c.style, { width: w + 'vmax', height: w * 0.32 + 'vmax', top: (near ? rand(78, 92) : rand(5, 40)) + '%', opacity: near ? 0.4 : 0.85, zIndex: near ? 6 : 0, clipPath: cloudPath() });
+    Object.assign(c.style, { width: w + 'vmax', height: w * 0.32 + 'vmax', top: (near ? rand(78, 92) : rand(5, 40)) + '%', opacity: near ? 0.22 : 0.85, zIndex: near ? 6 : 0, clipPath: cloudPath() });
     return { el: c, x: rand(-0.3, 1.2), speed: near ? 0.16 : rand(0.012, 0.03), w };
   });
   const tinies = Array.from({ length: 3 }, () => {

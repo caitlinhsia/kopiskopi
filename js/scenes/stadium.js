@@ -42,13 +42,13 @@ function foilStar(g, x, y, r, n = 5, rot = -Math.PI / 2) { g.beginPath(); for (l
 
 // a halftone dot screen, laid over the crowd so they read as cut-out newsprint photos
 let dotTileC = null;
-function dotTile() { if (dotTileC) return dotTileC; const c = document.createElement('canvas'); c.width = c.height = 6; const g = c.getContext('2d'); g.fillStyle = 'rgba(0,0,0,.5)'; g.beginPath(); g.arc(3, 3, 1.5, 0, 6.283); g.fill(); return (dotTileC = c); }
+function dotTile() { if (dotTileC) return dotTileC; const c = document.createElement('canvas'); c.width = c.height = 6; const g = c.getContext('2d'); g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.arc(3, 3, 1.3, 0, 6.283); g.fill(); return (dotTileC = c); }
 
 css('stadium', `
 .sc-stadium { background: radial-gradient(1px 1px at 12% 18%, #fff8, transparent), radial-gradient(1px 1px at 33% 9%, #fff6, transparent), radial-gradient(1.4px 1.4px at 58% 22%, #fff9, transparent), radial-gradient(1px 1px at 76% 12%, #fff7, transparent), radial-gradient(1px 1px at 88% 30%, #fff5, transparent), radial-gradient(1px 1px at 45% 34%, #fff5, transparent), radial-gradient(ellipse at 50% 120%, #3a2a62, #110d2c 45%, #04030c 80%); overflow: hidden; }
 .sc-stadium .world { position: absolute; inset: 0; transform-origin: 50% 30%; background: #0b0a18; }
-.sc-stadium .world::before { content: ''; position: absolute; inset: 0 0 40%; background: #1c1838; clip-path: var(--tear1); }
-.sc-stadium .world::after { content: ''; position: absolute; inset: 0 0 64%; background: #2a2350; clip-path: var(--tear2); }
+.sc-stadium .world::before { content: ''; z-index: -1; position: absolute; inset: 0 0 40%; background: #1c1838; clip-path: var(--tear1); }
+.sc-stadium .world::after { content: ''; z-index: -1; position: absolute; inset: 0 0 64%; background: #2a2350; clip-path: var(--tear2); }
 .sc-stadium .rim { position: absolute; left: -10%; right: -10%; bottom: 100%; height: 9%; background: linear-gradient(#16132a, #0b0a18); border-radius: 50% 50% 0 0 / 100% 100% 0 0; box-shadow: 0 -.4vmin 0 #2a2546, 0 -2vmin 5vmin rgba(150,140,255,.18); }
 .sc-stadium .tower { position: absolute; bottom: 100%; width: 1.4vmin; height: 34vmin; background: linear-gradient(90deg, #0c0b16, #2a2840, #0c0b16); }
 .sc-stadium .tower b { position: absolute; left: 50%; top: -5vmin; width: 13vmin; height: 6vmin; translate: -50% 0; border-radius: .6vmin; background: radial-gradient(circle, #fffbe8 0 35%, #ffe7a0 45%, transparent 60%) 0 0 / 2.6vmin 2vmin, #22202e; box-shadow: 0 0 6vmin 2vmin rgba(255,240,200,.35); }
@@ -525,7 +525,7 @@ export default function stadium(root, ctx) {
           g.fillRect(x - s * 0.55 + sway * 0.5, y - s * 1.9, s * 0.18, s * 1.6);
           if (phone) {
             const px = x - s * 0.62 + sway * 0.5, py = y - s * 2.3;
-            g.fillStyle = 'rgba(255,250,230,.13)'; cutDisc(g, px + s * 0.16, py + s * 0.2, s * 0.9, p.ph * 10, 12); g.fill();
+            g.fillStyle = 'rgba(255,250,230,.07)'; cutDisc(g, px + s * 0.16, py + s * 0.2, s * 0.55, p.ph * 10, 12); g.fill();
             g.fillStyle = 'rgba(255,252,236,.97)'; g.fillRect(px, py, s * 0.32, s * 0.45);
             g.fillStyle = body;
           }
