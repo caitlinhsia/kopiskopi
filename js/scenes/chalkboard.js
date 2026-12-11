@@ -325,11 +325,21 @@ css('chalkboard-paper', `
 .sc-chalkboard .pile { background-image: ${PG}; box-shadow: .4vmin .4vmin 0 #e3ddcb, .8vmin .8vmin 0 #d9d2bd; filter: ${SH}; }
 .sc-chalkboard .test { background-image: ${PG}; box-shadow: none; filter: ${SH}; }
 .sc-chalkboard .bell::before { background: #d9a520; background-image: ${PG}; }
+.sc-chalkboard .banner { position: absolute; left: 14%; right: 14%; top: 1.2%; height: 6.5%; display: flex; gap: 1.2%; justify-content: center; z-index: 2; pointer-events: none;
+  filter: drop-shadow(0 .3vmin .4vmin rgba(0,0,0,.35)); }
+.sc-chalkboard .banner b { height: 100%; aspect-ratio: .9; display: grid; place-items: center; background: var(--c); background-image: ${PG}; rotate: var(--r); --core: .35vmin;
+  font: 400 3vmin/1 'Alfa Slab One', serif; color: #2a2620; }
+@media (max-aspect-ratio: 1/1) { .sc-chalkboard .banner { left: 3%; right: 3%; height: 4.2%; } .sc-chalkboard .banner b { font-size: 2.2vmin; } .sc-chalkboard .banner b:nth-child(n+9) { display: none; } }
+.sc-chalkboard .ln.giant .lw { font-size: .62em; vertical-align: middle; }
+.sc-chalkboard .ln.giant .lw.giant1 { font-size: 1.85em; font-family: 'Cabin Sketch', cursive; font-weight: 700; }
+.sc-chalkboard .ln.tiny .tag { font-size: .7em; opacity: .8; }
+.sc-chalkboard .notice .ctxt.pt .lw, .sc-chalkboard .lnote .ctxt.pt .lw { --ghost: 0; }
+.sc-chalkboard .sheet .txt.pt-caption .lw, .sc-chalkboard .ctxt.pt-caption .lw { color: #2a2620; }
 `);
 
 export default function chalkboard(root, ctx) {
   root.classList.add('sc-chalkboard');
-  useFonts('Kalam:wght@400;700', 'Gochi+Hand', 'Schoolbell', 'Cabin+Sketch:wght@700', 'Patrick+Hand', 'Caveat:wght@700', 'Rock+Salt', 'Special+Elite', 'Courier+Prime:wght@400;700', 'Indie+Flower', 'Architects+Daughter', 'Fredericka+the+Great', 'Nanum+Pen+Script', 'Reenie+Beanie', 'Permanent+Marker');
+  useFonts('Kalam:wght@400;700', 'Gochi+Hand', 'Schoolbell', 'Cabin+Sketch:wght@700', 'Patrick+Hand', 'Caveat:wght@700', 'Rock+Salt', 'Special+Elite', 'Courier+Prime:wght@400;700', 'Indie+Flower', 'Architects+Daughter', 'Fredericka+the+Great', 'Nanum+Pen+Script', 'Reenie+Beanie', 'Permanent+Marker', 'Alfa+Slab+One');
   const defs = svg('svg', { width: 0, height: 0, style: 'position:absolute' }, root);
   defs.innerHTML = '<filter id="chalk-rough"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.6"/><feComposite in2="SourceGraphic" operator="in"/></filter>';
 
@@ -345,6 +355,14 @@ export default function chalkboard(root, ctx) {
   /* ---------- the board shot ---------- */
   el('div', 'wall', bshot);
   const clock = el('div', 'clock', bshot);
+  // an alphabet banner of cut-paper cards along the top of the wall
+  const banner = el('div', 'banner', bshot);
+  ['Aa', 'Bb', 'Cc', 'Dd', 'Ee', 'Ff', 'Gg', 'Hh', 'Ii', 'Jj', 'Kk'].forEach((t, i) => {
+    const b = el('b', null, banner, t);
+    b.style.setProperty('--c', ['#ff8fab', '#ffd23f', '#7fd1c7', '#9fc5ff', '#c9f5a2', '#ffb070'][i % 6]);
+    b.style.setProperty('--r', rand(-6, 6).toFixed(1) + 'deg');
+    tear(b, 'trbl', 2.4);
+  });
   const hands = [el('i', null, clock), el('i', null, clock)];
   hands[0].style.height = '28%'; hands[1].style.height = '40%';
   const persp = el('div', 'persp', bshot);

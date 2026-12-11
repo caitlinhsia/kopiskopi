@@ -282,7 +282,7 @@ export default function rain(root, ctx) {
   // light is cellophane: three cut discs of tinted film stacked up, not a glow
   function glow(g, x, y, r, c, a = 0.9) {
     g.save(); g.globalCompositeOperation = 'screen';
-    [[1, 0.12], [0.55, 0.22], [0.22, 0.6]].forEach(([k, al], i) => { g.fillStyle = `rgba(${c},${(a * al).toFixed(3)})`; cutDisc(g, x, y, r * k, x * 0.37 + y + i, 14); g.fill(); });
+    [[1, 0.08], [0.4, 0.3]].forEach(([k, al], i) => { g.fillStyle = `rgba(${c},${(a * al).toFixed(3)})`; cutDisc(g, x, y, r * k, x * 0.37 + y + i, 30); g.fill(); });
     g.restore();
   }
   // the sky in three torn sheets of dark paper
@@ -387,7 +387,7 @@ export default function rain(root, ctx) {
     else if (place === 'bus') bg = paintStrip(w, h);
     else if (place === 'car') paintCarBg(g, w, h);
     else paintCafe(g, w, h);
-    grainOver(bg.getContext('2d'), bg.width, bg.height, 0.35);
+    { const bgc = bg.getContext('2d'); bgc.fillStyle = 'rgba(4,4,10,.45)'; bgc.fillRect(0, 0, bg.width, bg.height); grainOver(bgc, bg.width, bg.height, 0.35); }
     // the fog's own texture: brighter where the lights glow behind it
     fogTex = document.createElement('canvas');
     fogTex.width = w; fogTex.height = h;
@@ -397,11 +397,10 @@ export default function rain(root, ctx) {
     fd.addColorStop(0, `rgba(${P.tint[0]},.35)`); fd.addColorStop(0.7, `rgba(${P.tint[1]},.12)`); fd.addColorStop(1, `rgba(${P.tint[1]},.25)`);
     f.fillStyle = fd; f.fillRect(0, 0, w, h);
     f.globalCompositeOperation = 'lighter';
-    for (let i = 0; i < 40; i++) {
-      const x = rand(w), y = rand(0.35, 1) * h, r = rand(30, 110) * (w / 1000 + 0.5);
+    for (let i = 0; i < 12; i++) {
+      const x = rand(w), y = rand(0.35, 1) * h, r = rand(70, 160) * (w / 1000 + 0.5);
       const c = place === 'car' && chance(0.4) ? '255,60,50' : pick(LIGHTS);
-      f.fillStyle = `rgba(${c},.06)`; cutDisc(f, x, y, r, i * 13, 12); f.fill();
-      f.fillStyle = `rgba(${c},.06)`; cutDisc(f, x, y, r * 0.5, i * 17, 10); f.fill();
+      f.fillStyle = `rgba(${c},.07)`; cutDisc(f, x, y, r, i * 13, 30); f.fill();
     }
     f.globalCompositeOperation = 'source-over';
     for (let i = 0; i < 1600; i++) {

@@ -282,8 +282,8 @@ export default function stadium(root, ctx) {
     const [fam, fw, lh, tt, ls] = next === 'kiss' ? ["'Pacifico'", 400, 1.3, 'none', '0'] : look;
     await fontReady(fam, fw);
     if (!alive()) return;
-    // with the camera up in the sky the fireworks carry the words; the screen below just shouts
-    const shout = next === 'sky' ? (l.isChorus ? pick(['SING IT!', 'LOUDER!', 'ALL TOGETHER!']) : pick(['MAKE NOISE!', 'HANDS UP!'])) : null;
+        // the screen always carries the line too, so it reads even before the fireworks settle into it
+    const shout = null;
     const text = shout || (tt === 'uppercase' ? l.text.toUpperCase() : l.text);
     // this line's lit colour, where it sits on the card, slant, and how faint the waiting words are
     c.style.setProperty('--lit', l.isChorus ? '#ffffff' : pick(LITS));

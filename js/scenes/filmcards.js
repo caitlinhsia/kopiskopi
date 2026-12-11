@@ -205,7 +205,7 @@ css('filmcards-collage', `
 .sc-filmcards .tg-head { position: absolute; left: 6%; right: 6%; top: 7%; padding-bottom: .3em; border-bottom: 2px solid #1d1812; font: 700 calc(var(--sw) * .03) / 1 ${OLDNEWS}; letter-spacing: .14em; color: #1d1812; text-align: center; }
 .sc-filmcards .tg-meta { position: absolute; left: 6%; top: 19%; font: 400 calc(var(--sw) * .016) / 1 ${TYPE}; color: #5a4c3a; white-space: pre; }
 .sc-filmcards .tg-stop { position: absolute; right: 6%; bottom: 7%; font: 400 calc(var(--sw) * .03) / 1 ${TYPE}; color: #a3161c; letter-spacing: .1em; }
-.sc-filmcards .tgram .lw.tslip { background: #f6eedb; padding: 0 .18em; margin: .04em .02em; rotate: var(--rot); box-shadow: .1vmin .2vmin .3vmin rgba(0,0,0,.25); }
+.sc-filmcards .tgram .lw.tslip { background: #f6eedb; padding: 0 .1em; margin: 0; rotate: var(--rot); box-shadow: .1vmin .2vmin .3vmin rgba(0,0,0,.25); }
 .sc-filmcards .letter { position: absolute; left: 12%; right: 12%; top: 8%; bottom: 8%; background: #f3ead4 var(--gr); clip-path: ${tornPath('b', 1.2)};
   background-image: var(--gr), repeating-linear-gradient(transparent 0 calc(var(--sw) * .052), rgba(80,110,160,.22) calc(var(--sw) * .052) calc(var(--sw) * .054)); }
 .sc-filmcards .lt-to { position: absolute; left: 9%; top: 7%; font: 400 calc(var(--sw) * .05) / 1 ${SCRIPT}; color: #2a1d14; }
@@ -421,7 +421,7 @@ export default function filmcards(root, ctx) {
       el('div', 'tg-meta', f, `NO. ${Math.floor(rand(100, 999))}   ${pick(['RUSH', 'COLLECT', 'PAID'])}   ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`);
       el('div', 'tg-stop', f, 'STOP');
       if (!still) anim(f, [{ transform: 'translateY(-110%)' }, { transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.2,.8,.2,1)' });
-      return { t: box(f, 7, 30, 86, 52), fam: TYPE, w: 400, upper: true, ink: '#1d1812', hero: '#a3161c', left: true, size: 96, slips: true };
+      return { t: box(f, 7, 31, 86, 50), fam: TYPE, w: 400, upper: true, ink: '#1d1812', hero: '#a3161c', left: true, size: 80, slips: true };
     },
     // a love letter in copperplate, with a wax seal
     letter(c) {
@@ -505,7 +505,7 @@ export default function filmcards(root, ctx) {
     await fontsIn;
     await Promise.all([fontReady(fam, spec.w), fontReady(PLAY, 700)]);
     if (!alive()) return;
-    lyr = lyric(spec.t, l, { family: fam, weight: spec.w, lineHeight: fam === DECO ? 1.15 : fam === NEWS ? 1 : 1.1, maxSize: (spec.size || (kind === 'caption' ? 64 : kind === 'strip' ? 90 : 140)) * rand(0.8, 1.1), gap: 0.26, upper: spec.upper || fam === CINZEL || (fam === DECO && chance(0.4)) });
+    lyr = lyric(spec.t, l, { family: fam, weight: spec.w, lineHeight: fam === DECO ? 1.15 : fam === NEWS ? 1 : 1.1, maxSize: (spec.size || (kind === 'caption' ? 64 : kind === 'strip' ? 90 : 140)) * rand(0.8, 1.1), gap: 0.26, ...(spec.cut || spec.slips ? { fill: 0.84 } : {}), upper: spec.upper || fam === CINZEL || (fam === DECO && chance(0.4)) });
     // pasted-down words: each one on its own scrap, a little crooked
     if (spec.cut || spec.slips) lyr.spans.forEach((w) => {
       w.classList.add(spec.cut ? 'scrap' : 'tslip');

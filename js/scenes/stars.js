@@ -61,7 +61,8 @@ css('stars', `
 .sc-stars { background: #04050c; overflow: hidden; }
 .sc-stars canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .sc-stars .skyl { position: absolute; left: 0; top: 0; width: 0; height: 0; will-change: transform; }
-.sc-stars .cons { position: absolute; color: #eef0ff; text-shadow: 0 0 .06em #fff, 0 0 .4em rgba(150,170,255,.55); --ghost: 0; --gblur: 10px; transition: opacity .6s ease; }
+.sc-stars .cons { position: absolute; color: #eef0ff; text-shadow: 0 0 .06em #fff, 0 0 .4em rgba(150,170,255,.55); --ghost: 0; --gblur: 10px; transition: opacity .25s ease; animation: kk-cons-in .35s .28s ease-out backwards; }
+@keyframes kk-cons-in { from { opacity: 0; } }
 .sc-stars .cons.it { font-style: italic; }
 .sc-stars .cons .lw:not(.wait) { animation: kk-star-in 1.1s cubic-bezier(.2,.8,.2,1); }
 @keyframes kk-star-in { 0% { opacity: 0; filter: blur(12px); letter-spacing: .25em; } 45% { opacity: 1; filter: blur(2px) brightness(1.8); } 100% { filter: none; letter-spacing: normal; } }
@@ -84,7 +85,7 @@ css('stars', `
   clip-path: polygon(0 6%, 12% 0, 30% 5%, 52% 0, 74% 4%, 100% 0, 98% 40%, 100% 94%, 80% 100%, 58% 95%, 36% 100%, 14% 96%, 0 100%, 2% 50%); }
 .sc-stars .cons.t-label .lw:nth-child(3n+2) { background: #ffd27a; rotate: 2deg; } .sc-stars .cons.t-label .lw:nth-child(3n) { rotate: -2deg; }
 .sc-stars .cons.t-label .lw.wait { opacity: .35; }
-.sc-stars .cons.t-cutout .lw { color: #0d1028 !important; -webkit-text-stroke: .025em #f3efe6; paint-order: stroke; text-shadow: .03em .08em 0 #ff2e88, .05em .14em .14em rgba(0,0,0,.5) !important; }
+.sc-stars .cons.t-cutout .lw { color: #f3efe6 !important; text-shadow: .04em .06em 0 #ff2e88, .07em .12em 0 #14a3a0, .06em .16em .16em rgba(0,0,0,.6) !important; }
 /* looking through the telescope: everything outside the eyepiece goes black */
 .sc-stars .sky-c, .sc-stars .ground, .sc-stars .snow { transform-origin: 50% 42%; transition: scale 1.1s cubic-bezier(.6,0,.2,1); }
 .sc-stars.eye-on .sky-c { scale: 2.4; } .sc-stars.eye-on .ground { scale: 2.4; } .sc-stars.eye-on .snow { scale: 1.6; }
@@ -97,7 +98,7 @@ css('stars', `
 .sc-stars .eye .log { position: absolute; left: 50%; top: calc(42% + var(--r) + 2vmin); translate: -50% 0; font: 400 clamp(10px, 1.6vmin, 14px) / 1.4 'IBM Plex Mono', monospace; letter-spacing: .14em; color: rgba(200,210,255,.6); text-transform: uppercase; white-space: nowrap; text-align: center; }
 .sc-stars .eye .in { position: absolute; left: 50%; top: 42%; width: calc(var(--r) * 1.4); height: calc(var(--r) * .9); translate: -50% -50%; color: #f4f6ff; --ghost: .1; text-shadow: 0 0 .08em #fff, 0 0 .5em rgba(170,190,255,.8); }
 /* chorus lines can be written in the northern lights themselves */
-.sc-stars .aw { position: absolute; left: 6%; right: 6%; top: 7%; height: 46%; z-index: 2; --ghost: .12; color: transparent; transition: opacity .4s, filter .4s;
+.sc-stars .aw { position: absolute; left: 6%; right: 6%; top: 7%; height: 46%; z-index: 2; --ghost: .12; color: transparent; transition: opacity .22s, filter .22s; animation: kk-cons-in .35s .28s ease-out backwards;
   background: linear-gradient(0deg, #4dffb0 10%, #59e3ff 45%, #b98cff 80%, rgba(185,140,255,.2)); background-size: 100% 220%; -webkit-background-clip: text; background-clip: text;
   filter: drop-shadow(0 0 .25em rgba(80,255,180,.55)) drop-shadow(0 -.4em .6em rgba(150,120,255,.35)); animation: kk-aw 5s ease-in-out infinite alternate; }
 .sc-stars .aw .lw { color: transparent !important; }
@@ -290,7 +291,7 @@ export default function stars(root, ctx) {
   }
 
   function clearExtras() {
-    if (eye) { const e = eye; root.classList.remove('eye-on'); track(anim(e.el, [{ opacity: 1 }, { opacity: 0 }], { duration: 700, fill: 'forwards' })).finished.catch(() => {}).then(() => e.el.remove()); eye = null; }
+    if (eye) { const e = eye; root.classList.remove('eye-on'); track(anim(e.el, [{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: 'forwards' })).finished.catch(() => {}).then(() => e.el.remove()); eye = null; }
     if (aw) { const a = aw; a.box.classList.add('gone'); setTimeout(() => a.box.remove(), 700); aw = null; }
     if (kid) { const k = kid; track(anim(k, [{ opacity: 1 }, { opacity: 0 }], { duration: 500, fill: 'forwards' })).finished.catch(() => {}).then(() => k.remove()); kid = null; }
     if (plani) { const p = plani; track(anim(p, [{ opacity: 1 }, { opacity: 0, transform: 'scale(.9)' }], { duration: 500, fill: 'forwards' })).finished.catch(() => {}).then(() => p.remove()); plani = null; }
@@ -415,7 +416,6 @@ export default function stars(root, ctx) {
 
   function retire(f) {
     f.dying = true;
-    if (root.clientWidth < root.clientHeight) f.box.style.transitionDuration = '.6s';
     f.box.classList.add('gone');
     f.name.style.transition = 'opacity 2s'; f.name.style.opacity = 0;
   }
