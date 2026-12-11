@@ -23,6 +23,8 @@ const ITAL = "'Italiana', 'Playfair Display', serif";
 const CDECO = "'Cinzel Decorative', 'Cinzel', serif";
 const NEWS = "'Oswald', 'Arial Narrow', sans-serif";
 const OLDNEWS = "'Old Standard TT', Georgia, serif";
+const TYPE = "'Special Elite', 'Courier New', monospace";
+const SCRIPT = "'Pinyon Script', 'Playfair Display', cursive";
 const TINTS = [
   { c: '#b48a55', name: 'sepia' },
   { c: '#d6a243', name: 'amber' },
@@ -197,6 +199,19 @@ css('filmcards-collage', `
 .sc-filmcards .booth .pj { background: #3a3530 var(--gr); border-radius: 0; clip-path: ${cutPath(3)}; }
 .sc-filmcards .booth .rl { background: radial-gradient(circle, #e9e1cc 0 9%, transparent 10%), repeating-conic-gradient(#2a2622 0 30deg, #0e0c0a 30deg 60deg); clip-path: ${cutPath(1.5)}; border-radius: 0; }
 .sc-filmcards .kk-filmtape { position: absolute; z-index: 7; }
+.sc-filmcards .card.velvet { background: #5a0b13 var(--gr); background-blend-mode: multiply; }
+.sc-filmcards .card.velvet .burst { background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(255,211,106,.16) 0 5deg, transparent 5deg 10deg); }
+.sc-filmcards .tgram { position: absolute; left: 9%; right: 9%; top: 12%; bottom: 12%; background: #e8dcbc var(--gr); clip-path: ${cutPath(1)}; }
+.sc-filmcards .tg-head { position: absolute; left: 6%; right: 6%; top: 7%; padding-bottom: .3em; border-bottom: 2px solid #1d1812; font: 700 calc(var(--sw) * .03) / 1 ${OLDNEWS}; letter-spacing: .14em; color: #1d1812; text-align: center; }
+.sc-filmcards .tg-meta { position: absolute; left: 6%; top: 19%; font: 400 calc(var(--sw) * .016) / 1 ${TYPE}; color: #5a4c3a; white-space: pre; }
+.sc-filmcards .tg-stop { position: absolute; right: 6%; bottom: 7%; font: 400 calc(var(--sw) * .03) / 1 ${TYPE}; color: #a3161c; letter-spacing: .1em; }
+.sc-filmcards .tgram .lw.tslip { background: #f6eedb; padding: 0 .18em; margin: .04em .02em; rotate: var(--rot); box-shadow: .1vmin .2vmin .3vmin rgba(0,0,0,.25); }
+.sc-filmcards .letter { position: absolute; left: 12%; right: 12%; top: 8%; bottom: 8%; background: #f3ead4 var(--gr); clip-path: ${tornPath('b', 1.2)};
+  background-image: var(--gr), repeating-linear-gradient(transparent 0 calc(var(--sw) * .052), rgba(80,110,160,.22) calc(var(--sw) * .052) calc(var(--sw) * .054)); }
+.sc-filmcards .lt-to { position: absolute; left: 9%; top: 7%; font: 400 calc(var(--sw) * .05) / 1 ${SCRIPT}; color: #2a1d14; }
+.sc-filmcards .seal { position: absolute; right: 7%; bottom: 7%; width: 12%; aspect-ratio: 1; background: #8a1c1c var(--gr); background-blend-mode: multiply; clip-path: polygon(50% 0, 64% 8%, 80% 4%, 86% 20%, 100% 30%, 94% 48%, 100% 66%, 86% 76%, 80% 96%, 62% 92%, 50% 100%, 36% 92%, 18% 96%, 14% 78%, 0 68%, 6% 50%, 0 32%, 14% 22%, 20% 4%, 36% 8%); }
+.sc-filmcards .lw.scrap { display: inline-block; padding: .02em .16em; margin: .05em .04em; background-color: var(--slip); background-image: var(--gr); background-blend-mode: multiply; color: #1d1812 !important; clip-path: var(--cut); rotate: var(--rot); }
+.sc-filmcards .lw.scrap.hero { background-color: #a3161c; color: #fff4dc !important; }
 `);
 
 export default function filmcards(root, ctx) {
@@ -299,7 +314,7 @@ export default function filmcards(root, ctx) {
   size();
   const ro = new ResizeObserver(size);
   ro.observe(root);
-  const fontsIn = useFonts('Limelight', 'Abril+Fatface', 'Cinzel:wght@500;700', 'Poiret+One', 'Italiana', 'Cinzel+Decorative:wght@700', 'Oswald:wght@500;600', 'Old+Standard+TT:wght@400;700');
+  const fontsIn = useFonts('Limelight', 'Abril+Fatface', 'Cinzel:wght@500;700', 'Poiret+One', 'Italiana', 'Cinzel+Decorative:wght@700', 'Oswald:wght@500;600', 'Old+Standard+TT:wght@400;700', 'Special+Elite', 'Pinyon+Script');
 
   const setTint = (i) => { tintI = i; tint.style.backgroundColor = TINTS[i].c; };
   setTint(0);
@@ -395,8 +410,37 @@ export default function filmcards(root, ctx) {
       return { t: box(k, 8, 7, 84, 46), fam: pick([CINZEL, PLAY, POIRET]), w: 700 };
     },
     marquee(c) { const k = el('div', 'card', c); el('div', 'burst', k); el('div', 'frame', k).style.inset = '5% 5%'; corners(k); return { t: box(k, 12, 14, 76, 72), fam: DECO, w: 400, chorus: true }; },
+    // the chorus in red: a velvet card, a gold sunburst, the line in fat cream capitals
+    velvet(c) { const k = el('div', 'card velvet', c); el('div', 'burst', k); el('div', 'frame', k).style.inset = '7% 6%'; corners(k); return { t: box(k, 11, 16, 78, 68), fam: FAT, w: 400, upper: chance(0.5), ink: '#fff1d0', hero: '#ffd36a', chorus: true }; },
+    // a telegram: typed strips pasted onto a form
+    telegram(c) {
+      const k = el('div', 'card', c);
+      const f = el('div', 'tgram', k);
+      f.style.rotate = rand(-2.5, 2.5).toFixed(1) + 'deg';
+      el('div', 'tg-head', f, pick(['KOPI UNION TELEGRAPH', 'NIGHT LETTER', 'CABLEGRAM · URGENT']));
+      el('div', 'tg-meta', f, `NO. ${Math.floor(rand(100, 999))}   ${pick(['RUSH', 'COLLECT', 'PAID'])}   ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`);
+      el('div', 'tg-stop', f, 'STOP');
+      if (!still) anim(f, [{ transform: 'translateY(-110%)' }, { transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.2,.8,.2,1)' });
+      return { t: box(f, 7, 30, 86, 52), fam: TYPE, w: 400, upper: true, ink: '#1d1812', hero: '#a3161c', left: true, size: 96, slips: true };
+    },
+    // a love letter in copperplate, with a wax seal
+    letter(c) {
+      const k = el('div', 'card', c);
+      const f = el('div', 'letter', k);
+      f.style.rotate = rand(-3, 3).toFixed(1) + 'deg';
+      el('div', 'lt-to', f, pick(['My dearest,', 'Darling —', 'To you,', 'Dear heart,']));
+      el('div', 'seal', f);
+      if (!still) anim(f, [{ transform: 'scale(.6) rotate(-12deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 600, easing: 'cubic-bezier(.2,.8,.2,1)' });
+      return { t: box(f, 9, 22, 82, 62), fam: SCRIPT, w: 400, ink: '#2a1d14', hero: '#8a1c1c', size: 130, left: chance(0.5) };
+    },
+    // words cut from old playbills and glued down one by one
+    cutout(c) { const k = el('div', 'card', c); el('div', 'frame', k).style.inset = '6% 6%'; return { t: box(k, 10, 14, 80, 72), fam: pick([FAT, DECO, CINZEL]), w: 700, cut: true, size: 120 }; },
   };
-  const ORDER = ['deco', 'strip', 'caption', 'gatsby', 'dialogue', 'news', 'portrait', 'nouveau', 'caption', 'strip', 'deco', 'gatsby'];
+  const INKS = [['#f2ead6', '#e9c97a'], ['#e9c97a', '#fff3cf'], ['#f3c6bd', '#fff1e0'], ['#cfe0f0', '#ffe39a'], ['#fff8e6', '#e88a6a'], ['#e8dcc0', '#9fd1c6']];
+  const SLIPS = ['#efe4c8', '#e9c97a', '#d9a8a0', '#bcd3d0', '#f6efe0', '#c9b48a'];
+  const ORDER = ['deco', 'telegram', 'strip', 'caption', 'cutout', 'gatsby', 'dialogue', 'letter', 'news', 'portrait', 'nouveau', 'cutout', 'caption', 'telegram', 'strip', 'deco', 'letter', 'gatsby'];
+  const CHORUS = ['marquee', 'velvet', 'cutout'];
+  let lastKind = '', chorusI = 0, lastInk = -1;
   let strips = [], stripX = 0;
 
   async function onLine(l) {
@@ -434,7 +478,10 @@ export default function filmcards(root, ctx) {
       lyr = null;
       return;
     }
-    const kind = l.isChorus ? 'marquee' : ORDER[layoutI++ % ORDER.length];
+    // never the same dress twice running, the chorus included
+    let kind = l.isChorus ? CHORUS[chorusI++ % CHORUS.length] : ORDER[layoutI++ % ORDER.length];
+    if (kind === lastKind) kind = l.isChorus ? CHORUS[chorusI++ % CHORUS.length] : ORDER[layoutI++ % ORDER.length];
+    lastKind = kind;
     const c = el('div', 'lay', shot);
     c.style.cssText = 'position:absolute;inset:0';
     const spec = LAYOUTS[kind](c);
@@ -448,8 +495,10 @@ export default function filmcards(root, ctx) {
     const fam = spec.fam;
     // every card sits a touch differently: tilt, size, ink
     if (!still && kind !== 'caption' && kind !== 'news') spec.t.style.rotate = rand(-1.6, 1.6).toFixed(2) + 'deg';
-    spec.t.style.color = spec.ink || (kind === 'marquee' ? '#f0d48a' : pick(['#f2ead6', '#f2ead6', '#e8dcc0', '#fff8e6']));
-    spec.t.style.setProperty('--hero', spec.hero || (kind === 'marquee' ? '#fff3cf' : '#e9c97a'));
+    // a different ink each card
+    let ii = Math.floor(rand(0, INKS.length)); if (ii === lastInk) ii = (ii + 1) % INKS.length; lastInk = ii;
+    spec.t.style.color = spec.ink || (kind === 'marquee' ? '#f0d48a' : INKS[ii][0]);
+    spec.t.style.setProperty('--hero', spec.hero || (kind === 'marquee' ? '#fff3cf' : INKS[ii][1]));
     if (spec.track) spec.t.style.letterSpacing = spec.track + 'em';
     // the card creeps closer while it's up, like a slow push on a title stand
     if (!still) anim(c, [{ transform: 'scale(1)' }, { transform: `scale(${rand(1.02, 1.06).toFixed(3)}) translate(${rand(-1, 1).toFixed(2)}%, ${rand(-1, 1).toFixed(2)}%)` }], { duration: Math.max(1500, l.duration + 600), easing: 'linear', fill: 'forwards' });
@@ -457,6 +506,12 @@ export default function filmcards(root, ctx) {
     await Promise.all([fontReady(fam, spec.w), fontReady(PLAY, 700)]);
     if (!alive()) return;
     lyr = lyric(spec.t, l, { family: fam, weight: spec.w, lineHeight: fam === DECO ? 1.15 : fam === NEWS ? 1 : 1.1, maxSize: (spec.size || (kind === 'caption' ? 64 : kind === 'strip' ? 90 : 140)) * rand(0.8, 1.1), gap: 0.26, upper: spec.upper || fam === CINZEL || (fam === DECO && chance(0.4)) });
+    // pasted-down words: each one on its own scrap, a little crooked
+    if (spec.cut || spec.slips) lyr.spans.forEach((w) => {
+      w.classList.add(spec.cut ? 'scrap' : 'tslip');
+      if (spec.cut) { const bg = pick(SLIPS); w.style.cssText += `;--slip:${bg};--rot:${rand(-5, 5).toFixed(1)}deg;--cut:${cutPath(5)}`; }
+      else w.style.cssText += `;--rot:${rand(-1.2, 1.2).toFixed(1)}deg`;
+    });
     if (said >= 0) lyr.light(said);
     pushTo = l.isChorus ? 1 : 0;
   }

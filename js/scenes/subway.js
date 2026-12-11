@@ -264,12 +264,14 @@ css('subway-collage', `
 .sc-subway .map::before { border-radius: 0; clip-path: ${tornPath('tb', 20)}; }
 .sc-subway .map i::before { box-shadow: 0 0 0 calc(var(--u) * .3) var(--line), .15vmin .3vmin .3vmin rgba(0,0,0,.3); }
 .sc-subway .map i.here::before { box-shadow: 0 0 0 calc(var(--u) * .35) var(--line), .15vmin .3vmin .4vmin rgba(0,0,0,.35); }
-.sc-subway .ad { border-radius: 0; clip-path: ${cutPath(1.2)}; box-shadow: none; filter: drop-shadow(.3vmin .5vmin .5vmin rgba(0,0,0,.35)); rotate: -.6deg; }
-.sc-subway .ad:last-child { rotate: .8deg; }
+.sc-subway .adw { position: relative; height: 62%; filter: drop-shadow(.3vmin .5vmin .5vmin rgba(0,0,0,.35)) drop-shadow(0 1.4vmin 2vmin rgba(0,0,0,.2)); rotate: -.6deg; }
+.sc-subway .adw:last-child { rotate: .8deg; }
+.sc-subway.tall .adw { display: none; }
+.sc-subway .adw .ad { height: 100%; border-radius: 0; clip-path: ${cutPath(1.2)}; box-shadow: none; }
 .sc-subway .ad .pic { filter: contrast(1.1) saturate(.9); }
 .sc-subway .ad .pic::after { content: ''; position: absolute; inset: 0; background: ${KK_DOT}; opacity: .35; mix-blend-mode: multiply; }
 .sc-subway .ad::after { background: linear-gradient(transparent 50%, rgba(0,0,0,.7)); }
-.sc-subway .sign { border-radius: 0; background: #2c2e33 var(--gr); background-blend-mode: multiply; box-shadow: none; filter: drop-shadow(0 .5vmin .7vmin rgba(0,0,0,.35)); clip-path: ${cutPath(.8)}; }
+.sc-subway .sign { border-radius: 0; background: #2c2e33 var(--gr); background-blend-mode: multiply; box-shadow: 0 .5vmin .8vmin rgba(0,0,0,.35), 0 1.6vmin 2.4vmin rgba(0,0,0,.2); }
 .sc-subway .matrix { border-radius: 0; }
 .sc-subway .lower { background: #a9ada3 var(--gr) !important; background-blend-mode: multiply; }
 .sc-subway .win { border-radius: 0; clip-path: polygon(1% 2%, 99% 0, 100% 97%, 0 100%); }
@@ -295,7 +297,7 @@ css('subway-collage', `
 .sc-subway .pv .rod { background: #1b1a1b var(--gr); }
 .sc-subway .pv .lamp.on { box-shadow: none; }
 .sc-subway .kk-tape { z-index: 8; }
-.sc-subway .tvm { border-radius: 0 !important; background: #4a4d55 var(--gr) !important; background-blend-mode: multiply; box-shadow: none !important; clip-path: ${cutPath(.8)}; filter: drop-shadow(.5vmin .9vmin 1vmin rgba(0,0,0,.45)); }
+.sc-subway .tvm { border-radius: 0 !important; background: #4a4d55 var(--gr) !important; background-blend-mode: multiply; box-shadow: .5vmin .9vmin 1.2vmin rgba(0,0,0,.45), 0 2vmin 3vmin rgba(0,0,0,.25) !important; }
 .sc-subway .tvm .scr { border-radius: 0; background: #0f2a4a var(--gr); background-blend-mode: screen; box-shadow: none; }
 .sc-subway .tvm .btn { border-radius: 0; background-image: var(--gr); background-blend-mode: multiply; box-shadow: none; clip-path: ${cutPath(2)}; }
 .sc-subway .tvm .btn:nth-child(odd) { rotate: -.5deg; } .sc-subway .tvm .btn:nth-child(even) { rotate: .6deg; }
@@ -310,9 +312,10 @@ export default function subway(root, ctx) {
   const car = el('div', 'car', stage);
   const ceil = el('div', 'ceil', car);
   const map = el('div', 'map', ceil);
-  const ads = [0, 1].map(() => el('div', 'ad', ceil));
+  // each advert sits in a wrapper that carries its paper shadow, so the cut edge doesn't clip it away
+  const ads = [0, 1].map(() => el('div', 'ad', el('div', 'adw', ceil)));
   const sign = el('div', 'sign', ceil);
-  ceil.insertBefore(sign, ads[1]);
+  ceil.insertBefore(sign, ads[1].parentNode);
   const matrix = el('div', 'matrix', sign);
   const top = el('div', 'top', matrix);
   const stop = el('span', null, top);

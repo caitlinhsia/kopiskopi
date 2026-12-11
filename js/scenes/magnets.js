@@ -15,8 +15,9 @@
 // with a word of the line on its label, spinning as its word is sung. When
 // the chorus is over the door thunks shut. Door moves, the camera and the
 // hand all run on the song clock, so pausing freezes them.
-import { el, css, anim, rand, randi, pick, sequencer, fontReady, useFonts, measure, clamp, lyric, chance } from './lib.js';
+import { el, css, anim, rand, randi, pick, sequencer, fontReady, useFonts, measure, clamp, lyric, chance, cutPath } from './lib.js';
 import { artCycler, applyLook } from './art.js';
+import { treatOpts, dress, tear } from './papertext.js';
 
 const SERIF = "'Playfair Display', Georgia, serif";
 const TOY = "'Fredoka', 'Inter Tight', sans-serif";
@@ -263,6 +264,30 @@ css('magnets-paper', `
 .sc-magnets .box .bd::before { background: #f4eee2; background-image: ${PG}, ${SIDE}; }
 .sc-magnets .apple .bd { background: #d8262b; background-image: ${PG}; border-radius: 46% 50% 44% 48% / 50% 52% 44% 46%; }
 .sc-magnets .egg .bd { background: #f6ecd8; background-image: ${PG}; }
+/* a retro fridge cut from mint card, so the cut edges show white; layered paper depth on the doors */
+.sc-magnets .body { background-color: #8fc6b0; }
+.sc-magnets .face { background-color: #a9d6c2; --core: .5vmin; }
+.sc-magnets .back { background-color: #98cbb5; }
+.sc-magnets .face::after { content: ''; position: absolute; left: 4%; right: 4%; bottom: 3%; height: 5%; background: rgba(40,80,64,.16); background-image: ${PG};
+  clip-path: polygon(0 30%, 10% 0, 22% 40%, 35% 5%, 48% 35%, 60% 0, 74% 40%, 88% 8%, 100% 30%, 100% 100%, 0 100%); }
+.sc-magnets .handle { background-color: #f3efe3; }
+.sc-magnets .recipe { position: absolute; left: 7%; top: 78%; width: 24%; height: 15%; transform: translateZ(1.5px); rotate: -6deg; background: #f1ead6; background-image: ${PG};
+  padding: 4% 3%; display: flex; flex-direction: column; gap: 8%; filter: drop-shadow(0 .3vmin .4vmin rgba(15,8,4,.3)); }
+.sc-magnets .recipe b { font: 400 calc(var(--fw) * .028)/1 'Special Elite', monospace; color: #2a2620; letter-spacing: .05em; }
+.sc-magnets .recipe i { height: 3px; background: rgba(40,36,30,.35); width: calc(60% + var(--w, 30%)); }
+.sc-magnets .recipe i:nth-child(odd) { width: 80%; }
+.sc-magnets .recipe i:nth-child(3n) { width: 55%; }
+.sc-magnets .recipe::after { content: ''; position: absolute; left: 30%; top: -5%; width: 40%; height: 12%; background: rgba(238,228,196,.85); background-image: ${PG}; rotate: 4deg; }
+.sc-magnets .menu .mtape { position: absolute; right: -10%; top: -4%; width: 44%; height: 12%; rotate: 32deg; background: rgba(238,228,196,.85); background-image: ${PG};
+  clip-path: polygon(0 10%, 4% 0, 100% 0, 97% 50%, 100% 100%, 6% 96%, 0 100%, 3% 50%); }
+.sc-magnets .menu .ph { position: relative; }
+.sc-magnets .menu .ph::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle, rgba(0,0,0,.6) 0 30%, transparent 34%) 0 0 / 4px 4px; mix-blend-mode: multiply; opacity: .35; pointer-events: none; }
+/* words cut from the post, or written on a whiteboard magnet sheet */
+.sc-magnets .txt.sheet-marker { background: #fbfaf5; background-image: ${PG}; padding: 3%; box-shadow: 0 .3vmin .6vmin rgba(0,0,0,.25); }
+.sc-magnets .txt.sheet-marker .lw { color: var(--pt-ink); }
+.sc-magnets .txt.sheet-stamp { background: #efe6cf; background-image: ${PG}; padding: 3%; }
+.sc-magnets .txt.pt .lw { filter: drop-shadow(0 .05em .06em rgba(0,0,0,.3)); }
+.sc-magnets .txt.pt-stamp .lw, .sc-magnets .txt.pt-marker .lw { filter: none; }
 `);
 
 // a kid's crayon picture: a sun, a house, a rainbow or people, a flower
@@ -307,6 +332,13 @@ export default function magnets(root, ctx) {
   el('div', 'handle', fface);
   const door = el('div', 'door', fridge);
   const face = el('div', 'face', door);
+  // the doors are cut from coloured card: a scissor-cut edge with the white core showing
+  tear(fface, 'trbl', 0.5); tear(face, 'trbl', 0.5);
+  // tape and a torn photocopy of a recipe holding up the cover and the list
+  const recipe = el('div', 'recipe', face);
+  tear(recipe, 'trbl', 2);
+  el('b', null, recipe, pick(['NAN’S CURRY', 'KAYA TOAST', 'LAKSA', 'PANCAKES']));
+  for (let i = 0; i < 3; i++) el('i', null, recipe);
   const back = el('div', 'back', door);
   el('div', 'handle', face);
   [0.08, 0.38, 0.68].forEach((y, r) => {
@@ -325,6 +357,7 @@ export default function magnets(root, ctx) {
   const art = el('img', null, el('div', 'ph', menu));
   art.alt = '';
   el('i', 'pin', menu);
+  el('i', 'mtape', menu);
   const pad = el('div', 'pad', fface);
   el('i', 'pin red', pad);
   el('h6', null, pad, pick(['to get:', 'shopping', 'don’t forget', 'list!!']));
@@ -452,11 +485,12 @@ export default function magnets(root, ctx) {
 
   /* ---------- verses: magnets on the door ---------- */
   async function magnetsFor(l) {
-    const styles = ['tiles', 'tiles', 'poetry', 'dymo', 'toy'].filter((s) => s !== lastStyle);
-    const style = l.words.join(' ').length > 46 ? pick(['tiles', 'poetry']) : pick(styles);
+    // the fridge's own magnets, or words cut out of the post: ransom scraps, magazine words, stamps, marker on a whiteboard sheet
+    const styles = ['tiles', 'tiles', 'poetry', 'dymo', 'toy', 'ransom', 'cutout', 'stamp', 'marker'].filter((s) => s !== lastStyle);
+    const style = l.words.join(' ').length > 46 ? pick(['tiles', 'poetry', 'cutout'].filter((s) => s !== lastStyle)) : pick(styles);
     lastStyle = style;
-    const fam = { tiles: SERIF, poetry: SANS, dymo: DYMO, toy: TOY }[style];
-    await fontReady(fam, 700);
+    const fam = { tiles: SERIF, poetry: SANS, dymo: DYMO, toy: TOY }[style] || treatOpts(style).family;
+    await fontReady(fam.split(',')[0].replace(/'/g, ''), { tiles: 700, poetry: 700, dymo: 700, toy: 700 }[style] || treatOpts(style).weight);
     return { style, fam };
   }
   function clearTxt() {
@@ -478,8 +512,12 @@ export default function magnets(root, ctx) {
     txt.style.rotate = rand(-3, 3).toFixed(1) + 'deg';
     if (style === 'dymo') txt.style.setProperty('--tape', pick(['#c4161c', '#1b1b1b', '#1d4fa8', '#1e7a3c']));
     txt.style.setProperty('--hero', pick(['#c4161c', '#1d4fa8', '#121212']));
-    lyr = lyric(txt, l, { entrance: false, family: fam, weight: 700, lineHeight: 1.35, maxSize: 140, gap: style === 'toy' ? 0.5 : 0.34, fill: 0.9, upper: style === 'dymo' });
-    lyr.spans.forEach((s) => {
+    const pt = !['tiles', 'poetry', 'dymo', 'toy'].includes(style);
+    if (pt) txt.classList.add('sheet-' + style);
+    lyr = lyric(txt, l, pt ? { ...treatOpts(style, { maxSize: 140 }), entrance: false } : { entrance: false, family: fam, weight: 700, lineHeight: 1.35, maxSize: 140, gap: style === 'toy' ? 0.5 : 0.34, fill: 0.9, upper: style === 'dymo' });
+    if (pt) dress(txt, style);
+    if (style === 'tiles') lyr.spans.forEach((s) => { s.style.clipPath = cutPath(2.5); });
+    if (!pt) lyr.spans.forEach((s) => {
       s.style.setProperty('--r', rand(-5, 5).toFixed(1) + 'deg');
       if (style === 'toy') {
         const word = s.textContent;

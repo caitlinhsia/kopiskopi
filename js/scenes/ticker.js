@@ -109,8 +109,8 @@ css('ticker', `
 .sc-ticker .map .ttl { position: absolute; left: 5%; top: 13%; color: #fff; font: 700 clamp(22px, 5vmin, 54px) ${STRAP}; letter-spacing: .04em; }
 .sc-ticker.tall .wall { left: -10%; right: -10%; top: 14%; height: 34%; }
 .sc-ticker.tall .desk { left: 2%; right: 2%; bottom: 34%; }
-.sc-ticker.tall .anchor { left: 50%; width: 30%; bottom: 48%; }
-.sc-ticker.tall .ots { width: 56%; top: 14%; }
+.sc-ticker.tall .anchor { left: 64%; width: 30%; bottom: 48%; }
+.sc-ticker.tall .ots { left: 3%; width: 38%; top: 13%; }
 .sc-ticker.tall .third, .sc-ticker.tall .third.left { left: 3%; right: 3%; }
 .sc-ticker.tall .full .big { max-width: 90%; top: 16%; }
 .sc-ticker.tall .strip .wx { display: none; }

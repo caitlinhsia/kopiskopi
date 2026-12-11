@@ -9,6 +9,13 @@
 import { el, css, anim, rand, chance, pick, sequencer, clamp, fontReady, useFonts, noise, lyric } from './lib.js';
 import { coversFor } from './art.js';
 
+
+// the collage: the desk, the wall, the machine and the phone are cut from card and
+// paper (grain, cut edges, tape, soft paper shadows) instead of chrome and glow
+const WGRAIN = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="220" height="220"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .35  0 0 0 0 .3  0 0 0 0 .25  0 0 0 .55 0"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>')}")`;
+const WCUT = 'drop-shadow(0 4px 5px rgba(10,6,2,.45)) drop-shadow(0 18px 26px rgba(10,6,2,.32))';
+const WP = (c) => `background: ${c}; background-image: ${WGRAIN}; background-blend-mode: multiply;`;
+
 css('typewriter', `
 .sc-typewriter { overflow: hidden; background: #160d07; }
 .sc-typewriter::after { content: ''; position: absolute; inset: 0; z-index: 4; pointer-events: none; background: radial-gradient(ellipse at 55% 40%, transparent 45%, rgba(0,0,0,.6)); }
@@ -239,6 +246,48 @@ css('typewriter', `
 .sc-typewriter .dy .sent::after { content: ''; position: absolute; left: -4%; right: -4%; top: 48%; height: 2px; background: #b98a5a; z-index: 30; box-shadow: 0 1px 1px rgba(0,0,0,.4); }
 @media (prefers-reduced-motion: reduce) { .sc-typewriter .wall .note { transition: none; } }
 `);
+css('typewriter-collage', `
+.sc-typewriter::after { background: none; }
+.sc-typewriter .world { ${WP('#6a4429')} background-image: ${WGRAIN}, repeating-linear-gradient(92deg, rgba(0,0,0,.1) 0 2px, transparent 2px 13px); }
+.sc-typewriter .lamp::before { ${WP('#2a5a46')} }
+.sc-typewriter .lamp::after { background: #fff1c2; filter: none; border-radius: 50% / 40%; opacity: .9; }
+.sc-typewriter .shadow { background: rgba(0,0,0,.28); filter: none; clip-path: ellipse(48% 34% at 50% 50%); }
+.sc-typewriter .paper { box-shadow: none; filter: ${WCUT}; background-image: ${WGRAIN} !important; background-blend-mode: multiply; }
+.sc-typewriter .platen { ${WP('#1d1d1d')} box-shadow: none; }
+.sc-typewriter .platen::before, .sc-typewriter .platen::after { ${WP('#3a3a3a')} box-shadow: none; }
+.sc-typewriter .lever { ${WP('#c9c6be')} box-shadow: none; filter: drop-shadow(0 4px 3px rgba(0,0,0,.4)); }
+.sc-typewriter .lever::before { ${WP('#b8b4ab')} }
+.sc-typewriter .body { ${WP('#25483a')} }
+.sc-typewriter .body::before { background: rgba(240,230,210,.35); height: 2px; }
+.sc-typewriter .body::after { content: ''; position: absolute; inset: 12px 9% 12px; clip-path: inherit; border-top: 2px dashed rgba(240,230,210,.18); }
+.sc-typewriter .spool { filter: none; }
+.sc-typewriter .badge { color: #efe0b0; text-shadow: none; font-family: 'Special Elite', 'Courier Prime', monospace; }
+.sc-typewriter .guide { background: rgba(220,230,240,.25); }
+.sc-typewriter .key { ${WP('#1b1b1b')} box-shadow: 0 0 0 4px #e8e2d2, 0 9px 0 2px rgba(0,0,0,.55); border-radius: 48% 52% 50% 50% / 50% 48% 52% 50%; }
+.sc-typewriter .key.down { box-shadow: 0 0 0 4px #e8e2d2, 0 3px 0 2px rgba(0,0,0,.55); }
+.sc-typewriter .space { ${WP('#d8d2c2')} box-shadow: 0 8px 0 rgba(0,0,0,.55); }
+.sc-typewriter .bar { background: #bdb8ad; }
+.sc-typewriter .ding { text-shadow: none; font-family: 'Permanent Marker', cursive; color: #ffe08a; }
+.sc-typewriter .dy .book { ${WP('#6e2a63')} box-shadow: none; filter: ${WCUT}; border-radius: 12px 9px 11px 10px; }
+.sc-typewriter .ph { ${WP('#141416')} box-shadow: none; filter: ${WCUT}; border-radius: 16% 14% 15% 15% / 7.6% 7% 7.4% 7.6%; }
+.sc-typewriter .ph .note .hd i { background: #2fc556; }
+.sc-typewriter .wall { ${WP('#2c2620')} background-image: ${WGRAIN}, repeating-linear-gradient(90deg, rgba(255,255,255,.035) 0 3px, transparent 3px 60px); }
+.sc-typewriter .wall::after { ${WP('#5b3e28')} box-shadow: none; }
+.sc-typewriter .wall .lights { background: radial-gradient(circle at 50% 70%, #ffe7a3 0 7%, transparent 7.5%) 0 0 / 4.2% 100% repeat-x; filter: none; }
+.sc-typewriter .wall .board { box-shadow: none; filter: ${WCUT}; }
+.sc-typewriter .wall .note { box-shadow: none; filter: drop-shadow(0 6px 6px rgba(0,0,0,.4)); }
+.sc-typewriter .wall .scrib { box-shadow: none; filter: drop-shadow(0 4px 4px rgba(0,0,0,.35)); }
+.sc-typewriter .dy .snap { box-shadow: none; filter: drop-shadow(1px 4px 4px rgba(0,0,0,.3)); }
+.sc-typewriter .tw-tape { position: absolute; z-index: 7; }
+/* collage entries in the diary: cut-out magazine letters, embossed label tape */
+.sc-typewriter .dy .entry.clip .txt .lw { display: inline-block; padding: .04em .14em 0; margin: .03em .03em; color: #1a1714; background: #efe6d2; background-image: ${WGRAIN}; background-blend-mode: multiply; rotate: -2deg; clip-path: polygon(3% 5%, 97% 0, 100% 94%, 0 100%); filter: none; }
+.sc-typewriter .dy .entry.clip .txt .lw:nth-child(4n+2) { background-color: #d6336c; color: #fff6ea; rotate: 3deg; font-family: 'Abril Fatface', serif; }
+.sc-typewriter .dy .entry.clip .txt .lw:nth-child(4n+3) { background-color: #1f8a86; color: #fff6ea; rotate: -3.5deg; font-family: 'Special Elite', monospace; }
+.sc-typewriter .dy .entry.clip .txt .lw:nth-child(4n) { background-color: #f2c94c; rotate: 1.5deg; font-family: 'Shrikhand', serif; }
+.sc-typewriter .dy .entry.clip .txt .lw.wait { opacity: .18; }
+.sc-typewriter .dy .entry.dymo .txt .lw { display: inline-block; padding: .14em .3em .06em; margin: .06em .02em; color: #fff8ee; background: var(--dymo, #c8302a); letter-spacing: .08em; text-shadow: 0 1px 0 rgba(0,0,0,.25); border-radius: 2px; }
+.sc-typewriter .dy .entry.dymo .txt .lw.wait { opacity: .2; }
+`);
 
 const ROWS = ['1234567890', 'QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM,.'];
 const MAX_COLS = 22;
@@ -305,7 +354,7 @@ const CONTACTS = ['Mum', 'Jess', 'him', 'Bestie', 'Dad', 'Unknown', 'Kai', 'Nat'
 export default function typewriter(root, ctx) {
   root.classList.add('sc-typewriter');
   useFonts('Cutive+Mono', 'Indie+Flower', 'Patrick+Hand', 'Gloria+Hallelujah', 'Nanum+Pen+Script', 'Sue+Ellen+Francisco', 'Shadows+Into+Light',
-    'Xanh+Mono', 'Syne+Mono', 'Anonymous+Pro:wght@700', 'IBM+Plex+Mono:wght@500', 'Reenie+Beanie', 'Kalam', 'Covered+By+Your+Grace', 'Nothing+You+Could+Do');
+    'Xanh+Mono', 'Syne+Mono', 'Anonymous+Pro:wght@700', 'IBM+Plex+Mono:wght@500', 'Reenie+Beanie', 'Kalam', 'Covered+By+Your+Grace', 'Nothing+You+Could+Do', 'Archivo+Black', 'Rubik+Mono+One', 'Abril+Fatface', 'Shrikhand', 'Special+Elite', 'Permanent+Marker');
   const cam = el('div', 'cam', root);
   const world = el('div', 'world', cam);
   const twSt = el('div', 'station tw', world);
@@ -776,8 +825,11 @@ export default function typewriter(root, ctx) {
       // nothing else gets written inside the space it took
       slots = slots.filter((s) => s[0] !== page || s[2] >= y + h - 2 || s[2] + s[4] <= y + 2);
     }
-    const entry = el('div', 'entry' + (l.isChorus ? ' chorus' : ''), page);
-    const hand = l.isChorus ? pick([HANDS[0], HANDS[3], HANDS[1]]) : pick(HANDS);
+    // now and then the line is pasted in instead: magazine cut-outs, or label tape
+    const paste = l.words.length <= 9 && chance(l.isChorus ? 0.3 : 0.18) ? pick(['clip', 'dymo']) : '';
+    const entry = el('div', 'entry' + (l.isChorus ? ' chorus' : '') + (paste ? ' ' + paste : ''), page);
+    const hand = paste === 'clip' ? { fam: "'Archivo Black', sans-serif", w: 400, lh: 1.4 } : paste === 'dymo' ? { fam: "'Rubik Mono One', sans-serif", w: 400, lh: 1.6 } : l.isChorus ? pick([HANDS[0], HANDS[3], HANDS[1]]) : pick(HANDS);
+    if (paste === 'dymo') entry.style.setProperty('--dymo', pick(['#c8302a', '#1d1d1f', '#2a56b8', '#1f7a4a']));
     const pen = pick(PENS);
     entry.style.setProperty('--pen', pen);
     entry.style.setProperty('--hero', pick(PENS.filter((p) => p !== pen)));
@@ -788,7 +840,7 @@ export default function typewriter(root, ctx) {
     if (chance(0.45)) doodle(entry);
     await Promise.race([fontReady(hand.fam.split(',')[0], hand.w), wait(1200)]);
     if (!alive()) return;
-    dcur.lyr = lyric(txt, l, { family: hand.fam, weight: hand.w, lineHeight: hand.lh, maxSize: l.isChorus ? 150 : 110, gap: 0.24, fill: 0.96 });
+    dcur.lyr = lyric(txt, l, { family: hand.fam, weight: hand.w, lineHeight: hand.lh, maxSize: paste ? 70 : l.isChorus ? 150 : 110, gap: paste ? 0.36 : 0.24, fill: paste ? 0.86 : 0.96 });
     if (said >= 0) dcur.lyr.light(said);
     if (l.isChorus) {
       const kw = l.keywords?.[0]?.kind;

@@ -19,6 +19,7 @@
 // fly across, and pages carry margin doodles. The camera changes place at
 // the song's seams.
 import { el, css, anim, out, rand, randi, pick, chance, sequencer, fitRows, fontReady, useFonts, clamp, svg, canvas, lyric } from './lib.js';
+import { nextTreat, treatOpts, dress, tear } from './papertext.js';
 
 const HANDS = [
   { fam: "'Caveat'", w: 700, lh: 1.05 },
@@ -610,7 +611,7 @@ export default function chalkboard(root, ctx) {
     return best;
   }
 
-  let doomed = [];
+  let doomed = [], lastBoard = '', lastTreat = '';
   async function write(line, alive) {
     const BW = board.clientWidth, BH = board.clientHeight;
     const big = !!line.isChorus;
@@ -621,12 +622,14 @@ export default function chalkboard(root, ctx) {
     else if (live.length >= 3) { erase([live[0]]); live = live.slice(1); await wait(0.3); }
     if (!alive()) return;
     // how this line goes up: plain, block capitals, a numbered question, therefore, or framed
-    const style = big ? 'big' : pick(['plain', 'plain', 'caps', 'q', 'maths', 'frame']);
+    // giant: one word huge in coloured chalk; rainbow: a chalk colour per word; tiny: small print in a corner, the camera leans right in
+    const style = big ? 'big' : pick(['plain', 'caps', 'q', 'maths', 'frame', 'giant', 'rainbow', 'tiny'].filter((x) => x !== lastBoard));
+    lastBoard = style;
     const hand = big ? BIG : style === 'caps' ? pick(CAPS) : HANDS[handIdx = (handIdx + 1 + Math.floor(rand(0, HANDS.length - 1))) % HANDS.length];
     await fontReady(hand.fam, hand.w);
     if (!alive()) return;
     const c = big ? pick(COLORS) : chance(0.25) ? pick(COLORS) : WHITE;
-    const wFrac = big ? 0.86 : rand(0.48, 0.66), hFrac = big ? 0.6 : rand(0.24, 0.36);
+    const wFrac = big ? 0.86 : style === 'tiny' ? 0.3 : style === 'giant' ? 0.74 : rand(0.48, 0.66), hFrac = big ? 0.6 : style === 'tiny' ? 0.15 : style === 'giant' ? 0.46 : rand(0.24, 0.36);
     const maxW = BW * wFrac, maxH = BH * hFrac;
     const words = line.words;
     const text = style === 'caps' ? words.join(' ').toUpperCase() : words.join(' ');
@@ -638,7 +641,7 @@ export default function chalkboard(root, ctx) {
       pos = spot(BW, BH, maxW, hgt);
       if (pos.overlap > 0 && live.length) { const old = live[0]; const r = rel(old); doomed.push(old); pos = { x: clamp(r.x, BW * 0.06, BW * 0.95 - maxW), y: clamp(r.y, BH * 0.1, BH * 0.9 - hgt) }; }
     }
-    const holder = el('div', 'ln' + (style === 'caps' ? ' caps' : ''), board);
+    const holder = el('div', 'ln' + (style === 'caps' ? ' caps' : '') + (style === 'giant' || style === 'tiny' ? ' ' + style : ''), board);
     Object.assign(holder.style, { left: pos.x + 'px', top: pos.y + 'px', width: maxW + 'px', height: hgt * 1.12 + 'px' });
     holder.style.setProperty('--c', c);
     holder.style.setProperty('--ljust', big ? 'center' : pick(['flex-start', 'flex-start', 'center']));
@@ -656,6 +659,14 @@ export default function chalkboard(root, ctx) {
     holder.style.alignContent = 'flex-start';
     let fsz = size;
     for (let i = 0; i < 14 && (holder.scrollHeight > holder.clientHeight + 2 || holder.scrollWidth > holder.clientWidth + 2); i++) { fsz *= 0.93; holder.style.fontSize = fsz + 'px'; }
+    if (style === 'rainbow') { const o = Math.floor(rand(0, COLORS.length)); spans.forEach((sp, i) => sp.style.setProperty('--c', COLORS[(o + i) % COLORS.length])); }
+    if (style === 'giant') {
+      let gi = 0; words.forEach((w, i) => { if (w.replace(/\W/g, '').length > words[gi].replace(/\W/g, '').length) gi = i; });
+      if (line.kw) { const k = Object.keys(line.kw).map(Number)[0]; if (k != null && k < words.length) gi = k; }
+      spans[gi].classList.add('giant1'); spans[gi].style.setProperty('--c', pick(COLORS));
+      for (let i = 0; i < 14 && (holder.scrollHeight > holder.clientHeight + 2 || holder.scrollWidth > holder.clientWidth + 2); i++) { fsz *= 0.93; holder.style.fontSize = fsz + 'px'; }
+    }
+    if (style === 'tiny') el('div', 'tag', holder, pick(['(small print)', 'p.s.', 'psst —', 'footnote:', '*']));
     if (style === 'q') el('div', 'tag', holder, pick([`Q${qn++}.`, 'notes:', 'remember!', `p. ${randi(12, 140)}`, 'NB', 'homework:']));
     if (style === 'maths') el('div', 'therefore', holder, '∴');
     lines.push(holder);
@@ -664,7 +675,7 @@ export default function chalkboard(root, ctx) {
     const fr = frame.getBoundingClientRect(), rr = root.getBoundingClientRect(), k = scale();
     const bx = (fr.left - rr.left) / k + frame.clientLeft + 16, by = (fr.top - rr.top) / k + 16;
     if (big) frameOn(W / 2, H / 2, 1.02);
-    else frameOn(bx + pos.x + maxW / 2, by + pos.y + hgt / 2, W < H ? 1.08 : rand(1.08, 1.16));
+    else frameOn(bx + pos.x + maxW / 2, by + pos.y + hgt / 2, style === 'tiny' ? (W < H ? 1.5 : 1.7) : W < H ? 1.08 : rand(1.08, 1.16));
     chalk.style.opacity = 1;
     if (!line.wordTimes?.length) {
       const per = clamp((line.duration * 0.6) / Math.max(1, words.length), 90, 500);
@@ -800,7 +811,13 @@ export default function chalkboard(root, ctx) {
     txt.style.setProperty('--lalign', 'left');
     txt.style.rotate = rand(-2.5, 2).toFixed(1) + 'deg';
     sheet.txt = txt;
-    sheet.lyr = lyric(txt, line, { entrance: false, family: hand.fam, weight: hand.w, lineHeight: hand.lh, maxSize: bx.h * (kind === 'card' ? 0.24 : 0.18) * (hand.max || 1), gap: 0.3, fill: 0.96 });
+    const base = { entrance: false, family: hand.fam, weight: hand.w, lineHeight: hand.lh, maxSize: bx.h * (kind === 'card' ? 0.24 : 0.18) * (hand.max || 1), gap: 0.3, fill: 0.96 };
+    // some pages are stamped, scrawled in marker, captioned small or pasted up from cut-out words
+    const tr = !big && chance(0.45) ? nextTreat(lastTreat, ['stamp', 'marker', 'caption', 'ransom', 'cutout', 'label']) : null;
+    lastTreat = tr || 'pen';
+    if (tr) await fontReady(treatOpts(tr).family.split(',')[0].replace(/'/g, ''), treatOpts(tr).weight);
+    sheet.lyr = lyric(txt, line, tr ? { ...treatOpts(tr, base), entrance: false } : base);
+    if (tr) dress(txt, tr);
     return sheet;
   }
 
@@ -971,7 +988,14 @@ export default function chalkboard(root, ctx) {
         box.style.setProperty('--ink', pick(INKS)[0]);
       }
       box.style.setProperty('--ljust', pick(['center', 'flex-start']));
-      lyr = lyric(box, line, { entrance: false, family: hand.fam, weight: hand.w, lineHeight: hand.lh, maxSize: h * 0.2 * (hand.max || 1), gap: 0.3, fill: 0.95 });
+      const base = { entrance: false, family: hand.fam, weight: hand.w, lineHeight: hand.lh, maxSize: h * 0.2 * (hand.max || 1), gap: 0.3, fill: 0.95 };
+      // notices get pasted-up type; locker notes stay handwritten more often
+      const tr = chance(kind === 'notice' ? 0.7 : 0.35) ? nextTreat(lastTreat, kind === 'notice' ? ['ransom', 'stamp', 'label', 'poster', 'cutout', 'stencil'] : ['marker', 'caption', 'ransom', 'label']) : null;
+      lastTreat = tr || 'pen';
+      if (tr) { await fontReady(treatOpts(tr).family.split(',')[0].replace(/'/g, ''), treatOpts(tr).weight); if (!alive()) return; }
+      lyr = lyric(box, line, tr ? { ...treatOpts(tr, base), entrance: false } : base);
+      if (tr) dress(box, tr);
+      tear(card, kind === 'notice' ? pick(['b', 'tb', 'trbl']) : 'trbl', 1.4);
       c = { kind, el: card, rot };
       focus = [x + w / 2, y + h / 2];
       if (kind === 'notice') anim(card, [{ transform: `translateY(-40%) rotate(${rot - 8}deg) scale(1.05)`, opacity: 0 }, { transform: `rotate(${rot + 1.5}deg)`, opacity: 1, offset: 0.7 }, { transform: `rotate(${rot}deg)` }], { duration: still.matches ? 1 : 700, easing: 'ease-out' });

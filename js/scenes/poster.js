@@ -90,10 +90,10 @@ css('poster', `
 .sc-poster .scrap { position: absolute; pointer-events: none; }
 .sc-poster .pwall { background: #7a6a58; }
 .sc-poster .pwall::before { background: repeating-linear-gradient(0deg, rgba(0,0,0,.14) 0 2px, transparent 2px 6vmin), repeating-linear-gradient(90deg, rgba(0,0,0,.1) 0 2px, transparent 2px 12vmin), radial-gradient(ellipse at 30% 20%, rgba(255,240,215,.18), transparent 60%) !important; }
-.sc-poster .bill { box-shadow: none; filter: drop-shadow(.3vmin .5vmin .6vmin rgba(0,0,0,.4)); }
-.sc-poster .bill.old { filter: saturate(.75) brightness(.9) drop-shadow(.2vmin .3vmin .3vmin rgba(0,0,0,.3)); }
-.sc-poster .pin { position: absolute; pointer-events: none; z-index: 3; }
-.sc-poster .pin .staple { position: absolute; top: 2%; width: 3vmin; height: .6vmin; background: linear-gradient(#e8e8e4, #8d8d88); box-shadow: .1vmin .2vmin .2vmin rgba(0,0,0,.45); translate: -50% 0; }
+.sc-poster .billw { position: absolute; filter: drop-shadow(.3vmin .5vmin .6vmin rgba(0,0,0,.4)) drop-shadow(0 1.2vmin 2vmin rgba(0,0,0,.18)); }
+.sc-poster .billw.old { filter: drop-shadow(.2vmin .3vmin .3vmin rgba(0,0,0,.3)); }
+.sc-poster .bill { box-shadow: none; }
+.sc-poster .billw .staple { z-index: 2; position: absolute; top: 2%; width: 3vmin; height: .6vmin; background: linear-gradient(#e8e8e4, #8d8d88); box-shadow: .1vmin .2vmin .2vmin rgba(0,0,0,.45); translate: -50% 0; }
 .sc-poster .zpage { box-shadow: none; filter: drop-shadow(.6vmin 1vmin 1.4vmin rgba(0,0,0,.45)); }
 .sc-poster .sbg .card { border-radius: 0; box-shadow: none; filter: drop-shadow(.5vmin .8vmin 1vmin rgba(0,0,0,.4)); }
 .sc-poster .sbg .card i { border-radius: 0; }
@@ -587,8 +587,11 @@ export default function poster(root, ctx) {
     const bh = Math.min(H - m - bottom, bw * rand(1.15, 1.42));
     const x = old ? rand(-0.2, 0.85) * W : m + rand(0, Math.max(0, W - 2 * m - bw));
     const y = old ? rand(-0.2, 0.6) * H : m * 0.6 + rand(0, Math.max(0, H - bottom - m * 0.6 - bh));
-    const b = el('div', 'bill' + (old ? ' old' : ''), pwall);
-    b.style.cssText = `left:${x}px; top:${y}px; width:${bw}px; height:${bh}px; background:${d.bg(pal)}; color:${d.ink(pal)}; rotate:${rand(-4, 4).toFixed(1)}deg; clip-path:${chance(0.6) ? tornPath(pick(['b', 'rb', 'lb', 'trbl']), 1.4) : cutPath(0.8)};`;
+    // the wrapper carries the poster's place, tilt, paper shadow and tape; the bill inside is cut or torn
+    const bw8 = el('div', 'billw' + (old ? ' old' : ''), pwall);
+    bw8.style.cssText = `left:${x}px; top:${y}px; width:${bw}px; height:${bh}px; rotate:${rand(-4, 4).toFixed(1)}deg;`;
+    const b = el('div', 'bill' + (old ? ' old' : ''), bw8);
+    b.style.cssText = `inset:0; background:${d.bg(pal)}; color:${d.ink(pal)}; clip-path:${chance(0.6) ? tornPath(pick(['b', 'rb', 'lb', 'trbl']), 1.4) : cutPath(0.8)};`;
     if (d.photo && pic) { const ph = el('div', 'bp', b); ph.style.cssText = `top:0; height:46%; background-image:url("${pic.url}");`; }
     const top = d.photo ? 0.5 : 0.12;
     const bt = el('div', 'bt', b);
@@ -605,15 +608,11 @@ export default function poster(root, ctx) {
     if (old && chance(0.5)) tear(b, false);
     // pinned up: tape on the top corners, or a pair of staples
     if (!old) {
-      const holder = el('div', 'pin', pwall);
-      holder.style.cssText = `left:${x}px; top:${y}px; width:${bw}px; height:${bh}px; rotate:${b.style.rotate};`;
-      if (chance(0.6)) { tape(holder, { x: 10, y: 0, rot: rand(-30, -15), w: '9vmin' }); tape(holder, { x: 90, y: 0, rot: rand(15, 30), w: '9vmin' }); }
-      else for (const sx of [12, 88]) { const st = el('i', 'staple', holder); st.style.left = sx + '%'; }
-      b.pin = holder;
+      if (chance(0.6)) { tape(bw8, { x: 10, y: 0, rot: rand(-30, -15), w: '9vmin' }); tape(bw8, { x: 90, y: 0, rot: rand(15, 30), w: '9vmin' }); }
+      else for (const sx of [12, 88]) { const st = el('i', 'staple', bw8); st.style.left = sx + '%'; }
     }
-    bills.forEach((o) => { if (o !== b && o.pin) { o.pin.remove(); o.pin = null; } });
     bills.push(b);
-    while (bills.length > 7) bills.shift().remove();
+    while (bills.length > 7) bills.shift().parentNode?.remove();
     return { b, list };
   }
   /** Rips a jagged strip off a bill; the strip falls. */
@@ -639,7 +638,7 @@ export default function poster(root, ctx) {
     paint('#4a433c');
     wallUp();
     const prev = bills[bills.length - 1];
-    if (prev) { prev.classList.add('old'); if (chance(0.35)) tear(prev, true); }
+    if (prev) { prev.classList.add('old'); prev.parentNode?.classList.add('old'); if (chance(0.35)) tear(prev, true); }
     const s = el('div', 'sheet', root);
     const { b, list } = addBill(words, false);
     // slapped up from the top edge and brushed flat; the paste dries
@@ -647,6 +646,8 @@ export default function poster(root, ctx) {
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
       anim(b, [{ transform: 'perspective(900px) rotateX(-75deg) scaleY(.6)', opacity: 0 }, { transform: 'perspective(900px) rotateX(10deg) scaleY(1.02)', opacity: 1, offset: 0.55 }, { transform: 'none', opacity: 1 }], { duration: 620, easing: 'cubic-bezier(.3,.9,.4,1)' });
       anim(sheen, [{ top: '-30%' }, { top: '110%' }], { duration: 700, delay: 380, easing: 'ease-in-out' });
+      // the tape or staples go on once the bill is flat
+      b.parentNode.querySelectorAll('.kk-tape, .staple').forEach((t, i) => anim(t, [{ opacity: 0, transform: 'scale(1.3)' }, { opacity: 1, transform: 'none' }], { duration: 180, delay: 560 + i * 140, easing: 'ease-out', fill: 'backwards' }));
     }
     anim(wet, [{ opacity: 1 }, { opacity: 0 }], { duration: 2600, delay: 300, easing: 'ease-out' });
     return { s, list, parts: [], out: () => {} };
