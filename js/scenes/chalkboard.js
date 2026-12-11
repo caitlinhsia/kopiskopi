@@ -351,6 +351,16 @@ css('chalkboard-paper', `
 .sc-chalkboard .sheet .txt.pt-caption .lw, .sc-chalkboard .ctxt.pt-caption .lw { color: #2a2620; }
 `);
 
+
+// a paper treatment adds borders, padding and scraps the first fit didn't
+// measure: shrink again until the dressed words sit inside their box
+function refit(box) {
+  box.classList.add('kk-fitting');
+  let s = parseFloat(getComputedStyle(box).fontSize) || 16;
+  for (let i = 0; i < 18 && (box.scrollHeight > box.clientHeight + 1 || box.scrollWidth > box.clientWidth + 1) && s > 9; i++) { s *= 0.92; box.style.fontSize = s + 'px'; }
+  box.classList.remove('kk-fitting');
+}
+
 export default function chalkboard(root, ctx) {
   root.classList.add('sc-chalkboard');
   useFonts('Kalam:wght@400;700', 'Gochi+Hand', 'Schoolbell', 'Cabin+Sketch:wght@700', 'Patrick+Hand', 'Caveat:wght@700', 'Rock+Salt', 'Special+Elite', 'Courier+Prime:wght@400;700', 'Indie+Flower', 'Architects+Daughter', 'Fredericka+the+Great', 'Nanum+Pen+Script', 'Reenie+Beanie', 'Permanent+Marker', 'Alfa+Slab+One');
@@ -849,7 +859,7 @@ export default function chalkboard(root, ctx) {
     lastTreat = tr || 'pen';
     if (tr) await fontReady(treatOpts(tr).family.split(',')[0].replace(/'/g, ''), treatOpts(tr).weight);
     sheet.lyr = lyric(txt, line, tr ? { ...treatOpts(tr, base), entrance: false } : base);
-    if (tr) dress(txt, tr);
+    if (tr) { dress(txt, tr); refit(txt); }
     return sheet;
   }
 
@@ -949,15 +959,14 @@ export default function chalkboard(root, ctx) {
     if (!quick) await wait(on ? 1.1 : 0.8);
   }
   async function ohpLine(line, alive) {
-    console.error('OHP start', line.words?.join(' ').slice(0,20), ohpOn, performance.now()|0);
     cur = null; chalk.style.opacity = 0;
-    if (!ohpOn) { frameOn(W / 2, H / 2, 1); await screenDown(true); if (!alive()) return; }
+    // the film slides on while the screen is still coming down, so the screen is never blank for long
+    if (!ohpOn) { frameOn(W / 2, H / 2, 1); screenDown(true); await wait(still.matches ? 0 : 0.45); if (!alive()) return; }
     const old = proj.querySelector('.film:not(.away)');
     if (old) { old.classList.add('away'); out(old, [{ transform: 'none' }, { transform: `translateX(${pick([-1, 1]) * 120}%) rotate(${rand(-8, 8)}deg)` }], { duration: still.matches ? 1 : 600, easing: 'ease-in' }); }
     const hand = pick(MARKERS);
     await fontReady(hand.fam, hand.w);
     if (!alive()) return;
-    console.error('OHP film', alive(), performance.now()|0);
     const film = el('div', 'film', proj);
     film.style.rotate = rand(-2, 2).toFixed(1) + 'deg';
     const box = el('div', 'ctxt', film);
@@ -1028,7 +1037,7 @@ export default function chalkboard(root, ctx) {
       lastTreat = tr || 'pen';
       if (tr) { await fontReady(treatOpts(tr).family.split(',')[0].replace(/'/g, ''), treatOpts(tr).weight); if (!alive()) return; }
       lyr = lyric(box, line, tr ? { ...treatOpts(tr, base), entrance: false } : base);
-      if (tr) dress(box, tr);
+      if (tr) { dress(box, tr); refit(box); }
       tear(card, kind === 'notice' ? pick(['b', 'tb', 'trbl']) : 'trbl', 1.4);
       c = { kind, el: card, rot };
       focus = [x + w / 2, y + h / 2];
@@ -1243,7 +1252,6 @@ export default function chalkboard(root, ctx) {
 
   async function onLine(line) {
     const alive = seq.next();
-    console.error('LINE', line.isGap?'GAP':line.words?.join(' ').slice(0,20), mode, ohpOn, performance.now()|0);
     said = -1;
     if (!line.isGap) topic.classList.add('gone');
     liveLyr = null;

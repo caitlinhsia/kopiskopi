@@ -41,6 +41,7 @@ css('bignight', `
   font: 500 clamp(10px, 1.6vmin, 15px) / 1 'DM Mono', monospace; letter-spacing: .06em; white-space: nowrap; }
 .sc-bignight .nav i { width: 0; height: 0; border: .4em solid transparent; border-bottom: .75em solid #5fd0ff; border-top: 0; translate: 0 -.1em; }
 .sc-bignight .nav b { font-weight: 500; color: #fff; }
+.sc-bignight:not(.tall) .nav { top: auto; left: auto; right: 3%; bottom: 3%; translate: 0 0; z-index: 2; }
 .sc-bignight .streak { position: absolute; z-index: 4; height: .4vmin; min-height: 2px; border-radius: 99px; pointer-events: none; opacity: .8; }
 .sc-bignight .radio { position: absolute; left: 50%; bottom: 1.2%; translate: -50% 0; width: min(30vw, 44vh); padding: .5em .8em; border-radius: .4em; background: #06080a; box-shadow: inset 0 0 0 1px #1f262b, 0 0 1.4vmin rgba(80,220,200,.18);
   font: 400 clamp(11px, 1.9vmin, 17px) / 1.15 'VT323', monospace; color: #7ff5dc; text-shadow: 0 0 .3em rgba(80,240,210,.7); overflow: hidden; z-index: 2; }
@@ -50,22 +51,24 @@ css('bignight', `
 .sc-bignight.paused .radio .rds, .sc-bignight.paused .tunnel i, .sc-bignight.paused * { animation-play-state: paused !important; }
 .sc-bignight .car.road .radio { bottom: 2%; }
 /* the phone in its vent mount, lighting up with a text */
-.sc-bignight .mount { position: absolute; right: 8%; bottom: 2%; width: min(16vw, 26vh); transition: translate .5s cubic-bezier(.2,.8,.2,1); translate: 0 115%; aspect-ratio: .5; border-radius: 1.6vmin; background: #0b0b0f; box-shadow: 0 0 0 .35vmin #26252c, 0 1.4vmin 3vmin rgba(0,0,0,.7); z-index: 3;
+.sc-bignight .mount { position: absolute; right: 50%; bottom: 3%; width: min(25vw, 42vh); transition: translate .5s cubic-bezier(.2,.8,.2,1); translate: 50% 118%; aspect-ratio: .5; border-radius: 1.6vmin; background: #0b0b0f; box-shadow: 0 0 0 .35vmin #26252c, 0 1.4vmin 3vmin rgba(0,0,0,.7); z-index: 3;
   padding: 7% 6%; display: flex; flex-direction: column; gap: .5em; transform-origin: 50% 100%; rotate: -4deg; overflow: hidden; }
 .sc-bignight .mount.lit { translate: 0 0; }
 .sc-bignight .dim { position: absolute; inset: 0; background: rgba(4,3,8,.72); opacity: 0; transition: opacity .45s ease; z-index: 3; pointer-events: none; }
 .sc-bignight .dim.on { opacity: 1; }
-.sc-bignight .mount.lit { width: min(25vw, 42vh); right: 50%; bottom: 3%; translate: 50% 0; rotate: -2deg; z-index: 4; }
+.sc-bignight .mount.lit { translate: 50% 0; rotate: -2deg; z-index: 4; }
 .sc-bignight .mount .scr { position: absolute; inset: 3%; border-radius: 1.2vmin; background: linear-gradient(160deg, #233a5c, #4b2a55 55%, #13101e); opacity: 0; transition: opacity .4s; }
 .sc-bignight .mount.lit .scr { opacity: 1; }
 .sc-bignight .mount .clock { position: relative; font: 600 clamp(14px, 3.6vmin, 34px) / 1 'Inter Tight', sans-serif; color: #fff; text-align: center; margin-top: 6%; opacity: 0; transition: opacity .4s; }
 .sc-bignight .mount.lit .clock { opacity: .9; }
 .sc-bignight .mount .note { position: relative; padding: .55em .6em; border-radius: .8em; background: rgba(245,245,250,.86); color: #121218; font: 400 var(--pf, 15px) / 1.2 'Inter Tight', sans-serif; opacity: 0; translate: 0 -40%; }
-.sc-bignight .mount .note small { display: flex; justify-content: space-between; font: 600 .62em / 1 'Inter Tight', sans-serif; letter-spacing: .04em; color: #5a5a66; margin-bottom: .35em; text-transform: uppercase; }
+.sc-bignight .mount .note small { display: flex; justify-content: space-between; gap: .6em; white-space: nowrap; font: 600 .62em / 1 'Inter Tight', sans-serif; letter-spacing: .04em; color: #5a5a66; margin-bottom: .35em; text-transform: uppercase; }
 .sc-bignight .mount .note .lw.wait { opacity: .28; }
 .sc-bignight .mount .clip { position: absolute; left: 50%; bottom: -14%; width: 30%; height: 16%; translate: -50% 0; background: #1a1a20; border-radius: .4vmin; }
-.sc-bignight.tall .mount { right: 6%; width: 46vw; bottom: 8%; aspect-ratio: .62; }
-.sc-bignight.tall .mount.lit { width: 62vw; right: 50%; bottom: 14%; translate: 50% 0; }
+.sc-bignight.tall .mount { width: 62vw; bottom: 14%; aspect-ratio: .62; translate: 50% 160%; }
+.sc-bignight.tall .mount.lit { translate: 50% 0; }
+/* on phones the song card sits bottom left, so the radio moves to the right */
+.sc-bignight.tall .radio { left: auto; right: 3%; translate: 0 0; width: 46vw; }
 /* driving through a tunnel: sodium lamps rush overhead */
 .sc-bignight .tunnel { position: absolute; inset: 0; z-index: 4; pointer-events: none; background: radial-gradient(ellipse at 50% 55%, rgba(255,150,60,.1), rgba(10,5,0,.75) 75%); }
 .sc-bignight .tunnel i { position: absolute; left: 50%; top: 32%; width: 2vmin; height: .6vmin; border-radius: 99px; background: #ffb347; box-shadow: 0 0 2vmin 1vmin rgba(255,170,70,.6); animation: kk-bn-lamp .55s cubic-bezier(.5,0,1,.6) infinite; }

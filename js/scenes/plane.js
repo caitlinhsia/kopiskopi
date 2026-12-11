@@ -182,7 +182,7 @@ css('plane', `
 .sc-plane .skyline { position: absolute; z-index: 4; display: flex; color: #fff; --ghost: 0; --ljust: center; --lalign: center;
   text-shadow: 0 0 .18em rgba(255,255,255,.9), 0 0 .5em rgba(255,255,255,.5), 0 .04em .06em rgba(20,30,70,.45); }
 .sc-plane .skyline .lw:not(.wait) { animation: pl-smoke .6s ease-out; }
-@keyframes pl-smoke { from { clip-path: inset(-30% 100% -30% 0); } to { clip-path: inset(-30% -10% -30% 0); } }
+@keyframes pl-smoke { from { clip-path: inset(-30% 100% -30% -12%); } to { clip-path: inset(-30% -12% -30% -12%); } }
 
 /* postcards and scraps of map */
 .sc-plane .sheet.post { background: linear-gradient(90deg, transparent 53.2%, rgba(90,70,50,.4) 53.2%, rgba(90,70,50,.4) 53.5%, transparent 53.5%), linear-gradient(#fbf6e9, #f1e8d2); }
@@ -891,7 +891,12 @@ export default function plane(root, ctx) {
     if (moving) { since = 0; travel(); }
     if (chorus && turn) flock(10); else if (chorus && chance(0.5)) flock(4);
     const wasSky = !!cur?.sky;
-    if (cur) { cur.retire(); cur = null; }
+    // the old line stays up until the new one is ready (no empty sky between lines),
+    // except going through a cloud, or when old smoke has to clear for new smoke
+    const prev = cur; cur = null;
+    let prevGone = false;
+    const retirePrev = () => { if (prev && !prevGone) { prevGone = true; prev.retire(); } };
+    if (moving || l.isGap) retirePrev();
     zipped = -1;
     // the next place's kind decides how the line arrives (we may still be in the cloud)
     const nextP = moving ? PLACES[((placeI % PLACES.length) + PLACES.length) % PLACES.length] : P;
@@ -910,13 +915,15 @@ export default function plane(root, ctx) {
       : (id === 'fields' || id === 'rail') && chance(0.55) ? 'kite'
       : 'sheet';
     if (moving && !still) await new Promise((ok) => later(0.7, ok)); // come out of the cloud first
-    else if (wasSky && kind === 'sky' && !still) await new Promise((ok) => later(0.35, ok)); // let the old smoke clear first
-    if (!alive()) return;
+    else if (wasSky && kind === 'sky' && !still) { retirePrev(); await new Promise((ok) => later(0.35, ok)); } // let the old smoke clear first
+    if (!alive()) { retirePrev(); return; }
     const make = kind === 'sky' ? skyLine(l) : kind === 'bottle' ? bottleLine(l, chorus) : kind === 'sand' ? sandLine(l)
       : kind === 'balloon' ? balloonLine(l) : kind === 'kite' ? kiteLine(l) : sheetLine(l, chorus);
     const c = await make;
-    if (!alive()) { c.retire(); return; }
+    if (!alive()) { c.retire(); retirePrev(); return; }
     cur = c;
+    // the old one goes as the new one opens (bottles and sheets open a beat after they land)
+    if (prev && !prevGone) { if (still || kind === 'sky') retirePrev(); else later(kind === 'bottle' ? 0.45 : 0.15, retirePrev); }
     sun.style.opacity = c.sky ? 0.3 : 1;
     if (P.night && chorus) for (let i = 0; i < 4; i++) lantern();
     if (P.water) later(kind === 'bottle' ? 1.1 : 0.3, sweep);

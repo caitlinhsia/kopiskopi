@@ -319,6 +319,16 @@ function crayonArt() {
   return `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${bits.join('')}</svg>`;
 }
 
+
+// a paper treatment adds borders, padding and scraps the first fit didn't
+// measure: shrink again until the dressed words sit inside their box
+function refit(box) {
+  box.classList.add('kk-fitting');
+  let s = parseFloat(getComputedStyle(box).fontSize) || 16;
+  for (let i = 0; i < 18 && (box.scrollHeight > box.clientHeight + 1 || box.scrollWidth > box.clientWidth + 1) && s > 9; i++) { s *= 0.92; box.style.fontSize = s + 'px'; }
+  box.classList.remove('kk-fitting');
+}
+
 export default function magnets(root, ctx) {
   root.classList.add('sc-magnets');
   useFonts('Gochi+Hand', 'Reenie+Beanie', 'Patrick+Hand', 'Schoolbell', 'Gloria+Hallelujah', 'Alfa+Slab+One', 'Oswald:wght@500;700');
@@ -528,7 +538,7 @@ export default function magnets(root, ctx) {
     const pt = !['tiles', 'poetry', 'dymo', 'toy'].includes(style);
     if (pt) txt.classList.add('sheet-' + style);
     lyr = lyric(txt, l, pt ? { ...treatOpts(style, { maxSize: 140 }), entrance: false } : { entrance: false, family: fam, weight: 700, lineHeight: 1.35, maxSize: 140, gap: style === 'toy' ? 0.5 : 0.34, fill: 0.9, upper: style === 'dymo' });
-    if (pt) dress(txt, style);
+    if (pt) { dress(txt, style); refit(txt); }
     if (style === 'tiles') lyr.spans.forEach((s) => { s.style.clipPath = cutPath(2.5); });
     if (!pt) lyr.spans.forEach((s) => {
       s.style.setProperty('--r', rand(-5, 5).toFixed(1) + 'deg');

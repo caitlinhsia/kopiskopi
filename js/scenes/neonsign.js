@@ -361,12 +361,12 @@ export default function neonsign(root, ctx) {
       const old = sign;
       if (chance(0.5)) {
         [old.a, old.b].forEach((p) => p.board.classList.add('dead'));
-        anim(old.a.board, [{ opacity: 1 }, { opacity: 0.5 }], { duration: 300, delay: 200 });
+        [old.a, old.b].forEach((p) => anim(p.board, [{ opacity: 1 }, { opacity: 0.45, offset: 0.4 }, { opacity: 0 }], { duration: 380, fill: 'forwards' })); // dark, then gone before the next one is up
       } else {
         // a stutter, then out
-        [old.a, old.b].forEach((p) => anim(p.board, [{ opacity: 1 }, { opacity: 0.2 }, { opacity: 0.9 }, { opacity: 0.1 }, { opacity: 0.6 }, { opacity: 0 }], { duration: 420, easing: 'steps(6)', fill: 'forwards' }));
+        [old.a, old.b].forEach((p) => anim(p.board, [{ opacity: 1 }, { opacity: 0.2 }, { opacity: 0.9 }, { opacity: 0.1 }, { opacity: 0.6 }, { opacity: 0 }], { duration: 380, easing: 'steps(6)', fill: 'forwards' }));
       }
-      setTimeout(() => { old.a.board.remove(); old.b.board.remove(); }, 650);
+      setTimeout(() => { old.a.board.remove(); old.b.board.remove(); }, 450);
       sign = null;
     }
     if (line.isGap) {

@@ -208,6 +208,16 @@ css('sticky-paper', `
 .sc-sticky .photo.duo .milk { display: none; }
 `);
 
+
+// a paper treatment adds borders, padding and scraps the first fit didn't
+// measure: shrink again until the dressed words sit inside their box
+function refit(box) {
+  box.classList.add('kk-fitting');
+  let s = parseFloat(getComputedStyle(box).fontSize) || 16;
+  for (let i = 0; i < 18 && (box.scrollHeight > box.clientHeight + 1 || box.scrollWidth > box.clientWidth + 1) && s > 9; i++) { s *= 0.92; box.style.fontSize = s + 'px'; }
+  box.classList.remove('kk-fitting');
+}
+
 export default function sticky(root, ctx) {
   root.classList.add('sc-sticky');
   const board = el('div', 'board', root);
@@ -634,6 +644,7 @@ export default function sticky(root, ctx) {
     if (!alive()) return;
     it.lyr = lyric(it.txt, line, tr ? { ...treatOpts(tr, base), entrance: false } : base);
     if (tr) dress(it.txt, tr);
+    refit(it.txt);
     if (line.isChorus && !it.el.classList.contains('pol')) {
       const u = el('div', 'under', null);
       it.el.appendChild(u);
@@ -643,7 +654,8 @@ export default function sticky(root, ctx) {
     // the magnifying glass comes over headlines, and some other clues
     lensOn = !still.matches && (it.lensy || (!line.isChorus && chance(0.3)));
     lens.classList.toggle('on', lensOn);
-    lensTo = { x: it.x - it.w * 0.3, y: it.y };
+    // the glass rests on the clue's corner, clear of the words it would otherwise hide
+    lensTo = { x: it.x + it.w * 0.56, y: it.y + (it.h || it.w) * 0.52 };
     if (!lensAt) lensAt = { ...lensTo };
   }
 
@@ -687,7 +699,6 @@ export default function sticky(root, ctx) {
     onWord({ index, line }) {
       said = index;
       cur?.lyr?.light(index);
-      if (lensOn && cur?.lyr?.spans[index]) { const p = boardPoint(cur.lyr.spans[index].getBoundingClientRect()); lensTo = { x: p.x + 40, y: p.y + 10 }; }
       if (cur?.under && index === line.words.length - 1) cur.under.classList.add('go');
     },
     onBeat(b) {
