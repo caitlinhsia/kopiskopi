@@ -87,6 +87,21 @@ css('subway', `
 .sc-subway .mullion { position: absolute; top: 0; bottom: 0; left: 50%; width: calc(var(--u) * 1.4); translate: -50% 0; background: linear-gradient(90deg, #2c2f33, #5b6067, #2c2f33); z-index: 3; }
 .sc-subway .refl { position: absolute; inset: 8% 6%; z-index: 2; color: rgba(235,240,255,.82); --ghost: .0; --gblur: 6px; text-shadow: 0 0 .3em rgba(160,190,255,.4); mix-blend-mode: screen; }
 .sc-subway .refl .lw { transition: opacity .5s ease-out, filter .6s ease-out; }
+.sc-subway .fog { position: absolute; inset: 0; z-index: 2; opacity: 0; transition: opacity 1.2s ease; pointer-events: none; overflow: hidden;
+  background: radial-gradient(circle at 18% 30%, rgba(255,255,255,.5) 0 .25vmin, transparent .35vmin) 0 0 / 7vmin 6vmin,
+    radial-gradient(circle at 70% 60%, rgba(255,255,255,.4) 0 .18vmin, transparent .3vmin) 0 0 / 5vmin 4.5vmin,
+    linear-gradient(170deg, rgba(214,222,232,.66), rgba(186,196,210,.58) 60%, rgba(160,170,186,.7)); }
+.sc-subway .fog::after { content: ''; position: absolute; left: 0; right: 0; top: -100%; height: 200%;
+  background: repeating-linear-gradient(97deg, transparent 0 2.6vmin, rgba(255,255,255,.55) 2.6vmin 2.75vmin, transparent 2.75vmin 6.1vmin) 0 0 / 100% 23vmin;
+  animation: kk-sub-rain 1.1s linear infinite; opacity: .35; }
+@keyframes kk-sub-rain { to { transform: translateY(50%); } }
+.sc-subway .win.fogged .fog { opacity: 1; }
+.sc-subway .win.fogged .refl { mix-blend-mode: normal; color: rgba(12,16,26,.9) !important; text-shadow: 0 0 .06em rgba(12,16,26,.55), 0 0 .3em rgba(12,16,26,.25); transform: none !important; }
+.sc-subway .win.fogged .refl .lw { position: relative; transition: clip-path .42s cubic-bezier(.4,0,.2,1), opacity .1s; clip-path: inset(-20% -5% -40% -5%); }
+.sc-subway .win.fogged .refl .lw.wait { opacity: 1; filter: none; clip-path: inset(-20% 105% -40% -5%); }
+.sc-subway .win.fogged .refl .lw:nth-child(3n+1):not(.wait)::after { content: ''; position: absolute; left: 45%; top: 82%; width: .07em; height: 0; border-radius: 0 0 .05em .05em; background: rgba(12,16,26,.55); animation: kk-sub-drip 2.6s .5s ease-in forwards; }
+@keyframes kk-sub-drip { to { height: .8em; opacity: .5; } }
+
 .sc-subway .station { position: absolute; inset: 0; z-index: 1; opacity: 0;
   background: repeating-linear-gradient(90deg, rgba(0,0,0,.18) 0 1px, transparent 1px 7%), repeating-linear-gradient(rgba(0,0,0,.18) 0 1px, transparent 1px 12%), linear-gradient(#e9e4d6, #cfc8b6 70%, #6b6458 70.5%, #3a352d); }
 .sc-subway .station .band { position: absolute; left: 0; right: 0; top: 18%; height: 7%; background: var(--line); }
@@ -343,6 +358,8 @@ export default function subway(root, ctx) {
   const sName = el('div', 'name', station);
   const cv = canvas(win);
   let lastSec = -1;
+  // on rainy stretches the window steams up and lines get written in it with a finger
+  const fog = el('div', 'fog', win);
   const refl = el('div', 'refl', win);
   el('div', 'mullion', win);
   el('div', 'seat', lower);
@@ -896,6 +913,7 @@ export default function subway(root, ctx) {
     sinceStation++;
     if (l.isGap) {
       depart();
+      win.classList.remove('fogged');
       stop.textContent = 'TUNNEL'; txt.textContent = ''; refl.textContent = ''; lyr = null; target = 2.2;
       clearOver(); clearCap(false);
       return;
@@ -907,7 +925,7 @@ export default function subway(root, ctx) {
     // most lines go up on the sign; others in the dark glass, on the route
     // map, a passenger's phone or paper, a tag on the window, or read out
     const r = Math.random();
-    const pool = l.isChorus ? ['sign', 'sign', 'tag', 'notice'] : inStation ? ['announce', 'sign', 'notice'] : ['sign', 'sign', 'glass', 'route', 'phone', 'news', 'tag', 'notice'];
+    const pool = l.isChorus ? ['sign', 'sign', 'tag', 'notice'] : inStation ? ['announce', 'sign', 'notice'] : ['sign', 'sign', 'glass', 'fog', 'fog', 'route', 'phone', 'news', 'tag', 'notice'];
     mode = pick(pool);
     if (signNext) { mode = 'sign'; signNext = false; }
     // never the same treatment twice running
@@ -917,20 +935,23 @@ export default function subway(root, ctx) {
     await Promise.all([fontReady(FAM), fontReady("'Press Start 2P'"), fontsIn.then(() => fontReady(GLASS, 300)), fontsX.then(() => Promise.all([fontReady(SANS, 700), fontReady(MARKER), fontReady(SERIF, 900)]))]);
     if (!alive()) return;
     clearOver(true);
-    if (mode !== 'sign' && mode !== 'glass') {
+    // the fog stays on the glass for a line or two after it's written in, then clears
+    win.classList.toggle('fogged', mode === 'fog');
+    if (mode !== 'sign' && mode !== 'glass' && mode !== 'fog') {
       refl.textContent = '';
       lyric(txt, { text: inStation ? `This is ${STOPS[si % STOPS.length]}` : `Next: ${STOPS[si % STOPS.length]}` }, { family: FAM, lineHeight: 0.95, maxSize: 160, gap: 0.32, fill: 0.86, upper: true, timed: false, hero: false, entrance: false });
       lyr = mode === 'route' ? routeLine(l) : mode === 'phone' ? phoneLine(l) : mode === 'news' ? newsLine(l) : mode === 'tag' ? tagLine(l) : mode === 'notice' ? noticeLine(l) : caption('', l);
       if (said >= 0) lyr?.light(said);
       return;
     }
-    if (mode === 'glass') {
-      txt.textContent = '';
+    if (mode === 'glass' || mode === 'fog') {
+      // the sign keeps telling you where you're going while the line is in the window
+      lyric(txt, { text: `Next: ${STOPS[si % STOPS.length]}` }, { family: FAM, lineHeight: 0.95, maxSize: 160, gap: 0.32, fill: 0.86, upper: true, timed: false, hero: false, entrance: false });
       // somewhere in the glass, at its own size and slant
       const wpct = rand(55, 88), lpct = rand(4, 96 - wpct), tpct = rand(4, 30);
       Object.assign(refl.style, { left: lpct + '%', width: wpct + '%', right: 'auto', top: tpct + '%', bottom: rand(8, 30) + '%', transform: `skewX(${rand(-8, 4).toFixed(1)}deg)` });
       refl.style.color = pick(['rgba(235,240,255,.85)', 'rgba(255,236,210,.85)', 'rgba(210,255,240,.8)']);
-      const gf = pick([[GLASS, 300, 'italic'], [GLASS, 200, 'normal'], ["'Playfair Display', serif", 400, 'italic']]);
+      const gf = mode === 'fog' ? pick([["'Caveat', cursive", 700, 'normal'], ["'Permanent Marker', cursive", 400, 'normal']]) : pick([[GLASS, 300, 'italic'], [GLASS, 200, 'normal'], ["'Playfair Display', serif", 400, 'italic']]);
       await fontReady(gf[0], gf[1]);
       refl.style.fontStyle = gf[2];
       lyr = lyric(refl, l, { family: gf[0], weight: gf[1], lineHeight: 1.05, maxSize: 130 * rand(0.75, 1.05), gap: 0.24, fill: 0.9 });
