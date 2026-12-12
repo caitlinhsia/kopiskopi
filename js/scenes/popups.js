@@ -1761,10 +1761,14 @@ export default function popups(root, ctx) {
     prows.className = 'prows ' + face + ' ' + pick(['', '', 'a-c', 'a-r']);
     const tint = l.isChorus ? '' : pick(['', '', 'amber', 'ice']);
     ['amber', 'ice'].forEach((t) => { plcd.classList.toggle(t, t === tint); pgr.classList.toggle(t, t === tint); });
-    const c = Math.max(7, Math.floor(cols * (face === 'f-big' ? 0.8 : face === 'f-px' ? 0.82 : 1)));
-    const rows = wrapCols(l.isChorus ? '* ' + l.text + ' *' : l.text, c);
+    let c = Math.max(7, Math.floor(cols * (face === 'f-big' ? 0.8 : face === 'f-px' ? 0.82 : 1)));
+    // a big face that would push the line past two rows falls back to the plain one
+    if (face && wrapCols(l.isChorus ? '*' + l.text + '*' : l.text, c).length > 2) { prows.className = prows.className.replace(/f-big|f-px/, ''); c = Math.max(7, cols); }
+    const rows = wrapCols(l.isChorus ? '*' + l.text + '*' : l.text, c);
     const pg = [];
     for (let i = 0; i < rows.length; i += 2) pg.push(rows.slice(i, i + 2));
+    // a short last page shows the two last rows instead, so the glass never holds a lone word
+    if (pg.length > 1 && pg[pg.length - 1].length < 2) pg[pg.length - 1] = rows.slice(-2);
     pbuzz(l.isChorus);
     plcd.classList.add('lit'); pgr.classList.add('lit');
     later(() => { if (alive()) { plcd.classList.toggle('lit', !!l.isChorus); pgr.classList.toggle('lit', !!l.isChorus); } }, l.isChorus ? 2400 : 1500);
@@ -1788,11 +1792,13 @@ export default function popups(root, ctx) {
 
   // ---- which thing on the desk says this line
   let devRun = 0, monRun = 0, lastDev = '';
+  // the whole line has to fit the pager's two rows (it's read at a glance, not paged through)
+  const pagerFits = (l) => wrapCols(l.isChorus ? '*' + l.text + '*' : l.text, Math.max(7, cols)).length <= 2;
   function route(l) {
     const n = l.text.length;
     let w;
-    if (l.isChorus) w = pick(n <= 60 ? ['pager', 'phone', 'mon'] : ['phone', 'mon']);
-    else w = n <= 32 && chance(0.22) ? 'pager' : chance(0.26) ? 'phone' : 'mon';
+    if (l.isChorus) w = pick(pagerFits(l) ? ['pager', 'phone', 'mon'] : ['phone', 'mon']);
+    else w = pagerFits(l) && chance(0.3) ? 'pager' : chance(0.26) ? 'phone' : 'mon';
     if (w !== 'mon' && w === lastDev && devRun >= 1 && chance(0.6)) w = 'mon';
     if (devRun >= 2) w = 'mon';
     if (w === 'mon' && monRun >= 3 && chance(0.7)) w = n <= 40 ? pick(['pager', 'phone']) : 'phone';
@@ -1816,7 +1822,7 @@ export default function popups(root, ctx) {
     }
     camera('desk', { ms: 500, tilt: rand(-1, 1) });
     if (!reduce) pile(Math.round(rand(3, 4)));
-    if (l.text.length > 60) {
+    if (!pagerFits(l)) {
       camDev('phone'); // straight to the phone: its message is the only place the line is
       pbuzz(true);
       toPhone(l, alive, true);
@@ -1858,7 +1864,7 @@ export default function popups(root, ctx) {
       if (l.duration > 1800 && chance(0.35) && !reduce) {
         desk.classList.remove('hang'); cursor.classList.remove('wait');
         camera('mon', { ms: 900, tilt: rand(-1, 1) });
-        wallpaper(alive);
+        if (chance(0.6)) wallpaper(alive); else toBin(alive);
         return;
       }
       if (l.duration > 3500) { startSnake(); camDev('phone'); }
@@ -1885,17 +1891,14 @@ export default function popups(root, ctx) {
     if (kind === lastApp && APPS.includes(kind)) kind = l.isChorus ? 'error' : 'web';
     lastApp = kind;
     // now and then, a little housekeeping first: a new wallpaper, or a file dragged to the bin
-    if (!l.isChorus && !reduce && l.duration > 3200) {
-      if (chance(0.12)) { await wallpaper(alive); if (!alive()) return; }
-      else if (chance(0.14)) { await toBin(alive); if (!alive()) return; }
-    }
     if (kind === 'web') return browse(l, alive);
     // deal with the old one first: click it shut, or drag it out of the way
     const prev = wins[wins.length - 1];
     if (prev && !reduce && prev !== br?.w) {
       const r = Math.random();
-      if (r < 0.35) await clickClose(prev, alive);
-      else if (r < 0.6) await drag(prev, alive, l.keywords?.some((k) => k.kind === 'shake' || k.kind === 'break') || chance(0.2));
+      // the new line can't wait on the old window: give it a moment, then open over it
+      if (r < 0.35) await Promise.race([clickClose(prev, alive), wait(380)]);
+      else if (r < 0.6) await Promise.race([drag(prev, alive, l.keywords?.some((k) => k.kind === 'shake' || k.kind === 'break') || chance(0.2)), wait(380)]);
       if (!alive()) return;
     }
     if (APP[kind]) {

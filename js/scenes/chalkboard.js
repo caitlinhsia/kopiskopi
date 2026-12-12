@@ -546,7 +546,7 @@ export default function chalkboard(root, ctx) {
       { transform: `translateY(${a0}%)` },
       { transform: `translateY(${(a0 + a1) / 2}%) rotateX(${dir * 9}deg) scale(.94)`, offset: 0.5 },
       { transform: `translateY(${a1}%)` },
-    ], { duration: still.matches ? 1 : 950 + Math.abs(a1 - a0) * 8, easing: 'cubic-bezier(.65,0,.3,1)' });
+    ], { duration: still.matches ? 1 : 520 + Math.abs(a1 - a0) * 5, easing: 'cubic-bezier(.65,0,.3,1)' }); // quick: the line waits for this move
     await a.finished.catch(() => {});
     world.style.transform = `translateY(${a1}%)`;
     a.cancel();
@@ -828,6 +828,7 @@ export default function chalkboard(root, ctx) {
     lastPaper = kind;
     const bx = sheetBox(line.isChorus ? 'ruled' : kind);
     const s = el('div', 'sheet live', dpersp);
+    s.style.visibility = 'hidden'; // shown by deskLine once its words are on it, never as a blank page
     const rot = kind === 'note' ? rand(-7, 7) : rand(-3, 3);
     Object.assign(s.style, { left: bx.x + 'px', top: bx.y + 'px', width: bx.w + 'px', height: bx.h + 'px', transform: `rotate(${rot}deg)` });
     s._rot = rot;
@@ -882,8 +883,9 @@ export default function chalkboard(root, ctx) {
   }
   function passIn(sheet, from) {
     const base = `rotate(${sheet.el._rot}deg)`;
-    const start = from.up ? `translate(${rand(-10, 10)}%, 140%) rotate(${-from.dir * 30}deg) scale(.5)` : `translate(${-from.dir * 140}%, ${rand(-15, 15)}%) rotate(${-from.dir * 25}deg) scale(.55)`;
-    anim(sheet.el, [{ transform: start, opacity: 0.6 }, { transform: base, opacity: 1 }], { duration: still.matches ? 1 : 800, easing: 'cubic-bezier(.2,.8,.3,1)', delay: still.matches ? 0 : 250 });
+    // slides in alongside the old one going out, words already on it, so the line reads at once
+    const start = from.up ? `translate(${rand(-6, 6)}%, 55%) rotate(${-from.dir * 12}deg) scale(.85)` : `translate(${-from.dir * 55}%, ${rand(-8, 8)}%) rotate(${-from.dir * 10}deg) scale(.88)`;
+    anim(sheet.el, [{ transform: start, opacity: 0.85 }, { transform: base, opacity: 1 }], { duration: still.matches ? 1 : 420, easing: 'cubic-bezier(.2,.8,.3,1)' });
   }
 
   // the words go into the paper itself just before it burns
@@ -1229,9 +1231,10 @@ export default function chalkboard(root, ctx) {
   }
 
   // a line on the desk: the old sheet is passed on or burnt, the new one is written
-  async function deskLine(line, alive, burnIt) {
-    const next = await makeSheet(line);
+  async function deskLine(line, alive, burnIt, pre) {
+    const next = await (pre || makeSheet(line));
     if (!alive()) { next.el.remove(); return; }
+    next.el.style.visibility = '';
     cur = null;
     chalk.style.opacity = 0;
     if (front) {
@@ -1240,7 +1243,7 @@ export default function chalkboard(root, ctx) {
         bake(front);
         startFire(front, !!line.isChorus);
       } else passIn(next, passAway(front));
-    } else anim(next.el, [{ opacity: 0, transform: `rotate(${next.el._rot}deg) translateY(6%)` }, { opacity: 1, transform: `rotate(${next.el._rot}deg)` }], { duration: still.matches ? 1 : 600, easing: 'ease-out' });
+    } else anim(next.el, [{ opacity: 0, transform: `rotate(${next.el._rot}deg) translateY(6%)` }, { opacity: 1, transform: `rotate(${next.el._rot}deg)` }], { duration: still.matches ? 1 : 300, easing: 'ease-out' });
     front = next;
     desk.style.setProperty('--px', ((next.bx.x + next.bx.w / 2) / W) * 100 + '%');
     if (said >= 0) light(said);
@@ -1257,8 +1260,10 @@ export default function chalkboard(root, ctx) {
     pen.style.opacity = i >= front.lyr.spans.length - 1 || fire ? 0 : 1;
   }
 
+  let preSheet = null;
   async function onLine(line) {
     const alive = seq.next();
+    if (preSheet) { preSheet.then((sh) => sh.el.remove(), () => {}); preSheet = null; }
     said = -1;
     if (!line.isGap) topic.classList.add('gone');
     liveLyr = null;
@@ -1300,11 +1305,13 @@ export default function chalkboard(root, ctx) {
         startFire(front, true);
         front = null;
         pen.style.opacity = 0;
-        await wait(0.7);
+        await wait(0.4);
         if (!alive()) return;
       }
       if (mode === 'board') { chalk.style.opacity = 0; cur = null; }
       pen.style.opacity = 0; spen.style.opacity = 0; redpen.style.opacity = 0;
+      // the next page is written while the camera moves down to the desks
+      if (target === 'desk') preSheet = makeSheet(line);
       await goto(target);
       if (!alive()) return;
     }
@@ -1316,7 +1323,8 @@ export default function chalkboard(root, ctx) {
       if (chorus && loud && !still.matches) for (let i = 0; i < 24; i++) embers.push({ x: rand(W), y: H + 10, vx: rand(-30, 30), vy: rand(-200, -90), life: 0, max: rand(1.5, 3.5), s: rand(1, 3) });
       await write(line, alive);
     } else if (mode === 'desk') {
-      await deskLine(line, alive, loud || chance(0.28));
+      const pre = preSheet; preSheet = null;
+      await deskLine(line, alive, loud || chance(0.28), pre);
     } else if (mode === 'room') {
       await roomLine(line, alive);
     } else {
