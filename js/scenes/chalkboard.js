@@ -260,13 +260,13 @@ css('chalkboard', `
 .sc-chalkboard .test .stamp { position: absolute; z-index: 3; left: 50%; top: 50%; padding: .2em .5em; border: .45vmin solid #1b4fd1; color: #1b4fd1; font: 700 1em/1 'Courier Prime', monospace; letter-spacing: .12em; mix-blend-mode: multiply; opacity: .78; }
 .sc-chalkboard .pen.red::before { background: linear-gradient(90deg, #8a1010, #d13c3c 45%, #6d0c0c); }
 /* ---- the overhead projector ---- */
-.sc-chalkboard .screen { position: absolute; left: 4%; right: 4%; top: 0; height: 92%; z-index: 5; transform: translateY(-101%); transition: transform 1s cubic-bezier(.5,0,.2,1);
+.sc-chalkboard .screen { position: absolute; left: 4%; right: 4%; top: 0; height: 92%; z-index: 5; transform: translateY(-101%); transition: transform .55s cubic-bezier(.5,0,.2,1);
   background: linear-gradient(90deg, #cfcfc8, #ecece6 18%, #f2f2ec 82%, #cdcdc6); box-shadow: 0 1.2vmin 2vmin rgba(0,0,0,.55); }
 .sc-chalkboard .screen.down { transform: none; }
 .sc-chalkboard .screen .rod { position: absolute; left: -1%; right: -1%; bottom: -1.2vmin; height: 1.4vmin; border-radius: .7vmin; background: linear-gradient(#555, #222); }
 .sc-chalkboard .screen .rod::after { content: ''; position: absolute; left: 50%; top: 100%; width: .5vmin; height: 3vmin; translate: -50% 0; background: #333; border-radius: 0 0 .5vmin .5vmin; }
 .sc-chalkboard .proj { position: absolute; left: 9%; right: 9%; top: 7%; bottom: 10%; overflow: hidden; transform: perspective(900px) rotateX(5deg);
-  background: radial-gradient(ellipse at 50% 42%, #fffef4, #f5f3de 65%, #e2dfc2); box-shadow: 0 0 5vmin rgba(255,250,215,.75); opacity: 0; transition: opacity .5s .7s; }
+  background: radial-gradient(ellipse at 50% 42%, #fffef4, #f5f3de 65%, #e2dfc2); box-shadow: 0 0 5vmin rgba(255,250,215,.75); opacity: 0; transition: opacity .3s .25s; }
 .sc-chalkboard .screen.down .proj { opacity: 1; }
 .sc-chalkboard .film { position: absolute; inset: 5% 6%; border: 1px solid rgba(70,90,120,.35); background: rgba(190,210,235,.12); }
 .sc-chalkboard .film .ctxt { --ghost: 0; }
@@ -546,7 +546,7 @@ export default function chalkboard(root, ctx) {
       { transform: `translateY(${a0}%)` },
       { transform: `translateY(${(a0 + a1) / 2}%) rotateX(${dir * 9}deg) scale(.94)`, offset: 0.5 },
       { transform: `translateY(${a1}%)` },
-    ], { duration: still.matches ? 1 : 520 + Math.abs(a1 - a0) * 5, easing: 'cubic-bezier(.65,0,.3,1)' }); // quick: the line waits for this move
+    ], { duration: still.matches ? 1 : 380 + Math.abs(a1 - a0) * 3.5, easing: 'cubic-bezier(.65,0,.3,1)' }); // quick: the line waits for this move
     await a.finished.catch(() => {});
     world.style.transform = `translateY(${a1}%)`;
     a.cancel();
@@ -970,7 +970,7 @@ export default function chalkboard(root, ctx) {
   async function ohpLine(line, alive) {
     cur = null; chalk.style.opacity = 0;
     // the film slides on while the screen is still coming down, so the screen is never blank for long
-    if (!ohpOn) { frameOn(W / 2, H / 2, 1); screenDown(true); await wait(still.matches ? 0 : 0.45); if (!alive()) return; }
+    if (!ohpOn) { frameOn(W / 2, H / 2, 1); screenDown(true); }
     const old = proj.querySelector('.film:not(.away)');
     if (old) { old.classList.add('away'); out(old, [{ transform: 'none' }, { transform: `translateX(${pick([-1, 1]) * 120}%) rotate(${rand(-8, 8)}deg)` }], { duration: still.matches ? 1 : 600, easing: 'ease-in' }); }
     const hand = pick(MARKERS);
@@ -983,7 +983,7 @@ export default function chalkboard(root, ctx) {
     box.style.setProperty('--ink', pick(OHP_INKS));
     box.style.setProperty('--ljust', 'center');
     const lyr = lyric(box, line, { entrance: false, family: hand.fam, weight: hand.w, lineHeight: hand.lh, maxSize: proj.clientHeight * 0.2, gap: 0.3, fill: 0.95 });
-    anim(film, [{ transform: 'translateX(-115%) rotate(-6deg)' }, { transform: 'none' }], { duration: still.matches ? 1 : 650, easing: 'cubic-bezier(.2,.8,.3,1)' });
+    anim(film, [{ transform: 'translateX(-60%) rotate(-4deg)', opacity: 0.6 }, { transform: 'none', opacity: 1 }], { duration: still.matches ? 1 : 380, easing: 'cubic-bezier(.2,.8,.3,1)' });
     frameOn(W / 2, H * 0.46, W < H ? 1.04 : 1.07);
     liveLyr = follow(lyr, line, alive);
   }
