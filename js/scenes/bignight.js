@@ -52,7 +52,7 @@ css('bignight', `
 .sc-bignight .car.road .radio { bottom: 2%; }
 /* the phone in its vent mount, lighting up with a text */
 .sc-bignight .mount { position: absolute; right: 50%; bottom: 3%; width: min(25vw, 42vh); transition: translate .5s cubic-bezier(.2,.8,.2,1); translate: 50% 118%; aspect-ratio: .5; border-radius: 1.6vmin; background: #0b0b0f; box-shadow: 0 0 0 .35vmin #26252c, 0 1.4vmin 3vmin rgba(0,0,0,.7); z-index: 3;
-  padding: 7% 6%; display: flex; flex-direction: column; gap: .5em; transform-origin: 50% 100%; rotate: -4deg; overflow: hidden; }
+  --mw: min(25vw, 42vh); padding: calc(var(--mw) * .14) calc(var(--mw) * .06); display: flex; flex-direction: column; gap: .5em; transform-origin: 50% 100%; rotate: -4deg; overflow: hidden; }
 .sc-bignight .mount.lit { translate: 0 0; }
 .sc-bignight .dim { position: absolute; inset: 0; background: rgba(4,3,8,.72); opacity: 0; transition: opacity .45s ease; z-index: 3; pointer-events: none; }
 .sc-bignight .dim.on { opacity: 1; }
@@ -61,11 +61,11 @@ css('bignight', `
 .sc-bignight .mount.lit .scr { opacity: 1; }
 .sc-bignight .mount .clock { position: relative; font: 600 clamp(14px, 3.6vmin, 34px) / 1 'Inter Tight', sans-serif; color: #fff; text-align: center; margin-top: 6%; opacity: 0; transition: opacity .4s; }
 .sc-bignight .mount.lit .clock { opacity: .9; }
-.sc-bignight .mount .note { position: relative; margin: 0 6%; padding: 4% 5%; border-radius: 1.4vmin; overflow-wrap: normal; word-break: keep-all; background: rgba(245,245,250,.86); color: #121218; font: 400 var(--pf, 15px) / 1.2 'Inter Tight', sans-serif; opacity: 0; translate: 0 -40%; }
+.sc-bignight .mount .note { position: relative; box-sizing: border-box; width: 88%; margin: 0 auto; align-self: center; padding: 4% 5%; border-radius: 1.4vmin; overflow-wrap: normal; word-break: keep-all; background: rgba(245,245,250,.86); color: #121218; font: 400 var(--pf, 15px) / 1.2 'Inter Tight', sans-serif; opacity: 0; translate: 0 -40%; }
 .sc-bignight .mount .note small { display: flex; justify-content: space-between; gap: .6em; white-space: nowrap; font: 600 clamp(9px, 2.2vmin, 13px) / 1 'Inter Tight', sans-serif; letter-spacing: .04em; color: #5a5a66; margin-bottom: .35em; text-transform: uppercase; }
 .sc-bignight .mount .note .lw.wait { opacity: .28; }
 .sc-bignight .mount .clip { position: absolute; left: 50%; bottom: -14%; width: 30%; height: 16%; translate: -50% 0; background: #1a1a20; border-radius: .4vmin; }
-.sc-bignight.tall .mount { width: 62vw; bottom: 14%; aspect-ratio: .62; translate: 50% 160%; }
+.sc-bignight.tall .mount { width: 62vw; --mw: 62vw; bottom: 14%; aspect-ratio: .62; translate: 50% 160%; }
 .sc-bignight.tall .mount.lit { translate: 50% 0; }
 /* on phones the song card sits bottom left, so the radio moves to the right */
 .sc-bignight.tall .radio { left: auto; right: 3%; translate: 0 0; width: 46vw; }
@@ -237,8 +237,8 @@ export default function bignight(root, ctx) {
     note = el('div', 'note', mount);
     const sm = el('small', '', note); sm.append(pick(PEOPLE)); el('span', '', sm, 'now');
     const body = el('div', '', note);
-    // the card is 88% of the phone wide with 5% padding each side (both relative to the phone), so the text gets 78%; fit to a bit less
-    const mw = mount.clientWidth * 0.74;
+    // phone padding 6% a side leaves 88%; the card is 88% of that with 5% padding a side, so the text gets ~69% of the phone; fit to a bit less
+    const mw = mount.clientWidth * 0.66;
     const { size } = fitRows(line.text, { family: "'Inter Tight', sans-serif", weight: 400, maxWidth: mw, maxHeight: mount.clientHeight * 0.48, maxSize: mw * 0.17, lineHeight: 1.2 });
     note.style.setProperty('--pf', size + 'px');
     line.words.forEach((w, i) => { if (i) body.append(' '); el('span', 'lw' + (line.wordTimes?.length ? ' wait' : ''), body, w); });
