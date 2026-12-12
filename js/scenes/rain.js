@@ -4,9 +4,9 @@
 //   bus: the top deck, the street sliding past, the STOP button and the rail
 //   car: a windscreen in traffic, wipers sweeping, the air freshener swinging
 //   café: gold lettering on the glass, people with umbrellas hurrying past
-// Each line is written with a fingertip somewhere new on the glass, word by
+// Each line is written as if by a fingertip somewhere new on the glass, word by
 // word as it's sung: the fog clears in the letters and the lights outside
-// show through sharp. Sometimes the hand is in shot, drawing; sometimes a
+// show through sharp. Sometimes a
 // doodle follows (an underline, a star, a heart). Drips run from the letters,
 // beads slide on the outside, and the old writing fogs back over.
 // Chorus = headlights sweep, lightning, the bus bell dings; gaps = a heart.
@@ -136,15 +136,12 @@ css('rain', `
 `);
 
 const FACES = [
-  { fam: "'Caveat'", w: 700, stroke: 0.11 },
-  { fam: "'Kalam'", w: 700, stroke: 0.1 },
-  { fam: "'Permanent Marker'", w: 400, stroke: 0.07 },
-  { fam: "'Nothing You Could Do'", w: 400, stroke: 0.14 },
-  { fam: "'Gochi Hand'", w: 400, stroke: 0.12 },
-  { fam: "'Shadows Into Light'", w: 400, stroke: 0.16 },
-  { fam: "'Rock Salt'", w: 400, stroke: 0.06, small: 0.8 },
-  { fam: "'Reenie Beanie'", w: 400, stroke: 0.2, big: 1.15 },
-  { fam: "'Covered By Your Grace'", w: 400, stroke: 0.13 },
+  // a finger through fog: thin enough strokes that letters stay apart and read, in hands that stay legible
+  { fam: "'Caveat'", w: 700, stroke: 0.065 },
+  { fam: "'Kalam'", w: 700, stroke: 0.06 },
+  { fam: "'Permanent Marker'", w: 400, stroke: 0.045 },
+  { fam: "'Gochi Hand'", w: 400, stroke: 0.07 },
+  { fam: "'Shadows Into Light'", w: 400, stroke: 0.09 },
 ];
 const LIGHTS = ['255,196,120', '255,150,90', '140,200,255', '255,230,175', '255,90,130', '150,255,200', '255,120,80'];
 const UMBRELLAS = ['#1b1b22', '#1b1b22', '#2a2f45', '#b8324a', '#e4b33a', '#3a7bd5', '#2f9a4a'];
@@ -183,7 +180,7 @@ const CARDS = ['wifi: kopi2go', 'teh tarik $1.80', 'back in 5 min', 'kaya toast 
 
 export default function rain(root, ctx) {
   root.classList.add('sc-rain');
-  useFonts('Courier+Prime:wght@700', 'Kalam:wght@700', 'Nothing+You+Could+Do', 'Gochi+Hand', 'Shadows+Into+Light', 'Reenie+Beanie', 'Covered+By+Your+Grace');
+  useFonts('Courier+Prime:wght@700', 'Kalam:wght@700', 'Gochi+Hand', 'Shadows+Into+Light');
   const city = canvas(root);
   const fog = canvas(root);
   const glass = canvas(root);
@@ -518,7 +515,8 @@ export default function rain(root, ctx) {
       x: G.x + G.w * sx, y: G.y + G.h * sy + (H - rows.length * size * 1.08) / 2, W,
       tilt: rand(-0.09, 0.07), clarity: rand(0.75, 1), tint: pick(['255,190,130', '140,200,255', '255,120,170', '255,255,255', '170,255,210']),
       shown: rows.map(() => 0), dripped: new Set(), timed: !!l.wordTimes?.length, age: 0, span: clamp(l.duration * 0.7, 700, 3600) / 1000,
-      showHand: !still && chance(0.6), doodle: chance(l.isChorus ? 0.5 : 0.3) ? pick(['under', 'under', 'star', 'heart', 'smile']) : null, dk: 0,
+      // no hand in shot: it covered the words it was writing; the letters still clear stroke by stroke
+      showHand: false, doodle: chance(l.isChorus ? 0.5 : 0.3) ? pick(['under', 'under', 'star', 'heart', 'smile']) : null, dk: 0,
     };
     if (!cur.timed) said = words.length - 1;
   }
@@ -641,7 +639,7 @@ export default function rain(root, ctx) {
       g.beginPath(); g.rect(-c.size * 0.3, -c.size, shown + c.size * 0.3, c.size * 2); g.clip();
       // a bright wet rim on the fog round each letter, so the writing reads sharp whatever is outside
       g.globalCompositeOperation = 'source-over'; g.globalAlpha = 0.22 * c.clarity; g.strokeStyle = '#fffaf2';
-      g.lineWidth = c.size * (c.face.stroke + 0.08); g.strokeText(r, 0, 0);
+      g.lineWidth = c.size * (c.face.stroke + 0.05); g.strokeText(r, 0, 0);
       g.globalCompositeOperation = 'destination-out'; g.globalAlpha = c.clarity; g.strokeStyle = '#000'; g.lineWidth = c.size * c.face.stroke;
       g.fillText(r, 0, 0); g.strokeText(r, 0, 0);
       g.globalCompositeOperation = 'source-over'; g.globalAlpha = 0.07; g.fillStyle = `rgb(${c.tint})`; g.fillText(r, 0, 0);
