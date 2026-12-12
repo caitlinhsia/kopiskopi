@@ -7,25 +7,15 @@ export const GROUPS = [
     ['chat', 'Group Chat', ''],
     ['turntable', 'Hi-Fi', ''],
     ['typewriter', 'Writing Desk', ''],
-    ['sticky', 'Corkboard', ''],
     ['popups', "Back in ’99", ''],
   ] },
-  { code: 'B', name: 'Make a mess', scenes: [
-    ['graffiti', 'Back Alley', ''],
+  { code: 'B', name: 'Pinned up', scenes: [
+    ['sticky', 'Corkboard', ''],
     ['magnets', 'Fridge Magnets', ''],
-    ['chalkboard', 'Classroom', ''],
   ] },
-  { code: 'C', name: 'Lights, camera', scenes: [
-    ['poster', 'Poster', ''],
-    ['filmcards', 'Silent Film', ''],
-    ['subway', 'Night Train', ''],
+  { code: 'C', name: 'On screen', scenes: [
     ['ticker', 'Breaking News', ''],
-    ['bignight', 'Big Night', ''],
-  ] },
-  { code: 'D', name: 'Out there', scenes: [
-    ['stars', 'Winter Sky', ''],
-    ['rain', 'Rainy Window', ''],
-    ['plane', 'Far Away', ''],
+    ['subway', 'Night Train', ''],
   ] },
   { code: 'M', name: 'All of it', scenes: [
     ['mashup', 'Mashup', ''],

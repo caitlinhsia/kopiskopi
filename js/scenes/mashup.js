@@ -11,11 +11,11 @@ css('mashup', `
 `);
 
 // loud, wide scenes that suit a chorus
-const BIG = new Set(['poster', 'bignight', 'graffiti', 'subway', 'filmcards', 'turntable', 'ticker', 'stars']);
+const BIG = new Set(['subway', 'turntable', 'ticker', 'magnets']);
 const AHEAD = 2; // scenes of each kind loaded ahead, so a switch every line or two never waits
 const stayFor = () => (Math.random() < 0.5 ? 1 : 2); // lines each scene gets before the next one takes over
 // scenes whose first line is a set-up shot (the departure board, the title on the board) always get two
-const TWO = new Set(['subway', 'chalkboard', 'chat']);
+const TWO = new Set(['subway', 'chat']);
 
 const TRANSITIONS = [
   // iris: the next scene opens from the middle of the screen

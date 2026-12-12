@@ -3,9 +3,9 @@
 Synced lyrics for whatever you're playing on Spotify, acted out as little
 animated scenes instead of scrolling text: a group chat where the contact
 names are the lyrics, an old desktop browsing page to page, a corkboard of
-clues and red string, a night out that ends in a stadium with fireworks.
+clues and red string, a night train with the words written in the fogged-up window.
 
-There are 16 scenes in the jukebox, in groups A to D, plus **Mashup**,
+There are 8 scenes in the jukebox, in groups A to C, plus **Mashup**,
 which jumps to a new scene every line or two.
 
 Colours come from the current album cover. Spotify's API gives no tempo
