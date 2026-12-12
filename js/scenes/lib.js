@@ -160,9 +160,9 @@ export function useFonts(...specs) {
   }));
 }
 
-// never wait more than 1.2s: on a slow connection a late font must not leave a sung line off screen
+// wait at most 0.4s: on a slow connection the line shows in a stand-in font and lyric() resizes it when the real one lands
 export const fontReady = (family, weight = 400) =>
-  Promise.race([document.fonts.load(`${weight} 40px ${family}`).catch(() => {}), new Promise((ok) => setTimeout(ok, 1200))]);
+  Promise.race([document.fonts.load(`${weight} 40px ${family}`).catch(() => {}), new Promise((ok) => setTimeout(ok, 400))]);
 
 /**
  * "Writes" text on row by row with a left→right wipe (looks like handwriting
@@ -381,12 +381,25 @@ export function lyric(box, line, opts = {}) {
   });
   // word gaps and real glyphs can wrap wider than the measure: shrink to fit
   // (with the words held still, so an entrance offset doesn't count as overflow)
-  box.classList.add('kk-fitting');
-  for (let i = 0; i < 16 && (box.scrollHeight > box.clientHeight + 1 || box.scrollWidth > box.clientWidth + 1) && size > minSize; i++) {
-    size *= 0.93;
-    box.style.fontSize = size + 'px';
+  const shrink = () => {
+    box.classList.add('kk-fitting');
+    for (let i = 0; i < 16 && (box.scrollHeight > box.clientHeight + 1 || box.scrollWidth > box.clientWidth + 1) && size > minSize; i++) {
+      size *= 0.93;
+      box.style.fontSize = size + 'px';
+    }
+    box.classList.remove('kk-fitting');
+  };
+  shrink();
+  // shown in a stand-in font while the real one loads: size it again once it arrives
+  const face = `${weight} 40px ${family}`;
+  if (document.fonts && !document.fonts.check(face)) {
+    document.fonts.load(face).then(() => {
+      if (!box.isConnected) return;
+      size = fitRows(words.join(' ') || ' ', { family, weight, maxWidth: W, maxHeight: H, maxSize, minSize, lineHeight }).size;
+      box.style.fontSize = size + 'px';
+      shrink();
+    }, () => {});
   }
-  box.classList.remove('kk-fitting');
   let lit = -1;
   return {
     spans, size,

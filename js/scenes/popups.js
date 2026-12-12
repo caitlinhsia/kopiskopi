@@ -1714,15 +1714,9 @@ export default function popups(root, ctx) {
         if (!alive()) return;
         txt.textContent = l.text; last = null;
         m.querySelector('.pcur')?.remove();
-        const c = showCard((cc) => { el('div', '', cc, `Sending to ${who}`); el('i', '', el('div', 'prog', cc)); }, 0);
-        const bar = c.querySelector('.prog i');
-        anim(bar, [{ width: '0%' }, { width: '100%' }], { duration: 650, easing: 'steps(8)', fill: 'forwards' }).finished.then(() => {
-          if (!alive() || pcard !== c) return;
-          c.textContent = '';
-          const s = svg('svg', { viewBox: '0 0 48 42' }, c); svg('path', { d: ENV }, s);
-          el('div', '', c, 'Message sent');
-          later(() => { if (pcard === c) { c.remove(); pcard = null; } }, 600);
-        }, () => {});
+        // the status shows in the title bar, so the lyric stays on screen while it's still being sung
+        ptitle.textContent = 'Sending…';
+        later(() => { if (alive()) ptitle.textContent = 'Sent ✓'; }, 650);
       }, span + 250);
     }, delay);
   }
