@@ -68,8 +68,8 @@ css('turntable', `
 .sc-turntable .dk svg.front, .sc-turntable .dk svg.spin { will-change: transform; }
 .sc-turntable .dk .door .sp, .sc-turntable .dk .vu, .sc-turntable .dk .scene-canvas { will-change: transform; } /* redrawn every frame: kept on their own layers */
 .sc-turntable .dk .lyr { font-family: 'Playfair Display', serif; font-style: italic; font-weight: 700; }
-.sc-turntable .dk .lyr tspan { fill: #5d4e40; transition: fill .15s; }
-.sc-turntable .dk .lyr tspan.on { fill: #fff3dc; }
+.sc-turntable .dk .lyr tspan { fill: #5d4e40; fill-opacity: .16; transition: fill .15s, fill-opacity .15s; }
+.sc-turntable .dk .lyr tspan.on { fill: #fff3dc; fill-opacity: 1; }
 .sc-turntable .dk .lyr.chorus tspan.on { fill: var(--accent); filter: brightness(1.8); }
 .sc-turntable .dk .btn33 { font: 700 15px 'DM Mono', monospace; fill: #333; }
 .sc-turntable .dk .speck { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: rgba(255,240,210,.7);
@@ -815,6 +815,15 @@ export default function turntable(root, ctx) {
     scat = eqLook.inn === 'scatter' ? Array.from({ length: COLS }, () => Math.random()) : null;
   }
   const clean = (w) => (w || '').toUpperCase().replace(/[^A-Z0-9'!?&]/g, '');
+  let vWords = [];
+  // the display spells the line out word by word as it's sung, keeping the newest word in view
+  function vfdWord(i) {
+    if (!vWords.length) return;
+    vAnim?.cancel();
+    vtxt.textContent = vWords.slice(0, i + 1).join(' ').toUpperCase();
+    const W = vfd.clientWidth, tw = vtxt.scrollWidth;
+    vtxt.style.transform = `translateX(${(tw > W * 0.92 ? W * 0.96 - tw : (W - tw) / 2).toFixed(0)}px)`;
+  }
   function vfdShow(text) {
     vtxt.textContent = text.toUpperCase();
     vAnim?.cancel();
@@ -829,7 +838,8 @@ export default function turntable(root, ctx) {
     eqLook = { lit: eqChorus ? '#ffe9d6' : pick(LIT), glow: rand(0.5, 1.3), dim: rand(0.08, 0.22), ang: eqChorus || chance(0.6) ? 0 : rand(-8, 8), xc: pick([0.5, 0.5, 0.4, 0.6]), inn: pick(INS) };
     vtxt.style.color = pick(VFD);
     if (line.isGap) { setMask(''); vfdShow('— instrumental —'); scheme = pick(Object.values(SCHEMES)); return; }
-    vfdShow(line.text);
+    vWords = line.words || [];
+    vfdShow('');
     if (++sinceScheme >= 3 || eqChorus) { sinceScheme = 0; scheme = eqChorus ? SCHEMES.classic : pick(Object.values(SCHEMES)); }
     eqFont = eqChorus ? EQFONTS[0] : pick(EQFONTS);
     const words = line.words || [];
@@ -975,7 +985,9 @@ export default function turntable(root, ctx) {
       t.textContent = ch;
       return t;
     });
-    current = { g, r, w, offsets, spans, line };
+    // where each word ends along the groove, so the needle lights the line word by word as it's sung
+    const ends = []; { const re = /\S+/g; let m; while ((m = re.exec(line.text))) ends.push(measure(line.text.slice(0, m.index + m[0].length), font)); }
+    current = { g, r, w, offsets, spans, line, ends, s: 0 };
     anim(g, [{ opacity: 0 }, { opacity: 1 }], 500);
     if (line.isChorus) {
       glowRing.setAttribute('r', r - fs / 2);
@@ -1015,7 +1027,10 @@ export default function turntable(root, ctx) {
 
     if (current) {
       const phi = needleAngle(current.r);
-      const sNow = Math.min(1, p / 0.85) * current.w;
+      // sung words are lit; the needle eases along to the end of the newest one
+      const goal = current.line.wordTimes?.length ? (said >= 0 ? current.ends[Math.min(said, current.ends.length - 1)] ?? current.w : 0) : Math.min(1, p / 0.85) * current.w;
+      current.s += (goal - current.s) * Math.min(1, dt * 14);
+      const sNow = current.s;
       const theta = ((phi + sNow / current.r) * 180) / Math.PI;
       current.g.style.transform = `rotate(${theta}deg)`;
       current.spans.forEach((sp, k) => sp.classList.toggle('on', current.offsets[k] <= sNow));
@@ -1046,7 +1061,7 @@ export default function turntable(root, ctx) {
   return {
     meta: 'light',
     onBeat(b) { kick = b.bar === 0 ? 1 : 0.6; if (current?.line.isChorus) glowRing.animate([{ opacity: 0.15 + b.kick * 0.35 }, { opacity: 0.05 }], { duration: 300 }); wkApi.onBeat(b); },
-    onWord({ index, word }) { said = index; lyr?.light(index); if (eqMode && station === 'dk') setMask(clean(word)); },
+    onWord({ index, word }) { said = index; lyr?.light(index); vfdWord(index); if (eqMode && station === 'dk') setMask(clean(word)); },
     destroy() { lseq.cancel(); ro.disconnect(); cv.destroy(); vAnim?.cancel(); wkApi.destroy(); timers = []; for (const a of anims) a.cancel(); },
     onTrack(track) {
       layWall();

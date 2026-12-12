@@ -617,7 +617,8 @@ export default function ticker(root, ctx) {
     const lead = el('div', 'card lead', grid);
     artIn(el('div', 'pic', lead), { scale: 1.1 });
     el('small', '', lead, line.isChorus ? 'Breaking' : pick(['Just in', 'Live', 'Trending']));
-    el('span', '', lead, line.text);
+    // the homepage only teases the story; the article then spells the line out as it's sung
+    el('span', '', lead, (line.words || line.text.split(' ')).slice(0, 2).join(' ') + '…');
     for (let i = 0; i < 2; i++) { const c = el('div', 'card', grid); el('small', '', c, pick(['Music', 'Feels', 'Opinion', 'Weather'])); el('span', '', c, pick(SUBS)); }
     const cur = el('div', 'cursor', e);
     cur.innerHTML = CURSOR;

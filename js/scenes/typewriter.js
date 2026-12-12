@@ -508,11 +508,6 @@ export default function typewriter(root, ctx) {
       if (!still.matches) anim(d, [{ opacity: 0, transform: 'translateY(10px) rotate(-6deg)' }, { opacity: 1, transform: 'translateY(0) rotate(-6deg)', offset: 0.2 }, { opacity: 0, transform: 'translateY(-30px) rotate(4deg)' }], { duration: 900 }).finished.then(() => d.remove(), () => d.remove());
       else d.remove();
     }
-    // now and then a hand comes in and shoves the lever
-    if (!still.matches && chance(0.3)) {
-      anim(hand, [{ opacity: 0, transform: 'translate(-140px, -40px) rotate(-8deg)' }, { opacity: 1, transform: 'none', offset: 0.35 }, { opacity: 1, transform: 'translateX(24px)', offset: 0.7 }, { opacity: 0, transform: 'translate(-120px, -70px) rotate(6deg)' }], { duration: 760, easing: 'ease-out' });
-      await wait(240);
-    }
     anim(lever, [{ rotate: '-14deg' }, { rotate: '-30deg', offset: 0.4 }, { rotate: '-14deg' }], { duration: 380, easing: 'ease-out' });
     place(true, 280);
     jolt = 1;
@@ -617,7 +612,10 @@ export default function typewriter(root, ctx) {
     const kwIdx = new Set((line.keywords || []).map((k) => k.index));
     let wi = 0;
     const cls = (inWord) => [line.isChorus ? 'red' : '', inWord && kwIdx.has(wi) ? 'kw' : ''].filter(Boolean).join(' ');
-    const pace = (ch) => (said > typingWord ? 14 : delay * rand(0.55, 1.45) * (ch === ' ' ? 1.3 : 1));
+    // typed with the singing: a word isn't started before it's sung, and once it is, it goes down quickly
+    const timed = !!line.wordTimes?.length;
+    const pace = (ch) => (said > typingWord ? 14 : timed ? rand(34, 62) * (ch === ' ' ? 1.4 : 1) : delay * rand(0.55, 1.45) * (ch === ' ' ? 1.3 : 1));
+    const hold = async () => { if (!timed) return true; let w = 0; while (said < wi && w < 3000) { if (!alive()) return false; await wait(25); w += 25; } return alive(); };
     for (let r = 0; r < rows.length; r++) {
       if (r > 0) { if (!(await carriageReturn(alive))) return; }
       let text = rows[r];
@@ -643,9 +641,11 @@ export default function typewriter(root, ctx) {
       if (style) rowEl.classList.add(style);
       lineRows.push(rowEl);
       rest = { rows, r, text, k: 0, red: !!line.isChorus };
+      let fresh = true;
       for (const ch of text) {
         if (!alive()) return;
-        if (ch === ' ') { wi++; typingWord = wi; }
+        if (ch === ' ') { wi++; typingWord = wi; fresh = true; }
+        else if (fresh) { fresh = false; if (!(await hold())) return; }
         strike(ch, cls(ch !== ' '));
         rest.k++;
         await wait(pace(ch));
@@ -818,7 +818,7 @@ export default function typewriter(root, ctx) {
     }
     // the chorus starts on a clean page, so it gets the room
     const chorusIn = l.isChorus && slots.length < (dtall ? 3 : 4);
-    if (!slots.length || (chorusIn && dcur && !dcur.line.isChorus)) { turnPage(); await wait(330); if (!alive()) return; }
+    if (!slots.length || (chorusIn && dcur && !dcur.line.isChorus)) { turnPage(); await wait(200); if (!alive()) return; }
     let si = 0;
     if (l.isChorus) slots.forEach((s, i) => { if (s[3] * s[4] > slots[si][3] * slots[si][4]) si = i; });
     let [page, x, y, w, h] = slots.splice(si, 1)[0];
@@ -1125,7 +1125,7 @@ export default function typewriter(root, ctx) {
     anim(cam, [{ transform: 'scale(1) rotate(0)' }, { transform: `scale(${y !== curY && x === curX ? 0.86 : 0.74}) rotate(${tilt}deg)`, offset: 0.5 }, { transform: 'scale(1) rotate(0)' }], { duration: dur, easing: 'ease-in-out', fill: 'none' });
     curX = x; curY = y;
     a.finished.then(() => { world.style.transform = to; a.cancel(); }, () => {});
-    await wait(dur * 0.5);
+    await wait(dur * 0.32);
   }
 
   async function onLine(l) {

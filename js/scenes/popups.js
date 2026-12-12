@@ -927,7 +927,7 @@ export default function popups(root, ctx) {
       const vis = el('div', 'amp-vis', box);
       const bars = Array.from({ length: tall ? 12 : 16 }, () => el('i', '', vis));
       const mq = el('div', 'amp-mq', box);
-      const ms = el('span', null, mq, `${Math.floor(rand(1, 12))}. ${artist() || 'Unknown'} - ${song()} *** ${l.text.toUpperCase()} *** 128kbps 44kHz stereo *** `);
+      const ms = el('span', null, mq, `${Math.floor(rand(1, 12))}. ${artist() || 'Unknown'} - ${song()} *** 128kbps 44kHz stereo *** `);
       if (!reduce) anim(ms, [{ transform: 'translateX(0)' }, { transform: 'translateX(-100%)' }], { duration: 6000 + l.text.length * 90, iterations: Infinity });
       const ctl = el('div', 'amp-ctl', ab);
       const bts = ['⏮', '▶', '❚❚', '■', '⏭'].map((t) => el('b', null, ctl, t));
