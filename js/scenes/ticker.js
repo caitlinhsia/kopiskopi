@@ -24,7 +24,7 @@ const BLACK = "'UnifrakturMaguntia', 'Playfair Display', serif";
 const COND = "'IBM Plex Sans Condensed', 'Oswald', sans-serif";
 const STYLES = ['', 's-slant', 's-glass', 's-tab', 's-serif', 's-cut', 's-tape', 's-cut'];
 const SLIPS = ['#f6f1e6', '#ffcf2e', '#14a3a0', '#ff2e88', '#ffffff', '#e0242e', '#1d4fd8'];
-const SEGS = ['field', 'wxmap', 'split', 'paper', 'web', 'social'];
+const SEGS = ['field', 'wxmap', 'split', 'paper', 'web', 'social', 'archive', 'stadium'];
 const REACTS = ['not me crying on the bus', 'this line 😭😭😭', 'who hurt her', 'replaying this all night', 'the way i screamed', 'i am not ok', 'why is this so real', '3am and here i am again', 'literally me', 'ok but the bridge??', 'need a minute', 'sending this to my ex', 'chills. actual chills'];
 const HANDLES = [['kopi_kid', '#e0242e'], ['mei.writes', '#1d4fd8'], ['aunty_lin', '#2e9d5b'], ['nightowl', '#8c3fb0'], ['juniper', '#f08a24'], ['teh_tarik', '#0f8f96'], ['lou', '#c2125f']];
 const NAV = ['Home', 'World', 'Music', 'Feels', 'Weather', 'Opinion'];
@@ -148,7 +148,7 @@ css('ticker-seg', `
 .sc-ticker .field .rep .umb { position: absolute; left: -12%; right: -12%; top: 0; height: 18%; border-radius: 50% 50% 0 0 / 100% 100% 0 0; background: linear-gradient(#1b1d24, #0c0d11); box-shadow: inset 0 -.4vmin 0 #2b2e38; }
 .sc-ticker .field .rep .mic { position: absolute; left: 28%; top: 36%; width: 3%; height: 16%; background: #111; rotate: -24deg; }
 .sc-ticker .field .rep .flag { position: absolute; left: 14%; top: 31%; width: 15%; aspect-ratio: 1; display: grid; place-items: center; background: #d6202a; color: #fff; font: 700 clamp(8px, 1.6vmin, 16px) ${STRAP}; rotate: -24deg; box-shadow: 0 .3vmin .6vmin rgba(0,0,0,.5); }
-.sc-ticker .field .stamp { position: absolute; left: 4%; top: 13%; padding: .2em .6em; background: rgba(0,0,0,.55); color: #fff; font: 500 clamp(11px, 1.8vmin, 18px) ${COND}; letter-spacing: .08em; }
+.sc-ticker .field .stamp, .sc-ticker .archive .stamp, .sc-ticker .stadium .stamp { position: absolute; z-index: 3; left: 4%; top: 13%; padding: .2em .6em; background: rgba(0,0,0,.55); color: #fff; font: 500 clamp(11px, 1.8vmin, 18px) ${COND}; letter-spacing: .08em; }
 .sc-ticker.tall .field .rep { left: 50%; width: 46%; height: 40%; bottom: 30%; }
 
 /* weather map: the towns are the words */
@@ -259,7 +259,44 @@ css('ticker-seg', `
 .sc-ticker .social .trend .tr { margin-bottom: .9em; } .sc-ticker .social .trend small { display: block; color: rgba(255,255,255,.55); font-size: .82em; }
 .sc-ticker .social .trend b { display: block; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .sc-ticker .social .trend .hot b { color: #ff6b74; }
 @media (prefers-reduced-motion: reduce) { .sc-ticker .social .typ i { animation: none; } }
+
+/* ---- from the archive: an old newsreel, the line on a silent-film title card ---- */
+.sc-ticker .seg.archive { background: #120d07; overflow: hidden; }
+.sc-ticker .archive .reel { position: absolute; inset: 0; filter: sepia(1) contrast(1.15) brightness(.62) blur(1.5px); opacity: .55; }
+.sc-ticker .archive .reel .pic { position: absolute; inset: -4%; }
+.sc-ticker .archive .card { position: absolute; left: 9%; right: 9%; top: 12%; bottom: 24%; background: #0d0a06; color: #efe3c8; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3% 7%;
+  box-shadow: 0 0 0 .5vmin #0d0a06, 0 0 0 .8vmin #b9a27a, 0 0 0 1.4vmin #0d0a06, 0 0 0 1.6vmin #6e5c3e, 0 2vmin 4vmin rgba(0,0,0,.7); }
+.sc-ticker .archive .card::before, .sc-ticker .archive .card::after { content: '❦'; position: absolute; color: #b9a27a; font: 400 3.4vmin ${SERIF}; }
+.sc-ticker .archive .card::before { top: 3%; } .sc-ticker .archive .card::after { bottom: 3%; transform: rotate(180deg); }
+.sc-ticker .archive .card small { font: italic 700 clamp(10px, 1.9vmin, 18px) ${SERIF}; letter-spacing: .3em; text-transform: uppercase; color: #b9a27a; margin-bottom: 1.2em; }
+.sc-ticker .archive .card .tc { position: relative; width: 100%; flex: 1; min-height: 0; --ghost: 0; --gblur: 3px; --hero: #f6c96b; }
+.sc-ticker .archive .grain { position: absolute; inset: -50%; pointer-events: none; opacity: .45; background: radial-gradient(circle at 30% 40%, rgba(255,240,210,.4) 0 .6px, transparent 1px) 0 0 / 7px 11px, radial-gradient(circle at 70% 20%, rgba(0,0,0,.5) 0 .7px, transparent 1.1px) 0 0 / 13px 9px, radial-gradient(circle at 50% 80%, rgba(255,240,210,.25) 0 1px, transparent 1.5px) 0 0 / 23px 17px; animation: kk-tk-grain .18s steps(3) infinite; }
+@keyframes kk-tk-grain { 33% { transform: translate(-3%, 2%); } 66% { transform: translate(2%, -3%); } }
+.sc-ticker .archive .scratch { position: absolute; top: 0; bottom: 0; width: 1px; background: rgba(255,240,210,.5); animation: kk-tk-scr 1.7s steps(6) infinite; }
+@keyframes kk-tk-scr { 0% { left: 22%; opacity: .7; } 40% { left: 61%; opacity: 0; } 60% { left: 37%; opacity: .5; } 100% { left: 78%; opacity: .2; } }
+.sc-ticker .archive .vig { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, transparent 45%, rgba(0,0,0,.75)); animation: kk-tk-flick .12s steps(2) infinite; }
+@keyframes kk-tk-flick { 50% { opacity: .82; } }
+.sc-ticker .archive .stamp { background: #b9a27a; color: #120d07; }
+@media (prefers-reduced-motion: reduce) { .sc-ticker .archive .grain, .sc-ticker .archive .scratch, .sc-ticker .archive .vig { animation: none; } }
+
+/* ---- live from the stadium: the line on the big screen over a sea of phone lights ---- */
+.sc-ticker .seg.stadium { background: linear-gradient(#05060f, #0e1030 55%, #1a1230); overflow: hidden; }
+.sc-ticker .stadium .tier { position: absolute; left: -5%; right: -5%; height: 30%; bottom: 0; border-radius: 50% 50% 0 0 / 30% 30% 0 0; background: #07070d; z-index: 0; }
+.sc-ticker .stadium .tier.t2 { bottom: 18%; height: 30%; background: #0b0b16; left: -15%; right: -15%; }
+.sc-ticker .stadium .lights { position: absolute; inset: 0; }
+.sc-ticker .stadium .lights { z-index: 1; }
+.sc-ticker .stadium .lights i { position: absolute; width: .7vmin; height: .7vmin; border-radius: 50%; background: #fff6d8; box-shadow: 0 0 1vmin #ffe9a8; }
+.sc-ticker .stadium .lights i.c { background: var(--accent, #ff5a8a); box-shadow: 0 0 1vmin var(--accent, #ff5a8a); }
+.sc-ticker .stadium .beam { position: absolute; bottom: 30%; width: 40%; height: 120%; transform-origin: 50% 100%; background: conic-gradient(from -8deg at 50% 100%, transparent, rgba(190,210,255,.16) 4deg, rgba(190,210,255,.16) 12deg, transparent 16deg); pointer-events: none; }
+.sc-ticker .stadium .screen { position: absolute; left: 50%; top: 9%; width: min(58%, 92vh); aspect-ratio: 16 / 8; translate: -50% 0; background: #02030a; border: .7vmin solid #23263a; box-shadow: 0 0 6vmin rgba(120,140,255,.25); display: flex; align-items: center; padding: 3% 4%; }
+.sc-ticker .stadium .screen .st { position: relative; width: 100%; height: 100%; color: #fff; --ghost: .08; --hero: var(--accent, #ffd23f); text-shadow: 0 0 .25em rgba(255,255,255,.35); }
+.sc-ticker .stadium .screen::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(rgba(0,0,0,.25) 0 1px, transparent 1px 3px); pointer-events: none; }
+.sc-ticker .stadium .truss { position: absolute; left: 50%; top: 0; width: .6vmin; height: 9%; background: #2c2f42; }
+.sc-ticker .stadium .burst { position: absolute; width: 1px; height: 1px; pointer-events: none; }
+.sc-ticker .stadium .burst i { position: absolute; left: 0; top: 0; width: .55vmin; height: .55vmin; border-radius: 50%; background: var(--c); box-shadow: 0 0 1vmin var(--c); }
+.sc-ticker.tall .stadium .screen { width: 88%; top: 14%; }
 `);
+
 
 
 // ---- the collage layer: the studio rebuilt from cut paper, card and newsprint
@@ -602,6 +639,56 @@ export default function ticker(root, ctx) {
     lyr = lyric(hl, line, { family: SERIF, weight: 900, lineHeight: 1, maxSize: clamp(root.clientHeight * 0.11, 22, 110), gap: 0.22, fill: 0.97, entrance: false });
   }
 
+  function buildArchive(line) {
+    const e = newSeg('archive');
+    artIn(el('div', 'pic', el('div', 'reel', e)), { scale: 1.2 });
+    const card = el('div', 'card', e);
+    el('small', '', card, pick(['From the archive', 'Newsreel', 'As it happened', 'Kopi Pictures presents']));
+    const tc = el('div', 'tc', card);
+    el('div', 'grain', e); el('div', 'scratch', e); el('div', 'vig', e);
+    el('div', 'stamp', e, `ARCHIVE · ${pick(['1927', '1931', '1946', '1952'])}`);
+    if (!still) anim(card, [{ opacity: 0 }, { opacity: 1, offset: 0.3 }, { opacity: 0.6, offset: 0.45 }, { opacity: 1 }], { duration: 500, easing: 'steps(6)' });
+    tc.style.fontStyle = 'italic';
+    lyr = lyric(tc, line, { family: SERIF, weight: 700, lineHeight: 1.08, maxSize: clamp(root.clientHeight * 0.1, 20, 96), gap: 0.24, fill: 0.94, entrance: 'blur' });
+  }
+
+  function buildStadium(line) {
+    let e = segKind === 'stadium' && seg ? seg : null;
+    if (!e) {
+      e = newSeg('stadium');
+      el('div', 'truss', e);
+      // two stage beams sweeping over the crowd
+      [[18, -1], [82, 1]].forEach(([x, d]) => { const b = el('div', 'beam', e); b.style.left = `calc(${x}% - 20%)`; if (!still) anim(b, [{ transform: `rotate(${-22 * d}deg)` }, { transform: `rotate(${18 * d}deg)` }], { duration: rand(3200, 4600), iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' }); });
+      el('div', 'tier t2', e); el('div', 'tier', e);
+      const lights = el('div', 'lights', e);
+      const n = still ? 120 : 240;
+      for (let i = 0; i < n; i++) {
+        const d = el('i', chance(0.12) ? 'c' : '', lights);
+        const y = rand(52, 98);
+        Object.assign(d.style, { left: rand(0, 100) + '%', top: y + '%', opacity: (0.45 + (y - 52) / 80).toFixed(2), scale: (0.6 + (y - 52) / 60).toFixed(2) });
+        if (!still && chance(0.5)) anim(d, [{ transform: 'translateX(0)' }, { transform: `translateX(${rand(-6, 6).toFixed(1)}px)` }], { duration: rand(900, 1600), iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' });
+      }
+      e.screen = el('div', 'screen', e);
+      el('div', 'stamp', e, `● LIVE · ${pick(['THE STADIUM', 'NATIONAL STADIUM', 'OUTSIDE THE ARENA', 'BAY FRONT STAGE'])}`);
+    }
+    e.screen.textContent = '';
+    const st = el('div', 'st', e.screen);
+    lyr = lyric(st, line, { family: STRAP, weight: 700, lineHeight: 1, maxSize: clamp(root.clientHeight * 0.13, 24, 130), gap: 0.24, fill: 0.92, upper: true });
+  }
+  function firework() {
+    if (still || segKind !== 'stadium' || !seg) return;
+    const b = el('div', 'burst', seg);
+    Object.assign(b.style, { left: rand(8, 92) + '%', top: rand(6, 40) + '%' });
+    const c = pick(['#ffd23f', '#ff5a8a', '#7df7ff', '#ffffff', '#a8ff7d']);
+    const n = 18, R = rand(6, 11);
+    for (let i = 0; i < n; i++) {
+      const p = el('i', '', b); p.style.setProperty('--c', c);
+      const a = (i / n) * Math.PI * 2;
+      anim(p, [{ transform: 'translate(0,0) scale(1)', opacity: 1 }, { transform: `translate(${Math.cos(a) * R}vmin, ${Math.sin(a) * R + 2}vmin) scale(.4)`, opacity: 0 }], { duration: 1100, easing: 'cubic-bezier(.1,.8,.3,1)', fill: 'forwards' });
+    }
+    setTimeout(() => b.remove(), 1200);
+  }
+
   function buildWeb(line) {
     const e = newSeg('web');
     const win = el('div', 'win', e);
@@ -763,13 +850,13 @@ export default function ticker(root, ctx) {
     if (chorusStart) { segLeft = randi(0, 1); return 'studio'; }
     if (segLeft > 0 && !(line.isChorus && segKind === 'field')) { segLeft--; return segKind; }
     let k;
-    if (line.isChorus) k = pick(['studio', 'studio', 'social', 'split', 'paper', 'wxmap']);
+    if (line.isChorus) k = pick(['studio', 'studio', 'stadium', 'stadium', 'social', 'split', 'paper', 'wxmap']);
     else {
       if (!segDeck.length) segDeck = shuffle([...SEGS, 'studio', 'studio']);
       k = segDeck.pop();
       if (k === segKind && segDeck.length) k = segDeck.pop();
     }
-    segLeft = k === 'field' || k === 'split' ? randi(1, 2) : k === 'studio' ? randi(0, 2) : randi(0, 1);
+    segLeft = k === 'field' || k === 'split' || k === 'stadium' || k === 'archive' ? randi(1, 2) : k === 'studio' ? randi(0, 2) : randi(0, 1);
     return k;
   }
 
@@ -832,14 +919,16 @@ export default function ticker(root, ctx) {
     if (kind === 'wxmap') return buildMap(line);
     if (kind === 'paper') { buildPaper(line); if (said >= 0) lyr.light(said); return; }
     if (kind === 'web') return buildWeb(line);
-    if (kind === 'social') { buildSocial(line); if (said >= 0) lyr.light(said); }
+    if (kind === 'social') { buildSocial(line); if (said >= 0) lyr.light(said); return; }
+    if (kind === 'archive') { buildArchive(line); if (said >= 0) lyr.light(said); return; }
+    if (kind === 'stadium') { buildStadium(line); if (said >= 0) lyr.light(said); if (line.isChorus) firework(); }
   }
 
   return {
     meta: 'none',
     onLine(l) { said = -1; return onLine(l); },
     onWord({ index }) { said = index; lyr?.light(index); nod = 1; keepIn(); },
-    onBeat(b) { if (b.bar === 0) anim(live, [{ filter: 'brightness(1.6)' }, { filter: 'brightness(1)' }], 300); },
+    onBeat(b) { if (b.bar === 0) anim(live, [{ filter: 'brightness(1.6)' }, { filter: 'brightness(1)' }], 300); if (segKind === 'stadium' && (b.bar === 0 || (b.level > 0.7 && chance(0.4)))) firework(); },
     onTick({ dt }) {
       if (!dt) return;
       sc += dt;
