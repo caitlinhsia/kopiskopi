@@ -253,6 +253,13 @@ css('typewriter-collage', `
 .sc-typewriter .lamp::after { background: #fff1c2; filter: none; border-radius: 50% / 40%; opacity: .9; }
 .sc-typewriter .shadow { background: rgba(0,0,0,.28); filter: none; clip-path: ellipse(48% 34% at 50% 50%); }
 .sc-typewriter .paper { box-shadow: ${WSH}; background-image: ${WGRAIN} !important; background-blend-mode: multiply; }
+@property --tw-b { syntax: '<percentage>'; inherits: true; initial-value: 0%; }
+.sc-typewriter .paper.burning { z-index: 3; animation: kk-tw-burn 1.45s cubic-bezier(.5,0,.8,.6) forwards;
+  -webkit-mask: radial-gradient(circle at var(--bx) var(--by), transparent var(--tw-b), #000 calc(var(--tw-b) + 4%)); mask: radial-gradient(circle at var(--bx) var(--by), transparent var(--tw-b), #000 calc(var(--tw-b) + 4%)); }
+.sc-typewriter .paper.burning::after { content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(circle at var(--bx) var(--by), transparent var(--tw-b), #ffb43a calc(var(--tw-b) + 1%), #c2410c calc(var(--tw-b) + 3%), rgba(40,18,6,.85) calc(var(--tw-b) + 5%), rgba(90,50,20,.35) calc(var(--tw-b) + 11%), transparent calc(var(--tw-b) + 18%)); }
+@keyframes kk-tw-burn { to { --tw-b: 150%; } }
+.sc-typewriter .ember { position: absolute; z-index: 6; width: 5px; height: 5px; border-radius: 50%; background: #ffb43a; box-shadow: 0 0 8px 2px rgba(255,120,30,.8); pointer-events: none; }
 .sc-typewriter .platen { ${WP('#1d1d1d')} box-shadow: none; }
 .sc-typewriter .platen::before, .sc-typewriter .platen::after { ${WP('#3a3a3a')} box-shadow: none; }
 .sc-typewriter .lever { ${WP('#c9c6be')} box-shadow: 0 5px 5px rgba(0,0,0,.4); }
@@ -430,10 +437,27 @@ export default function typewriter(root, ctx) {
     a.finished.then(() => old.remove(), () => old.remove());
   }
 
+  // the chorus can set the full sheet alight: it burns away from one edge, embers going up, and the
+  // fresh sheet rolls up through the smoke
+  function burnSheet(old) {
+    old.classList.add('burning');
+    old.style.setProperty('--bx', pick(['0%', '100%', '50%', '15%', '85%']));
+    old.style.setProperty('--by', pick(['100%', '100%', '70%']));
+    const r = old.getBoundingClientRect(), o = twSt.getBoundingClientRect(), k = (twSt.offsetWidth || 1) / (o.width || 1);
+    for (let i = 0; i < 26; i++) {
+      const e = el('i', 'ember', twSt);
+      const x = (r.left - o.left + rand(0.05, 0.95) * r.width) * k, y = (r.top - o.top + rand(0.3, 1) * r.height) * k;
+      Object.assign(e.style, { left: x + 'px', top: y + 'px' });
+      anim(e, [{ transform: 'translate(0,0) scale(1)', opacity: 0 }, { opacity: 1, offset: 0.15 }, { transform: `translate(${rand(-80, 80).toFixed(0)}px, ${-rand(220, 520).toFixed(0)}px) scale(.3)`, opacity: 0 }],
+        { duration: rand(1100, 2200), delay: rand(0, 900), easing: 'cubic-bezier(.2,.6,.4,1)', fill: 'both' }).finished.then(() => e.remove(), () => e.remove());
+    }
+    setTimeout(() => old.remove(), 1500);
+  }
+
   // a fresh sheet rolls up out of the platen
-  function newSheet(track, rip = true, fast = false) {
+  function newSheet(track, rip = true, fast = false, burn = false) {
     const old = paper;
-    if (old && rip) tossSheet(old); else old?.remove();
+    if (old && rip && burn && !still.matches) burnSheet(old); else if (old && rip) tossSheet(old); else old?.remove();
     sheetN++;
     setFace(sheetN === 1 ? FACES[0] : pick(FACES.filter((f) => f !== face)));
     paper = el('div', 'paper ' + (sheetN === 1 ? 'p-plain' : pick(PAPERS)), carriage);
@@ -448,7 +472,7 @@ export default function typewriter(root, ctx) {
     col = 0;
     newRow(false);
     const h = paper.offsetHeight;
-    anim(paper, [{ transform: `translateY(${h}px)` }, { transform: 'none' }], { duration: rip ? (fast ? 380 : 700) : 0, delay: rip && !fast ? 350 : 0, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'backwards' });
+    anim(paper, [{ transform: `translateY(${h}px)` }, { transform: 'none' }], { duration: rip ? (fast ? 380 : 700) : 0, delay: burn ? 650 : rip && !fast ? 350 : 0, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'backwards' });
     place(false);
   }
 
@@ -595,7 +619,7 @@ export default function typewriter(root, ctx) {
     if (!alive()) return;
     const chorusIn = line.isChorus && !lastChorus && rowsOnSheet > 4;
     if (!line.isGap) lastChorus = !!line.isChorus;
-    if (rowsOnSheet > 11 || chorusIn) { newSheet(null, true, true); await wait(300); if (!alive()) return; }
+    if (rowsOnSheet > 11 || chorusIn) { newSheet(null, true, true, chorusIn && chance(0.65)); await wait(300); if (!alive()) return; }
     else if (col > 0) { if (!(await carriageReturn(alive))) return; }
     if (line.isGap) {
       if (chance(0.5)) { await ribbonChange(alive); return; }
