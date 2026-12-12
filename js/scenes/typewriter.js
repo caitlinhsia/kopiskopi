@@ -366,6 +366,8 @@ export default function typewriter(root, ctx) {
   const later = (fn, ms) => { tq.q.push({ at: tq.t + ms / 1000, fn }); };
   const wait = (ms) => new Promise((r) => later(r, ms));
   const seq = sequencer();
+  // never hold a line back for its font: lyric() resizes the words when the real face arrives
+  const fontSoon = (fam, w) => Promise.race([fontReady(fam, w), wait(140)]);
 
   // ================= the typewriter =================
   const rig = el('div', 'rig', twSt);
@@ -429,7 +431,7 @@ export default function typewriter(root, ctx) {
   }
 
   // a fresh sheet rolls up out of the platen
-  function newSheet(track, rip = true) {
+  function newSheet(track, rip = true, fast = false) {
     const old = paper;
     if (old && rip) tossSheet(old); else old?.remove();
     sheetN++;
@@ -446,7 +448,7 @@ export default function typewriter(root, ctx) {
     col = 0;
     newRow(false);
     const h = paper.offsetHeight;
-    anim(paper, [{ transform: `translateY(${h}px)` }, { transform: 'none' }], { duration: rip ? 700 : 0, delay: rip ? 350 : 0, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'backwards' });
+    anim(paper, [{ transform: `translateY(${h}px)` }, { transform: 'none' }], { duration: rip ? (fast ? 380 : 700) : 0, delay: rip && !fast ? 350 : 0, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'backwards' });
     place(false);
   }
 
@@ -594,11 +596,11 @@ export default function typewriter(root, ctx) {
 
   async function typeLine(line, alive) {
     typingWord = 0;
-    await fontReady(face.fam, face.fw);
+    await fontSoon(face.fam, face.fw);
     if (!alive()) return;
     const chorusIn = line.isChorus && !lastChorus && rowsOnSheet > 4;
     if (!line.isGap) lastChorus = !!line.isChorus;
-    if (rowsOnSheet > 11 || chorusIn) { newSheet(null, true); await wait(900); if (!alive()) return; }
+    if (rowsOnSheet > 11 || chorusIn) { newSheet(null, true, true); await wait(300); if (!alive()) return; }
     else if (col > 0) { if (!(await carriageReturn(alive))) return; }
     if (line.isGap) {
       if (chance(0.5)) { await ribbonChange(alive); return; }
@@ -806,7 +808,7 @@ export default function typewriter(root, ctx) {
     el('div', 'pg l back', leaf);
     const a = anim(leaf, [{ transform: 'rotateY(0deg)' }, { transform: 'rotateY(-90deg) translateZ(10px)', offset: 0.5 }, { transform: 'rotateY(-180deg)' }], { duration: still.matches ? 0 : 1000, easing: 'cubic-bezier(.45,.05,.3,1)' });
     a.finished.then(() => leaf.remove(), () => leaf.remove());
-    later(() => freshSpread(), dtall ? 450 : 520);
+    later(() => freshSpread(), 300);
   }
 
   async function writeLine(l, alive) {
@@ -816,7 +818,7 @@ export default function typewriter(root, ctx) {
     }
     // the chorus starts on a clean page, so it gets the room
     const chorusIn = l.isChorus && slots.length < (dtall ? 3 : 4);
-    if (!slots.length || (chorusIn && dcur && !dcur.line.isChorus)) { turnPage(); await wait(620); if (!alive()) return; }
+    if (!slots.length || (chorusIn && dcur && !dcur.line.isChorus)) { turnPage(); await wait(330); if (!alive()) return; }
     let si = 0;
     if (l.isChorus) slots.forEach((s, i) => { if (s[3] * s[4] > slots[si][3] * slots[si][4]) si = i; });
     let [page, x, y, w, h] = slots.splice(si, 1)[0];
@@ -840,7 +842,7 @@ export default function typewriter(root, ctx) {
     const txt = el('div', 'txt', entry);
     dcur = { entry, page, lyr: null, line: l, ringed: new Set() };
     if (chance(0.45)) doodle(entry);
-    await Promise.race([fontReady(hand.fam.split(',')[0], hand.w), wait(1200)]);
+    await fontSoon(hand.fam.split(',')[0], hand.w);
     if (!alive()) return;
     dcur.lyr = lyric(txt, l, { family: hand.fam, weight: hand.w, lineHeight: hand.lh, maxSize: paste ? 70 : l.isChorus ? 150 : 110, gap: paste ? 0.36 : 0.24, fill: paste ? 0.86 : 0.96 });
     if (said >= 0) dcur.lyr.light(said);
@@ -929,11 +931,11 @@ export default function typewriter(root, ctx) {
       rows.forEach((y, i) => { const ln = el('div', 'ln', a); ln.style.top = y + '%'; if (names[i]) { const n = el('div', 'nm', a, names[i]); n.style.top = `calc(${y}% - var(--qw) * .05)`; } });
       if (!still.matches) {
         anim(p, [{ transform: `translateY(90vh) rotate(${rot * 3}deg)` }, { transform: 'none' }], { duration: 600, easing: 'cubic-bezier(.2,.8,.25,1)' });
-        anim(flip, [{ transform: 'rotateY(0)' }, { transform: 'rotateY(0)', offset: 0.45 }, { transform: 'rotateY(180deg)' }], { duration: 1300, easing: 'cubic-bezier(.5,0,.3,1)' });
+        anim(flip, [{ transform: 'rotateY(0)' }, { transform: 'rotateY(0)', offset: 0.3 }, { transform: 'rotateY(180deg)' }], { duration: 850, easing: 'cubic-bezier(.5,0,.3,1)' });
       } else flip.style.transform = 'rotateY(180deg)';
       p.style.rotate = rot + 'deg';
       flip.style.transform = 'rotateY(180deg)';
-      await wait(still.matches ? 0 : 1050);
+      await wait(still.matches ? 0 : 420);
     } else {
       const f = el('div', 'face', flip);
       el('div', 'air', f);
@@ -945,10 +947,10 @@ export default function typewriter(root, ctx) {
       box = el('div', 'txt', to);
       p.style.rotate = rot + 'deg';
       if (!still.matches) anim(p, [{ transform: `translate(-80vw, 30vh) rotate(-30deg)` }, { transform: 'none' }], { duration: 650, easing: 'cubic-bezier(.2,.8,.25,1)' });
-      await wait(still.matches ? 0 : 450);
+      await wait(still.matches ? 0 : 200);
     }
     if (!alive()) return;
-    await Promise.race([fontReady(hand.fam.split(',')[0], hand.w), wait(1000)]);
+    await fontSoon(hand.fam.split(',')[0], hand.w);
     if (!alive() || post?.p !== p) return;
     post.lyr = lyric(box, l, { family: hand.fam, weight: hand.w, lineHeight: hand.lh, maxSize: qw * 0.12, gap: 0.24, fill: 0.95, entrance: false });
     if (said >= 0) post.lyr.light(said);
@@ -1016,8 +1018,8 @@ export default function typewriter(root, ctx) {
         .finished.then(() => old.remove(), () => old.remove());
     }
     const hand = pick(WALL_HANDS);
-    await Promise.race([fontReady(hand.fam.split(',')[0], hand.w), wait(900)]);
-    await wait(still.matches ? 0 : 350);
+    await fontSoon(hand.fam.split(',')[0], hand.w);
+    await wait(still.matches ? 0 : 120);
     if (!alive()) return;
     wallCur = { line: l, lyr: lyric(memo, l, { family: hand.fam, weight: hand.w, lineHeight: hand.lh, maxSize: 90, gap: 0.24, fill: 0.95, entrance: false }) };
     if (said >= 0) wallCur.lyr.light(said);
@@ -1051,7 +1053,7 @@ export default function typewriter(root, ctx) {
     feat = n;
     if (!still.matches) anim(n, [{ opacity: 0, transform: 'translateY(-14%) scale(1.12) rotate(-6deg)' }, { opacity: 1, transform: 'scale(.97)', offset: 0.7 }, { opacity: 1, transform: 'none' }], { duration: 480, easing: 'cubic-bezier(.3,.8,.4,1)' });
     const hand = pick(WALL_HANDS);
-    await Promise.race([fontReady(hand.fam.split(',')[0], hand.w), wait(900)]);
+    await fontSoon(hand.fam.split(',')[0], hand.w);
     if (!alive() || feat !== n) return;
     wallCur = { line: l, lyr: lyric(box, l, { family: hand.fam, weight: hand.w, lineHeight: hand.lh, maxSize: 120, gap: 0.24, fill: 0.95, entrance: false }) };
     if (said >= 0) wallCur.lyr.light(said);
@@ -1123,7 +1125,7 @@ export default function typewriter(root, ctx) {
     anim(cam, [{ transform: 'scale(1) rotate(0)' }, { transform: `scale(${y !== curY && x === curX ? 0.86 : 0.74}) rotate(${tilt}deg)`, offset: 0.5 }, { transform: 'scale(1) rotate(0)' }], { duration: dur, easing: 'ease-in-out', fill: 'none' });
     curX = x; curY = y;
     a.finished.then(() => { world.style.transform = to; a.cancel(); }, () => {});
-    await wait(dur - 200);
+    await wait(dur * 0.5);
   }
 
   async function onLine(l) {
@@ -1163,7 +1165,6 @@ export default function typewriter(root, ctx) {
     run++;
     if (mode === 'wall') return l.isGap ? undefined : wallKind === 'cal' ? calLine(l, alive) : pinLine(l, alive);
     if (mode === 'type') {
-      if (arrived && !l.isGap && l.duration > 3800 && chance(0.18)) { if (!(await ribbonChange(alive))) return; }
       return typeLine(l, alive);
     }
     // in the diary stretch, a line can go out as a postcard or a letter instead
