@@ -484,7 +484,7 @@ export default function chat(root, ctx) {
 
   const seq = sequencer();
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let covers = [], current = null, rcpt = null, voice = null;
+  let covers = [], current = null, rcpt = null, voice = null, saidIdx = -1;
   let contacts = [], C = null, view = 'thread', mode = null, modeLines = 0, lastChorus = null, starContact = null, noteFrom = null;
   let paused = false, history = [];
   let appContact = null, lastApp = null, facesReady = false, lastTreat = null, homeTarget = null;
@@ -1323,7 +1323,8 @@ export default function chat(root, ctx) {
   }
 
   function buildApp(line, alive) {
-    const kinds = ['card', 'call', 'playlist', 'photos', 'contacts', 'contacts'].filter((k) => k !== lastApp);
+    // the contacts flow carries the line as a person's name, so it only takes lines short enough to be one
+    const kinds = ['card', 'call', 'playlist', 'photos', 'contacts', 'contacts'].filter((k) => k !== lastApp && (k !== 'contacts' || line.text.length <= 36));
     const kind = pick(kinds);
     lastApp = kind;
     app.textContent = '';
@@ -1477,6 +1478,8 @@ export default function chat(root, ctx) {
       if (!(await typeIn(line.text, alive, budget))) return;
       clearCompose();
       const m = bubble('me', line.text, { big, line, effect: fx(line), quote });
+      // it was typed out word by word already, so it goes out whole
+      m.spans.forEach((x) => x.classList.remove('wait'));
       if (((line.isChorus && !line.prevLine?.isChorus) || line.keywords?.length) && chance(0.35)) later(() => emojiSend(alive, line), 350);
       else if (!line.isChorus && line.duration > 2500 && chance(0.1)) later(() => { if (alive()) linkCard('me'); }, 500);
       current = m;
@@ -1496,6 +1499,7 @@ export default function chat(root, ctx) {
       if (!(await theyType(alive, Math.min(line.duration * 0.12, 420), from))) return; // dots only for a beat: the lyric bubble is up while it's sung
       rcpt?.remove(); rcpt = null;
       const m = bubble('in', line.text, { big, line, effect: fx(line), from, quote });
+      m.spans.forEach((x, i) => i <= saidIdx && x.classList.remove('wait'));
       current = m;
       sent.set(line.text, m.b);
       if (mode === 'group' && line.isChorus && chance(0.25)) later(() => emojiSend(alive, line, 'in', pick(C.members.filter((x) => x !== from)) || null), rand(500, 1000));
@@ -1538,6 +1542,8 @@ export default function chat(root, ctx) {
     meta: 'none',
     onTick({ beat, p, dt }) {
       runDue(dt || 0);
+      // whatever is showing the line now has every word sung so far lit, however late it arrived
+      if (current?.spans && saidIdx >= 0) for (let i = 0; i <= saidIdx && i < current.spans.length; i++) current.spans[i].classList.remove('wait');
       phone.style.setProperty('--pulse', (beat.energy * 0.6).toFixed(3));
       if (voice && !voice.dead) {
         const on = Math.floor(p * voice.bars.length);
@@ -1545,6 +1551,7 @@ export default function chat(root, ctx) {
       }
     },
     onWord({ index }) {
+      saidIdx = index;
       current?.spans.forEach((s, i) => i <= index && s.classList.remove('wait'));
       echoSpans.forEach((s, i) => i <= index && s.classList.remove('wait'));
     },
@@ -1555,7 +1562,7 @@ export default function chat(root, ctx) {
       reset();
       tick();
     },
-    onLine,
+    onLine(l) { saidIdx = -1; return onLine(l); },
     onReset() { reset(); },
     onPause(p) {
       paused = p;
