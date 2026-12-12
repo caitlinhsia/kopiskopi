@@ -152,7 +152,7 @@ css('magnets', `
 .sc-magnets .left::after { content: ''; position: absolute; left: 6%; right: 6%; top: 18%; bottom: 10%; border-radius: 8%; background: var(--food, #d88a3a); opacity: .45; }
 .sc-magnets .left .tape { position: absolute; z-index: 2; left: 6%; right: 6%; top: 26%; height: 50%; background: #efe2b8; rotate: -2deg; box-shadow: 0 2px 4px rgba(0,0,0,.18);
   display: flex; flex-wrap: wrap; align-content: center; justify-content: center; text-align: center; color: #1a1a1a; padding: 0 3%; }
-.sc-magnets .hand { position: absolute; left: 0; top: 0; z-index: 9; pointer-events: none; opacity: 0; will-change: transform; filter: drop-shadow(0 1.2vmin 1.4vmin rgba(0,0,0,.35)); }
+.sc-magnets .hand { display: none !important; position: absolute; left: 0; top: 0; z-index: 9; pointer-events: none; opacity: 0; will-change: transform; filter: drop-shadow(0 1.2vmin 1.4vmin rgba(0,0,0,.35)); }
 .sc-magnets .hand svg { display: block; width: 100%; height: 100%; }
 /* the verse: magnets on the door */
 .sc-magnets .txt { position: absolute; --ghost: 0; transform: translateZ(3px); }

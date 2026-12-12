@@ -196,7 +196,7 @@ css('typewriter', `
 .sc-typewriter .cal .memo .pre { position: absolute; left: 0; right: 0; top: 30%; text-align: center; font: 400 calc(var(--calw) * .09)/1 'Reenie Beanie', 'Caveat', cursive; color: #555; }
 
 /* a hand on the carriage lever */
-.sc-typewriter .hand { position: absolute; left: -422px; top: 412px; width: 220px; height: 140px; z-index: 4; pointer-events: none; opacity: 0; filter: drop-shadow(0 12px 10px rgba(0,0,0,.5)); }
+.sc-typewriter .hand { display: none !important; position: absolute; left: -422px; top: 412px; width: 220px; height: 140px; z-index: 4; pointer-events: none; opacity: 0; filter: drop-shadow(0 12px 10px rgba(0,0,0,.5)); }
 /* the ribbon tin */
 .sc-typewriter .tin { position: absolute; left: 640px; top: 640px; width: 150px; height: 150px; z-index: 5; border-radius: 50%; display: grid; place-items: center; text-align: center;
   font: 400 22px/1 'Bebas Neue', sans-serif; letter-spacing: .14em; color: #f3e6c4; background: radial-gradient(circle at 40% 35%, #8b7a5a, #3b3122 70%); box-shadow: 0 0 0 6px #b9a679, 0 16px 20px rgba(0,0,0,.55); }

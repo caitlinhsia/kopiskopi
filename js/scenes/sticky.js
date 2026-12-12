@@ -133,7 +133,7 @@ css('sticky', `
   box-shadow: 0 0 0 16px #1d1b1a, 0 0 0 19px #6b655c, 22px 46px 38px rgba(0,0,0,.45);  background: radial-gradient(circle at 32% 28%, rgba(255,255,255,.4), rgba(255,255,255,0) 30%), radial-gradient(circle, transparent 62%, rgba(140,180,200,.22)); }
 .sc-sticky .lens::after { content: ''; position: absolute; left: -2%; top: 92%; width: 46px; height: 170px; border-radius: 20px; background: linear-gradient(90deg, #2a1810, #6b3b22 45%, #2a1810); rotate: 40deg; transform-origin: 50% 0; box-shadow: 10px 30px 24px rgba(0,0,0,.4); }
 .sc-sticky .lens.on { opacity: 1; }
-.sc-sticky .hand { position: absolute; left: 0; top: 0; width: 330px; height: 420px; z-index: 1004; pointer-events: none; opacity: 0; filter: blur(14px); transform-origin: 30% 10%; }
+.sc-sticky .hand { display: none !important; position: absolute; left: 0; top: 0; width: 330px; height: 420px; z-index: 1004; pointer-events: none; opacity: 0; filter: blur(14px); transform-origin: 30% 10%; }
 .sc-sticky .hand path { fill: rgba(10,6,3,.42); }
 .sc-sticky .dark { position: absolute; inset: 0; background: #07040a; opacity: 0; pointer-events: none; z-index: 4; }
 .sc-sticky .cord { position: absolute; left: 62%; top: 0; width: 2px; height: 13%; background: linear-gradient(#bbb, #777); z-index: 5; pointer-events: none; transform-origin: 50% 0; }
