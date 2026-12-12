@@ -61,8 +61,8 @@ css('bignight', `
 .sc-bignight .mount.lit .scr { opacity: 1; }
 .sc-bignight .mount .clock { position: relative; font: 600 clamp(14px, 3.6vmin, 34px) / 1 'Inter Tight', sans-serif; color: #fff; text-align: center; margin-top: 6%; opacity: 0; transition: opacity .4s; }
 .sc-bignight .mount.lit .clock { opacity: .9; }
-.sc-bignight .mount .note { position: relative; padding: .55em .6em; border-radius: .8em; background: rgba(245,245,250,.86); color: #121218; font: 400 var(--pf, 15px) / 1.2 'Inter Tight', sans-serif; opacity: 0; translate: 0 -40%; }
-.sc-bignight .mount .note small { display: flex; justify-content: space-between; gap: .6em; white-space: nowrap; font: 600 .62em / 1 'Inter Tight', sans-serif; letter-spacing: .04em; color: #5a5a66; margin-bottom: .35em; text-transform: uppercase; }
+.sc-bignight .mount .note { position: relative; margin: 0 6%; padding: 4% 5%; border-radius: 1.4vmin; overflow-wrap: normal; word-break: keep-all; background: rgba(245,245,250,.86); color: #121218; font: 400 var(--pf, 15px) / 1.2 'Inter Tight', sans-serif; opacity: 0; translate: 0 -40%; }
+.sc-bignight .mount .note small { display: flex; justify-content: space-between; gap: .6em; white-space: nowrap; font: 600 clamp(9px, 2.2vmin, 13px) / 1 'Inter Tight', sans-serif; letter-spacing: .04em; color: #5a5a66; margin-bottom: .35em; text-transform: uppercase; }
 .sc-bignight .mount .note .lw.wait { opacity: .28; }
 .sc-bignight .mount .clip { position: absolute; left: 50%; bottom: -14%; width: 30%; height: 16%; translate: -50% 0; background: #1a1a20; border-radius: .4vmin; }
 .sc-bignight.tall .mount { width: 62vw; bottom: 14%; aspect-ratio: .62; translate: 50% 160%; }
@@ -237,8 +237,9 @@ export default function bignight(root, ctx) {
     note = el('div', 'note', mount);
     const sm = el('small', '', note); sm.append(pick(PEOPLE)); el('span', '', sm, 'now');
     const body = el('div', '', note);
-    const mw = mount.clientWidth * 0.72;
-    const { size } = fitRows(line.text, { family: "'Inter Tight', sans-serif", weight: 400, maxWidth: mw, maxHeight: mount.clientHeight * 0.5, maxSize: mw * 0.2, lineHeight: 1.2 });
+    // the card is 88% of the phone wide with 5% padding each side (both relative to the phone), so the text gets 78%; fit to a bit less
+    const mw = mount.clientWidth * 0.74;
+    const { size } = fitRows(line.text, { family: "'Inter Tight', sans-serif", weight: 400, maxWidth: mw, maxHeight: mount.clientHeight * 0.48, maxSize: mw * 0.17, lineHeight: 1.2 });
     note.style.setProperty('--pf', size + 'px');
     line.words.forEach((w, i) => { if (i) body.append(' '); el('span', 'lw' + (line.wordTimes?.length ? ' wait' : ''), body, w); });
     // visible by default, so a cancelled entrance never leaves the phone blank
