@@ -1050,13 +1050,13 @@ export default function chalkboard(root, ctx) {
       tear(card, kind === 'notice' ? pick(['b', 'tb', 'trbl']) : 'trbl', 1.4);
       c = { kind, el: card, rot };
       focus = [x + w / 2, y + h / 2];
-      if (kind === 'notice') anim(card, [{ transform: `translateY(-40%) rotate(${rot - 8}deg) scale(1.05)`, opacity: 0 }, { transform: `rotate(${rot + 1.5}deg)`, opacity: 1, offset: 0.7 }, { transform: `rotate(${rot}deg)` }], { duration: still.matches ? 1 : 700, easing: 'ease-out' });
+      if (kind === 'notice') anim(card, [{ transform: `translateY(-40%) rotate(${rot - 8}deg) scale(1.05)`, opacity: 0 }, { transform: `rotate(${rot + 1.5}deg)`, opacity: 1, offset: 0.7 }, { transform: `rotate(${rot}deg)` }], { duration: still.matches ? 1 : 450, easing: 'ease-out' });
       else {
         // a folded slip is pushed out through a locker vent, then opens up
         const lk = rr(pick(lockerEls)), slip = el('div', 'slip', rshot);
         Object.assign(slip.style, { left: lk.x + lk.w * 0.5 - 20 + 'px', top: lk.y + lk.h * 0.1 + 'px' });
         out(slip, [{ transform: 'scaleY(.1)', opacity: 1 }, { transform: 'scaleY(1) translateY(30%)', offset: 0.25 }, { transform: `translate(${rand(-40, 40)}px, ${lk.h * 0.7}px) rotate(${rand(200, 400)}deg)`, opacity: 0.6 }], { duration: still.matches ? 1 : 900, easing: 'ease-in' });
-        anim(card, [{ transform: `rotate(${rot}deg) scale(.12) rotateX(75deg)`, opacity: 0 }, { transform: `rotate(${rot}deg) scale(.5, .2)`, opacity: 1, offset: 0.4 }, { transform: `rotate(${rot}deg)` }], { duration: still.matches ? 1 : 900, delay: still.matches ? 0 : 450, easing: 'cubic-bezier(.3,.7,.3,1)' });
+        anim(card, [{ transform: `rotate(${rot}deg) scale(.12) rotateX(75deg)`, opacity: 0 }, { transform: `rotate(${rot}deg) scale(.5, .2)`, opacity: 1, offset: 0.4 }, { transform: `rotate(${rot}deg)` }], { duration: still.matches ? 1 : 520, delay: still.matches ? 0 : 150, easing: 'cubic-bezier(.3,.7,.3,1)' });
       }
     }
     rcard = c;
@@ -1079,7 +1079,7 @@ export default function chalkboard(root, ctx) {
     nm.append(' Class: 7B');
     el('div', 'rule', e);
     const score = el('div', 'score', e);
-    anim(e, [{ transform: `translateY(110%) rotate(${rot + 6}deg)` }, { transform: `rotate(${rot}deg)` }], { duration: still.matches ? 1 : 750, easing: 'cubic-bezier(.2,.8,.3,1)' });
+    anim(e, [{ transform: `translateY(60%) rotate(${rot + 4}deg)` }, { transform: `rotate(${rot}deg)` }], { duration: still.matches ? 1 : 420, easing: 'cubic-bezier(.2,.8,.3,1)' });
     return { el: e, rot, w, h, n: 0, right: 0, score };
   }
   function retireTest(tst) {
@@ -1088,7 +1088,7 @@ export default function chalkboard(root, ctx) {
   function penTo(p, x, y) { p.style.left = x + 'px'; p.style.top = y + 'px'; }
   const inT = (e) => { const r = e.getBoundingClientRect(), s = tshot.getBoundingClientRect(), k = scale(); return { x: (r.left - s.left) / k, y: (r.top - s.top) / k, w: r.width / k, h: r.height / k }; };
   async function markLine(line, alive) {
-    if (!test || test.n >= 2) { if (test) retireTest(test); test = newTest(); await wait(0.5); if (!alive()) return; }
+    if (!test || test.n >= 2) { if (test) retireTest(test); test = newTest(); }
     const tst = test, i = tst.n++;
     const hand = pick(PENS.filter((p) => !/Courier|Elite/.test(p.fam)));
     await fontReady(hand.fam, hand.w);
@@ -1101,7 +1101,8 @@ export default function chalkboard(root, ctx) {
     box.style.setProperty('--ink', pick(INKS)[0]);
     box.style.setProperty('--ljust', 'flex-start');
     const lyr = lyric(box, line, { entrance: false, family: hand.fam, weight: hand.w, lineHeight: hand.lh, maxSize: tst.h * 0.085 * (hand.max || 1), gap: 0.3, fill: 0.95 });
-    const r = inT(tst.el);
+    // from its resting layout, not its rect: a new sheet may still be sliding in
+    const r = { x: tst.el.offsetLeft, y: tst.el.offsetTop, w: tst.w, h: tst.h };
     frameOn(r.x + r.w / 2, r.y + r.h * (top + 0.18), W < H ? 1.04 : 1.05);
     const fn = follow(lyr, line, alive, () => later(0.35, () => alive() && tst.el.isConnected && mark(tst, box)));
     liveLyr = (k) => {
