@@ -105,6 +105,19 @@ css('sticky', `
 .sc-sticky .clip .cols i { background: var(--bar); }
 .sc-sticky .clip .cols i:nth-child(2) { background: linear-gradient(rgba(40,36,30,.5), rgba(40,36,30,.35)) 0 0 / 100% 42% no-repeat, var(--bar) 0 48% / 100% 100% no-repeat; }
 .sc-sticky .clip .txt { position: absolute; left: 6%; right: 6%; top: 17%; bottom: 33%; flex: none; color: #16130f; --hero: #8e1111; }
+.sc-sticky .gig .face { background: var(--gc, #e2372b); clip-path: polygon(0 1%, 100% 0, 99% 100%, 1% 99%); }
+.sc-sticky .gig .art { position: absolute; left: 8%; right: 8%; top: 7%; height: 42%; background-size: cover; background-position: center; filter: grayscale(1) contrast(1.4); mix-blend-mode: multiply; opacity: .9; }
+.sc-sticky .gig .art::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle, rgba(0,0,0,.55) 30%, transparent 34%) 0 0 / 7px 7px; mix-blend-mode: multiply; }
+.sc-sticky .gig .txt { position: absolute; left: 7%; right: 7%; top: 52%; bottom: 17%; flex: none; color: var(--gi, #fff4dc); --hero: #111; }
+.sc-sticky .gig .foot { position: absolute; left: 7%; right: 7%; bottom: 5%; display: flex; justify-content: space-between; gap: 4%; border-top: 3px solid currentColor; padding-top: 8px; color: var(--gi, #fff4dc); font: 400 22px/1 'Bebas Neue', 'Oswald', sans-serif; letter-spacing: .06em; }
+.sc-sticky .stub .face { background: #f3e9cf; border-radius: 6px; -webkit-mask: radial-gradient(circle at 72% 0, transparent 14px, #000 15px) 0 0 / 100% 51% no-repeat, radial-gradient(circle at 72% 100%, transparent 14px, #000 15px) 0 100% / 100% 51% no-repeat; mask: radial-gradient(circle at 72% 0, transparent 14px, #000 15px) 0 0 / 100% 51% no-repeat, radial-gradient(circle at 72% 100%, transparent 14px, #000 15px) 0 100% / 100% 51% no-repeat; }
+.sc-sticky .stub .face::after { content: ''; position: absolute; left: 72%; top: 12%; bottom: 12%; border-left: 3px dashed rgba(60,40,20,.35); }
+.sc-sticky .stub .band { position: absolute; left: 0; top: 0; bottom: 0; width: 5%; background: var(--gc, #2a64c8); border-radius: 6px 0 0 6px; }
+.sc-sticky .stub .txt { position: absolute; left: 9%; right: 31%; top: 22%; bottom: 14%; flex: none; color: #1d1a14; --hero: var(--gc, #2a64c8); }
+.sc-sticky .stub .kick { position: absolute; left: 9%; top: 7%; font: 400 20px/1 'Bebas Neue', 'Oswald', sans-serif; letter-spacing: .14em; color: var(--gc, #2a64c8); }
+.sc-sticky .stub .side { position: absolute; right: 3%; top: 12%; bottom: 12%; width: 22%; display: flex; flex-direction: column; justify-content: space-between; align-items: center; font: 400 20px/1.1 'DM Mono', monospace; color: #3a2e1c; text-align: center; }
+.sc-sticky .stub .side b { font: 400 54px/1 'Bebas Neue', 'Oswald', sans-serif; }
+.sc-sticky .stub .side i { width: 80%; height: 34px; background: repeating-linear-gradient(90deg, #2a2216 0 2px, transparent 2px 4px, #2a2216 4px 7px, transparent 7px 9px); font-style: normal; }
 .sc-sticky .bag .face { background: linear-gradient(115deg, rgba(255,255,255,.42), rgba(255,255,255,.08) 30%, rgba(255,255,255,.02) 60%, rgba(255,255,255,.3)), rgba(205,220,228,.32);
   border: 3px solid rgba(255,255,255,.45); border-radius: 6px; }
 .sc-sticky .bag .zip { position: absolute; left: 0; right: 0; top: 0; height: 13%; background: repeating-linear-gradient(90deg, #c51d1d 0 46%, #f4efe6 46% 50%); border-bottom: 3px solid rgba(255,255,255,.6);
@@ -238,7 +251,7 @@ export default function sticky(root, ctx) {
   el('div', 'face2', drawer);
   const caseNo = el('div', 'case', drawer);
   useFonts('Shadows+Into+Light', 'Kalam:wght@700', 'Gochi+Hand', 'Reenie+Beanie', 'Homemade+Apple', 'Gloria+Hallelujah',
-    'Special+Elite', 'Black+Ops+One', 'Playfair+Display:wght@900', 'Abril+Fatface', 'Oswald:wght@700', 'Old+Standard+TT:wght@700');
+    'Special+Elite', 'Black+Ops+One', 'Playfair+Display:wght@900', 'Abril+Fatface', 'Oswald:wght@700', 'Old+Standard+TT:wght@700', 'Bebas+Neue', 'DM+Mono');
   // the magnifying glass and the shadow of the hand that pins things up
   const lens = el('div', 'lens', board);
   const hand = document.createElementNS(SVGNS, 'svg');
@@ -511,12 +524,14 @@ export default function sticky(root, ctx) {
 
   function note(line, big) {
     const chorus = !!line.isChorus;
-    const pool = covers.length ? ['square', 'square', 'card', 'torn', 'tape', 'pol', 'pol', 'clip', 'clip', 'bag', 'typed'] : ['square', 'square', 'card', 'torn', 'tape', 'clip', 'clip', 'bag', 'typed'];
+    const pool = covers.length ? ['square', 'square', 'card', 'torn', 'tape', 'pol', 'pol', 'clip', 'clip', 'bag', 'typed', 'gig', 'stub'] : ['square', 'square', 'card', 'torn', 'tape', 'clip', 'clip', 'bag', 'typed', 'stub'];
     const kind = big ? 'pol' : chorus ? 'square' : pick(pool.filter((k) => k !== lastKind));
     lastKind = kind;
     if (kind === 'pol') return polNote(line, big);
     if (kind === 'clip') return clipNote(line);
     if (kind === 'bag') return bagNote(line);
+    if (kind === 'gig') return gigNote(line);
+    if (kind === 'stub') return stubNote(line);
     const node = el('div', `item note ${kind}`, board);
     const face = el('div', 'face', node);
     // coloured paper torn off a pad: the white core shows along the tear
@@ -540,6 +555,45 @@ export default function sticky(root, ctx) {
     if (kind === 'typed') { node.classList.add('card'); el('div', 'no', node, `#${String(n * 7 + 13).padStart(3, '0')}`); }
     it.txt = txt;
     it.hand = chorus ? HANDS[0] : kind === 'typed' ? TYPED : pick(HANDS);
+    return it;
+  }
+
+  /** A gig poster pasted up: the cover in halftone, the line as the bill. */
+  function gigNote(line) {
+    const node = el('div', 'item note gig', board);
+    const [bg, ink] = pick([['#e2372b', '#fff4dc'], ['#14a3a0', '#10221f'], ['#f2c230', '#1a1408'], ['#1d1d22', '#ff5a8a'], ['#2a64c8', '#fff4dc']]);
+    node.style.setProperty('--gc', bg); node.style.setProperty('--gi', ink);
+    el('div', 'face', node);
+    const art = el('div', 'art', node);
+    if (covers.length) art.style.backgroundImage = `url("${pick(covers)}")`;
+    const txt = el('div', 'txt', node);
+    const foot = el('div', 'foot', node);
+    el('span', null, foot, pick(['Live', 'One night only', 'Sold out', 'Tonight']));
+    el('span', null, foot, new Date(Date.now() + rand(2, 40) * 864e5).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }));
+    el('span', null, foot, pick(['The Kopi Hall', 'Lantern St', 'Bay Front', 'Basement']));
+    const w = N * 1.15, h = N * 1.6;
+    const it = mount(node, w, h, { ...spot(w, h), rot: rand(-4, 4) });
+    tape(node, 18, 0, rand(-20, -8)); tape(node, 82, 0, rand(8, 20)); it.pin.y = it.y - h / 2;
+    it.txt = txt;
+    it.hand = { fam: "'Bebas Neue', 'Oswald', sans-serif", w: 400, lh: 0.92, upper: true };
+    return it;
+  }
+
+  /** A ticket stub: the line is the night it was for. */
+  function stubNote(line) {
+    const node = el('div', 'item note stub', board);
+    node.style.setProperty('--gc', pick(['#2a64c8', '#c4161c', '#1f7a4a', '#8c3fb0']));
+    el('div', 'face', node);
+    el('div', 'band', node);
+    el('div', 'kick', node, pick(['Admit one', 'General admission', 'Standing', 'Row K']));
+    const txt = el('div', 'txt', node);
+    const side = el('div', 'side', node);
+    el('span', null, side, 'SEAT'); el('b', null, side, String(Math.floor(rand(1, 60)))); el('i', null, side);
+    const w = N * 1.6, h = N * 0.72;
+    const it = mount(node, w, h, { ...spot(w, h), rot: rand(-8, 8) });
+    pinEl(node);
+    it.txt = txt;
+    it.hand = pick([{ fam: "'Bebas Neue', 'Oswald', sans-serif", w: 400, lh: 0.95, upper: true }, TYPED]);
     return it;
   }
 
@@ -638,7 +692,7 @@ export default function sticky(root, ctx) {
     await Promise.race([fontReady(it.hand.fam.split(',')[0], it.hand.w), new Promise((r) => setTimeout(r, 1200))]);
     if (!alive()) return;
     // plain notes are sometimes made of other things: cut-out letters, a stamp, label tape, a stencil
-    const plain = it.el.classList.contains('note') && !/\b(pol|clip|bag|map)\b/.test(it.el.className);
+    const plain = it.el.classList.contains('note') && !/\b(pol|clip|bag|map|gig|stub)\b/.test(it.el.className);
     const tr = plain && chance(0.6) ? nextTreat(lastTreat, line.isChorus ? ['ransom', 'stamp', 'stencil', 'poster', 'cutout'] : ['ransom', 'stamp', 'label', 'stencil', 'marker', 'cutout', 'caption', 'poster']) : null;
     lastTreat = tr || 'hand';
     const base = { family: it.hand.fam, weight: it.hand.w, lineHeight: it.hand.lh, upper: !!it.hand.upper, maxSize: it.lensy ? 120 : 150, fill: rand(0.84, 0.94) };
