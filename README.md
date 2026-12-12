@@ -51,10 +51,10 @@ every push. To run it from source on a Mac: `cd desktop && npm install && npm st
 
 ## Libraries
 
-Bundled in `vendor/` and loaded only by the scenes that use them (see
-`vendor/README.md`): GSAP, three.js (the Night Drive scene), lottie-web and
-Rive. Fonts come from Google Fonts as variable fonts where available, so
-weights can animate (the Word Wall's words swell as they're sung).
+Bundled in `vendor/` and loaded only by a scene that asks for them (see
+`vendor/README.md`): GSAP, three.js, lottie-web and Rive. None of the
+current scenes needs them. Fonts come from Google Fonts as variable fonts where available, so
+weights can animate.
 
 ## Use it with your Spotify
 
