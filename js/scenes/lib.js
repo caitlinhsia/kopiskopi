@@ -301,8 +301,9 @@ css('kk-room', `
 .kk-room > .kk-floor { position: absolute; left: -20%; right: -20%; bottom: -12%; height: var(--fh, 46%); background: var(--floor, linear-gradient(#3a2a1e, #1c130c));
   transform: perspective(700px) rotateX(42deg); transform-origin: bottom; box-shadow: inset 0 30px 60px rgba(0,0,0,.35); }
 .kk-room > .kk-stage { position: absolute; inset: 0; display: grid; place-items: center; perspective: 1600px; }
-.kk-room > .kk-grain { position: absolute; inset: 0; pointer-events: none; background: ${GRAIN}; opacity: calc(var(--grain, .14) * .55); }
+/* grain and vignette share one overlay, so the screen is blended over once a frame, not twice */
 .kk-room > .kk-vig { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(0,0,0,var(--vig, .55))); }
+.kk-room > .kk-vig::before { content: ''; position: absolute; inset: 0; background: ${GRAIN}; opacity: calc(var(--grain, .14) * .55); }
 .kk-obj { position: relative; transform-style: preserve-3d; transition: transform .6s cubic-bezier(.2,.8,.2,1); }
 .kk-lyric { overflow: hidden; min-height: 0; display: flex; flex-wrap: wrap; align-content: center; justify-content: var(--ljust, center); text-align: var(--lalign, center); }
 .kk-lyric .lw { display: inline-block; white-space: pre; transition: opacity .16s ease-out, filter .24s ease-out, transform .24s cubic-bezier(.2,.8,.2,1), color .2s; }
@@ -340,7 +341,6 @@ export function room(root, opts = {}) {
   el('div', 'kk-light', r);
   if (opts.floor !== false) { const f = el('div', 'kk-floor', r); if (opts.floor) f.style.setProperty('--floor', opts.floor); if (opts.floorHeight) f.style.setProperty('--fh', opts.floorHeight); }
   const stage = el('div', 'kk-stage', r);
-  el('div', 'kk-grain', r);
   el('div', 'kk-vig', r);
   return { room: r, stage };
 }

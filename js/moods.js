@@ -74,7 +74,7 @@ export function readSong(lines) {
 const CSS = `
 .kk-fx { position: fixed; inset: 0; z-index: 5; pointer-events: none; overflow: hidden; }
 .kk-fx > * { position: absolute; pointer-events: none; }
-.kk-fx .grade { inset: 0; mix-blend-mode: soft-light; opacity: 0; transition: opacity 2.5s, background 2.5s; }
+.kk-fx .grade { inset: 0; opacity: 0; transition: opacity 2.5s, background 2.5s; }
 .kk-fx .veil { inset: 0; opacity: 0; }
 .kk-fx .tear { top: -12vh; width: 2px; height: 11vh; border-radius: 2px; background: linear-gradient(transparent, rgba(190,220,255,.75)); }
 .kk-fx .ember { width: .6vmin; height: .6vmin; border-radius: 50%; background: #ffb347; box-shadow: 0 0 1vmin 0.3vmin rgba(255,140,40,.8); }
@@ -223,7 +223,6 @@ export function createMoods() {
         const k = i === n - 1 ? 0 : (n - i) / n;
         return { translate: `${(rnd(-1, 1) * 2.6 * k).toFixed(2)}vmin ${(rnd(-1, 1) * 2 * k).toFixed(2)}vmin`, rotate: `${(rnd(-1, 1) * 1.2 * k).toFixed(2)}deg` };
       }), { duration: 780, easing: 'linear' });
-      if (root && !still.matches) play(root, [{ filter: 'blur(0px)' }, { filter: 'blur(1.6px)', offset: 0.12 }, { filter: 'blur(0px)', offset: 0.5 }], { duration: 780 });
       tint('rgba(255,255,255,.3)', 1, 220, 'screen');
       const s = div('split', layer);
       play(s, [{ opacity: 0.8 }, { opacity: 0 }], { duration: 360, easing: 'steps(3)' }).finished.then(() => s.remove(), () => s.remove());
@@ -266,7 +265,6 @@ export function createMoods() {
     },
     dream() {
       tint('radial-gradient(ellipse at 50% 50%, rgba(200,190,255,.25), rgba(40,30,80,.45))', 1, 3200, 'screen');
-      if (root && !still.matches) play(root, [{ filter: 'blur(0px)' }, { filter: 'blur(2.5px)', offset: 0.3 }, { filter: 'blur(0px)' }], { duration: 2400, easing: 'ease-in-out' });
     },
   };
 
@@ -290,7 +288,7 @@ export function createMoods() {
     song(info) {
       const g = info?.mood && GRADES[info.mood];
       grade.style.background = g || 'none';
-      grade.style.opacity = g ? '0.1' : '0';
+      grade.style.opacity = g ? '0.06' : '0';
     },
     line(line) {
       // a new section (out of / into the chorus, after a gap) gets a new camera move

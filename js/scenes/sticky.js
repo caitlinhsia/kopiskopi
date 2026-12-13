@@ -715,6 +715,7 @@ export default function sticky(root, ctx) {
     if (!lensAt) lensAt = { ...lensTo };
   }
 
+  let lightAt = [];
   function frame(dt) {
     const { W, H } = view();
     const focus = cur || last;
@@ -737,12 +738,13 @@ export default function sticky(root, ctx) {
     if (lensAt && lensTo) {
       const k = dt == null ? 1 : 1 - Math.exp(-dt * 3);
       lensAt.x += (lensTo.x - lensAt.x) * k; lensAt.y += (lensTo.y - lensAt.y) * k;
-      lens.style.left = lensAt.x.toFixed(1) + 'px'; lens.style.top = (lensAt.y + Math.sin(t * 1.3) * 10).toFixed(1) + 'px';
+      lens.style.transform = `translate(${lensAt.x.toFixed(1)}px, ${(lensAt.y + Math.sin(t * 1.3) * 10).toFixed(1)}px)`;
     }
     board.style.transform = `translate(${W / 2}px, ${H / 2}px) rotate(${cam.r.toFixed(2)}deg) scale(${cam.s.toFixed(4)}) translate(${(-cam.x).toFixed(1)}px, ${(-cam.y).toFixed(1)}px)`;
     // the lamp stays put while the board slides under it
-    light.style.setProperty('--lx', (40 - (cam.x / 3000) * 20).toFixed(1) + '%');
-    light.style.setProperty('--ly', (25 - (cam.y / 3000) * 20).toFixed(1) + '%');
+    // (moved only in whole-percent steps: each move repaints the full-screen light)
+    const lx = Math.round(40 - (cam.x / 3000) * 20), ly = Math.round(25 - (cam.y / 3000) * 20);
+    if (lx !== lightAt[0] || ly !== lightAt[1]) { lightAt = [lx, ly]; light.style.setProperty('--lx', lx + '%'); light.style.setProperty('--ly', ly + '%'); }
   }
   const ro = new ResizeObserver(() => frame(null));
   ro.observe(root);

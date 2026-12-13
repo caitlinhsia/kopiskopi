@@ -280,7 +280,7 @@ css('popups', `
 /* the desk the computer sits on, and the camera that moves around it */
 .sc-popups .world { position: absolute; left: 0; top: 0; width: 1px; height: 1px; transform-origin: 0 0; transition: transform var(--camT, 1100ms) cubic-bezier(.65,0,.25,1); }
 .sc-popups .world > .mon { position: absolute; z-index: 1; }
-.sc-popups .slab { position: absolute; z-index: 0; left: calc(var(--mw) * -3); width: calc(var(--mw) * 9); height: calc(var(--mw) * 4);
+.sc-popups .slab { position: absolute; z-index: 0; left: calc(var(--mw) * -1.6); width: calc(var(--mw) * 5.2); height: calc(var(--mw) * 4);
   background: linear-gradient(#6a5139, #3a2a1c 6%, #22180f 40%); box-shadow: inset 0 calc(var(--mw) * .004) 0 rgba(255,220,170,.2); }
 .sc-popups .slab::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(91deg, rgba(0,0,0,.09) 0 calc(var(--mw) * .012), transparent calc(var(--mw) * .012) calc(var(--mw) * .034)); }
 .sc-popups .lampglow { position: absolute; z-index: 0; border-radius: 50%; pointer-events: none; background: radial-gradient(circle, rgba(255,205,140,.2), transparent 64%); }

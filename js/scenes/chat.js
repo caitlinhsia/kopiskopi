@@ -18,7 +18,10 @@ css('chat', `
 .sc-chat .phone { position: relative; width: var(--w); height: var(--h); border-radius: calc(var(--w) * .14); padding: calc(var(--w) * .028);
   background: linear-gradient(145deg, #3a3a3e, #121214 40%, #2a2a2e);
   box-shadow: 0 0 0 1px #4a4a50, inset 0 0 0 2px #0a0a0b, 0 calc(var(--w) * .1) calc(var(--w) * .25) rgba(0,0,0,.75), 0 calc(var(--w) * .02) calc(var(--w) * .04) rgba(0,0,0,.5),
-    0 0 calc(60px + var(--pulse, 0) * 140px) color-mix(in srgb, var(--accent) calc(12% + var(--pulse, 0) * 30%), transparent); }
+    0 0 60px color-mix(in srgb, var(--accent) 12%, transparent); }
+/* the glow that swells with the beat: its own layer, so only its opacity changes each frame */
+.sc-chat .phone > .glow { position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; opacity: 0; will-change: opacity;
+  box-shadow: 0 0 160px color-mix(in srgb, var(--accent) 42%, transparent); }
 .sc-chat .sbtn { position: absolute; width: 3px; background: #2a2a2e; border-radius: 2px; }
 .sc-chat .screen { position: relative; height: 100%; border-radius: calc(var(--w) * .115); overflow: hidden; background: #000; display: flex; flex-direction: column; --fs: calc(var(--w) * .066); font-size: var(--fs); }
 .sc-chat .shine { position: absolute; inset: 0; pointer-events: none; z-index: 9; background: linear-gradient(125deg, rgba(255,255,255,.07), transparent 30%, transparent 70%, rgba(255,255,255,.03)); }
@@ -393,6 +396,8 @@ export default function chat(root, ctx) {
   const scrapLayer = el('div', 'scraps', root);
   const echo = el('div', 'echo', root);
   const phone = el('div', 'phone', root);
+  const glow = el('div', 'glow', phone);
+  let glowAt = -1;
   const mount = paper(phone, { cls: 'mount', color: '#ece3cf', cut: false });
   el('div', 'ruled', mount.sheet);
   const scrawl = el('div', 'scr', mount);
@@ -1544,7 +1549,8 @@ export default function chat(root, ctx) {
       runDue(dt || 0);
       // whatever is showing the line now has every word sung so far lit, however late it arrived
       if (current?.spans && saidIdx >= 0) for (let i = 0; i <= saidIdx && i < current.spans.length; i++) current.spans[i].classList.remove('wait');
-      phone.style.setProperty('--pulse', (beat.energy * 0.6).toFixed(3));
+      const gv = Math.round(beat.energy * 0.6 * 20) / 20;
+      if (gv !== glowAt) { glowAt = gv; glow.style.opacity = gv; }
       if (voice && !voice.dead) {
         const on = Math.floor(p * voice.bars.length);
         voice.bars.forEach((b, i) => b.classList.toggle('on', i < on));
