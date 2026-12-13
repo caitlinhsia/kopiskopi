@@ -195,6 +195,7 @@ css('subway-x', `
 .sc-subway .tvm .btn { position: relative; display: flex; align-items: center; justify-content: space-between; gap: .4em; padding: 0 .6em; border-radius: calc(var(--u) * .6); overflow: hidden;
   background: linear-gradient(#24578f, #1a416d); color: #fff; font: 700 var(--bs, 22px) / 1 ${SANS}; box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 2px 0 #0a1a2c; transition: background .15s, transform .15s, opacity .3s; opacity: .55; }
 .sc-subway .tvm .btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sc-subway .tvm .btn { transition: opacity .18s ease-out, transform .25s cubic-bezier(.3,1.4,.5,1); } .sc-subway .tvm .btn:not(.in) { opacity: .18; transform: scale(.94); } .sc-subway .tvm .btn:not(.in) span { filter: blur(4px); }
 .sc-subway .tvm .btn small { flex: none; font: 500 .55em ${MONO}; color: #a9d2ff; }
 .sc-subway .tvm .btn.on { opacity: 1; background: linear-gradient(var(--line), color-mix(in srgb, var(--line) 70%, #000)); transform: scale(.95); }
 .sc-subway .tvm .btn.hero span { text-decoration: underline; text-decoration-thickness: .08em; text-underline-offset: .15em; }
@@ -665,7 +666,7 @@ export default function subway(root, ctx) {
     };
     let lit = -1;
     const destLyr = lyric(dest, l, { family: SANS, weight: 700, lineHeight: 1.08, maxSize: clamp(root.clientHeight * 0.075, 18, 72), gap: 0.26, fill: 0.92, entrance: false });
-    tvmLyr = { light(i) { destLyr.light(i); for (let k = lit + 1; k <= i && k < bEls.length; k++) { bEls[k].classList.add('on'); tapAt(bEls[k]); } lit = Math.max(lit, i); } };
+    tvmLyr = { light(i) { destLyr.light(i); for (let k = lit + 1; k <= i && k < bEls.length; k++) { bEls[k].classList.add('on', 'in'); tapAt(bEls[k]); } lit = Math.max(lit, i); } };
     if (!l.wordTimes?.length) tvmLyr.light(99);
     // and the ticket prints
     after(clamp((l.duration || 3000) / 1000 * 0.72, 1, 5), () => {

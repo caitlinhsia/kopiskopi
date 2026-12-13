@@ -320,6 +320,7 @@ css('popups', `
 .sc-popups .msg .who { display: block; font-size: .62em; letter-spacing: .06em; opacity: .85; }
 .sc-popups .msg.old { opacity: .4; font-size: .8em; }
 .sc-popups .msg.in { padding: .05em .25em; background: #17220f; color: #b6dc7a; border-radius: 2px; }
+.sc-popups .msg .pw { opacity: .1; transition: opacity .12s steps(2); } .sc-popups .msg .pw.on { opacity: 1; }
 .sc-popups .msg.old.in { background: none; color: inherit; border-left: 3px solid #17220f; }
 .sc-popups .msg.f-px { font-family: 'Silkscreen', monospace; font-size: .78em; line-height: 1.2; letter-spacing: .02em; }
 .sc-popups .msg.f-big { font-size: 1.35em; line-height: .95; }
@@ -1683,7 +1684,10 @@ export default function popups(root, ctx) {
       }
       if (incoming) {
         el('span', 'who', m, who + ':');
-        el('span', '', m, l.text);
+        // the message scrolls onto the screen word by word as it's sung
+        const ws = l.text.split(/\s+/).map((w, i) => { const sp = el('span', 'pw', m, (i ? ' ' : '') + w); return sp; });
+        const show = (i) => ws.forEach((x, k) => k <= i && x.classList.add('on'));
+        if (l.wordTimes?.length) { lyr = { light: show }; show(said); } else show(99);
         wake();
         ptitle.textContent = 'Inbox';
         return;
