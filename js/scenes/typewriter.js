@@ -749,7 +749,9 @@ export default function typewriter(root, ctx) {
 
   const pages = () => (dtall ? [R] : [L, R]);
 
+  let pendingSpread = false;
   function freshSpread() {
+    pendingSpread = false;
     [L, R].forEach((p) => { p.textContent = ''; });
     const first = pages()[0];
     el('div', 'date', first, `${pick(['Dear diary,', 'dear diary', 'ok so', 'Diary -', 'today:', '3am.'])} ${MONTHS[day.getMonth()]} ${day.getDate()}`);
@@ -832,7 +834,8 @@ export default function typewriter(root, ctx) {
     el('div', 'pg l back', leaf);
     const a = anim(leaf, [{ transform: 'rotateY(0deg)' }, { transform: 'rotateY(-90deg) translateZ(10px)', offset: 0.5 }, { transform: 'rotateY(-180deg)' }], { duration: still.matches ? 0 : 1000, easing: 'cubic-bezier(.45,.05,.3,1)' });
     a.finished.then(() => leaf.remove(), () => leaf.remove());
-    later(() => freshSpread(), 300);
+    pendingSpread = true;
+    later(() => { if (pendingSpread) freshSpread(); }, 300);
   }
 
   async function writeLine(l, alive) {
@@ -842,7 +845,8 @@ export default function typewriter(root, ctx) {
     }
     // the chorus starts on a clean page, so it gets the room
     const chorusIn = l.isChorus && slots.length < (dtall ? 3 : 4);
-    if (!slots.length || (chorusIn && dcur && !dcur.line.isChorus)) { turnPage(); await wait(200); if (!alive()) return; }
+    if (!slots.length || (chorusIn && dcur && !dcur.line.isChorus)) { turnPage(); await wait(320); if (!alive()) return; }
+    if (pendingSpread || !slots.length) freshSpread(); // the new spread wasn't laid out yet (song paused, or a fast line): lay it out now
     let si = 0;
     if (l.isChorus) slots.forEach((s, i) => { if (s[3] * s[4] > slots[si][3] * slots[si][4]) si = i; });
     let [page, x, y, w, h] = slots.splice(si, 1)[0];
