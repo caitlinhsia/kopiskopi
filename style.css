@@ -63,7 +63,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   isolation: isolate;
 }
 /* colour slabs: printed flats, multiplied over everything under them */
-.slab { position: absolute; pointer-events: none; mix-blend-mode: multiply; }
+.slab-teal, .slab-mag { position: absolute; pointer-events: none; mix-blend-mode: multiply; }
 .slab-teal { left: -6%; top: 47%; width: 54%; height: 38%; background: var(--teal); rotate: 8deg; z-index: 2; }
 .slab-teal::after { content: ''; position: absolute; inset: 0; color: #0b5f5d; background: var(--dots); opacity: .35; }
 .slab-mag { right: 9%; top: -4%; width: 12%; height: 104%; background: var(--mag); rotate: 12deg; opacity: .92; z-index: 4; }

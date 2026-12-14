@@ -373,7 +373,7 @@ function buildPicker() {
     SCENES.filter((s) => s.group === g.name).forEach((s) => col.appendChild(strip(s)));
     grid.appendChild(col);
   }
-  $('picker-count').textContent = `${READY_SCENES.length} scenes`;
+  $('picker-count').textContent = `${READY_SCENES.length - 1} scenes + Mashup`;
   $('picker').addEventListener('cancel', (e) => { e.preventDefault(); closePicker(); });
   addEventListener('popstate', () => closePicker(true));
 }
@@ -638,8 +638,8 @@ function wireWelcome() {
   }).observe(screen);
 
   // What's in the jukebox: each built scene starts the demo in that scene.
-  // a different handful every visit, plus a lucky dip
-  welcome.count = `${READY_SCENES.length} scenes. Here's a handful to try:`;
+  // every scene, plus a lucky dip
+  welcome.count = `${READY_SCENES.length - 1} scenes and a mashup. Pick one:`;
   $('teaser-count').textContent = welcome.count;
   const pickN = READY_SCENES.slice().sort(() => Math.random() - 0.5).slice(0, 11).sort((a, b) => SCENES.indexOf(a) - SCENES.indexOf(b));
   const chip = (code, name, title, go) => {
