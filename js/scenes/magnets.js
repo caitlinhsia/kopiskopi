@@ -684,7 +684,7 @@ export default function magnets(root, ctx) {
   }
   function drop(it) {
     const e = it.e;
-    anim(e, [{ opacity: 1 }, { opacity: 0, transform: `${e.style.transform} translateY(40%) scale(.8)` }], { duration: 400, easing: 'ease-in' }).finished.then(() => e.remove(), () => e.remove());
+    anim(e, [{ opacity: 1 }, { opacity: 0, transform: `${e.style.transform} translateY(40%) scale(.8)` }], { duration: 200, easing: 'ease-in' }).finished.then(() => e.remove(), () => e.remove());
   }
 
   async function chorus(l, alive) {
@@ -708,7 +708,7 @@ export default function magnets(root, ctx) {
     let fs = IH * 0.2, rows;
     for (let tries = 0; tries < 40; tries++) {
       rows = [[]]; let x = 0;
-      const pd = fs * 0.35;
+      const pd = fs * 0.62; // room for each item to bob and pop without touching its neighbour
       words.forEach((w, i) => {
         const { iw } = dims(i, fs);
         if (x + iw > IW * 0.94 && rows[rows.length - 1].length) { rows.push([]); x = 0; }
@@ -719,7 +719,7 @@ export default function magnets(root, ctx) {
       if (rows.length <= maxRows && tallest < IH * (tallIn ? 0.21 : 0.27)) break;
       fs *= 0.94;
     }
-    const pd = fs * 0.35;
+    const pd = fs * 0.62; // room for each item to bob and pop without touching its neighbour
     rows.forEach((row, r) => {
       const total = row.reduce((a, b) => a + b.iw, 0) + pd * (row.length - 1);
       let x = (IW - total) / 2;
@@ -800,6 +800,8 @@ export default function magnets(root, ctx) {
     const mode = pickMode(l);
     lastMode = mode;
     if (mode !== 'leftovers') setOpen(false);
+    // the chorus's floating food goes back on the shelf: nothing from the last line is left under this one
+    if (items.length) { items.forEach((it) => drop(it)); items = []; }
     if (mode !== 'freezer') setFreezer(false);
     if (mode !== 'door') clearTxt();
     if (mode === 'door') await onDoor(l, alive);
@@ -859,8 +861,8 @@ export default function magnets(root, ctx) {
         // a lit word wobbles and pops toward you; it never turns far enough to read backwards
         const yaw = Math.sin(t * 0.9 + it.phase) * 10 + Math.sin(it.spin * Math.PI * 3) * it.spin * 22;
         const roll = Math.sin(t * 0.7 + it.phase * 2) * 5 * ease;
-        const z = it.lit ? 40 + (it.kick || 0) * 30 : 0;
-        const sc = 1 + (it.spin > 0 ? Math.sin(it.spin * Math.PI) * 0.18 : 0);
+        const z = it.lit ? 16 + (it.kick || 0) * 14 : 0;
+        const sc = 1 + (it.spin > 0 ? Math.sin(it.spin * Math.PI) * 0.08 : 0);
         it.e.style.transform = `translate3d(0, ${(-ease * 14 + bob).toFixed(1)}px, ${z.toFixed(1)}px) rotateY(${yaw.toFixed(1)}deg) rotateZ(${roll.toFixed(1)}deg) scale(${sc.toFixed(3)})`;
         const sh = it.e.firstChild;
         if (sh) sh.style.opacity = (0.9 - ease * 0.5).toFixed(2);

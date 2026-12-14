@@ -96,7 +96,7 @@ css('chat', `
 .sc-chat .home { height: 4px; width: 34%; margin: calc(var(--w) * .02) auto calc(var(--w) * .02); border-radius: 9px; background: #fff; opacity: .85; }
 .sc-chat .phone { transition: translate 1.4s cubic-bezier(.22,1,.36,1), rotate 1.4s cubic-bezier(.22,1,.36,1), scale 1.4s cubic-bezier(.22,1,.36,1), transform-origin 1.4s cubic-bezier(.22,1,.36,1); }
 .sc-chat .me .msg.sms { background: linear-gradient(#36c95a, #2bb24c); } .sc-chat .me .msg.sms.tail::before { background: #2bb24c; }
-.sc-chat .msg .lw.hero:not(.wait) { font-weight: 700; }
+.sc-chat .msg .lw.hero:not(.wait) { font-style: italic; }
 .sc-chat .msg.f-round { font-family: 'Fredoka', sans-serif; font-weight: 500; letter-spacing: 0; }
 .sc-chat .msg.f-serif { font-family: 'Playfair Display', serif; font-style: italic; letter-spacing: 0; }
 .sc-chat .msg.ink .lw.wait { filter: blur(.28em); opacity: .9; }

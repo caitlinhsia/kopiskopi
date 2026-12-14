@@ -92,7 +92,7 @@ css('papertext', `
 .pt-ransom .lw { background: var(--bg) ${GRAIN}; color: var(--fg) !important; padding: .08em .2em .02em; margin-bottom: .14em; line-height: 1.05; }
 .pt-ransom .lw.wait { opacity: 0; transform: translateY(-.6em) rotate(-14deg) scale(1.3); }
 .pt-ransom .lw:not(.wait) { transition: opacity .1s, transform .32s cubic-bezier(.2,1.6,.4,1); }
-.pt-ransom .lw.hero:not(.wait) { scale: 1.18; }
+.pt-ransom .lw.hero:not(.wait) { rotate: -3deg; } /* tilted, not enlarged: enlarged words overlap their neighbours */
 /* cut-out words: big serif words snipped out of a magazine on white paper */
 .pt-cutout .lw { background: #fbf8ef ${GRAIN}; color: #111 !important; padding: .02em .16em; margin-bottom: .12em; }
 .pt-cutout .lw.hero { background-color: #111; color: #fbf8ef !important; }
@@ -120,7 +120,7 @@ css('papertext', `
 /* tiny typed caption: small and quiet, one word shouted */
 .pt-caption { align-content: flex-end !important; }
 .pt-caption .lw { color: #2a2620; letter-spacing: .04em; }
-.pt-caption .lw.hero:not(.wait) { color: #c4161c; scale: 1.6; }
+.pt-caption .lw.hero:not(.wait) { color: #c4161c; }
 .pt-caption .lw.wait { opacity: 0; }
 /* poster: tall condensed capitals, alternating ink */
 .pt-poster .lw:nth-child(3n+1) { color: var(--pt-ink) !important; }

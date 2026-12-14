@@ -73,7 +73,7 @@ css('subway', `
 .sc-subway .top { position: relative; display: flex; justify-content: space-between; padding: .6% 2% 0; font: 400 calc(var(--u) * 3.4) / 1 ${FAM}; color: #ff9b2e; text-shadow: 0 0 .2em #ff7a00;
   -webkit-mask: ${DOTS}; mask: ${DOTS}; white-space: nowrap; overflow: hidden; }
 .sc-subway .top b { font-weight: 400; color: #ffd28a; }
-.sc-subway .txt { position: relative; padding: 0 4%; --hero-scale: 1.04; color: var(--led, #ffa53a); text-shadow: 0 0 .08em var(--led2, #ff8a00), 0 0 .3em var(--led3, rgba(255,120,0,.6)); --ghost: .1; text-transform: uppercase;
+.sc-subway .txt { position: relative; padding: 0 4%; color: var(--led, #ffa53a); text-shadow: 0 0 .08em var(--led2, #ff8a00), 0 0 .3em var(--led3, rgba(255,120,0,.6)); --ghost: .1; text-transform: uppercase;
   -webkit-mask: ${DOTS}; mask: ${DOTS}; }
 .sc-subway .txt.chorus { color: #fff1d6; text-shadow: 0 0 .08em #fff, 0 0 .3em rgba(255,200,120,.8); }
 .sc-subway .txt.scroll .lw { animation: kk-sub-in .35s steps(4) both; }
@@ -256,7 +256,7 @@ css('subway-x', `
 .sc-subway .nws .hand { display: none; }
 
 /* a tag sprayed on the carriage */
-.sc-subway .tagbox { position: absolute; color: var(--spray); --ghost: 0; --hero-scale: 1.12; text-shadow: 0 0 .06em var(--spray), .03em .04em 0 rgba(0,0,0,.35); }
+.sc-subway .tagbox { position: absolute; color: var(--spray); --ghost: 0; text-shadow: 0 0 .06em var(--spray), .03em .04em 0 rgba(0,0,0,.35); }
 .sc-subway .tagbox .lw { transition: opacity .25s, filter .3s; }
 .sc-subway .tagbox .lw.wait { opacity: 0 !important; filter: blur(6px); }
 .sc-subway .drip { position: absolute; width: .35vmin; border-radius: 0 0 99px 99px; background: var(--spray); opacity: .85; transform-origin: 50% 0; }
@@ -752,7 +752,7 @@ export default function subway(root, ctx) {
     for (let i = 0; i < 3; i++) el('i', '', cols);
     [['-5%', '-14deg'], ['', '14deg']].forEach(([lft, r], i) => { const h = el('div', 'hand', o); h.style.rotate = r; if (i) h.style.right = '-5%'; else h.style.left = lft; });
     if (!still) anim(o, [{ transform: 'translateY(30%) rotateX(30deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 520, easing: 'cubic-bezier(.2,.9,.3,1)' });
-    return lyric(hl, l, { family: SERIF, weight: 900, lineHeight: 1, maxSize: clamp(root.clientHeight * 0.12, 22, 120), gap: 0.2, fill: 0.97, entrance: false });
+    return lyric(hl, l, { family: SERIF, weight: 900, lineHeight: 1.06, maxSize: clamp(root.clientHeight * 0.12, 22, 120), gap: 0.2, fill: 0.97, entrance: false });
   }
 
   // a tag sprayed across the window, word by word, dripping
@@ -764,7 +764,7 @@ export default function subway(root, ctx) {
     Object.assign(box.style, { left: (tall ? 6 : rand(6, 94 - w)) + '%', width: w + '%', top: (tall ? 54 : rand(50, 56)) + '%', height: (tall ? 26 : 30) + '%', rotate: rand(-6, 3).toFixed(1) + 'deg' });
     const col = pick(SPRAY);
     box.style.setProperty('--spray', col);
-    const ly = lyric(box, l, { family: MARKER, lineHeight: 1, maxSize: 220, gap: 0.22, fill: 0.95, entrance: false });
+    const ly = lyric(box, l, { family: MARKER, lineHeight: 1.14, maxSize: 220, gap: 0.22, fill: 0.95, entrance: false });
     const dur = clamp((l.duration || 3000) / 1000, 1, 6);
     for (let i = 0; i < 7; i++) after(dur * (0.2 + i * 0.1), () => {
       if (over !== box) return;
@@ -808,7 +808,7 @@ export default function subway(root, ctx) {
     if (!still) anim(c, [{ transform: 'translateY(20%) rotate(-3deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 480, easing: 'cubic-bezier(.2,.8,.2,1)' });
     await fontsX; await fontReady(CHALK, 700);
     if (chalkEl !== c) return;
-    tvmLyr = lyric(t, l, { family: CHALK, weight: 700, lineHeight: 1, maxSize: 150, gap: 0.24, fill: 0.92 });
+    tvmLyr = lyric(t, l, { family: CHALK, weight: 700, lineHeight: 1.12, maxSize: 150, gap: 0.24, fill: 0.92 });
     if (said >= 0) tvmLyr.light(said);
   }
 

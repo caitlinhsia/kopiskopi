@@ -92,7 +92,7 @@ css('turntable', `
 .sc-turntable .dk .liner .txt .lw.hero { font-weight: bolder; }
 .sc-turntable .dk .liner { transition: opacity .35s; } .sc-turntable .dk .liner.leaning { opacity: 0; }
 .sc-turntable .dk .liner .txt { transition: opacity .5s, filter .5s; }
-.sc-turntable .dk .liner .txt { padding: 0 4%; --hero-scale: 1.06; will-change: transform; } /* it drifts every frame: its own layer, so nothing behind it repaints */
+.sc-turntable .dk .liner .txt { padding: 0 4%; will-change: transform; } /* it drifts every frame: its own layer, so nothing behind it repaints */
 .sc-turntable .dk .col { position: relative; flex: none; width: var(--dw); display: flex; flex-direction: column; gap: calc(var(--dw) * .035); }
 .sc-turntable .dk .hifi { position: relative; z-index: 1; width: 100%; border-radius: calc(var(--dw) * .02); padding: calc(var(--dw) * .025) calc(var(--dw) * .03);
   background: linear-gradient(#3d4046, #26282c 60%, #1d1f22); display: grid; grid-template-columns: 1fr 3.4fr 1fr; gap: calc(var(--dw) * .018) calc(var(--dw) * .025); align-items: center;
@@ -629,7 +629,7 @@ export default function turntable(root, ctx) {
     const style = face === 'ital' && chance(0.3) ? 'normal' : f.style;
     const weight = face === 'mono' || face === 'sten' ? 700 : face === 'caps' || f.weight === 400 ? 400 : Math.round(f.weight - pick([0, 0, 200]));
     txt.style.setProperty('--mk', pick(['#ffe08a', '#f6e6c8', '#f08fb0', '#7fd6cf', '#ffb35a']));
-    lyr = lyric(txt, line, { family: f.family, weight, lineHeight: f.lh, maxSize: f.max * rand(1, 1.35), gap: f.gap, upper: f.upper, fill: rand(0.86, 0.97) });
+    lyr = lyric(txt, line, { family: f.family, weight, lineHeight: f.lh, maxSize: Math.min(f.max * rand(0.55, 0.7), root.clientHeight * (tallNow ? 0.06 : 0.07)), gap: f.gap, upper: f.upper, fill: rand(0.7, 0.82) }); // a liner note, not a headline: the stereo is the star
     txt.style.fontStyle = style;
     txt.style.alignContent = vAlign;
     fitLiner(lyr);

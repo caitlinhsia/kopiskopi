@@ -78,7 +78,7 @@ css('ticker', `
 .sc-ticker .tag { display: inline-block; padding: .3em .8em; background: #d6202a; color: #fff; font: 700 clamp(13px, 2.4vmin, 24px) ${STRAP}; letter-spacing: .1em; }
 .sc-ticker .tag.blue { background: #1d4fd8; }
 .sc-ticker .loc { display: inline-block; padding: .3em .8em; background: #0b1220; color: #fff; font: 500 clamp(12px, 2vmin, 20px) ${STRAP}; letter-spacing: .08em; }
-.sc-ticker .lw.hero:not(.wait) { font-weight: inherit; --hero-scale: 1.04; }
+.sc-ticker .lw.hero:not(.wait) { font-weight: inherit; }
 .sc-ticker .head { position: relative; height: var(--hh, 18vh); padding: .3em .6em; background: linear-gradient(#ffffff, #e6ebf3); color: #0b1220; --ljust: flex-start; --lalign: left; --ghost: .28; letter-spacing: -.01em; box-shadow: 0 1.2vmin 3vmin rgba(0,0,0,.45); }
 .sc-ticker .head::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: .5vmin; background: #d6202a; display: none; }
 .sc-ticker .sub { display: flex; gap: 1em; align-items: center; padding: .4em .8em; background: #0b1220; color: #cfd8e6; font: 500 clamp(12px, 1.9vmin, 18px) ${HEAD}; }

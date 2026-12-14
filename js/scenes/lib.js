@@ -319,7 +319,7 @@ css('kk-room', `
 .kk-lyric[data-in='tilt'] .lw.wait { transform: rotate(4deg) translateY(.1em); transform-origin: 0 100%; }
 /* one word per line carries the line: a touch bigger, brighter and heavier */
 .kk-lyric .lw.hero { transform-origin: 50% 80%; transition: opacity .16s ease-out, filter .24s ease-out, transform .24s cubic-bezier(.2,.8,.2,1), color .2s, scale .5s cubic-bezier(.2,1.4,.4,1); }
-.kk-lyric .lw.hero:not(.wait) { scale: var(--hero-scale, 1.1); color: var(--hero, inherit); font-weight: bolder; }
+.kk-lyric .lw.hero:not(.wait) { color: var(--hero, inherit); } /* emphasis by colour only: a scaled or re-weighted word would push into its neighbours after the line was laid out */
 @media (prefers-reduced-motion: reduce) { .kk-lyric[data-in] .lw.wait { transform: none; filter: none; } }
 .kk-lyric.kk-fitting .lw { transform: none !important; translate: none !important; rotate: none !important; scale: none !important; animation: none !important; transition: none !important; }
 `);
