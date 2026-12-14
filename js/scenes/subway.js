@@ -984,6 +984,17 @@ export default function subway(root, ctx) {
   }
   toPlatform();
 
+  const sprites = { key: '', blocks: null, b: [] };
+  const streaks = new Map();
+  function streak(c) {
+    if (!streaks.has(c)) {
+      const s = document.createElement('canvas'); s.width = 64; s.height = 4;
+      const q = s.getContext('2d'); const gr = q.createLinearGradient(0, 0, 64, 0);
+      gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, c); q.fillStyle = gr; q.fillRect(0, 0, 64, 4);
+      streaks.set(c, s);
+    }
+    return streaks.get(c);
+  }
   function draw() {
     const { g, w, h } = cv;
     if (!w) return;
@@ -1000,22 +1011,31 @@ export default function subway(root, ctx) {
       }
       return;
     }
-    for (const b of blocks) {
-      const x = ((b.x - t * 0.05 * b.z) % 1 + 1) % 1 * w * 1.2 - w * 0.1;
-      g.fillStyle = `rgba(${city.blk}, ${0.6 + b.z * 0.4})`;
-      g.fillRect(x, h * (1 - b.h), b.w * w, h * b.h);
-      // lit windows
-      g.fillStyle = `rgba(${city.win},.35)`;
-      for (let yy = h * (1 - b.h) + 6; yy < h - 6; yy += 9) for (let xx = x + 4; xx < x + b.w * w - 4; xx += 8) if ((xx * 7 + yy * 13) % 5 < 1) g.fillRect(xx, yy, 3, 4);
+    // each building, windows and all, is drawn once into its own little canvas and then just slid along
+    const key = `${w}x${h}`;
+    if (sprites.key !== key || sprites.blocks !== blocks) {
+      sprites.key = key; sprites.blocks = blocks;
+      sprites.b = blocks.map((b) => {
+        const bw = Math.max(2, Math.round(b.w * w)), bh = Math.max(2, Math.round(h * b.h));
+        const c = document.createElement('canvas'); c.width = bw; c.height = bh;
+        const q = c.getContext('2d');
+        q.fillStyle = `rgba(${city.blk}, ${0.6 + b.z * 0.4})`; q.fillRect(0, 0, bw, bh);
+        q.fillStyle = `rgba(${city.win},.35)`;
+        const sx = Math.round(rand(0, 40));
+        for (let yy = 6; yy < bh - 6; yy += 9) for (let xx = 4; xx < bw - 4; xx += 8) if (((xx + sx) * 7 + yy * 13) % 5 < 1) q.fillRect(xx, yy, 3, 4);
+        return c;
+      });
     }
+    blocks.forEach((b, i) => {
+      const x = ((b.x - t * 0.05 * b.z) % 1 + 1) % 1 * w * 1.2 - w * 0.1;
+      g.drawImage(sprites.b[i], Math.round(x), Math.round(h * (1 - b.h)));
+    });
+    // light streaks: one faded sprite per colour, stretched to length
     g.globalCompositeOperation = 'lighter';
     for (const L of lights) {
       const x = ((L.x - t * 0.25 * L.z) % 1 + 1) % 1 * w;
       const len = 30 * L.z * speed;
-      const gr = g.createLinearGradient(x, 0, x + len, 0);
-      gr.addColorStop(0, 'transparent'); gr.addColorStop(1, L.c);
-      g.fillStyle = gr;
-      g.fillRect(x, L.y * h, len, L.w * L.z);
+      g.drawImage(streak(L.c), x, L.y * h, len, L.w * L.z);
     }
     g.globalCompositeOperation = 'source-over';
     // trackside posts whipping past, close to the glass
