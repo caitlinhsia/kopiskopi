@@ -253,7 +253,7 @@ css('subway-x', `
 .sc-subway .nws .hl { position: relative; flex: 0 0 38%; --ghost: .25; --hero: #a3121d; }
 .sc-subway .nws .cols { flex: 1; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1.6vmin; }
 .sc-subway .nws .cols i { background: repeating-linear-gradient(#5b5446 0 1px, transparent 1px .9vmin); opacity: .45; }
-.sc-subway .nws .hand { bottom: 8%; width: calc(var(--u) * 8); }
+.sc-subway .nws .hand { display: none; }
 
 /* a tag sprayed on the carriage */
 .sc-subway .tagbox { position: absolute; color: var(--spray); --ghost: 0; --hero-scale: 1.12; text-shadow: 0 0 .06em var(--spray), .03em .04em 0 rgba(0,0,0,.35); }
@@ -394,7 +394,7 @@ export default function subway(root, ctx) {
   let cols = 16, rows = 3, nTimes = 3, cells = [], wordCells = [], flipClock = 0, plat = Math.floor(rand(1, 9));
   const history = [], active = new Set();
   const mkPerson = (x) => ({ x, dir: chance(0.5) ? 1 : -1, v: rand(0.03, 0.07), s: rand(0.75, 1.3), ph: rand(6), bag: chance(0.4), shade: Math.floor(rand(4, 14)) });
-  const people = Array.from({ length: 5 }, () => mkPerson(rand(-0.2, 1.2)));
+  const people = []; // no figures on the platform: the board, the train and the rain carry it
   const flapsIn = useFonts('Oswald:wght@500;600');
 
   function buildBoard() {

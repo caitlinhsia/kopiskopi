@@ -339,6 +339,14 @@ css('ticker-collage', `
 .pp .noggin .skin::after { content: ''; position: absolute; inset: 0; background: ${KK_DOT}; opacity: .35; mix-blend-mode: multiply; }
 .pp .noggin .hair { inset: -4% -4% 46%; --c: var(--hair, #191512); clip-path: var(--hcut, polygon(4% 100%, 0 40%, 18% 6%, 52% 0, 86% 8%, 100% 44%, 96% 100%, 80% 52%, 30% 44%, 14% 70%)); }
 .pp .noggin .ear { top: 40%; width: 12%; height: 22%; --c: var(--skin2, #a36f4f); border-radius: 50% 40% 40% 50%; }
+.pp .noggin .face { inset: 8% 6% 0; background: none !important; }
+.pp .noggin .face i { position: absolute; display: block; background: var(--k, #17120f); }
+.pp .noggin .face .eye { top: 44%; width: 13%; height: 7%; border-radius: 50% 50% 45% 45%; }
+.pp .noggin .face .eye.l { left: 25%; } .pp .noggin .face .eye.r { right: 25%; }
+.pp .noggin .face .brow { top: 35%; width: 20%; height: 4%; clip-path: polygon(0 70%, 30% 0, 100% 30%, 100% 100%, 20% 100%); }
+.pp .noggin .face .brow.l { left: 20%; } .pp .noggin .face .brow.r { right: 20%; transform: scaleX(-1); }
+.pp .noggin .face .nose { left: 45%; top: 52%; width: 12%; height: 17%; --k: var(--skin2, #a36f4f); clip-path: polygon(40% 0, 100% 100%, 0 100%); }
+.pp .noggin .face .mouth { left: 34%; top: 77%; width: 32%; height: 6%; --k: #7a2a26; clip-path: polygon(0 20%, 50% 0, 100% 20%, 86% 100%, 14% 100%); }
 .pp .noggin .ear.l { left: -2%; } .pp .noggin .ear.r { right: -2%; }
 .pp .arm { bottom: 2%; width: 20%; height: 40%; --c: var(--suit2, #343844); transform-origin: 50% 8%; clip-path: polygon(20% 0, 80% 0, 100% 100%, 0 100%); }
 .pp .arm.l { left: 0; rotate: 10deg; } .pp .arm.r { right: 0; rotate: -10deg; }
@@ -398,7 +406,11 @@ function paperPerson(parent, o = {}) {
   el('div', 'neck', p);
   const head = el('div', 'noggin', p);
   el('div', 'ear l', head); el('div', 'ear r', head);
-  el('div', 'skin', head); el('div', 'hair', head);
+  el('div', 'skin', head);
+  // cut-paper features, so nobody on screen is a blank oval
+  const face = el('div', 'face', head);
+  ['brow l', 'brow r', 'eye l', 'eye r', 'nose', 'mouth'].forEach((c) => el('i', c, face));
+  el('div', 'hair', head);
   p.head = head;
   return p;
 }

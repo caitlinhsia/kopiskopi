@@ -171,6 +171,7 @@ async function loadTrack(track, lrcOverride, found) {
   $('track-artist').textContent = track.artists;
   setNote('');
   $('meta').classList.remove('hidden');
+  watchChip();
   document.title = `${track.name} · ${track.artists}`;
   if (track.artUrl) { $('meta-art').crossOrigin = 'anonymous'; $('meta-art').src = track.artUrl; }
 
@@ -792,3 +793,20 @@ start();
 
 // Exposed for testing in the console.
 window.kopiskopi = { setScene, state, ctx, engine };
+
+// the now-playing chip steps back whenever a sung word lands under it, so it never covers the lyric
+let chipTimer = 0;
+function watchChip() {
+  if (chipTimer) return;
+  const chip = $('meta'), scene = $('scene');
+  chipTimer = setInterval(() => {
+    if (chip.classList.contains('hidden') || document.hidden) return;
+    const c = chip.getBoundingClientRect();
+    let hit = false;
+    for (const w of scene.querySelectorAll('.kk-lyric .lw:not(.wait)')) {
+      const r = w.getBoundingClientRect();
+      if (r.width && r.right > c.left - 6 && r.left < c.right + 6 && r.bottom > c.top - 6 && r.top < c.bottom + 6) { hit = true; break; }
+    }
+    chip.classList.toggle('dodge', hit);
+  }, 350);
+}

@@ -689,18 +689,24 @@ export default function sticky(root, ctx) {
       const p = photo(pick(covers));
       string(it, p);
     }
-    await Promise.race([fontReady(it.hand.fam.split(',')[0], it.hand.w), new Promise((r) => setTimeout(r, 1200))]);
-    if (!alive()) return;
     // plain notes are sometimes made of other things: cut-out letters, a stamp, label tape, a stencil
     const plain = it.el.classList.contains('note') && !/\b(pol|clip|bag|map|gig|stub)\b/.test(it.el.className);
     const tr = plain && chance(0.6) ? nextTreat(lastTreat, line.isChorus ? ['ransom', 'stamp', 'stencil', 'poster', 'cutout'] : ['ransom', 'stamp', 'label', 'stencil', 'marker', 'cutout', 'caption', 'poster']) : null;
     lastTreat = tr || 'hand';
     const base = { family: it.hand.fam, weight: it.hand.w, lineHeight: it.hand.lh, upper: !!it.hand.upper, maxSize: it.lensy ? 120 : 150, fill: rand(0.84, 0.94) };
-    if (tr) await Promise.race([fontReady(treatOpts(tr).family.split(',')[0], treatOpts(tr).weight), new Promise((r) => setTimeout(r, 1200))]);
-    if (!alive()) return;
-    it.lyr = lyric(it.txt, line, tr ? { ...treatOpts(tr, base), entrance: false } : base);
-    if (tr) dress(it.txt, tr);
-    refit(it.txt);
+    // the line goes on the card at once; when its font arrives the line is set again in it (never a blank card waiting for a font)
+    const fam = tr ? treatOpts(tr).family : it.hand.fam, wgt = tr ? treatOpts(tr).weight : it.hand.w;
+    const build = () => {
+      it.txt.textContent = '';
+      it.txt.style.fontSize = '';
+      it.lyr = lyric(it.txt, line, tr ? { ...treatOpts(tr, base), entrance: false } : base);
+      if (tr) dress(it.txt, tr);
+      refit(it.txt);
+      if (said >= 0) it.lyr.light(said);
+    };
+    const loaded = document.fonts.check(`${wgt} 20px ${fam}`);
+    build();
+    if (!loaded) fontReady(fam.split(',')[0], wgt).then(() => { if (alive() && cur === it) build(); }, () => {});
     if (line.isChorus && !it.el.classList.contains('pol')) {
       const u = el('div', 'under', null);
       it.el.appendChild(u);
@@ -708,7 +714,7 @@ export default function sticky(root, ctx) {
     }
     if (said >= 0) it.lyr.light(said);
     // the magnifying glass comes over headlines, and some other clues
-    lensOn = !still.matches && (it.lensy || (!line.isChorus && chance(0.3)));
+    lensOn = !still.matches && !!it.lensy; // only over newspaper headlines, whose body columns give it somewhere to rest
     lens.classList.toggle('on', lensOn);
     // the glass rests on the clue's corner, clear of the words it would otherwise hide
     lensTo = { x: it.x + it.w * 0.56, y: it.y + (it.h || it.w) * 0.52 };

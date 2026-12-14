@@ -320,6 +320,7 @@ body.on-mac #connect-btn:hover { background: var(--ink); color: var(--paper); bo
   transition: opacity .5s, transform .4s cubic-bezier(.16, 1, .3, 1);
   pointer-events: none;
 }
+.meta.dodge { opacity: .14; }
 .meta img { width: 40px; height: 40px; object-fit: cover; filter: contrast(1.05); }
 .meta img:not([src]) { display: none; }
 .meta b { display: block; font: 800 17px/1.05 var(--display); text-transform: uppercase; letter-spacing: .01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

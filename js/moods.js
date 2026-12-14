@@ -83,8 +83,7 @@ const CSS = `
   linear-gradient(90deg, transparent 46%, #fff6c8 50%, transparent 54%), linear-gradient(transparent 46%, #fff6c8 50%, transparent 54%);
   filter: drop-shadow(0 0 4px #ffd75e); }
 .kk-fx .mote { width: .7vmin; height: .7vmin; border-radius: 50%; background: rgba(255,255,240,.85); box-shadow: 0 0 1vmin rgba(255,255,220,.8); }
-.kk-fx .heart { width: 7vmin; height: 7vmin; }
-.kk-fx .heart svg { width: 100%; height: 100%; display: block; fill: #ff5c8a; filter: drop-shadow(0 0 6px rgba(255,80,140,.6)); }
+.kk-fx .scrap { width: 4.2vmin; height: 2.6vmin; background: var(--c, #f2a1b8); clip-path: polygon(0 12%, 18% 0, 46% 8%, 74% 0, 100% 14%, 94% 52%, 100% 88%, 70% 100%, 38% 92%, 10% 100%, 0 64%); }
 .kk-fx .streak { left: 50%; top: 50%; height: 2px; transform-origin: 0 50%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.7)); }
 .kk-fx .bolt { inset: 0; background: rgba(230,240,255,.85); mix-blend-mode: screen; opacity: 0; }
 .kk-fx .split { inset: 0; mix-blend-mode: screen; opacity: 0;
@@ -130,7 +129,6 @@ const GRADES = {
   party: 'linear-gradient(120deg, #ff4fd8, #3ef2ff)',
 };
 
-const HEART = '<svg viewBox="0 0 32 29" aria-hidden="true"><path d="M16 28.5S1.5 19.6 1.5 9.6C1.5 4.9 5 1.5 9.2 1.5c2.9 0 5.4 1.6 6.8 4 1.4-2.4 3.9-4 6.8-4 4.2 0 7.7 3.4 7.7 8.1C30.5 19.6 16 28.5 16 28.5z"/></svg>';
 
 export function createMoods() {
   const style = document.createElement('style');
@@ -186,11 +184,12 @@ export function createMoods() {
     },
     love() {
       tint('radial-gradient(ellipse at 50% 50%, transparent 35%, rgba(255,70,130,.45))', 1, 2800, 'screen');
-      spray('heart', 9, (p, i) => {
-        p.innerHTML = HEART;
-        p.style.left = rnd(8, 92) + '%'; p.style.bottom = '-6vh';
-        const s = rnd(0.6, 1.4);
-        return play(p, [{ transform: `translate(0,0) scale(${s * 0.4})`, opacity: 0 }, { opacity: 1, offset: 0.15 }, { transform: `translate(${rnd(-6, 6)}vw, -${rnd(55, 95)}vh) scale(${s}) rotate(${rnd(-25, 25)}deg)`, opacity: 0 }], { duration: rnd(2200, 3200), delay: i * 140, easing: 'cubic-bezier(.2,.6,.4,1)', fill: 'backwards' });
+      // torn scraps of pink and red paper drift up, like confetti cut from a valentine
+      spray('scrap', 11, (p, i) => {
+        p.style.setProperty('--c', ['#f2a1b8', '#e8335f', '#fbd3dc', '#c81e4f'][i % 4]);
+        p.style.left = rnd(6, 94) + '%'; p.style.bottom = '-6vh';
+        const s = rnd(0.7, 1.3), r = rnd(-180, 180);
+        return play(p, [{ transform: `translate(0,0) rotate(0deg) scale(${s})`, opacity: 0 }, { opacity: 1, offset: 0.15 }, { transform: `translate(${rnd(-8, 8)}vw, -${rnd(55, 95)}vh) rotate(${r}deg) scale(${s})`, opacity: 0 }], { duration: rnd(2400, 3400), delay: i * 120, easing: 'cubic-bezier(.2,.6,.4,1)', fill: 'backwards' });
       });
       nudge([{ scale: 1 }, { scale: 1.015 }, { scale: 1 }], { duration: 500, easing: 'ease-out', iterations: 2 });
     },

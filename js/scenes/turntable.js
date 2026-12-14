@@ -85,7 +85,7 @@ css('turntable', `
 .sc-turntable .dk .liner .txt { transition: opacity .5s; }
 .sc-turntable .dk .liner { transition: opacity .5s, filter .5s; }
 .sc-turntable .dk .liner.quiet .txt { opacity: .28; filter: blur(1px); }
-.sc-turntable .dk .liner.hush .txt { opacity: .06; filter: blur(2px); }
+.sc-turntable .dk .liner.hush .txt { opacity: 0; }
 /* words still to be sung sit in their rows: no entrance offset nudging them into the row above */
 .sc-turntable .dk .liner .txt .lw.wait { transform: none !important; }
 /* the hero word is bold from the start, so the fit measures the width it will have when lit (no re-wrap past the edge) */
@@ -1336,7 +1336,7 @@ function makeWalkman(wk, ctx, kit) {
     const ink = chorus ? '#c4262b' : pick(INKS);
     const rot = rand(-2.5, 1.5).toFixed(1) + 'deg';
     // where on the tape this line goes
-    const spot = tall || carded ? 'card' : chorus || line.words.length > 9 ? 'label' : pick(['label', 'label', 'strip', 'sticker']);
+    const spot = tall || carded ? 'card' : chorus || line.words.length > 9 ? 'label' : pick(['label', 'label', 'strip', ...(line.words.length <= 4 ? ['sticker'] : [])]); // the round sticker only takes a few words, so they stay big
     const lw = label.clientWidth, lh = label.clientHeight;
     const set = (e, fs) => { e.style.setProperty('--hand', hand.fam); e.style.setProperty('--hw', hand.w); e.style.setProperty('--lh', hand.lh); e.style.setProperty('--ink', ink); e.style.setProperty('--fs', fs + 'px'); };
     if (spot === 'card') {

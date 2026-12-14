@@ -378,7 +378,7 @@ css('popups', `
 .sc-popups .pbtn.down { translate: 0 2px; box-shadow: 0 0 0 #0c0d0f; }
 .sc-popups .led { position: absolute; right: 7%; bottom: 13%; width: 2.2%; aspect-ratio: 1; border-radius: 50%; background: #3a0b08; }
 .sc-popups .led.on { background: #ff3a24; box-shadow: 0 0 10px #ff3a24; }
-.sc-popups .pbrand { position: absolute; left: 7%; bottom: 12%; color: #6b7178; font: 700 calc(var(--dw) * .028) ${ARIAL}; letter-spacing: .3em; }
+.sc-popups .pbrand { position: absolute; left: 7%; bottom: 12%; color: #a9b0b8; font: 700 calc(var(--dw) * .028) ${ARIAL}; letter-spacing: .3em; }
 /* desktop apps: one body the app lays itself out in */
 .sc-popups .win.app { grid-template-rows: auto minmax(0, 1fr); }
 .sc-popups .ab { position: relative; min-height: 0; overflow: hidden; margin: 2px; font: 400 var(--u) / 1.25 ${TAHOMA}; color: #000; }
@@ -803,7 +803,7 @@ export default function popups(root, ctx) {
   function makeWin(kind, l) {
     while (wins.length > 3) closeWin(wins.find((w) => w !== br?.w) || wins[0]);
     const buddy = pick(SN);
-    const title = kind === 'web' ? 'kopisearch - Netscape' : kind === 'pad' ? 'lyrics.txt - Notepad' : kind === 'copy' ? 'Copying…' : kind === 'im' ? `${buddy} - Instant Message` : pick(TITLES);
+    const title = kind === 'web' ? 'kopisearch - Navigator' : kind === 'pad' ? 'lyrics.txt - Jotter' : kind === 'copy' ? 'Copying…' : kind === 'im' ? `${buddy} - Instant Message` : pick(TITLES);
     const wpct = tall ? rand(90, 95) : kind === 'web' ? rand(76, 86) : kind === 'pad' ? rand(68, 80) : kind === 'im' ? rand(52, 64) : rand(60, 76);
     const hpct = tall ? (kind === 'web' ? rand(82, 88) : kind === 'im' ? rand(46, 54) : rand(40, 48)) : kind === 'web' ? rand(80, 86) : kind === 'pad' ? rand(58, 66) : kind === 'im' ? rand(56, 66) : rand(50, 60);
     const w = el('div', 'win ' + kind, desk);
@@ -1286,7 +1286,7 @@ export default function popups(root, ctx) {
 
   // ---- the browser: search, results, and the pages it clicks through
   function status(b, t) { b.sbt.textContent = t; }
-  function setTitle(b, t) { const s = b.w.querySelector('.ttl span'); if (s) s.textContent = t + ' - Netscape'; if (b.w._label) b.w._label.textContent = t; }
+  function setTitle(b, t) { const s = b.w.querySelector('.ttl span'); if (s) s.textContent = t + ' - Navigator'; if (b.w._label) b.w._label.textContent = t; }
   function loading(b, on) {
     b.thr.classList.toggle('busy', on && !reduce);
     status(b, on ? pick(['Contacting host...', 'Connecting to host...', 'Host contacted. Waiting for reply...', 'Transferring data...']) : 'Document: Done');
@@ -1375,7 +1375,7 @@ export default function popups(root, ctx) {
       const t = pick(['t-stars', 't-pink', 't-lime']);
       pg.classList.add(t);
       const mq = el('div', 'x-mq', pg);
-      const ms = el('span', null, mq, `~*~ Welcome to my ${song()} page!!! ~*~ best viewed in Netscape at 800x600 ~*~ sign my guestbook ~*~ `);
+      const ms = el('span', null, mq, `~*~ Welcome to my ${song()} page!!! ~*~ best viewed at 800x600 ~*~ sign my guestbook ~*~ `);
       if (!reduce) anim(ms, [{ transform: 'translateX(0)' }, { transform: 'translateX(-100%)' }], { duration: 9000, iterations: Infinity });
       const uc = el('div', 'x-uc', pg); el('span', null, uc, 'UNDER CONSTRUCTION');
       const p = pics();
