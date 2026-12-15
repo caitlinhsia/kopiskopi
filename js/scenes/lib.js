@@ -306,7 +306,7 @@ css('kk-room', `
 .kk-room > .kk-vig::before { content: ''; position: absolute; inset: 0; background: ${GRAIN}; opacity: calc(var(--grain, .14) * .55); }
 .kk-obj { position: relative; transform-style: preserve-3d; transition: transform .6s cubic-bezier(.2,.8,.2,1); }
 .kk-lyric { overflow: hidden; min-height: 0; display: flex; flex-wrap: wrap; align-content: center; justify-content: var(--ljust, center); text-align: var(--lalign, center); }
-.kk-lyric .lw { display: inline-block; white-space: pre; transition: opacity .16s ease-out, filter .24s ease-out, transform .24s cubic-bezier(.2,.8,.2,1), color .2s; }
+.kk-lyric .lw { display: inline-block; white-space: pre; flex-shrink: 0; /* a word never squeezes narrower than its letters (it would clip them) */ transition: opacity .16s ease-out, filter .24s ease-out, transform .24s cubic-bezier(.2,.8,.2,1), color .2s; }
 .kk-lyric .lw.wait { opacity: var(--ghost, .2); filter: blur(var(--gblur, 0px)); transform: translateY(var(--gy, 0)); }
 .kk-lyric.chorus .lw:not(.wait) { color: var(--chorus, inherit); }
 /* each line comes in its own way: the words wait differently, then settle */

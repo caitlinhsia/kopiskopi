@@ -254,6 +254,7 @@ css('subway-x', `
 .sc-subway .nws .cols { flex: 1; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1.6vmin; }
 .sc-subway .nws .cols i { background: repeating-linear-gradient(#5b5446 0 1px, transparent 1px .9vmin); opacity: .45; }
 .sc-subway .nws .hand { display: none; }
+.sc-subway .grid { transition: opacity .4s; } .sc-subway .grid.aside { opacity: .4; } /* a notice on the board steps back so the line, elsewhere, leads */
 
 /* a tag sprayed on the carriage */
 .sc-subway .tagbox { position: absolute; color: var(--spray); --ghost: 0; text-shadow: 0 0 .06em var(--spray), .03em .04em 0 rgba(0,0,0,.35); }
@@ -456,7 +457,7 @@ export default function subway(root, ctx) {
       if (k >= cell.steps) active.delete(cell);
     }
   }
-  function flaps(words, amber, spread = 600, sungAll = false) {
+  function flaps(words, amber, spread = 600, sungAll = false, aside = false) {
     const { out, owner } = layoutFlaps(words);
     wordCells = [];
     cells.forEach((c, k) => {
@@ -465,6 +466,7 @@ export default function subway(root, ctx) {
       flipTo(c, out[k], ((k % cols) / cols) * spread + rand(0, 80));
     });
     grid.classList.toggle('amber', amber);
+    grid.classList.toggle('aside', aside);
   }
   const hhmm = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
   function renderTimes() {
@@ -853,7 +855,7 @@ export default function subway(root, ctx) {
     platLines++;
     if (l.isGap) {
       hideTvm();
-      flaps([pick(['DELAYED', 'PLEASE STAND BY', 'NEXT TRAIN SOON', 'MIND THE GAP'])], true, 300, true);
+      flaps(pick(['DELAYED', 'PLEASE STAND BY', 'NEXT TRAIN SOON', 'MIND THE GAP']).split(' '), true, 300, true, true);
       statusTxt.textContent = 'Delayed';
       return;
     }
@@ -862,7 +864,7 @@ export default function subway(root, ctx) {
     if (pm === lastPlat) pm = pm === 'board' ? pick(['ticket', 'chalk']) : 'board';
     lastPlat = pm;
     if (pm === 'ticket') ticketLine(l); else hideTvm();
-    if (pm === 'chalk') { chalkLine(l); flaps([pick(['SEE BOARD', 'SERVICE NOTICE', 'MIND THE GAP'])], false, 260, true); }
+    if (pm === 'chalk') { chalkLine(l); flaps(pick(['SEE BOARD', 'SERVICE NOTICE', 'MIND THE GAP']).split(' '), false, 260, true, true); }
     else { hideChalk(); flaps(l.words, !!l.isChorus, clamp(l.duration * 0.15, 200, 500), !l.wordTimes?.length); }
     statusTxt.textContent = l.isChorus ? `Now boarding, platform ${plat}` : l.isLast ? 'Final call' : 'On time';
     // after a few lines (or when the chorus hits) the train pulls in behind the board

@@ -632,7 +632,7 @@ export default function typewriter(root, ctx) {
     const style = line.isChorus ? '' : chance(0.12) ? 'dry' : line.text.length < 18 && chance(0.2) ? 'caps' : '';
     const chars = rows.join('').length + rows.length;
     const delay = clamp((line.duration * 0.55) / chars, 18, 130);
-    const typoRow = !line.isChorus && line.duration > 3000 && line.text.length > 12 && chance(0.18) ? Math.floor(rand(0, rows.length)) : -1;
+    const typoRow = -1; // the backwards-word typo read as a glitch, not a joke: lines are typed clean
     const kwIdx = new Set((line.keywords || []).map((k) => k.index));
     let wi = 0;
     const cls = (inWord) => [line.isChorus ? 'red' : '', inWord && kwIdx.has(wi) ? 'kw' : ''].filter(Boolean).join(' ');
