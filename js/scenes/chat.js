@@ -1269,7 +1269,7 @@ export default function chat(root, ctx) {
     const pickW = want ? [want].concat(kinds.filter((k) => k !== want)).slice(0, 2) : kinds.slice(0, 2);
     pickW.forEach((k, i) => {
       const lyr = k === want;
-      const w = el('div', `wg ${k}${lyr ? ' lyr' : ''}${k === 'music' ? ' wide' : ''}`, wrow);
+      const w = el('div', `wg ${k}${lyr ? ' lyr' : ''}${k === 'music' || lyr ? ' wide' : ''}`, wrow); // the widget holding the line spans the row, so it isn't one word per row
       if (lyr) focus = w;
       if (k === 'weather') {
         const city = el('small', null, w); if (lyr) { city.className = 'big'; city.style.textTransform = 'none'; spans = words(city, line, wt(line)); } else city.textContent = pick(['Singapore', 'Taipei', 'Kuala Lumpur', 'Brooklyn', 'London']);

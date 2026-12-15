@@ -20,6 +20,7 @@ const BLANK = /^(mother ?f[u*]ck\w*|f[u]ck\w*|f[u]k\w*|c[u]nt\w*|nigg\w*|fag(s|g
 export function censor(text) {
   return String(text).replace(SWEAR, (w) => {
     if (BLANK.test(w)) return w.replace(/\S/g, '_');
+    if (/^dam/i.test(w)) return w.slice(0, 2) + '*' + w.slice(3); // da*n, da*mit
     const v = w.slice(1).search(/[aeiouy]/i);
     const i = v >= 0 ? v + 1 : 1;
     return w.slice(0, i) + '*' + w.slice(i + 1);
