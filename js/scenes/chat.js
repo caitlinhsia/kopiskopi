@@ -604,7 +604,8 @@ export default function chat(root, ctx) {
       if (!pic && chance(0.35) && cols[i % cols.length] === '#efe6d2') el('div', 'word', w.sheet, pick(SCRAP_WORDS));
       scraps.push(w);
     }
-    if (chance(0.6)) tape(scrapLayer, { x: rand(10, 90), y: rand(10, 90), w: '12vmin' });
+    // the tape holds a scrap down at its top edge (loose on the table it landed on the phone's screen)
+    if (chance(0.6) && scraps.length) tape(pick(scraps), { x: rand(25, 75), y: 0, rot: rand(-20, 20), w: '12vmin' });
   }
   function shiftScraps() {
     if (reduce) return;
@@ -927,6 +928,16 @@ export default function chat(root, ctx) {
     const blockH = fit.rows.length * fit.size * f.lh;
     Object.assign(echo.style, { width: room + 'px', left: left ? '4%' : 'auto', right: left ? 'auto' : '4%', top: rand(H * 0.06, Math.max(H * 0.06, H * 0.86 - blockH)) + 'px', textAlign: left ? 'left' : 'right',
       font: `${f.italic ? 'italic ' : ''}${f.w} ${fit.size}px / ${f.lh} ${f.fam}`, textTransform: f.upper ? 'uppercase' : 'none', rotate: (treat === 'stamp' ? rand(-9, -3) : chance(0.4) ? rand(-3, 3) : 0).toFixed(1) + 'deg' });
+    // the rendered words can wrap taller than the measure (word gaps, scrap padding): shrink until the block is on screen
+    {
+      let fs = fit.size;
+      const bottom = () => echo.offsetTop + echo.offsetHeight;
+      for (let i = 0; i < 14 && fs > 20 && (bottom() > H * 0.95 || echo.scrollWidth > room + 2); i++) {
+        fs *= 0.92;
+        echo.style.fontSize = fs + 'px';
+        if (bottom() > H * 0.95) echo.style.top = Math.max(H * 0.04, H * 0.95 - echo.offsetHeight) + 'px';
+      }
+    }
     echo.style.opacity = '0.95';
     // nothing sits under the words: scraps they would land on step aside
     clearScraps();

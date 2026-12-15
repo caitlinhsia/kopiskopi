@@ -158,7 +158,7 @@ css('ticker-seg', `
 .sc-ticker .wxmap .front { position: absolute; height: .5vmin; background: repeating-linear-gradient(90deg, #3a8cff 0 8%, #e0242e 8% 16%); transform-origin: 0 50%; }
 .sc-ticker .wxmap .ttl { position: absolute; left: 4%; top: 12%; display: flex; gap: .5em; align-items: center; color: #fff; font: 700 clamp(16px, 3.4vmin, 36px) ${STRAP}; letter-spacing: .05em; }
 .sc-ticker .wxmap .ttl i { font-style: normal; background: #ffcf2e; color: #0b1220; padding: 0 .4em; }
-.sc-ticker .wxmap .pin { position: absolute; translate: -50% -100%; display: flex; flex-direction: column; align-items: center; transition: opacity .3s, transform .35s cubic-bezier(.2,.9,.3,1.3); opacity: .35; transform: scale(.85); }
+.sc-ticker .wxmap .pin { position: absolute; z-index: 2; translate: -50% -100%; display: flex; flex-direction: column; align-items: center; transition: opacity .3s, transform .35s cubic-bezier(.2,.9,.3,1.3); opacity: .35; transform: scale(.85); }
 .sc-ticker .wxmap .pin.on { opacity: 1; transform: scale(1); }
 .sc-ticker .wxmap .pin .lab { padding: .15em .45em; background: #fff; color: #0b1220; border-radius: .2em; white-space: nowrap; box-shadow: 0 .4vmin 1vmin rgba(0,0,0,.4); font: 700 var(--ps, 26px) / 1.05 ${STRAP}; }
 .sc-ticker .wxmap .pin.hero .lab { background: #ffcf2e; }
@@ -610,9 +610,10 @@ export default function ticker(root, ctx) {
       el('div', 'deg', p, `${Math.round(rand(19, 34))}° ${pick(['☀', '☁', '☂', '⛈', '☾'])}`);
       return p;
     });
-    ['☁', '☂', '⚡', '☀'].slice(0, line.isChorus ? 4 : 2).forEach((ic) => {
+    ['☁', '☂', '⚡', '☀'].slice(0, line.isChorus ? 4 : 2).forEach((ic, i) => {
       const d = el('div', 'icon', e, ic);
-      Object.assign(d.style, { left: rand(8, 86) + '%', top: rand(18, 70) + '%' });
+      // the weather icons drift along the top of the map, clear of the city labels
+      Object.assign(d.style, { left: (42 + (i * 48) / 4 + rand(0, 6)).toFixed(1) + '%', top: rand(13, 18).toFixed(1) + '%' });
       if (!still) anim(d, [{ transform: 'translate(0,0)' }, { transform: `translate(${rand(-6, 6)}vw, ${rand(-2, 2)}vh)` }], { duration: 9000, easing: 'ease-in-out', fill: 'forwards' });
     });
     lyr = { light(i) { for (let k = 0; k <= i && k < pins.length; k++) pins[k].classList.add('on'); } };

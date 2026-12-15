@@ -703,11 +703,17 @@ export default function turntable(root, ctx) {
     const style = face === 'ital' && chance(0.3) ? 'normal' : f.style;
     const weight = face === 'mono' || face === 'sten' ? 700 : face === 'caps' || f.weight === 400 ? 400 : Math.round(f.weight - pick([0, 0, 200]));
     // the cover's type: as big as the jacket allows, in the corner this pressing puts it
-    lyr = lyric(txt, line, { family: f.family, weight, lineHeight: f.lh, maxSize: Math.min(f.max, txt.clientHeight * (tallNow ? 0.34 : 0.3)), gap: f.gap, upper: f.upper, fill: 0.92 });
+    const lopts = { family: f.family, weight, lineHeight: f.lh, maxSize: Math.min(f.max, txt.clientHeight * (tallNow ? 0.34 : 0.3)), gap: f.gap, upper: f.upper, fill: 0.92 };
     txt.style.fontStyle = style;
+    lyr = lyric(txt, line, lopts);
     txt.style.alignContent = vAlign;
     fitLiner(lyr);
-    { const mine = lyr; const refit = () => { if (lyr === mine) fitLiner(mine); }; document.fonts?.ready.then(refit); later(refit, 260); }
+    // set again from scratch once the face has loaded: a fit made in the stand-in font only ever shrinks
+    {
+      const mine = lyr;
+      const refit = () => { if (lyr !== mine || !alive()) return; lyr = lyric(txt, line, { ...lopts, entrance: false }); txt.style.alignContent = vAlign; fitLiner(lyr); if (said >= 0) lyr.light(said); };
+      if (!document.fonts?.check(`${weight} 40px ${f.family}`)) document.fonts?.load(`${weight} 40px ${f.family}`).then(refit, () => {});
+    }
     held = { ang: rand(-3, 3), dx: rand(-1, 1), dy: rand(-0.6, 0.6), t0: clock };
     if (said >= 0) lyr.light(said);
   }
