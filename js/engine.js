@@ -13,12 +13,13 @@ import { createMoods, readSong } from './moods.js';
 const norm = (s) => s.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, '').replace(/\s+/g, ' ').trim();
 
 /** Adds per-line info that scenes use: chorus detection, durations, gaps. */
-// Swear words keep their shape with one letter starred: f*ck, sh*t, b*tch.
+// Milder swear words keep their shape with one letter starred: sh*t, b*tch, da*n.
+// The worst ones (the f-word, the c-word, slurs) are blanked out entirely: everyone can fill in the gap.
 const SWEAR = /\b(mother ?f[u*]ck\w*|f[u]ck\w*|f[u]k\w*|sh[i]t\w*|bullsh[i]t\w*|b[i]tch\w*|c[u]nt\w*|dick(s|head|heads)?|puss(y|ies)|ass(hole|holes)?|dam(n|mit)\w*|nigg\w*|wh[o]re\w*|sl[u]t\w*|h[o]es?|fag(s|got|gots)?|cock(s|sucker)?|tits?|twats?|pricks?|bastards?)\b/gi;
+const BLANK = /^(mother ?f[u*]ck\w*|f[u]ck\w*|f[u]k\w*|c[u]nt\w*|nigg\w*|fag(s|got|gots)?|twats?|cock ?sucker)$/i;
 export function censor(text) {
   return String(text).replace(SWEAR, (w) => {
-    const f = w.search(/f[u]c?k/i); // motherf*cker
-    if (f > 0) return w.slice(0, f + 1) + '*' + w.slice(f + 2);
+    if (BLANK.test(w)) return w.replace(/\S/g, '_');
     const v = w.slice(1).search(/[aeiouy]/i);
     const i = v >= 0 ? v + 1 : 1;
     return w.slice(0, i) + '*' + w.slice(i + 1);
