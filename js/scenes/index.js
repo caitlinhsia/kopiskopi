@@ -6,12 +6,8 @@ export const GROUPS = [
   { code: 'A', name: 'Things you know', scenes: [
     ['chat', 'Group Chat', ''],
     ['turntable', 'Hi-Fi', ''],
-    ['typewriter', 'Writing Desk', ''],
+    ['home', 'At Home', ''],
     ['popups', "Back in ’99", ''],
-  ] },
-  { code: 'B', name: 'Pinned up', scenes: [
-    ['sticky', 'Corkboard', ''],
-    ['magnets', 'Fridge Magnets', ''],
   ] },
   { code: 'C', name: 'On screen', scenes: [
     ['ticker', 'Breaking News', ''],
@@ -22,8 +18,12 @@ export const GROUPS = [
   ] },
 ];
 
+// The rooms of At Home: not in the jukebox on their own, but Mashup cuts to
+// them one at a time, and ?scene= still opens each one.
+export const PARTS = ['typewriter', 'sticky', 'magnets'];
+
 // Every scene listed above is built.
-export const READY = new Set(GROUPS.flatMap((g) => g.scenes.map(([id]) => id)));
+export const READY = new Set([...GROUPS.flatMap((g) => g.scenes.map(([id]) => id)), ...PARTS]);
 
 export const SCENES = GROUPS.flatMap((g) =>
   g.scenes.map(([id, name, blurb], i) => ({ id, name, blurb, code: g.scenes.length > 1 ? `${g.code}${i + 1}` : g.code, group: g.name, ready: READY.has(id) })));

@@ -3,7 +3,7 @@
 // so the words never stop. Choruses go to the big, loud scenes; verses to
 // the close-up, handwritten ones.
 import { el, css, anim, pick, clamp } from './lib.js';
-import { loadScene, READY_SCENES } from './index.js';
+import { loadScene, READY_SCENES, PARTS } from './index.js';
 
 css('mashup', `
 .sc-mashup { background: #0b0a09; }
@@ -33,7 +33,8 @@ const TRANSITIONS = [
 
 export default function mashup(root, ctx) {
   root.classList.add('sc-mashup');
-  const pool = READY_SCENES.map((s) => s.id).filter((id) => id !== 'mashup');
+  // At Home's rooms come in one at a time (the whole house at once is too heavy for a cut every line or two)
+  const pool = [...READY_SCENES.map((s) => s.id).filter((id) => id !== 'mashup' && id !== 'home'), ...PARTS];
   const used = new Set();
   let cur = null;      // { id, inst, layer }
   let leaving = [];    // scenes still playing out their exit

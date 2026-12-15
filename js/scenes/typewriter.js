@@ -202,7 +202,7 @@ css('typewriter', `
   font: 400 22px/1 'Bebas Neue', sans-serif; letter-spacing: .14em; color: #f3e6c4; background: radial-gradient(circle at 40% 35%, #8b7a5a, #3b3122 70%); box-shadow: 0 0 0 6px #b9a679, 0 16px 20px rgba(0,0,0,.55); }
 .sc-typewriter .tin b { display: block; width: 46px; height: 10px; margin: 6px auto 0; border-radius: 2px; }
 /* red pen on the typed page */
-.sc-typewriter .redx { position: absolute; height: 3px; background: #c4161c; border-radius: 2px; rotate: -2deg; z-index: 2; }
+.sc-typewriter .redx { position: absolute; height: 6px; z-index: 2; background: radial-gradient(circle at 50% 0, transparent 2.4px, #c4161c 2.6px 3.6px, transparent 3.8px) 0 0 / 8px 6px repeat-x, radial-gradient(circle at 50% 100%, transparent 2.4px, #c4161c 2.6px 3.6px, transparent 3.8px) 4px 0 / 8px 6px repeat-x; rotate: -1deg; }
 .sc-typewriter .redw { position: absolute; white-space: nowrap; font: 400 calc(var(--fs) * 1.5)/1 'Reenie Beanie', 'Caveat', cursive; color: #c4161c; rotate: -4deg; z-index: 2; }
 .sc-typewriter .redm { position: absolute; font: 700 calc(var(--fs) * 1.1)/1 'Caveat', cursive; color: #c4161c; rotate: -10deg; }
 
@@ -334,7 +334,7 @@ const WALL_HANDS = [HANDS[0], HANDS[7], HANDS[8], HANDS[9], { fam: "'Permanent M
 const NOTE_BG = ['#fff27a', '#ffd1e3', '#bfeaff', '#d4f7b8', '#ffd9a8', '#e6d4ff'];
 const PIN_C = ['#e8335f', '#2f7bd9', '#25a35a', '#f2b51d', '#8a4fd1'];
 const MEMOS = ['dentist 3pm', 'call Mum!!', 'rent', 'laundry', '♡', 'gym?', 'bday →', 'nothing :)', 'buy milk'];
-const FIXES = ['louder', 'again', 'you', 'stay', 'always', 'tonight', 'yes', 'maybe', 'ours', 'better', 'still'];
+const FIXES = ['♡', 'yes!', 'this', 'so true', 'ugh', '!!', 'love', 'same', 'oof'];
 const INKS = [['#111', '#8e1712', '#1c1a1a', 'BLACK/RED'], ['#1d2f6b', '#8e1712', '#1d2f6b', 'BLUE/RED'], ['#3b2266', '#b3201c', '#3b2266', 'VIOLET'], ['#0f3d2e', '#8e1712', '#14402f', 'GREEN'], ['#4a2a12', '#8e1712', '#4a2a12', 'BROWN']];
 const PLACES = ['nowhere', 'here', 'the coast', 'the city', 'tonight', 'far away', 'home'];
 const HAND_SVG = '<svg viewBox="0 0 220 140"><path d="M0 34h96v84H0z" fill="#2b3550"/><path d="M0 34h96v10H0z" fill="#1d2440"/>' +
@@ -582,17 +582,20 @@ export default function typewriter(root, ctx) {
     const w = pick(cand);
     const was = w.map((c) => c.textContent).join('').toLowerCase();
     // the handwriting runs about one typed column per letter at this size
-    const fits = (x) => x !== was && x.length <= space;
-    const bank = wordBank.filter(fits), spare = FIXES.filter(fits);
-    if (!bank.length && !spare.length) return;
-    const fix = bank.length && (chance(0.6) || !spare.length) ? pick(bank) : pick(spare);
+    void was;
+    const spare = FIXES.filter((x) => x.length <= space);
+    if (!spare.length) return;
+    const fix = pick(spare);
     const x0 = w[0].offsetLeft, x1 = w[w.length - 1].offsetLeft + w[w.length - 1].offsetWidth;
     const last = [...row.querySelectorAll('.ch')].pop();
     const end = last.offsetLeft + last.offsetWidth;
     const line = el('div', 'redx', row);
-    Object.assign(line.style, { left: x0 - 4 + 'px', width: x1 - x0 + 8 + 'px', top: LH * 0.48 + 'px' });
-    const word = el('div', 'redw', row, '→ ' + fix);
+    Object.assign(line.style, { left: x0 - 2 + 'px', width: x1 - x0 + 4 + 'px', top: LH * 0.86 + 'px' });
+    const word = el('div', 'redw', row, '← ' + fix);
     Object.assign(word.style, { left: end + cw * 0.6 + 'px', top: '0px', lineHeight: LH + 'px' });
+    // the note stays on the paper: on a narrow page there may be no margin left for it
+    const pageW = row.offsetParent?.clientWidth || Infinity;
+    if (row.offsetLeft + word.offsetLeft + word.offsetWidth > pageW - cw * 0.5) word.remove();
     const d = still.matches ? 0 : 1;
     anim(line, [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 260 * d, easing: 'ease-out', fill: 'backwards' });
     anim(word, [{ clipPath: 'inset(-30% 100% -30% 0)' }, { clipPath: 'inset(-30% -10% -30% 0)' }], { duration: 520 * d, delay: 300 * d, easing: 'ease-out', fill: 'backwards' });
