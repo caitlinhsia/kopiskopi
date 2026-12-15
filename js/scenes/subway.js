@@ -714,6 +714,8 @@ export default function subway(root, ctx) {
     // a stop where the line turns straight down gets its name above, clear of the line
     const turns = (i) => pts[i + 1] && pts[i + 1][0] === pts[i][0];
     const nms = words.map((w, i) => { const d = el('div', 'nm' + (i === hero ? ' hero' : ''), area, w); Object.assign(d.style, { left: pts[i][0] + '%', top: turns(i) ? `calc(${pts[i][1]}% - ${ns * 1.75}px)` : `calc(${pts[i][1]}% + ${ns * 0.75}px)` }); return d; });
+    // two columns on a phone: names sit beside their stop, just above the line, so the names of stacked rows never meet
+    if (cols === 2) nms.forEach((d, i) => { const [x, y] = pts[i]; const left = x < 50; Object.assign(d.style, { left: `calc(${x}% + ${left ? ns * 0.9 : -ns * 0.9}px)`, top: `calc(${y}% - ${ns * 1.3}px)`, translate: left ? '0 0' : '-100% 0' }); });
     const you = el('div', 'you', area);
     Object.assign(you.style, { left: (pts[0]?.[0] ?? 50) + '%', top: (pts[0]?.[1] ?? 50) + '%' });
     if (!still) anim(o, [{ transform: 'scale(.9) translateY(4%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 380, easing: 'cubic-bezier(.2,.9,.3,1)' });

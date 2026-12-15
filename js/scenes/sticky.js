@@ -215,7 +215,7 @@ css('sticky-paper', `
   clip-path: polygon(0 10%, 4% 0, 9% 12%, 14% 2%, 100% 0, 97% 30%, 100% 55%, 96% 80%, 100% 100%, 6% 96%, 0 100%, 3% 70%, 0 45%, 4% 25%); }
 .sc-sticky .staple { position: absolute; z-index: 4; width: 9%; height: 1.1%; min-height: 3px; border-radius: 1px; background: #a8adb2; box-shadow: 0 1px 1px rgba(0,0,0,.45), inset 0 1px 0 #e4e7ea; }
 .sc-sticky .note.square .face::after { display: none; }
-.sc-sticky .note .txt.pt { --ghost: .14; } /* the words to come show faintly, so a fresh card never reads as blank */
+.sc-sticky .note .txt.pt { --ghost: 0; } /* treated words wait scaled and offset for their entrance: shown faintly they'd overlap */
 .sc-sticky .photo.duo .img img { filter: grayscale(1) contrast(1.5) brightness(1.08) !important; mix-blend-mode: multiply; }
 .sc-sticky .photo.duo .img { background: var(--duo); }
 .sc-sticky .photo.duo .img::after { content: ''; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: multiply; opacity: .5;
