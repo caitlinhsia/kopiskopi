@@ -9,7 +9,7 @@ export const GROUPS = [
     ['home', 'At Home', ''],
     ['popups', "Back in ’99", ''],
   ] },
-  { code: 'C', name: 'On screen', scenes: [
+  { code: 'B', name: 'On screen', scenes: [
     ['ticker', 'Breaking News', ''],
     ['subway', 'Night Train', ''],
   ] },
