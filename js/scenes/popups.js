@@ -1298,9 +1298,9 @@ export default function popups(root, ctx) {
     web.sugg?.remove();
     const sg = web.sugg = el('div', 'sugg', web.box);
     const typedText = text.trim().toLowerCase();
-    const base = l.text.trim();
-    const rows = [base, ...TAILS.slice().sort(() => Math.random() - 0.5).slice(0, 2).map((t) => base + t)];
-    if (l.nextLine && !l.nextLine.isGap) rows.push(l.nextLine.text);
+    // suggestions finish what's been typed so far, never the words still to come
+    const base = text.trim();
+    const rows = [base, ...TAILS.slice().sort(() => Math.random() - 0.5).slice(0, 3).map((t) => base + t)];
     rows.forEach((r, i) => {
       const d = el('div', i === 0 && text.length > base.length * 0.8 ? 'sel' : '', sg);
       const n = r.toLowerCase().startsWith(typedText) ? typedText.length : 0;
@@ -1358,13 +1358,21 @@ export default function popups(root, ctx) {
     const { size: fs } = fitRows(typed, { family: 'Arial, Arimo', weight: 400, maxWidth: vw * 0.78, maxHeight: vh * 0.24, maxSize: vh * 0.1, lineHeight: 1.2 });
     web.box.style.setProperty('--fs', fs + 'px');
     const chars = [...typed];
-    const span = clamp(l.duration * 0.34, 350, 2000);
-    chars.forEach((ch, i) => later(() => {
-      if (!alive()) return;
-      web.q.textContent = chars.slice(0, i + 1).join('');
-      if (i === Math.floor(chars.length * 0.45) || i === chars.length - 1) webSugg(web, web.q.textContent, l);
-    }, ((i + Math.random() * 0.6) / chars.length) * span));
-    later(() => { if (alive()) webResults(web, l, typed, alive); }, span + 280);
+    // typed as it's sung: each word goes in when it's sung, a few keys a beat, then the search runs
+    const ends = []; { const re = /\S+/g; let m; while ((m = re.exec(typed))) ends.push(m.index + m[0].length); }
+    let k = 0, target = 0, stepping = false, searched = false;
+    const search = () => { if (searched || !alive()) return; searched = true; webTyping = null; webResults(web, l, typed, alive); };
+    const step = () => {
+      if (!alive()) { webTyping = null; return; }
+      if (k >= target) { stepping = false; if (target >= chars.length) later(search, 320); return; }
+      k++;
+      web.q.textContent = chars.slice(0, k).join('');
+      if (k === ends[Math.floor(ends.length / 2)] || k === chars.length) webSugg(web, web.q.textContent, l);
+      later(step, 22 + Math.random() * 18);
+    };
+    webTyping = (i) => { target = Math.max(target, ends[Math.min(i, ends.length - 1)] || 0); if (!stepping) { stepping = true; step(); } };
+    if (said >= 0) webTyping(said);
+    later(search, Math.max(1200, l.duration * 0.85)); // a line whose last word never arrives still gets its results
   }
 
   const A = (p, t) => el('span', 'x-a', p, t);
@@ -1545,7 +1553,7 @@ export default function popups(root, ctx) {
     if (from?.isConnected) { await clickEl(from, alive, 380 * sp); if (!alive()) return; from.classList.add('v'); }
     loading(b, true);
     cursor.classList.add('wait');
-    await wait(180 + 260 * sp);
+    await wait(120 + 200 * sp);
     if (!alive()) return;
     cursor.classList.remove('wait');
     await buildPage(b, pick(PAGES.filter((k) => k !== b.kind)), l, alive);
@@ -1574,7 +1582,7 @@ export default function popups(root, ctx) {
     } else raise(br.w);
     await fontReady(FAM, 600);
     if (!alive() || !br) return;
-    const sp = clamp(l.duration / 3000, 0.45, 1);
+    const sp = clamp(l.duration / 3000, 0.45, 1) * 0.55; // the click and the load fit in the line's first beat, not its first second
     if (fresh || br.depth >= br.maxDepth || br.state === 'home') return goSearch(l, alive, fresh);
     if (br.state === 'results') return goPage(l, alive, visHit(br), sp);
     if (br.hits.length && l.duration > 2600 && chance(0.3)) return goBack(l, alive, sp);
@@ -1736,6 +1744,7 @@ export default function popups(root, ctx) {
     }
     return out;
   }
+  let pagerDraw = null, webTyping = null;
   function pshow(rows) { prows.textContent = ''; rows.forEach((r) => el('div', '', prows, r || ' ')); }
   function pbuzz(strong) {
     led.classList.add('on');
@@ -1784,16 +1793,24 @@ export default function popups(root, ctx) {
       el('div', 'code', prows, pick(CODES) + ' ' + pick(CODES));
       lead = Math.min(1100, l.duration * 0.3);
     } else if (!reduce) anim(prows, [{ opacity: 0, filter: 'blur(4px)', transform: `translateX(${pick([-6, 6])}%)` }, { opacity: 1, filter: 'blur(0)', transform: 'none' }], { duration: 260, easing: 'steps(5)' });
-    const per = Math.max(700, (l.duration * 0.92 - lead) / pg.length);
-    pg.forEach((p, i) => later(() => {
-      if (!alive()) return;
-      const full = p.join('\n');
-      let k = 0;
-      const step = () => { if (!alive()) return; k = Math.min(full.length, k + 3); pshow(full.slice(0, k).split('\n')); if (k < full.length) later(step, 16); };
-      step();
-    }, lead + i * per));
+    // the pager fills in as the words are sung: the page holding the latest word, up to that word
+    const flat = rows.join(' ');
+    const ends = []; { const re = /\S+/g; let m; while ((m = re.exec(flat))) ends.push(m.index + m[0].length); }
+    const firstRow = pg.map((p, i) => (i === pg.length - 1 && p.length === 2 && rows.length % 2 ? rows.length - 2 : i * 2));
+    const starts = firstRow.map((r) => rows.slice(0, r).reduce((n, x) => n + x.length + 1, 0));
+    let shown = '';
+    pagerDraw = () => {
+      if (!alive()) { pagerDraw = null; return; }
+      if (said < 0) return;
+      const end = ends[Math.min(said, ends.length - 1)];
+      let i = 0; while (i + 1 < pg.length && starts[i + 1] < end) i++;
+      const full = pg[i].join('\n');
+      const txt = full.slice(0, Math.max(0, end - starts[i]));
+      if (txt !== shown) { shown = txt; pshow(txt.split('\n')); }
+    };
+    if (!lead) prows.textContent = '';
+    pagerDraw();
   }
-
   // ---- which thing on the desk says this line
   let devRun = 0, monRun = 0, lastDev = '';
   // the whole line has to fit the pager's two rows (it's read at a glance, not paged through)
@@ -1939,7 +1956,7 @@ export default function popups(root, ctx) {
     meta: 'light',
     onLine(l) { said = -1; return onLine(l); },
     onWord({ index, line: wl }) {
-      said = index; lyr?.light(index);
+      said = index; lyr?.light(index); pagerDraw?.(); webTyping?.(index);
       if (LOUD.has(wl?.kw?.[index]) && !reduce) {
         if (camWhere === 'pager') pbuzz(true);
         else if (camWhere === 'phone') jiggle(phone, 400);

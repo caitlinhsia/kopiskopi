@@ -641,14 +641,14 @@ export default function typewriter(root, ctx) {
     const cls = (inWord) => [line.isChorus ? 'red' : '', inWord && kwIdx.has(wi) ? 'kw' : ''].filter(Boolean).join(' ');
     // typed with the singing: a word isn't started before it's sung, and once it is, it goes down quickly
     const timed = !!line.wordTimes?.length;
-    const pace = (ch) => (said > typingWord ? 14 : timed ? rand(34, 62) * (ch === ' ' ? 1.4 : 1) : delay * rand(0.55, 1.45) * (ch === ' ' ? 1.3 : 1));
+    const pace = (ch) => (said > typingWord ? 14 : timed ? rand(22, 38) * (ch === ' ' ? 1.2 : 1) : delay * rand(0.55, 1.45) * (ch === ' ' ? 1.3 : 1));
     const hold = async () => { if (!timed) return true; let w = 0; while (said < wi && w < 3000) { if (!alive()) return false; await wait(25); w += 25; } return alive(); };
     for (let r = 0; r < rows.length; r++) {
       if (r > 0) { if (!(await carriageReturn(alive))) return; }
       let text = rows[r];
       const lead = line.isChorus ? Math.floor((MAX_COLS - text.length) / 2) : indent;
       for (let i = 0; i < lead; i++) { col++; }
-      if (lead) { place(true, 120); await wait(120); if (!alive()) return; }
+      if (lead) { place(true, 80); await wait(60); if (!alive()) return; }
       if (r === typoRow) {
         const words = text.split(' ');
         const wj = Math.floor(rand(0, words.length));

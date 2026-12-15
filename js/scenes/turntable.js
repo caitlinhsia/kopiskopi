@@ -1003,8 +1003,8 @@ export default function turntable(root, ctx) {
     // the crate gets flipped: when the words are up on the bars, the front
     // sleeve carries this line; otherwise now and then an older one
     if (!line.isGap) {
-      if (spell && !line.isChorus) flipCrate(line.text);
-      else if (crateTitles.length && chance(0.35)) flipCrate(pick(crateTitles));
+      // the sleeves only ever carry lines already sung: a title never gives the next words away
+      if (crateTitles.length && (spell || chance(0.35))) flipCrate(spell ? crateTitles[crateTitles.length - 1] : pick(crateTitles));
       crateTitles.push(line.text);
       if (crateTitles.length > 14) crateTitles.shift();
     }
