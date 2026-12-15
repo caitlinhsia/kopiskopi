@@ -78,21 +78,44 @@ css('turntable', `
 .sc-turntable .dk .liner { position: relative; flex: 1; align-self: stretch; min-width: 0; display: flex; flex-direction: column; justify-content: center; color: #f6e6c8; }
 .sc-turntable.tall .dk .liner { flex: 1; width: 100%; }
 .sc-turntable .dk .liner .side { font: 500 clamp(10px, 1.5vmin, 14px) / 1 'DM Mono', monospace; letter-spacing: .2em; text-transform: uppercase; color: rgba(246,230,200,.55); padding-bottom: 1.6em; border-bottom: 1px solid rgba(246,230,200,.2); margin-bottom: 1.4em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sc-turntable .dk .liner .txt { flex: 1; min-height: 40%; max-height: 64%; --ljust: flex-start; --lalign: left; --ghost: .22; text-shadow: 0 2px 18px rgba(0,0,0,.45); }
-.sc-turntable.tall .dk .liner .txt { --ljust: center; --lalign: center; max-height: none; }
+.sc-turntable .dk .liner .txt { min-height: 0; --ljust: flex-start; --lalign: left; --ghost: .22; text-shadow: 0 2px 18px rgba(0,0,0,.45); }
+
 .sc-turntable .dk .liner .txt.chorus .lw:not(.wait) { color: #ffd38a; }
 .sc-turntable .dk .notefly { font: 700 30px serif; fill: #fff3dc; }
 .sc-turntable .dk .liner .txt { transition: opacity .5s; }
 .sc-turntable .dk .liner { transition: opacity .5s, filter .5s; }
-.sc-turntable .dk .liner.quiet .txt { opacity: .28; filter: blur(1px); }
-.sc-turntable .dk .liner.hush .txt { opacity: 0; }
+
 /* words still to be sung sit in their rows: no entrance offset nudging them into the row above */
 .sc-turntable .dk .liner .txt .lw.wait { transform: none !important; }
 /* the hero word is bold from the start, so the fit measures the width it will have when lit (no re-wrap past the edge) */
 .sc-turntable .dk .liner .txt .lw.hero { font-weight: bolder; }
 .sc-turntable .dk .liner { transition: opacity .35s; } .sc-turntable .dk .liner.leaning { opacity: 0; }
 .sc-turntable .dk .liner .txt { transition: opacity .5s, filter .5s; }
-.sc-turntable .dk .liner .txt { padding: 0 4%; will-change: transform; } /* it drifts every frame: its own layer, so nothing behind it repaints */
+.sc-turntable .dk .liner .txt { padding: 0; }
+/* the record jacket: a square of printed card standing in front of the crate, its vinyl half out */
+.sc-turntable .dk .liner { align-items: center; justify-content: flex-start; }
+.sc-turntable .dk .liner .side { display: none; }
+.sc-turntable .dk .jk { position: relative; flex: none; height: 54%; aspect-ratio: 1; max-width: 66%; margin-top: -3%; align-self: center; translate: -8% 0;
+  color: var(--jink, #17140f); will-change: transform; transform-origin: 50% 100%; }
+.sc-turntable .dk .jk .card { position: absolute; inset: 0; ${PAPER('var(--jbg, #e9e3d4)')} clip-path: var(--jcut, none); filter: drop-shadow(0 6px 0 rgba(0,0,0,.28)); }
+.sc-turntable .dk .jk .vin { position: absolute; top: 4%; bottom: 4%; right: 2%; aspect-ratio: 1; border-radius: 50%; translate: var(--vx, 0) 0; transition: translate .7s cubic-bezier(.2,.8,.2,1);
+  background: radial-gradient(circle, var(--jlab, #e8452b) 0 16%, #0c0c0c 16.5% 18%, transparent 18.5%), repeating-radial-gradient(circle, #141414 0 2px, #1f1f1f 2px 4px); }
+.sc-turntable.tall .dk .jk .vin { display: none; }
+.sc-turntable .dk .jk .txt { position: absolute; left: 9%; right: 9%; top: 8%; bottom: 17%; text-shadow: none !important; --ghost: .2; transition: opacity .3s; }
+.sc-turntable .dk .jk .txt.chorus .lw:not(.wait) { color: inherit; }
+.sc-turntable .dk .jk .m { position: absolute; left: 9%; right: 9%; bottom: 6%; display: flex; justify-content: space-between; gap: 1em; font: 500 clamp(8px, 1.3vmin, 12px)/1 'DM Mono', monospace; letter-spacing: .14em; text-transform: uppercase; opacity: .75; white-space: nowrap; overflow: hidden; }
+.sc-turntable .dk .jk .m span:last-child { overflow: hidden; text-overflow: ellipsis; }
+.sc-turntable .dk .jk .big { position: absolute; left: 9%; right: 9%; top: 8%; bottom: 17%; display: flex; flex-direction: column; justify-content: flex-end; opacity: 0; transition: opacity .3s; line-height: .95; overflow: hidden; }
+.sc-turntable .dk .jk .big b { display: block; font-size: 1em; }
+.sc-turntable .dk .jk .big i { display: block; font: 500 .26em/1.3 'DM Mono', monospace; letter-spacing: .14em; text-transform: uppercase; font-style: normal; opacity: .7; margin-top: .6em; }
+.sc-turntable .dk .jk.blank .txt { opacity: 0; }
+.sc-turntable .dk .jk.blank .big { opacity: 1; }
+.sc-turntable .dk .jk.old { position: absolute; margin: 0; translate: none; pointer-events: none; }
+.sc-turntable .dk .jk .card::after { content: ''; position: absolute; inset: 0; background: linear-gradient(115deg, rgba(255,255,255,.14), transparent 35%), linear-gradient(transparent 75%, rgba(0,0,0,.18)); pointer-events: none; }
+.sc-turntable .dk .jk .stk { position: absolute; right: 7%; top: 6%; z-index: 2; padding: .5em .7em; border-radius: 50%; aspect-ratio: 1; display: grid; place-items: center; font: 400 clamp(8px, 1.4vmin, 13px)/1 'Archivo Black', sans-serif; text-transform: uppercase; background: var(--jhot); color: var(--jbg); rotate: 12deg; }
+.sc-turntable.tall .dk .jk { height: auto; flex: 1; aspect-ratio: auto; width: 90%; max-width: none; margin: 0 0 2%; translate: none; }
+.sc-turntable.tall .dk .jk .txt { top: 9%; bottom: 20%; }
+.sc-turntable.tall .dk .jk .stk { display: none; }
 .sc-turntable .dk .col { position: relative; flex: none; width: var(--dw); display: flex; flex-direction: column; gap: calc(var(--dw) * .035); }
 .sc-turntable .dk .hifi { position: relative; z-index: 1; width: 100%; border-radius: calc(var(--dw) * .02); padding: calc(var(--dw) * .025) calc(var(--dw) * .03);
   background: linear-gradient(#3d4046, #26282c 60%, #1d1f22); display: grid; grid-template-columns: 1fr 3.4fr 1fr; gap: calc(var(--dw) * .018) calc(var(--dw) * .025); align-items: center;
@@ -462,7 +485,13 @@ export default function turntable(root, ctx) {
   crateBox.style.setProperty('--torn', tornPath('t', 3, 6));
   el('span', null, crateBox, 'KOPI RECORDS');
   const side = el('div', 'side', liner);
-  const txt = el('div', 'txt', liner);
+  // each line is pressed on its own record: the jacket stands by the crate with the line as its cover
+  const jk = el('div', 'jk', liner);
+  const jkVin = el('div', 'vin', jk);
+  el('div', 'card', jk);
+  const jkBig = el('div', 'big', jk);
+  const txt = el('div', 'txt', jk);
+  const jkMeta = el('div', 'm', jk);
   // the remote lying on the sideboard
   const remote = el('div', 'remote', dk);
   const rkeys = Array.from({ length: 12 }, () => el('i', null, remote));
@@ -606,40 +635,80 @@ export default function turntable(root, ctx) {
       txt.style.fontSize = size + 'px';
     }
   }
+  // ink, paper, highlight, label: every jacket is a different pressing
+  const JACKETS = [
+    ['#e8452b', '#fff3dc', '#1a1410', '#f2d04a'], ['#f2d04a', '#1a1410', '#c81e4f', '#1f3c88'], ['#1f3c88', '#ffd38a', '#fff3dc', '#e8452b'],
+    ['#e9e3d4', '#17140f', '#d6336c', '#0e7f7c'], ['#0f5a3a', '#f6e6c8', '#f2d04a', '#ff7ac0'], ['#ff7ac0', '#1d0f20', '#1f3c88', '#f2d04a'],
+    ['#141414', '#f3efe6', '#ffd38a', '#e8452b'], ['#7d4ab0', '#fff', '#f2d04a', '#f6e6c8'], ['#0e7f7c', '#fbf3e4', '#ffd38a', '#d6336c'],
+  ];
+  let jkLast = -1;
+  const STICKERS = ['new!', 'hit', '45', 'ltd', 'live', 'b-side'];
+  function pressJacket(f, chorus) {
+    const tallNow = root.classList.contains('tall');
+    // the old pressing slides back down into the crate as the new one is pulled up
+    if (jk.dataset.pressed && !reduce.matches) {
+      const old = jk.cloneNode(true);
+      old.classList.add('old');
+      // the words go with the moment they were sung: the sleeve leaves as bare printed card
+      old.querySelectorAll('.txt, .big, .stk').forEach((n) => n.remove());
+      Object.assign(old.style, { left: jk.offsetLeft + 'px', top: jk.offsetTop + 'px', width: jk.offsetWidth + 'px', height: jk.offsetHeight + 'px', rotate: jk.style.rotate, translate: 'none' });
+      liner.insertBefore(old, jk);
+      const t = old.animate([{ transform: 'none', opacity: 1 }, { transform: tallNow ? 'translateY(30%) scale(.92)' : 'translate(14%, -38%) rotate(5deg) scale(.86)', opacity: 0 }],
+        { duration: 380, easing: 'cubic-bezier(.5,0,.75,.2)', fill: 'forwards' });
+      t.finished.then(() => old.remove(), () => old.remove());
+      later(() => old.remove(), 900);
+    }
+    jk.dataset.pressed = '1';
+    let i;
+    do i = Math.floor(Math.random() * JACKETS.length); while (i === jkLast && JACKETS.length > 1);
+    jkLast = i;
+    const [bg, ink, hot, lab] = JACKETS[i];
+    jk.style.setProperty('--jbg', bg); jk.style.setProperty('--jink', ink); jk.style.setProperty('--jhot', hot); jk.style.setProperty('--jlab', lab);
+    jk.style.setProperty('--jcut', cutPath(0.9));
+    txt.style.color = ink;
+    txt.style.setProperty('--hero', hot);
+    txt.style.setProperty('--mk', chance(0.5) ? ink : hot);
+    jk.querySelector('.stk')?.remove();
+    if (!tallNow && chance(chorus ? 0.5 : 0.25)) el('div', 'stk', jk, pick(STICKERS));
+    jkMeta.textContent = '';
+    el('span', null, jkMeta, pick(['stereo', '33⅓ rpm', 'side ' + pick(['a', 'b']), 'lp', '12" single']));
+    el('span', null, jkMeta, ctx.track?.artists?.split(',')[0] || 'kopi records');
+    // the cover with no line on it: the song's own title, set in this pressing's face
+    jkBig.textContent = '';
+    const b = el('b', null, jkBig, ctx.track?.name || 'side a');
+    b.style.fontFamily = f.family; b.style.fontWeight = f.weight; b.style.textTransform = f.upper ? 'uppercase' : 'none';
+    el('i', null, jkBig, `A${trackNo} · ${ctx.track?.artists?.split(',')[0] || ''}`);
+    later(() => { let fs = jkBig.clientWidth * 0.24; b.style.fontSize = fs + 'px'; while (fs > 10 && (jkBig.scrollHeight > jkBig.clientHeight + 1 || b.scrollWidth > jkBig.clientWidth + 1)) { fs *= 0.9; b.style.fontSize = fs + 'px'; } }, 0);
+    // the record inside is tucked in, then slides half out once the jacket lands
+    jkVin.style.transition = 'none'; jkVin.style.setProperty('--vx', '0%'); void jkVin.offsetWidth; jkVin.style.transition = '';
+    later(() => jkVin.style.setProperty('--vx', chorus ? '46%' : rand(22, 38).toFixed(0) + '%'), 260);
+    if (!reduce.matches) jk.animate([{ transform: tallNow ? 'translateY(16%)' : 'translate(10%, -30%) rotate(-4deg) scale(.9)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 440, easing: 'cubic-bezier(.2,.9,.25,1)' });
+  }
   async function showLyric(line) {
     const alive = lseq.next();
     said = -1;
-    if (line.isGap) { anim(txt, [{ opacity: 1 }, { opacity: 0.25 }], { duration: 500, fill: 'forwards' }); return; }
+    if (line.isGap) { jk.classList.add('blank'); return; }
     pickFace(line);
     const f = FACES[face];
     await fontReady(f.family, f.weight);
     if (!alive()) return;
-    txt.getAnimations().forEach((a) => a.cancel());
     txt.className = 'txt' + (f.cls ? ' ' + f.cls : '');
-    // every line sets itself differently on the notes: alignment, size, slant, ink
+    pressJacket(f, !!line.isChorus);
     const tallNow = root.classList.contains('tall');
-    const al = pick(tallNow ? ['center', 'flex-start', 'flex-end'] : ['flex-start', 'flex-start', 'center', 'flex-end']);
+    const al = pick(['flex-start', 'flex-start', 'center', 'flex-end']);
     txt.style.setProperty('--ljust', al);
     txt.style.setProperty('--lalign', al === 'center' ? 'center' : al === 'flex-end' ? 'right' : 'left');
-    // fit it centred: a bottom-aligned box reports a pixel or two of overflow and shrinks the line to nothing
     txt.style.alignContent = 'center';
     const vAlign = pick(['flex-start', 'center', 'flex-end']);
-    const inks = line.isChorus ? ['#ffd38a', '#fff3dc'] : ['#f6e6c8', '#ffd38a', '#e9c9a0', '#fff3dc'];
-    txt.style.color = pick(inks);
     const style = face === 'ital' && chance(0.3) ? 'normal' : f.style;
     const weight = face === 'mono' || face === 'sten' ? 700 : face === 'caps' || f.weight === 400 ? 400 : Math.round(f.weight - pick([0, 0, 200]));
-    txt.style.setProperty('--mk', pick(['#ffe08a', '#f6e6c8', '#f08fb0', '#7fd6cf', '#ffb35a']));
-    lyr = lyric(txt, line, { family: f.family, weight, lineHeight: f.lh, maxSize: Math.min(f.max * rand(0.55, 0.7), root.clientHeight * (tallNow ? 0.06 : 0.07)), gap: f.gap, upper: f.upper, fill: rand(0.7, 0.82) }); // a liner note, not a headline: the stereo is the star
+    // the cover's type: as big as the jacket allows, in the corner this pressing puts it
+    lyr = lyric(txt, line, { family: f.family, weight, lineHeight: f.lh, maxSize: Math.min(f.max, txt.clientHeight * (tallNow ? 0.34 : 0.3)), gap: f.gap, upper: f.upper, fill: 0.92 });
     txt.style.fontStyle = style;
     txt.style.alignContent = vAlign;
     fitLiner(lyr);
     { const mine = lyr; const refit = () => { if (lyr === mine) fitLiner(mine); }; document.fonts?.ready.then(refit); later(refit, 260); }
-    held = { ang: rand(-3.5, 3.5), dx: rand(-2, 2), dy: rand(-1.5, 1.5), t0: clock };
-    const from = face === 'caps' ? { opacity: 0, transform: 'scaleY(1.4)', filter: 'blur(6px)' } : face === 'mono' ? { opacity: 0, clipPath: 'inset(0 100% 0 0)' } : { opacity: 0, transform: 'translateY(.4em)' };
-    // land at the liner's own resting opacity: under the phone or the bars it stays faded, not full for the length of the entrance
-    const rest = liner.classList.contains('hush') ? 0.06 : liner.classList.contains('quiet') ? 0.28 : 1;
-    const to = { opacity: rest, transform: 'none', filter: rest < 1 ? 'blur(1px)' : 'blur(0)', clipPath: 'inset(0 0 0 0)' };
-    anim(txt, [from, to], { duration: face === 'mono' ? 700 : 420, easing: face === 'mono' ? 'steps(18)' : 'cubic-bezier(.2,.8,.2,1)', fill: 'none' });
+    held = { ang: rand(-3, 3), dx: rand(-1, 1), dy: rand(-0.6, 0.6), t0: clock };
     if (said >= 0) lyr.light(said);
   }
   let held = { ang: 0, dx: 0, dy: 0, t0: 0 }, clock = 0;
@@ -647,9 +716,7 @@ export default function turntable(root, ctx) {
     clock += dt;
     const still = reduce.matches;
     const e = still ? 0 : Math.min(clock - held.t0, 4); // a few px of drift at most: the rows never slide past the notes' edge
-    txt.style.translate = `${(held.dx * e).toFixed(1)}px ${(held.dy * e).toFixed(1)}px`;
-    txt.style.rotate = `${(held.ang + (still ? 0 : Math.sin(clock * 0.8) * 0.3)).toFixed(2)}deg`;
-    txt.style.scale = String((1 + (still ? 0 : Math.sin(clock * 1.3) * 0.007)).toFixed(4));
+    jk.style.transform = `translate(${(held.dx * e).toFixed(1)}px, ${(held.dy * e).toFixed(1)}px) rotate(${(held.ang + (still ? 0 : Math.sin(clock * 0.8) * 0.25)).toFixed(2)}deg)`;
   }
   const plate = el('div', 'plate', deck);
   const s = svg('svg', { viewBox: '-560 -500 1120 1000' }, plate);
@@ -932,6 +999,7 @@ export default function turntable(root, ctx) {
     const spell = !phoneLine && !line.isGap && (line.isChorus || chance(0.35));
     liner.classList.toggle('quiet', phoneLine || (spell && !line.isChorus));
     liner.classList.toggle('hush', !!phoneLine); // the phone has the line: nothing readable under it
+    jk.classList.toggle('blank', !!phoneLine || (spell && !line.isChorus) || !!line.isGap);
     // the crate gets flipped: when the words are up on the bars, the front
     // sleeve carries this line; otherwise now and then an older one
     if (!line.isGap) {
@@ -972,6 +1040,8 @@ export default function turntable(root, ctx) {
     let w = measure(line.text, font);
     if (w > maxLen) { fs *= maxLen / w; font = `italic 700 ${fs}px 'Playfair Display'`; w = measure(line.text, font); }
 
+    // the last line's groove fades as this one is cut: two lines at one radius would print over each other
+    [...rings.children].forEach((o) => { o.style.transition = 'opacity .25s'; o.style.opacity = '0'; later(() => o.remove(), 300); });
     const g = svg('g', {}, rings);
     const id = 'tt-path-' + line.index + '-' + Math.floor(rand(1e6));
     // counter-clockwise circle so text reads upright at the bottom, under the needle
