@@ -396,7 +396,7 @@ function makePhone(root, ctx, kit) {
   const ph = el('div', 'buzz', root);
   ph.innerHTML = '<div class="scr"><div class="clock"></div><div class="date"></div><div class="note"><div class="top"><i></i><span>MESSAGES</span><em>now</em></div><b></b><p></p></div><div class="bar"></div></div>';
   const clock = ph.querySelector('.clock'), date = ph.querySelector('.date'), note = ph.querySelector('.note'), who = note.querySelector('b'), body = note.querySelector('p');
-  let up = false, n = 0, rot = -5;
+  let up = false, n = 0, rot = -5, words = [];
   const at = (r, off) => `translateY(${off}%) rotate(${r}deg)`;
   return {
     show(line) {
@@ -404,7 +404,9 @@ function makePhone(root, ctx, kit) {
       clock.textContent = `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
       date.textContent = d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
       who.textContent = n++ % 3 === 2 && ctx.track ? ctx.track.name : pick(SENDERS);
-      body.textContent = line.text;
+      // the words land in the notification as they're sung
+      body.textContent = '';
+      words = line.text.split(/\s+/).map((w, i) => { const sp = el('span', null, body, (i ? ' ' : '') + w); if (line.wordTimes?.length) sp.style.opacity = '0'; return sp; });
       if (!up) {
         rot = root.classList.contains('tall') ? rand(-4, 4) : rand(-11, -3);
         kit.A(ph, [{ transform: at(rot + 8, 170) }, { transform: at(rot, 0) }], { duration: 650, easing: 'cubic-bezier(.2,1,.3,1)', fill: 'forwards' });
@@ -413,6 +415,7 @@ function makePhone(root, ctx, kit) {
       kit.A(note, [{ opacity: 0, transform: 'translateY(-16px) scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 180, easing: 'cubic-bezier(.2,1.3,.4,1)', fill: 'backwards' });
       kit.A(ph, [{ translate: '0 0' }, { translate: '-5px 1px' }, { translate: '5px -1px' }, { translate: '-4px 0' }, { translate: '4px 1px' }, { translate: '0 0' }], { duration: 300, delay: 120, iterations: 3, composite: 'add' });
     },
+    word(i) { words.forEach((w, k) => { if (k <= i) w.style.opacity = ''; }); },
     hide() {
       if (!up) return;
       up = false;
@@ -434,6 +437,8 @@ const VFD = ['#6ff7e0', '#7fd0ff', '#ffb35a', '#b6ff7a', '#ff8ad0'];
 const INS = ['sweep', 'rise', 'drop', 'flash', 'scatter'];
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 
+// how long the singing of a line takes: handwriting keeps pace with it instead of racing ahead
+const sungSpan = (l) => (l.wordTimes?.length ? Math.max(450, l.wordTimes[l.wordTimes.length - 1] - l.time + 320) : Math.min(2200, Math.max(450, l.duration * 0.42)));
 const PIVOT = { x: 440, y: 390 };
 const REF = { r: 392, deg: 100 };
 
@@ -1174,7 +1179,7 @@ export default function turntable(root, ctx) {
   return {
     meta: 'light',
     onBeat(b) { kick = b.bar === 0 ? 1 : 0.6; if (current?.line.isChorus) glowRing.animate([{ opacity: 0.15 + b.kick * 0.35 }, { opacity: 0.05 }], { duration: 300 }); wkApi.onBeat(b); },
-    onWord({ index, word }) { said = index; lyr?.light(index); vfdWord(index); if (eqMode && station === 'dk') setMask(clean(word)); },
+    onWord({ index, word }) { said = index; lyr?.light(index); phone.word?.(index); vfdWord(index); if (eqMode && station === 'dk') setMask(clean(word)); },
     destroy() { lseq.cancel(); ro.disconnect(); cv.destroy(); vAnim?.cancel(); wkApi.destroy(); timers = []; for (const a of anims) a.cancel(); },
     onTrack(track) {
       layWall();
@@ -1461,7 +1466,7 @@ function makeWalkman(wk, ctx, kit) {
       jarea.textContent = '';
       set(jarea, fs);
       jarea.style.setProperty('--rot', rot);
-      const w = write(jarea, line.text, { cls: 'ink', duration: clamp(line.duration * 0.42, 450, 2200), maxWidth: jarea.clientWidth * 0.97, pen: jpen, alive });
+      const w = write(jarea, line.text, { cls: 'ink', duration: sungSpan(line), maxWidth: jarea.clientWidth * 0.97, pen: jpen, alive });
       current = w.el;
       jpen.style.opacity = 1;
       w.done.then(() => { if (alive()) jpen.style.opacity = 0; });
@@ -1478,7 +1483,7 @@ function makeWalkman(wk, ctx, kit) {
         ink.style.display = 'block'; ink.style.paddingTop = '2%';
         current = ink;
       } else {
-        const w = write(area, line.text, { cls: 'ink', duration: clamp(line.duration * 0.42, 450, 2200), maxWidth: area.clientWidth * 0.97, pen, alive });
+        const w = write(area, line.text, { cls: 'ink', duration: sungSpan(line), maxWidth: area.clientWidth * 0.97, pen, alive });
         current = w.el;
         pen.style.opacity = 1;
         w.done.then(() => { if (alive()) pen.style.opacity = 0; });

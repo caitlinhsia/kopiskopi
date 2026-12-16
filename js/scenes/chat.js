@@ -775,19 +775,21 @@ export default function chat(root, ctx) {
     root.classList.remove('typing', 'emoji');
     setSug('I', 'the', 'ok');
   }
-  async function typeIn(text, alive, budget) {
+  async function typeIn(text, alive, budget, onBeat = false) {
     root.classList.add('typing');
     ftext.textContent = '';
     const caret = el('span', 'caret', field);
     field.insertBefore(caret, send);
-    const cps = Math.max(14, Math.min(55, text.length / (budget / 1000)));
+    const cps = Math.max(onBeat ? 24 : 14, Math.min(55, text.length / (budget / 1000)));
     const ws = text.split(' ');
     const typoAt = text.length > 10 && chance(0.4) ? Math.floor(rand(0, ws.length)) : -1;
     let typed = '', cur = ws[0] || '';
     // the bar over the keys guesses the word being typed
-    const guess = (s) => { const part = s.split(' ').pop(); setSug(part ? `“${part}”` : pick(FILLERS), part ? cur : pick(FILLERS), pick(FILLERS)); };
+    const guess = (s) => { const part = s.split(' ').pop(); setSug(part ? `“${part}”` : pick(FILLERS), pick(FILLERS), pick(FILLERS)); };
     const key = async (s) => { ftext.textContent = s; press(s.slice(-1)); send.classList.add('ready'); guess(s); await wait((1000 / cps) * rand(0.5, 1.5)); };
     for (let w = 0; w < ws.length; w++) {
+      // a timed line: each word is typed as it's sung, never ahead and never trailing a whole line behind
+      if (onBeat) { let n = 0; while (saidIdx < w - 0 && saidIdx >= -1 && n++ < 120) { if (!alive()) return false; await wait(25); } }
       cur = ws[w];
       const word = (w ? ' ' : '') + ws[w];
       // a long word: two letters in, the suggestion gets tapped
@@ -1489,13 +1491,13 @@ export default function chat(root, ctx) {
     if (mine) {
       let budget = Math.min(line.duration * 0.45, 1900);
       // sometimes a draft goes in first and gets deleted
-      if (budget > 1300 && chance(0.18)) {
+      if (!line.wordTimes?.length && budget > 1300 && chance(0.18)) { // never ahead of a timed line: it would start the lyric late
         if (!(await typeIn(pick(DRAFTS), alive, 450))) return;
         await wait(240);
         if (!(await erase(alive))) return;
         budget = Math.max(600, budget - 750);
       }
-      if (!(await typeIn(line.text, alive, budget))) return;
+      if (!(await typeIn(line.text, alive, budget, !!line.wordTimes?.length))) return;
       clearCompose();
       const m = bubble('me', line.text, { big, line, effect: fx(line), quote });
       // it was typed out word by word already, so it goes out whole

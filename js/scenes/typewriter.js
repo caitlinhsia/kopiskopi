@@ -631,7 +631,7 @@ export default function typewriter(root, ctx) {
       return;
     }
     const t0 = tq.t, lineRows = [];
-    paper.querySelectorAll('.row').forEach((r) => r.classList.add('past')); // the lines already typed step back; the one being typed leads
+    paper.querySelectorAll('.row').forEach((r) => { if (r !== rowEl || r.textContent.trim()) r.classList.add('past'); }); // the lines already typed step back; the one being typed leads
     const indent = line.isChorus ? 0 : chance(0.25) ? 4 : chance(0.2) ? 2 : 0;
     const rows = wrapCols(line.text, MAX_COLS - indent);
     const style = line.isChorus ? '' : chance(0.12) ? 'dry' : line.text.length < 18 && chance(0.2) ? 'caps' : '';
@@ -668,7 +668,7 @@ export default function typewriter(root, ctx) {
         }
       }
       if (style) rowEl.classList.add(style);
-      lineRows.push(rowEl);
+      lineRows.push(rowEl); rowEl.classList.remove('past');
       rest = { rows, r, text, k: 0, red: !!line.isChorus };
       let fresh = true;
       for (const ch of text) {
