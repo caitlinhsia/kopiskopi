@@ -1298,11 +1298,12 @@ export default function popups(root, ctx) {
     web.sugg?.remove();
     const sg = web.sugg = el('div', 'sugg', web.box);
     const typedText = text.trim().toLowerCase();
-    // suggestions finish what's been typed so far, never the words still to come
+    // suggestions are other searches (the song, the artist), not the typed line again
+    const song = (ctx.track?.name || 'this song').toLowerCase(), artist = (ctx.track?.artists?.split(',')[0] || '').toLowerCase();
     const base = text.trim();
-    const rows = [base, ...TAILS.slice().sort(() => Math.random() - 0.5).slice(0, 3).map((t) => base + t)];
+    const rows = [song + ' lyrics', artist ? artist + ' ' + song : song + ' live', ...TAILS.slice().sort(() => Math.random() - 0.5).slice(0, 2).map((t) => song + t)];
     rows.forEach((r, i) => {
-      const d = el('div', i === 0 && text.length > base.length * 0.8 ? 'sel' : '', sg);
+      const d = el('div', i === 0 && base.length > 6 ? 'sel' : '', sg);
       const n = r.toLowerCase().startsWith(typedText) ? typedText.length : 0;
       if (n) { d.append(r.slice(0, n)); el('b', null, d, r.slice(n)); } else d.append(r);
     });

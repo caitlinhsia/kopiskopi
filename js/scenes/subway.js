@@ -652,11 +652,12 @@ export default function subway(root, ctx) {
     const bc = words.length > 8 && !tall ? 3 : words.length < 3 ? 1 : 2;
     const rowsN = Math.ceil(words.length / bc);
     btns.style.setProperty('--bc', bc);
-    const longest = Math.max(3, ...words.map((w) => w.length));
+    const longest = Math.max(3, ...words.map((w, k) => STOPS[(si + 1 + k) % STOPS.length].length));
     const bw = btns.clientWidth / bc, bh = btns.clientHeight / rowsN;
     btns.style.setProperty('--bs', clamp(Math.min(bh * 0.45, (bw * 0.8) / (longest * 0.6 + 2.4)), 11, 48).toFixed(1) + 'px');
     const hero = heroOf(words);
-    const bEls = words.map((w, i) => { const b = el('div', 'btn' + (i === hero ? ' hero' : ''), btns); el('span', '', b, w); el('small', '', b, '$' + rand(1.2, 4.8).toFixed(2)); return b; });
+    // the keys are the stops; one is tapped for each word sung, and the line itself builds big across the top
+    const bEls = words.map((w, i) => { const b = el('div', 'btn' + (i === hero ? ' hero' : ''), btns); el('span', '', b, STOPS[(si + 1 + i) % STOPS.length]); el('small', '', b, '$' + rand(1.2, 4.8).toFixed(2)); return b; });
     if (!still) anim(t, [{ transform: 'translateY(8%) scale(.96)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.2,.9,.3,1)' });
     const tapAt = (b) => {
       const r = b.getBoundingClientRect(), o = t.getBoundingClientRect();
@@ -675,7 +676,7 @@ export default function subway(root, ctx) {
       if (tvm !== t) return;
       const tx = el('div', 'tix', slot);
       el('span', '', tx, `To: ${STOPS[(si + 1) % STOPS.length]}`);
-      el('b', '', tx, l.text);
+      el('b', '', tx, pick(['Off-peak single', 'Night return', 'Day rover', 'Any route']));
       const sm = el('small', '', tx); el('span', '', sm, 'Admit one'); el('span', '', sm, `Plat ${plat} · ${time()}`);
       if (!still) anim(tx, [{ transform: 'translateY(-70%)', clipPath: 'inset(70% 0 0 0)' }, { transform: 'translateY(0)', clipPath: 'inset(0 0 0 0)' }], { duration: 900, easing: 'steps(9)' });
     });
