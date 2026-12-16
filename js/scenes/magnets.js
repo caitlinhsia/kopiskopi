@@ -172,7 +172,8 @@ css('magnets', `
 .sc-magnets .crayon .lw.hero:not(.wait) { text-decoration: underline wavy .06em; text-underline-offset: .12em; }
 /* the chorus: food floating in the open fridge */
 .sc-magnets .float { position: absolute; inset: 0; transform-style: preserve-3d; perspective: 900px; }
-.sc-magnets .item { position: absolute; transform-style: preserve-3d; will-change: transform; }
+.sc-magnets .item { position: absolute; transform-style: preserve-3d; will-change: transform; animation: mgIn .22s ease-out .16s both; }
+@keyframes mgIn { from { opacity: 0; } to { opacity: 1; } } /* new food waits for the last line's to clear the shelf */
 .sc-magnets .item .sh { position: absolute; left: 4%; right: 4%; bottom: -14%; height: 22%; border-radius: 50%; background: radial-gradient(closest-side, rgba(30,60,80,.42), rgba(30,60,80,0)); }
 .sc-magnets .item .bd { position: absolute; inset: 0; display: grid; place-items: center; }
 .sc-magnets .item .lw { position: relative; z-index: 2; white-space: nowrap; transition: transform .25s, filter .25s, opacity .2s; }
@@ -684,7 +685,7 @@ export default function magnets(root, ctx) {
   }
   function drop(it) {
     const e = it.e;
-    anim(e, [{ opacity: 1 }, { opacity: 0, transform: `${e.style.transform} translateY(40%) scale(.8)` }], { duration: 200, easing: 'ease-in' }).finished.then(() => e.remove(), () => e.remove());
+    anim(e, [{ opacity: 1 }, { opacity: 0, transform: `${e.style.transform} translateY(40%) scale(.8)` }], { duration: 150, easing: 'ease-in' }).finished.then(() => e.remove(), () => e.remove());
   }
 
   async function chorus(l, alive) {

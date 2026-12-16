@@ -310,11 +310,11 @@ css('kk-room', `
 .kk-lyric .lw.wait { opacity: var(--ghost, .2); filter: blur(var(--gblur, 0px)); transform: translateY(var(--gy, 0)); }
 .kk-lyric.chorus .lw:not(.wait) { color: var(--chorus, inherit); }
 /* each line comes in its own way: the words wait differently, then settle */
-.kk-lyric[data-in='rise'] .lw.wait { transform: translateY(.35em); }
+.kk-lyric[data-in='rise'] .lw.wait { transform: translateY(.18em); }
 .kk-lyric[data-in='blur'] .lw.wait { filter: blur(6px); }
 .kk-lyric[data-in='pop'] .lw.wait { transform: scale(.55); }
 .kk-lyric[data-in='slide'] .lw.wait { transform: translateX(.3em); }
-.kk-lyric[data-in='drop'] .lw.wait { transform: translateY(-.5em) rotate(-5deg); }
+.kk-lyric[data-in='drop'] .lw.wait { transform: translateY(-.18em) rotate(-3deg); }
 .kk-lyric[data-in='stretch'] .lw.wait { transform: scaleY(.7); transform-origin: 50% 100%; }
 .kk-lyric[data-in='tilt'] .lw.wait { transform: rotate(4deg) translateY(.1em); transform-origin: 0 100%; }
 /* one word per line carries the line: a touch bigger, brighter and heavier */
