@@ -109,6 +109,10 @@ css('turntable', `
 .sc-turntable .dk .jk .big b { display: block; font-size: 1em; }
 .sc-turntable .dk .jk .big i { display: block; font: 500 .26em/1.3 'DM Mono', monospace; letter-spacing: .14em; text-transform: uppercase; font-style: normal; opacity: .7; margin-top: .6em; }
 .sc-turntable .dk .jk.blank .txt { opacity: 0; }
+.sc-turntable .dk .jk .cat { position: absolute; left: 9%; top: 3.4%; font: 500 clamp(7px, 1.1vmin, 11px)/1 'DM Mono', monospace; letter-spacing: .12em; text-transform: uppercase; opacity: .7; }
+.sc-turntable .dk .jk[data-lay='rule'] .txt { border-top: 2px solid currentColor; border-bottom: 2px solid currentColor; padding: .5em 0; }
+.sc-turntable .dk .jk[data-lay='band'] .txt { background: var(--jhot); color: var(--jbg) !important; padding: .4em .5em; }
+.sc-turntable .dk .jk[data-lay='band'] .txt .lw.hero:not(.wait) { color: var(--jink); }
 .sc-turntable .dk .jk.blank .big { opacity: 1; }
 .sc-turntable .dk .jk.old { position: absolute; margin: 0; translate: none; pointer-events: none; }
 .sc-turntable .dk .jk .card::after { content: ''; position: absolute; inset: 0; background: linear-gradient(115deg, rgba(255,255,255,.14), transparent 35%), linear-gradient(transparent 75%, rgba(0,0,0,.18)); pointer-events: none; }
@@ -596,6 +600,11 @@ export default function turntable(root, ctx) {
     ransom: { family: "'Archivo Black', sans-serif", weight: 400, style: 'normal', lh: 1.38, gap: 0.34, max: 96, cls: 'f-ransom' },
     strip: { family: "'Special Elite', 'Courier Prime', monospace", weight: 400, style: 'normal', lh: 1.62, gap: 0.42, max: 62, cls: 'f-strip' },
     sten: { family: "'Stardos Stencil', 'Black Ops One', sans-serif", weight: 700, style: 'normal', lh: 1, gap: 0.36, max: 140, upper: true, cls: 'f-sten' },
+    // display faces only a record cover would print
+    shrik: { family: "'Shrikhand', serif", weight: 400, style: 'normal', lh: 1.06, gap: 0.22, max: 120 },
+    abril: { family: "'Abril Fatface', serif", weight: 400, style: 'normal', lh: 1.0, gap: 0.24, max: 130 },
+    syne: { family: "'Syne', sans-serif", weight: 800, style: 'normal', lh: 0.98, gap: 0.24, max: 120, upper: true },
+    unb: { family: "'Unbounded', sans-serif", weight: 800, style: 'normal', lh: 1.02, gap: 0.26, max: 90, upper: true },
   };
   let chorusFace = 'caps';
   let face = 'ital', since = 0, lastChorus = null, trackNo = 1;
@@ -606,7 +615,7 @@ export default function turntable(root, ctx) {
     if (!line.isGap) lastChorus = chorus;
     // the chorus keeps one hand each time round: caps, a stencil or ransom scraps
     if (chorus) { if (turn || lastChorus === null) chorusFace = pick(['caps', 'caps', 'sten', 'ransom'].filter((f) => f !== chorusFace)); face = chorusFace; return; }
-    if (turn || since >= 3) { since = 0; face = pick(['ital', 'mono', 'soft', 'marker', 'ransom', 'strip', 'sten'].filter((f) => f !== face)); }
+    if (turn || since >= 3) { since = 0; face = pick(['ital', 'mono', 'soft', 'marker', 'ransom', 'strip', 'sten', 'shrik', 'abril', 'syne', 'unb'].filter((f) => f !== face)); }
   };
   const sideText = () => {
     side.textContent = '';
@@ -670,6 +679,9 @@ export default function turntable(root, ctx) {
     txt.style.setProperty('--mk', chance(0.5) ? ink : hot);
     jk.querySelector('.stk')?.remove();
     if (!tallNow && chance(chorus ? 0.5 : 0.25)) el('div', 'stk', jk, pick(STICKERS));
+    jk.dataset.lay = pick(['plain', 'plain', 'rule', 'band', 'cat']);
+    jk.querySelector('.cat')?.remove();
+    if (jk.dataset.lay === 'cat' || chance(0.3)) el('div', 'cat', jk, `KR-${String(Math.floor(rand(100, 990)))}${pick(['', ' · stereo', ' · mono'])}`);
     jkMeta.textContent = '';
     el('span', null, jkMeta, pick(['stereo', '33⅓ rpm', 'side ' + pick(['a', 'b']), 'lp', '12" single']));
     el('span', null, jkMeta, ctx.track?.artists?.split(',')[0] || 'kopi records');
