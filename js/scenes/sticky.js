@@ -88,6 +88,7 @@ css('sticky', `
 .sc-sticky .item { transition: filter .8s, opacity .8s; }
 .sc-sticky .item.far { filter: brightness(.82); }
 .sc-sticky .item.farther { filter: brightness(.7); opacity: .9; }
+.sc-sticky .item .kk-lyric { transition: opacity .7s; } .sc-sticky .item:not(.top) .kk-lyric { opacity: .26; } /* old cards stay pinned, but only the newest one's line reads */
 .sc-sticky .note .txt { --hero: #c4161c; }
 /* the highlighted word grows (bigger and bolder) after the fit: keep a clear space either side of it */
 .sc-sticky .kk-lyric .lw.hero { padding: 0 .16em; }

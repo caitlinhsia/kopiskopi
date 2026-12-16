@@ -794,7 +794,7 @@ export default function subway(root, ctx) {
     tape(box, { x: 8, y: 0, rot: -20, w: '7vmin' }); tape(box, { x: 92, y: 0, rot: 18, w: '7vmin' });
     const t = el('div', 'nt-txt', box);
     if (!still) anim(box, [{ transform: 'translateY(-14%) rotate(-4deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' });
-    return lyric(t, l, { family: SERIF, weight: 900, lineHeight: 1.02, maxSize: 150, gap: 0.24, fill: 0.92, entrance: false });
+    return lyric(t, l, { family: SERIF, weight: 900, lineHeight: 1.14, maxSize: 150, gap: 0.24, fill: 0.92, entrance: false });
   }
   // on the platform: the station staff chalk the line on an A-board
   let chalkEl = null;
