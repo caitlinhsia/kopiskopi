@@ -250,15 +250,17 @@ function openPicker() {
   closeMenu();
   pickerOpener = document.activeElement;
   d.showModal();
+  document.body.classList.add('picking');
   history.pushState({ kkPicker: true }, '');
   const cur = d.querySelector('.strip.current') || d.querySelector('.strip:not([aria-disabled])');
   cur?.focus();
-  cur?.scrollIntoView({ block: 'center' });
+  cur?.scrollIntoView({ block: 'nearest', inline: 'center' });
 }
 function closePicker(fromHistory) {
   const d = $('picker');
   if (!d.open) return;
   d.close();
+  document.body.classList.remove('picking');
   if (!fromHistory && history.state?.kkPicker) history.back();
   const back = pickerOpener?.isConnected && pickerOpener !== document.body ? pickerOpener : document.querySelector('[data-action=picker]');
   back?.focus({ preventScroll: true });
@@ -349,33 +351,22 @@ function buildPicker() {
     });
     return b;
   };
-  // "Surprise me" first
-  const first = document.createElement('div');
-  first.className = 'picker-col';
-  first.innerHTML = '<h3><span>All of them</span></h3>';
+  // one bar: the lucky dip, the Mashup, then every scene in jukebox order
   const sur = document.createElement('button');
   sur.type = 'button';
   sur.className = 'strip surprise';
-  sur.innerHTML = '<i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1.2"/><circle cx="15" cy="15" r="1.2"/><circle cx="15" cy="9" r="1.2"/><circle cx="9" cy="15" r="1.2"/></svg></i><span><b style="font-weight:400">Surprise me</b><em></em></span>';
+  sur.innerHTML = '<i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1.2"/><circle cx="15" cy="15" r="1.2"/><circle cx="15" cy="9" r="1.2"/><circle cx="9" cy="15" r="1.2"/></svg></i><span><b>Surprise me</b><em></em></span>';
   sur.addEventListener('click', () => { setScene(randomScene()); closePicker(); });
-  first.appendChild(sur);
-  // the Mashup lives with the lucky dip: both mean "all of them"
-  SCENES.filter((s) => s.id === 'mashup').forEach((s) => first.appendChild(strip(s)));
-  grid.appendChild(first);
-  for (const g of GROUPS) {
-    if (g.scenes.every(([id]) => id === 'mashup')) continue;
-    const col = document.createElement('div');
-    col.className = 'picker-col';
-    const h = document.createElement('h3');
-    h.innerHTML = '<i></i><span></span>';
-    h.querySelector('i').textContent = g.code;
-    h.querySelector('span').textContent = g.name;
-    col.appendChild(h);
-    SCENES.filter((s) => s.group === g.name).forEach((s) => col.appendChild(strip(s)));
-    grid.appendChild(col);
-  }
+  grid.appendChild(sur);
+  const order = [...SCENES.filter((s) => s.id === 'mashup'), ...SCENES.filter((s) => s.id !== 'mashup')];
+  order.forEach((s, i) => { const b = strip(s); b.querySelector('i').textContent = String(i + 1).padStart(2, '0'); grid.appendChild(b); });
   $('picker-count').textContent = `${READY_SCENES.length - 1} scenes + Mashup`;
   $('picker').addEventListener('cancel', (e) => { e.preventDefault(); closePicker(); });
+  // the bar sits over the scene: a click anywhere above it puts it away
+  $('picker').addEventListener('click', (e) => {
+    const r = $('picker').getBoundingClientRect();
+    if (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right) closePicker();
+  });
   addEventListener('popstate', () => closePicker(true));
 }
 

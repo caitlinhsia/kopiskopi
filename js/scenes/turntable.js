@@ -891,6 +891,7 @@ export default function turntable(root, ctx) {
   let vWords = [];
   // the display spells the line out word by word as it's sung, keeping the newest word in view
   function vfdWord(i) {
+    if (lineHome !== 'bars') return;
     if (!vWords.length) return;
     vAnim?.cancel();
     vtxt.textContent = vWords.slice(0, i + 1).join(' ').toUpperCase();
@@ -905,6 +906,8 @@ export default function turntable(root, ctx) {
     else vtxt.style.transform = `translateX(${((W - tw) / 2).toFixed(0)}px)`;
   }
   /** This line on the stereo: bars only, or the words spelt across them. */
+  // the display when the line is somewhere else: track number, title, a running clock
+  const vfdIdle = () => `A${trackNo}  ${(ctx.track?.name || 'side a').toUpperCase()}`;
   function eqLine(line, spell) {
     eqChorus = !!line.isChorus;
     eqMode = spell;
@@ -912,7 +915,7 @@ export default function turntable(root, ctx) {
     vtxt.style.color = pick(VFD);
     if (line.isGap) { setMask(''); vfdShow('— instrumental —'); scheme = pick(Object.values(SCHEMES)); return; }
     vWords = line.words || [];
-    vfdShow('');
+    vfdShow(lineHome === 'bars' ? '' : vfdIdle());
     if (++sinceScheme >= 3 || eqChorus) { sinceScheme = 0; scheme = eqChorus ? SCHEMES.classic : pick(Object.values(SCHEMES)); }
     eqFont = eqChorus ? EQFONTS[0] : pick(EQFONTS);
     const words = line.words || [];
@@ -1000,12 +1003,16 @@ export default function turntable(root, ctx) {
     return (Math.atan2(Math.sin(phi) * r - PIVOT.y, Math.cos(phi) * r - PIVOT.x) * 180) / Math.PI;
   };
 
+  let lineHome = 'sleeve';
   async function deckLine(line, phoneLine) {
     // where this line goes: the liner notes, the equalizer, or (chorus) both
     const spell = !phoneLine && !line.isGap && (line.isChorus || chance(0.35));
+    // a line lives in one place: the bars and display (spell), the groove (record), or the sleeve
+    const onRecord = !phoneLine && !line.isGap && !spell && chance(0.3);
+    lineHome = phoneLine ? 'phone' : line.isGap ? 'gap' : spell && !line.isChorus ? 'bars' : onRecord ? 'record' : 'sleeve';
     liner.classList.toggle('quiet', phoneLine || (spell && !line.isChorus));
     liner.classList.toggle('hush', !!phoneLine); // the phone has the line: nothing readable under it
-    jk.classList.toggle('blank', !!phoneLine || (spell && !line.isChorus) || !!line.isGap);
+    jk.classList.toggle('blank', lineHome !== 'sleeve');
     // the crate gets flipped: when the words are up on the bars, the front
     // sleeve carries this line; otherwise now and then an older one
     if (!line.isGap) {
@@ -1016,11 +1023,12 @@ export default function turntable(root, ctx) {
     }
     if (spell || chance(0.2)) click();
     // the camera leans in on the stereo when the words go up on its bars
-    const leanTo = spell && !line.isChorus ? (root.classList.contains('tall') ? 1.1 : 1.6) : 1;
-    if (leanTo > 1 && dkZoomT === 1 && dkZoom < 1.12) originAtHifi(); // lean in toward the stereo
+    const tallNow = root.classList.contains('tall');
+    const leanTo = lineHome === 'bars' ? (tallNow ? 1.1 : 1.6) : lineHome === 'record' ? (tallNow ? 1.12 : 1.45) : 1;
+    if (leanTo > 1 && dkZoomT === 1 && dkZoom < 1.12) (lineHome === 'record' ? originAtDeck : originAtHifi)(); // lean in toward the stereo, or the record
     dkZoomT = leanTo;
     doors[1].classList.toggle('rec', !!line.isChorus);
-    eqLine(line, spell);
+    eqLine(line, lineHome === 'bars'); // the bars spell only a line that lives on the stereo
     showLyric(line);
     if (current) {
       const old = current.g;
@@ -1036,6 +1044,10 @@ export default function turntable(root, ctx) {
         anim(t, [{ transform: 'translate(0,0)', opacity: 0 }, { opacity: 1, offset: 0.2 }, { transform: `translate(${rand(-120, 120)}px, ${rand(-260, -160)}px) rotate(${rand(-40, 40)}deg)`, opacity: 0 }],
           { duration: 2200, delay: i * 350, easing: 'ease-out' }).finished.then(() => t.remove());
       }
+      return;
+    }
+    if (lineHome !== 'record') {
+      [...rings.children].forEach((o) => { o.style.transition = 'opacity .25s'; o.style.opacity = '0'; later(() => o.remove(), 300); });
       return;
     }
     await fontReady("'Playfair Display'", 700);
@@ -1126,6 +1138,13 @@ export default function turntable(root, ctx) {
     leanBox = [dk.clientWidth, dk.clientHeight, x, y];
     // and the stereo slides to the middle as the camera leans in
     leanOff = [dk.clientWidth / 2 - x, dk.clientHeight * 0.46 - y];
+  }
+  // the record's line: the camera leans over the platter
+  function originAtDeck() {
+    const x = col.offsetLeft + rig.offsetLeft + deck.offsetLeft + deck.offsetWidth / 2, y = col.offsetTop + rig.offsetTop + deck.offsetTop + deck.offsetHeight / 2;
+    dk.style.transformOrigin = `${x}px ${y}px`;
+    leanBox = [dk.clientWidth, dk.clientHeight, x, y];
+    leanOff = [dk.clientWidth / 2 - x, dk.clientHeight * 0.5 - y];
   }
   let leanOff = null, leanBox = [0, 0, 0, 0], linerLean = false;
   function go(to) {

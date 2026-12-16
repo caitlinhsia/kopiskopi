@@ -395,6 +395,7 @@ export default function chat(root, ctx) {
   el('div', 'ground kk-paper', root);
   const scrapLayer = el('div', 'scraps', root);
   const echo = el('div', 'echo', root);
+  const NO_ECHO = true; // the line lives on the phone; nothing is echoed beside it
   const phone = el('div', 'phone', root);
   const glow = el('div', 'glow', phone);
   let glowAt = -1;
@@ -543,7 +544,7 @@ export default function chat(root, ctx) {
       const s = tall ? focus.zoomTall ?? 1.12 : focus.zoom ?? 1.4;
       phone.style.transformOrigin = `${focus.x * 100}% ${focus.y * 100}%`;
       phone.style.scale = s.toFixed(3);
-      const tx = tall ? 0 : (0.5 - focus.x) * PW + (focus.dx || 0) * root.clientWidth;
+      const tx = tall ? 0 : (0.5 - focus.x) * PW + (NO_ECHO ? 0 : focus.dx || 0) * root.clientWidth;
       // pull the point toward the middle, but never so far that the phone's edge shows
       const H = root.clientHeight, top0 = (H - PH) / 2;
       const lo = H * 0.99 - top0 - focus.y * PH - (1 - focus.y) * PH * s;
@@ -893,7 +894,8 @@ export default function chat(root, ctx) {
       echo.style.opacity = '0';
       if (!reduce && echo.textContent) A(echo, [{ opacity: 0.95 }, { opacity: 0 }], { duration: 400, fill: 'none' });
     };
-    if (reduce || isTall() || !line || line.isGap) return hide();
+    // the phone carries the line on its own: no second copy of the words beside it
+    if (NO_ECHO || reduce || isTall() || !line || line.isGap) return hide();
     // the phone has drifted one way; the words fill the space on the other side
     const W = root.clientWidth, H = root.clientHeight;
     const tr = phone.style.translate || '0px';

@@ -433,68 +433,57 @@ kbd {
 .help-close:hover { background: var(--mag); color: var(--ink); }
 .help :focus-visible { outline: 3px solid var(--mag); outline-offset: 2px; }
 
-/* ---------- the jukebox: every scene name set as type, row by row ---------- */
+/* ---------- the jukebox: one strip of torn paper along the bottom, the scene still playing above it ---------- */
 .picker {
-  width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
-  color: var(--ink); overflow: auto; overscroll-behavior: contain;
+  position: fixed; inset: auto 0 0 0; width: 100%; height: auto; max-width: none; max-height: none; margin: 0; padding: 22px 3vw 16px; border: 0;
+  color: var(--ink); overflow: visible; font-family: var(--text);
   background:
-    radial-gradient(circle, rgba(20, 163, 160, .2) 32%, transparent 34%) 0 0 / 7px 7px fixed,
+    radial-gradient(circle, rgba(20, 163, 160, .14) 32%, transparent 34%) 0 0 / 6px 6px,
     var(--paper);
-  font-family: var(--text);
-  scrollbar-color: var(--ink) var(--paper-2);
+  /* the top edge is torn, not ruled */
+  clip-path: polygon(0 9px, 4% 3px, 9% 8px, 15% 2px, 22% 7px, 28% 1px, 35% 6px, 41% 2px, 48% 8px, 55% 3px, 61% 7px, 68% 1px, 74% 6px, 81% 2px, 87% 8px, 93% 3px, 100% 7px, 100% 100%, 0 100%);
+  filter: drop-shadow(0 -8px 22px rgba(0, 0, 0, .35));
 }
 .picker ::selection { background: var(--mag); color: #fff; }
-.picker[open] { display: flex; flex-direction: column; animation: picker-in .4s cubic-bezier(.16, 1, .3, 1); }
-.picker::backdrop { background: rgba(17, 16, 20, .5); }
-@keyframes picker-in { from { opacity: 0; clip-path: inset(0 0 0 100%); } }
-.picker-head {
-  position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 16px;
-  padding: 18px 4vw 14px; background: var(--paper); border-bottom: 3px solid var(--ink);
+/* the remote and the song chip step out of the way while the bar is up */
+body.picking .remote:not(:where(#scene *)), body.picking .meta { opacity: 0; pointer-events: none; transition: opacity .2s; }
+.strip:not(:where(#scene *)).current:focus-visible { outline-offset: 3px; outline-color: var(--teal); }
+.picker[open] { display: flex; align-items: center; gap: 18px; animation: picker-in .42s cubic-bezier(.16, 1, .3, 1); }
+/* the scene stays the main event: no dimming behind the bar */
+.picker::backdrop { background: transparent; }
+@keyframes picker-in { from { translate: 0 100%; } }
+.picker-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0; }
+.picker-grid {
+  flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 6px 4px; overflow-x: auto; overscroll-behavior: contain;
+  scroll-snap-type: x proximity; scrollbar-width: none; padding: 6px 2px 8px;
+  mask: linear-gradient(90deg, transparent, #000 18px, #000 calc(100% - 28px), transparent);
 }
-.picker-title { margin: 0; display: flex; align-items: baseline; gap: 14px; font: 900 clamp(44px, 5.4vw, 72px)/.85 var(--display); text-transform: uppercase; letter-spacing: -.01em; }
-.picker-title small { font: 500 13px var(--mono); letter-spacing: 0; text-transform: none; color: var(--ink-2); }
-.picker-close {
-  width: 44px; height: 44px; flex: none; display: grid; place-items: center; border: 0;
-  background: var(--ink); color: var(--paper);
-}
-.picker-close:hover { background: var(--mag); color: var(--ink); }
-.picker-close svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
-.picker-grid { flex: 1; display: grid; gap: 40px; padding: 30px 4vw 40px; align-content: start; }
-/* each row of the jukebox is its own layer on its own axis */
-.picker-col { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 26px; rotate: -1.2deg; }
-.picker-col:nth-child(even) { rotate: .9deg; }
-.picker-col h3 {
-  flex: 0 0 100%; display: flex; align-items: center; gap: 10px; margin: 0 0 6px;
-  font: 800 15px var(--text); text-transform: uppercase; letter-spacing: .08em;
-}
-.picker-col h3 span { padding: 6px 12px 5px; background: var(--teal); color: var(--ink); }
-.picker-col h3 i { display: grid; place-items: center; width: 30px; height: 30px; background: var(--ink); color: var(--paper); font: normal 700 13px var(--mono); }
+.picker-grid::-webkit-scrollbar { display: none; }
 .strip:not(:where(#scene *)) {
-  position: relative; display: inline-flex; align-items: baseline; gap: 6px; padding: 2px 6px; margin: 0 -6px; border: 0;
-  background: none; color: var(--ink); text-align: left;
-  transition: background-color .12s, color .12s;
+  position: relative; flex: none; display: inline-flex; align-items: baseline; gap: 7px; padding: 8px 14px 9px; border: 0; border-radius: 999px;
+  background: none; color: var(--ink); text-align: left; scroll-snap-align: center;
+  transition: background-color .18s, color .18s;
 }
-.strip:not(:where(#scene *)) i { font: normal 700 12px var(--mono); color: var(--teal-ink); translate: 0 -.9em; }
-.strip:not(:where(#scene *)) span { display: inline-flex; align-items: baseline; gap: 10px; }
-.strip:not(:where(#scene *)) b { font: 800 clamp(30px, 3.2vw, 46px)/1 var(--display) !important; text-transform: uppercase; letter-spacing: .005em; }
-.strip:not(:where(#scene *)) em { font: normal 700 11px var(--mono); text-transform: uppercase; translate: 0 -1.4em; color: var(--mag-ink); }
-.strip:not(:where(#scene *)) em:empty { display: none; }
-/* touching a name lifts it: a magenta block printed behind it */
-.strip:not(:where(#scene *)):not([aria-disabled='true']):hover, .strip:not(:where(#scene *)):focus-visible { background: var(--mag); color: var(--ink); outline: none; }
-.strip:not(:where(#scene *)):not([aria-disabled='true']):hover i, .strip:not(:where(#scene *)):focus-visible i, .strip:not(:where(#scene *)):hover em, .strip:not(:where(#scene *)):focus-visible em { color: var(--ink); }
+.strip:not(:where(#scene *)) i { font: normal 500 11px/1 var(--text); font-variant-numeric: tabular-nums; letter-spacing: .04em; color: var(--teal-ink); }
+.strip:not(:where(#scene *)) span { display: inline-flex; align-items: baseline; }
+.strip:not(:where(#scene *)) b { font: 500 clamp(17px, 1.7vw, 22px)/1.1 var(--text) !important; letter-spacing: -.012em; white-space: nowrap; }
+.strip:not(:where(#scene *)) em { display: none; }
+.strip:not(:where(#scene *)):not([aria-disabled='true']):hover, .strip:not(:where(#scene *)):focus-visible { background: rgba(17, 16, 20, .07); outline: none; }
+/* the scene on now: set in ink, a magenta dot pressed on beside it */
 .strip:not(:where(#scene *)).current { background: var(--ink); color: var(--paper); }
-.strip:not(:where(#scene *)).current i { color: #7fe3df; }
-.strip:not(:where(#scene *)).current em { color: var(--mag); }
+.strip:not(:where(#scene *)).current b { font-weight: 700 !important; }
+.strip:not(:where(#scene *)).current i { color: var(--mag); }
+.strip:not(:where(#scene *)).current::after { content: ''; position: absolute; top: 5px; right: 6px; width: 6px; height: 6px; border-radius: 50%; background: var(--mag); }
 .strip:not(:where(#scene *))[aria-disabled='true'] { opacity: .35; cursor: default; }
-.strip:not(:where(#scene *)).surprise i svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; translate: 0 .5em; }
-.picker-foot {
-  position: sticky; bottom: 0; z-index: 2; display: flex; align-items: center; gap: 16px; justify-content: flex-end;
-  padding: 12px 4vw; background: var(--ink); color: var(--paper);
+.strip:not(:where(#scene *)).surprise i svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; translate: 0 2px; }
+.picker-shuffle-note { flex: none; margin: 0; max-width: 16em; font: 500 12px/1.3 var(--text); color: var(--mag-ink); }
+.picker-close {
+  width: 40px; height: 40px; flex: none; display: grid; place-items: center; border: 0; border-radius: 50%;
+  background: transparent; color: var(--ink); transition: background-color .18s;
 }
-.picker-shuffle-note { margin: 0 auto 0 0; font: 700 13px var(--mono); color: var(--mag); }
-.picker-back { flex: none; height: 44px; padding: 0 20px; border: 0; background: var(--paper); color: var(--ink); font: 800 20px/1 var(--display); text-transform: uppercase; letter-spacing: .02em; }
-.picker-back:hover { background: var(--mag); }
-.picker :focus-visible { outline: 3px solid var(--mag); outline-offset: 2px; }
+.picker-close:hover { background: rgba(17, 16, 20, .08); }
+.picker-close svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.picker :focus-visible { outline: 2px solid var(--mag); outline-offset: 2px; }
 
 @media (max-width: 1100px) {
   .meta { max-width: min(46vw, 320px); }
@@ -514,12 +503,6 @@ kbd {
   .menu-item.phone-only:not(.hidden) { display: flex; }
   .rm-menu { width: min(300px, calc(100vw - 16px)); }
   .meta { left: 12px; bottom: 8px; max-width: calc(100vw - 24px); }
-  .picker-head { padding: 14px 16px 12px; }
-  .picker-grid { padding: 22px 16px 28px; gap: 30px; }
-  .picker-col { gap: 2px 18px; }
-  .strip:not(:where(#scene *)) b { font-size: 30px !important; }
-  .picker-foot { padding: 10px 16px; }
-  .picker-back { flex: 1; }
 }
 @media (pointer: coarse) {
   .sel-arrow, .rm-btn.round { min-width: 44px; }
