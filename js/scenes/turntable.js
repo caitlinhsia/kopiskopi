@@ -1022,6 +1022,7 @@ export default function turntable(root, ctx) {
     // a line lives in one place: the bars and display (spell), the groove (record), or the sleeve
     const onRecord = !phoneLine && !line.isGap && !spell && chance(0.3);
     lineHome = phoneLine ? 'phone' : line.isGap ? 'gap' : spell && !line.isChorus ? 'bars' : onRecord ? 'record' : 'sleeve';
+    lineSeq++;
     liner.classList.toggle('quiet', phoneLine || (spell && !line.isChorus));
     liner.classList.toggle('hush', !!phoneLine); // the phone has the line: nothing readable under it
     jk.classList.toggle('blank', lineHome !== 'sleeve');
@@ -1029,16 +1030,21 @@ export default function turntable(root, ctx) {
     // sleeve carries this line; otherwise now and then an older one
     if (!line.isGap) {
       // the sleeves only ever carry lines already sung: a title never gives the next words away
-      if (crateTitles.length && (spell || chance(0.35))) flipCrate(spell ? crateTitles[crateTitles.length - 1] : pick(crateTitles));
-      crateTitles.push(line.text);
-      if (crateTitles.length > 14) crateTitles.shift();
+      // the crate holds other records, never the lyrics: the line lives on the one jacket
+      if (spell || chance(0.3)) flipCrate(pick(['side two', 'b-sides', 'live at the hall', 'greatest hits', 'demos', 'the slow ones', 'remixes', 'vol. 2', 'late night', ctx.track?.name || 'kopi records']));
     }
     if (spell || chance(0.2)) click();
     // the camera leans in on the stereo when the words go up on its bars
     const tallNow = root.classList.contains('tall');
     const leanTo = lineHome === 'bars' ? (tallNow ? 1.1 : 1.6) : lineHome === 'record' ? (tallNow ? 1.12 : 1.45) : 1;
-    if (leanTo > 1 && dkZoomT === 1 && dkZoom < 1.12) (lineHome === 'record' ? originAtDeck : originAtHifi)(); // lean in toward the stereo, or the record
-    dkZoomT = leanTo;
+    const leanFn = lineHome === 'record' ? originAtDeck : originAtHifi;
+    if (leanTo > 1 && dkZoomT === 1 && dkZoom < 1.12) { leanFn(); leanKind = lineHome; dkZoomT = leanTo; } // lean in toward the stereo, or the record
+    else if (leanTo > 1 && leanKind !== lineHome) {
+      // leaned on the record and now the stereo (or back): pull out first, then lean on the new one
+      const want = lineHome, mine = lineSeq;
+      dkZoomT = 1;
+      later(() => { if (mine !== lineSeq) return; leanFn(); leanKind = want; dkZoomT = leanTo; }, 380);
+    } else dkZoomT = leanTo;
     doors[1].classList.toggle('rec', !!line.isChorus);
     eqLine(line, lineHome === 'bars'); // the bars spell only a line that lives on the stereo
     showLyric(line);
@@ -1143,7 +1149,7 @@ export default function turntable(root, ctx) {
   const wkApi = makeWalkman(wkEl, ctx, { later, wait });
   const phone = makePhone(root, ctx, { A });
   let station = 'dk', sinceStn = 0, stay = 5, lastTurn = null, sincePhone = 9, firstWk = true;
-  let camX = 0, camV = 0, dkZoom = 1, dkZoomT = 1;
+  let camX = 0, camV = 0, dkZoom = 1, dkZoomT = 1; let leanKind = null, lineSeq = 0;
   function originAtHifi() {
     const x = col.offsetLeft + hifi.offsetLeft + hifi.offsetWidth / 2, y = col.offsetTop + hifi.offsetTop + hifi.offsetHeight / 2;
     dk.style.transformOrigin = `${x}px ${y}px`;

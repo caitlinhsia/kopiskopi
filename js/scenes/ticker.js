@@ -457,7 +457,7 @@ export default function ticker(root, ctx) {
   wx.innerHTML = WX;
   wx.append(`${Math.round(rand(26, 33))}° Partly cloudy`);
   const crawl = el('div', 'crawl', root);
-  el('div', 'lab', crawl, 'EARLIER');
+  el('div', 'lab', crawl, 'ALSO TONIGHT');
   const belt = el('div', 'belt', crawl);
   const seq = sequencer();
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -490,7 +490,10 @@ export default function ticker(root, ctx) {
 
   function refreshBelt() {
     belt.textContent = '';
-    past.slice(-8).forEach((t) => el('span', '', belt, t));
+    // the crawl carries the rest of the night's news: the lyric only ever lives in one place
+    const who = ctx.track?.artists || 'The band', song = ctx.track?.name || 'the single';
+    const heads = [`${who} fans queue round the block`, `“${song}” climbs the charts again`, 'Kopi prices steady for a third week', 'Last train running on time, officials say', 'Rain expected after midnight', 'Uncle’s Corner stays open late', `Encore confirmed for ${who}`, 'Harbour Road lanterns switched on early', 'Night bazaar breaks attendance record'];
+    heads.sort(() => Math.random() - 0.5).slice(0, 6).forEach((t) => el('span', '', belt, t));
     beltAnim?.cancel();
     const w = belt.scrollWidth;
     beltAnim = belt.animate([{ transform: 'translateX(0)' }, { transform: `translateX(${-w}px)` }], { duration: w * 9, iterations: Infinity });
@@ -607,7 +610,8 @@ export default function ticker(root, ctx) {
       p.style.setProperty('--ps', ps.toFixed(1) + 'px');
       Object.assign(p.style, { left: x + '%', top: y + '%' });
       el('div', 'lab', p, w);
-      el('div', 'deg', p, `${Math.round(rand(19, 34))}° ${pick(['☀', '☁', '☂', '⛈', '☾'])}`);
+      // temperatures only under the bottom row, where nothing sits beneath to collide with
+      if (r === rowsN - 1 || Math.floor((words.length - 1) / cols) === r) el('div', 'deg', p, `${Math.round(rand(19, 34))}° ${pick(['☀', '☁', '☂', '⛈', '☾'])}`);
       return p;
     });
     ['☁', '☂', '⚡', '☀'].slice(0, line.isChorus ? 4 : 2).forEach((ic, i) => {

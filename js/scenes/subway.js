@@ -20,6 +20,7 @@ const FAM = "'VT323', ui-monospace, monospace";
 const GLASS = "'Inter Tight', system-ui, sans-serif";
 const ENAMEL = "'Overpass', system-ui, sans-serif";
 const STOPS = ['Kopitiam Square', 'Old Market', 'Harbour Road', 'Lantern St', 'Riverside', 'Clock Tower', 'Night Bazaar', 'Hill Park', 'Fountain Gate', 'Uncle’s Corner', 'Bay Front', 'Last Stop'];
+const carTag = `KOPI LINE · CAR ${2 + Math.floor(Math.random() * 7)}`;
 const ADS = [['Kopi O', 'kosong, always'], ['Night Owl FM', 'all hits, no sleep'], ['Lost & Found', 'level 2, desk 9'], ['Mind the gap', 'between us'], ['Teh tarik', 'pulled fresh']];
 const DOTS = 'radial-gradient(circle, #000 58%, transparent 62%) 0 0 / var(--dot) var(--dot)';
 const COATS = ['#2a3d66', '#7a3b2a', '#3d5a3a', '#e0242e', '#14a3a0', '#c9a24a', '#4a2f4f', '#f3efe6'];
@@ -480,7 +481,7 @@ export default function subway(root, ctx) {
   }
   function logLine(pl) {
     if (!pl || pl.isGap || !pl.text) return;
-    history.push({ time: hhmm(new Date(Date.now() + history.length * 4 * 60000)), text: pl.text, plat, rem: pl.isChorus ? 'BOARDING' : pick(REMARKS), fresh: true });
+    history.push({ time: hhmm(new Date(Date.now() + history.length * 4 * 60000)), text: STOPS[(si + 2 + history.length) % STOPS.length].toUpperCase(), plat, rem: pl.isChorus ? 'BOARDING' : pick(REMARKS), fresh: true });
     plat = (plat % 12) + 1;
     history.slice(-nTimes, -1).forEach((h) => { if (chance(0.5)) h.rem = h.rem === 'BOARDING' ? 'DEPARTED' : pick(REMARKS); });
     while (history.length > 8) history.shift();
@@ -946,6 +947,7 @@ export default function subway(root, ctx) {
     if (mode !== 'sign' && mode !== 'glass' && mode !== 'fog') {
       refl.textContent = '';
       lyric(txt, { text: inStation ? `This is ${STOPS[si % STOPS.length]}` : `Next: ${STOPS[si % STOPS.length]}` }, { family: FAM, lineHeight: 0.95, maxSize: 160, gap: 0.32, fill: 0.86, upper: true, timed: false, hero: false, entrance: false });
+      stop.textContent = carTag; // the big board names the stop; the strip above says which train this is
       lyr = mode === 'route' ? routeLine(l) : mode === 'phone' ? phoneLine(l) : mode === 'news' ? newsLine(l) : mode === 'tag' ? tagLine(l) : mode === 'notice' ? noticeLine(l) : caption('', l);
       if (said >= 0) lyr?.light(said);
       return;
@@ -953,6 +955,7 @@ export default function subway(root, ctx) {
     if (mode === 'glass' || mode === 'fog') {
       // the sign keeps telling you where you're going while the line is in the window
       lyric(txt, { text: `Next: ${STOPS[si % STOPS.length]}` }, { family: FAM, lineHeight: 0.95, maxSize: 160, gap: 0.32, fill: 0.86, upper: true, timed: false, hero: false, entrance: false });
+      stop.textContent = carTag;
       // somewhere in the glass, at its own size and slant
       const wpct = rand(55, 88), lpct = rand(4, 96 - wpct), tpct = rand(4, 30);
       Object.assign(refl.style, { left: lpct + '%', width: wpct + '%', right: 'auto', top: tpct + '%', bottom: rand(8, 30) + '%', transform: `skewX(${rand(-8, 4).toFixed(1)}deg)` });
@@ -963,7 +966,6 @@ export default function subway(root, ctx) {
       lyr = lyric(refl, l, { family: gf[0], weight: gf[1], lineHeight: 1.05, maxSize: 130 * rand(0.75, 1.05), gap: 0.24, fill: 0.9 });
       refl.style.setProperty('--ljust', pick(['flex-start', 'center', 'flex-end']));
       refl.style.setProperty('--hero', '#fff');
-      stop.textContent = inStation ? stop.textContent : `NEXT: ${STOPS[si % STOPS.length].toUpperCase()}`;
     } else {
       refl.textContent = '';
       const pix = chance(0.3) && !l.isChorus;

@@ -69,7 +69,6 @@ const PC = '<svg viewBox="0 0 32 28"><rect x="3" y="2" width="26" height="18" rx
 const APPS = ['amp', 'dl', 'burn', 'files', 'dial', 'sol'];
 const WALLS = ['teal', 'clouds', 'tiles', 'album', 'night', 'plum', 'waves'];
 const chunks = (t, n = 3) => { const w = t.split(/\s+/).filter(Boolean); const out = []; for (let i = 0; i < w.length; i += n) out.push(w.slice(i, i + n).join(' ')); return out; };
-const prevLines = (l, n) => { const o = []; let p = l.prevLine; while (p && o.length < n) { if (!p.isGap) o.unshift(p.text); p = p.prevLine; } return o; };
 
 css('popups', `
 .sc-popups .mon { position: relative; width: var(--mw); aspect-ratio: var(--ma, 1.3); padding: 4% 4.5% 7%; border-radius: calc(var(--mw) * .035) calc(var(--mw) * .035) calc(var(--mw) * .05) calc(var(--mw) * .05);
@@ -650,6 +649,8 @@ export default function popups(root, ctx) {
   const runDue = (dt) => { tq.t += dt; let guard = 0; while (guard++ < 64) { let i = -1; for (let k = 0; k < tq.q.length; k++) if (tq.q[k].at <= tq.t && (i < 0 || tq.q[k].at < tq.q[i].at)) i = k; if (i < 0) break; const [j] = tq.q.splice(i, 1); try { j.fn(); } catch (e) { console.error(e); } } };
   const pics = () => (covers.length ? covers : ctx.track?.artUrl ? [ctx.track.artUrl] : []);
   const song = () => ctx.track?.name || 'my fave song';
+  // other cuts of the song, for playlists, download results and track lists: never lyrics
+  const versions = (n) => ['(radio edit)', '(live)', '(acoustic)', '(remix)', '(demo)', '(slowed)', '(extended)', '(instrumental)'].sort(() => Math.random() - 0.5).slice(0, n).map((t) => `${song()} ${t}`);
   const artist = () => ctx.track?.artists || '';
   const words = (l, n) => l.text.split(/\s+/).slice(0, n).join(' ');
   const hhmm = () => { const d = new Date(); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
@@ -934,7 +935,7 @@ export default function popups(root, ctx) {
       const bts = ['⏮', '▶', '❚❚', '■', '⏭'].map((t) => el('b', null, ctl, t));
       const knob = el('i', null, el('div', 'amp-seek', ctl));
       const pl = el('div', 'amp-pl', ab);
-      prevLines(l, tall ? 2 : 3).forEach((t, i) => { const p = el('p', null, pl); el('span', null, p, `${i + 1}. ${t}`); p.append(`${Math.floor(rand(2, 5))}:${String(Math.floor(rand(0, 59))).padStart(2, '0')}`); });
+      versions(tall ? 2 : 3).forEach((t, i) => { const p = el('p', null, pl); el('span', null, p, `${i + 1}. ${t}`); p.append(`${Math.floor(rand(2, 5))}:${String(Math.floor(rand(0, 59))).padStart(2, '0')}`); });
       const txt = el('div', 'lb', el('div', 'amp-cur', pl));
       ampS = { bars, tm, t0: tq.t, off: rand(20, 140) };
       return {
@@ -953,7 +954,7 @@ export default function popups(root, ctx) {
       const tbl = el('div', 'dl-tbl', ab);
       const hd = el('div', 'hd', tbl);
       ['Filename', 'Size', 'Bitrate', 'User', 'Ping'].forEach((t) => el('span', null, hd, t));
-      const names = [...chunks(l.text, 3), ...prevLines(l, 2).map((t) => chunks(t, 4)[0])].slice(0, tall ? 5 : 6);
+      const names = versions(tall ? 5 : 6);
       const rows = names.map((c) => {
         const r = el('div', null, tbl);
         [`${artist() || 'unknown'} - ${c}.mp3`, `${rand(2.1, 6.8).toFixed(1)} MB`, pick(['128', '160', '192', '96', '128']), pick(SN), String(Math.floor(rand(40, 900)))].forEach((t) => el('span', null, r, t));
@@ -983,7 +984,7 @@ export default function popups(root, ctx) {
           else anim(fill, [{ width: '0%' }, { width: '100%' }], { duration: T, easing: 'steps(18)', fill: 'forwards' });
           const kb = rand(2.5, 6.5);
           for (let k = 1; k <= 5; k++) later(() => { rate.textContent = `${(kb + rand(-0.8, 0.8)).toFixed(1)} KB/s from ${row.children[3].textContent} · ${Math.round((k / 6) * 100)}% of ${row.children[1].textContent}`; }, (T * k) / 6);
-          later(() => { rate.textContent = 'Transfer complete.'; addIcon(chunks(l.text, 2)[0] + '.mp3'); }, T + 40);
+          later(() => { rate.textContent = 'Transfer complete.'; addIcon(song().slice(0, 14) + '.mp3'); }, T + 40);
         },
       };
     } },
@@ -992,8 +993,8 @@ export default function popups(root, ctx) {
       const n = Math.floor(rand(3, 9)), of = n + Math.floor(rand(3, 8));
       const st = el('div', 'bn-st', ab, 'Ready to write. Insert a blank disc.');
       const tr = el('div', 'bn-tr', ab);
-      prevLines(l, 3).forEach((t) => el('p', 'done', tr, t));
-      el('p', 'now', tr, l.text);
+      versions(3).forEach((t, i) => el('p', 'done', tr, `${String(Math.max(1, n - 3 + i)).padStart(2, '0')}  ${t}`));
+      el('p', 'now', tr, `${String(n).padStart(2, '0')}  ${song()}`);
       const pr = el('div', 'bn-pr', ab);
       el('b', null, pr, 'Track'); const p1 = el('i', null, el('span', null, pr));
       el('b', null, pr, 'Buffer'); const p2 = el('i', null, el('span', null, pr));
@@ -1494,8 +1495,8 @@ export default function popups(root, ctx) {
     el('div', 'x-qz', pg, `Which ${artist() || 'kopi'} song are YOU?!`);
     el('div', 'x-qn', pg, `Question ${Math.floor(rand(3, 10))} of 10: pick the line that's SO you`);
     const opts = el('div', 'x-opts', pg);
-    const others = [...prevLines(l, 3), l.nextLine && !l.nextLine.isGap ? l.nextLine.text : null].filter(Boolean);
-    while (others.length < 3) others.push(pick(['i like turtles', 'none of the above lol', 'all of the above!!', 'pass']));
+    // joke answers only: a quiz option never gives away a line, sung or still to come
+    const others = ['i like turtles', 'none of the above lol', 'all of the above!!', 'pass', 'ask my mom', 'the one from the radio', '*sighs*'].sort(() => Math.random() - 0.5);
     others.slice(-3).forEach((t, i) => el('div', i === 1 ? 'on' : '', opts, t));
     const res = el('div', 'x-res', pg);
     el('b', null, res, pick(['You got:', 'Your song is:', 'You are:', 'Result!!']));
@@ -1685,6 +1686,7 @@ export default function popups(root, ctx) {
       // each message its own look; the phone at a new angle
       const face = n > 50 ? ' f-sm' : l.isChorus && n < 26 ? ' f-big' : n < 22 ? pick(['', ' f-big', ' f-px']) : n < 40 ? pick(['', '', ' f-px']) : '';
       const align = incoming ? '' : pick(['', '', ' c-c', ' c-r']);
+      [...msgs.querySelectorAll('.msg')].forEach((o) => o.remove()); // one message on the screen: the old lines don't hang around beside it
       const m = el('div', 'msg' + (incoming ? ' in' : '') + face + align, msgs);
       if (!reduce) {
         rig.style.rotate = rand(-6, 1).toFixed(1) + 'deg';
