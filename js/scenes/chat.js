@@ -140,6 +140,8 @@ css('chat', `
 .sc-chat .note .nh { display: flex; justify-content: space-between; gap: .4em; font-weight: 600; font-size: .86em; }
 .sc-chat .note .nh span { color: rgba(255,255,255,.55); font-weight: 400; flex: none; }
 .sc-chat .note .nb { line-height: 1.24; margin-top: .08em; }
+.sc-chat .note.lyr .nb { font-size: 1.42em; font-weight: 600; line-height: 1.16; letter-spacing: -.01em; margin-top: .18em; } /* the line, not the chatter around it, reads first */
+.sc-chat .note.lyr .nb > b { display: block; font-size: .6em; font-weight: 600; opacity: .7; margin-bottom: .1em; }
 .sc-chat .note .nb .lw.wait { opacity: .14; }
 .sc-chat .note.old { opacity: .55; scale: .95; }
 .sc-chat .note.older { opacity: .3; scale: .9; margin-top: -2.2em; }
@@ -965,7 +967,9 @@ export default function chat(root, ctx) {
 
   // ---- lock-screen notifications
   function notify(line, from, text) {
-    const n = el('div', 'note');
+    // a new lyric clears the last one: the lock screen carries one line at a time, the rest are friends
+    if (line) notes.querySelectorAll('.note.lyr').forEach((x) => x.remove());
+    const n = el('div', 'note' + (line ? ' lyr' : ''));
     icon(el('div', 'ic', n), '', BUBBLE_ICON);
     const body = el('div', null, n);
     const nh = el('div', 'nh', body);

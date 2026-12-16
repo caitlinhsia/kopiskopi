@@ -1117,7 +1117,7 @@ export default function typewriter(root, ctx) {
     el('em', null, hd, 'now');
     el('b', 'who', note, pick(CONTACTS));
     const msg = el('div', 'msg', note);
-    const lyr = lyric(msg, l, { family: "'Schibsted Grotesk', sans-serif", weight: 500, lineHeight: 1.12, maxSize: pw * 0.12, gap: 0.26, fill: 0.98, entrance: 'rise' });
+    const lyr = lyric(msg, l, { family: "'Schibsted Grotesk', sans-serif", weight: 500, lineHeight: 1.24, maxSize: pw * 0.12, gap: 0.26, fill: 0.98, entrance: 'rise' });
     if (said >= 0) lyr.light(said);
     phone = { ph, lyr, line: l, rest, rz };
     if (!still.matches) {

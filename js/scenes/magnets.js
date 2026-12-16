@@ -717,7 +717,7 @@ export default function magnets(root, ctx) {
         x += iw + pd;
       });
       const tallest = Math.max(...words.map((w, i) => dims(i, fs).ih));
-      if (rows.length <= maxRows && tallest < IH * (tallIn ? 0.21 : 0.27)) break;
+      if (rows.length <= maxRows && tallest < IH * (tallIn ? 0.16 : 0.24)) break; // room above each item for its lid and its bob
       fs *= 0.94;
     }
     const pd = fs * 0.62; // room for each item to bob and pop without touching its neighbour
