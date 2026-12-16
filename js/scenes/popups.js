@@ -1410,7 +1410,7 @@ export default function popups(root, ctx) {
     },
     forum(pg, l) {
       const fh = el('div', 'x-fh', pg); fh.append('kopiboards'); el('small', null, fh, `${Math.floor(rand(40, 400))} users online`);
-      el('div', 'x-bc', pg, `Forum Index » Lyrics & Meanings » "${words(l, 3)}…" what does this mean??`);
+      el('div', 'x-bc', pg, `Forum Index » Lyrics & Meanings » "${song()}" what does this line mean??`);
       const post = el('div', 'x-post', pg);
       const u = el('div', 'x-user', post);
       el('b', null, u, pick(SN));
@@ -1419,7 +1419,7 @@ export default function popups(root, ctx) {
       el('span', null, u, pick(['Member', 'Moderator', 'Newbie', 'Lurker']));
       el('span', null, u, `Posts: ${Math.floor(rand(12, 4000)).toLocaleString()}`);
       const m = el('div', 'x-msg', post);
-      el('div', 'x-ph', m, `Posted: ${pick(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'])} Dec 08, 1999 ${Math.floor(rand(1, 12))}:${String(Math.floor(rand(0, 59))).padStart(2, '0')} am · Subject: ${words(l, 4)}`);
+      el('div', 'x-ph', m, `Posted: ${pick(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'])} Dec 08, 1999 ${Math.floor(rand(1, 12))}:${String(Math.floor(rand(0, 59))).padStart(2, '0')} am · Subject: ${pick(['this line tho', `${song()} lyric`, 'help me understand', 'ok but THIS part'])}`);
       const q = el('div', 'x-q', m);
       q.style.setProperty('--qt', rand(15, 20) + '%'); q.style.setProperty('--qh', rand(56, 62) + '%');
       const lb = el('div', 'x-lb', q);
@@ -1460,7 +1460,7 @@ export default function popups(root, ctx) {
       const fold = el('div', 'x-fold', pg);
       ['Inbox (3)', 'Sent', 'Drafts', 'Trash'].forEach((t, i) => el('div', i ? '' : 'on', fold, t));
       const list = el('div', 'x-list', pg);
-      const from = pick(SN), subj = words(l, 4) + '…';
+      const from = pick(SN), subj = pick([`${song()} lyrics!!`, 'u NEED to hear this', `FW: ${song()}`, 'this song is SO us']);
       [[pick(SN), 'FW: FW: FW: send this to 10 ppl', 'Dec 7'], [from, subj, 'Dec 8'], [pick(SN), 'RE: are u going tonight', 'Dec 6'], [pick(SN), 'my new homepage!!', 'Dec 5']]
         .forEach(([a, b, c], i) => { const d = el('div', i === 1 ? 'sel' : i === 0 ? 'new' : '', list); el('span', null, d, a); el('span', null, d, b); el('span', null, d, c); });
       const rd = el('div', 'x-rd', pg);
