@@ -395,9 +395,8 @@ body.idle:not(.preview):not(.wall) .remote:not(:where(#scene *)):not(.hidden):no
 /* the menu: a paper sheet lifted off the remote */
 .rm-menu {
   position: absolute; right: 0; bottom: calc(100% + 14px); width: 290px; padding: 6px;
-  background: var(--paper); color: var(--ink); rotate: -1deg;
+  background: var(--paper); color: var(--ink); rotate: -1deg; border-top: 4px solid var(--mag);
 }
-.rm-menu::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--mag); }
 .sync { padding: 12px 8px 12px; border-bottom: 2px solid var(--ink); margin-bottom: 4px; }
 .sync-title { display: block; font: 800 20px/1 var(--display); text-transform: uppercase; letter-spacing: .02em; margin-bottom: 4px; }
 .sync-hint { margin: 0 0 10px; font-size: 12.5px; line-height: 1.35; color: var(--ink-2); }
