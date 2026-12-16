@@ -281,7 +281,7 @@ css('chat-collage', `
 .sc-chat .echo { -webkit-text-stroke: 1.5px #efe6d2; }
 .sc-chat .echo .lw:not(.wait) { color: color-mix(in srgb, var(--accent) 55%, #efe6d2); }
 .sc-chat .echo.t-ransom, .sc-chat .echo.t-cutout, .sc-chat .echo.t-strip, .sc-chat .echo.t-stamp, .sc-chat .echo.t-marker { -webkit-text-stroke: 0; }
-.sc-chat .echo.t-ransom .lw, .sc-chat .echo.t-cutout .lw, .sc-chat .echo.t-strip .lw { display: inline-block; padding: .05em .16em .02em; margin: .05em .03em; background: var(--bg); color: var(--fg); rotate: var(--r); clip-path: var(--cp); transition: opacity .2s, translate .3s cubic-bezier(.3,1.4,.5,1); }
+.sc-chat .echo.t-ransom .lw, .sc-chat .echo.t-cutout .lw, .sc-chat .echo.t-strip .lw { display: inline-block; padding: .05em .16em .02em; margin: .09em .06em; background: var(--bg); color: var(--fg); rotate: var(--r); clip-path: var(--cp); transition: opacity .2s, translate .3s cubic-bezier(.3,1.4,.5,1); }
 .sc-chat .echo.t-ransom .lw.wait, .sc-chat .echo.t-cutout .lw.wait, .sc-chat .echo.t-strip .lw.wait { opacity: .16; translate: 0 .12em; color: var(--fg); }
 .sc-chat .echo.t-ransom .lw:not(.wait), .sc-chat .echo.t-cutout .lw:not(.wait), .sc-chat .echo.t-strip .lw:not(.wait) { color: var(--fg); }
 .sc-chat .echo.t-strip .lw { padding: .12em .3em .06em; margin: .12em .05em; }
@@ -929,15 +929,17 @@ export default function chat(root, ctx) {
     Object.assign(echo.style, { width: room + 'px', left: left ? '4%' : 'auto', right: left ? 'auto' : '4%', top: rand(H * 0.06, Math.max(H * 0.06, H * 0.86 - blockH)) + 'px', textAlign: left ? 'left' : 'right',
       font: `${f.italic ? 'italic ' : ''}${f.w} ${fit.size}px / ${f.lh} ${f.fam}`, textTransform: f.upper ? 'uppercase' : 'none', rotate: (treat === 'stamp' ? rand(-9, -3) : chance(0.4) ? rand(-3, 3) : 0).toFixed(1) + 'deg' });
     // the rendered words can wrap taller than the measure (word gaps, scrap padding): shrink until the block is on screen
-    {
-      let fs = fit.size;
-      const bottom = () => echo.offsetTop + echo.offsetHeight;
-      for (let i = 0; i < 14 && fs > 20 && (bottom() > H * 0.95 || echo.scrollWidth > room + 2); i++) {
+    const keepOn = () => {
+      let fs = parseFloat(echo.style.fontSize) || fit.size;
+      const tooBig = () => echo.offsetTop + echo.scrollHeight > H * 0.95 || echo.scrollWidth > room + 2;
+      for (let i = 0; i < 18 && fs > 18 && tooBig(); i++) {
         fs *= 0.92;
         echo.style.fontSize = fs + 'px';
-        if (bottom() > H * 0.95) echo.style.top = Math.max(H * 0.04, H * 0.95 - echo.offsetHeight) + 'px';
+        if (echo.offsetTop + echo.scrollHeight > H * 0.95) echo.style.top = Math.max(H * 0.04, H * 0.95 - echo.scrollHeight) + 'px';
       }
-    }
+    };
+    keepOn();
+    { const mine = echoN + 1; document.fonts?.ready.then(() => { if (mine === echoN) keepOn(); }); later(() => { if (mine === echoN) keepOn(); }, 300); }
     echo.style.opacity = '0.95';
     // nothing sits under the words: scraps they would land on step aside
     clearScraps();

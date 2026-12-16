@@ -31,6 +31,7 @@ export default function home(root, ctx) {
   [1, 2].forEach((i) => { const j = el('div', 'jamb', track); j.style.left = i * 100 + '%'; j.style.setProperty('--cut', cutPath(0.6)); });
 
   let dead = false, paused = false, active = 0, panning = null, latest = null, said = -1;
+  let early = null; // the next line, already handed to the room the camera is panning to
   const safe = (inst, fn, ...a) => { try { return inst?.[fn]?.(...a); } catch (e) { console.error('[home]', e); } };
 
   // every room is built once, up front, and keeps what was last written in it
@@ -95,6 +96,8 @@ export default function home(root, ctx) {
       const k = roomFor(line);
       // the pan normally started ahead of the line; if not (a seek, a short gap), cut across quickly
       if (k !== active) panTo(k, info?.jump ? 1 : 520);
+      if (early === line && k === active) { early = null; return; } // it set the line up during the pan
+      early = null;
       await built;
       if (dead || latest !== line) return;
       safe(rooms[k].inst, 'onLine', line, info);
@@ -103,7 +106,8 @@ export default function home(root, ctx) {
     onWord(w) { said = w.index; safe(rooms[active].inst, 'onWord', w); },
     onBeat(b) { safe(rooms[active].inst, 'onBeat', b); },
     onTick(t) {
-      safe(rooms[active].inst, 'onTick', t);
+      // a room setting up a line that hasn't started yet sees that line, nothing sung
+      safe(rooms[active].inst, 'onTick', early ? { ...t, line: early, p: 0, word: -1, wordP: 0 } : t);
       if (panning) for (const i of panning.through) if (i !== active) safe(rooms[i].inst, 'onTick', t);
       // start the pan so it lands on the next line's first word
       const next = latest?.nextLine;
@@ -113,7 +117,12 @@ export default function home(root, ctx) {
         const left = next.time - t.pos;
         // never before this line's last word is sung: the camera doesn't leave words behind it
         const done = said >= (latest.words?.length || 1) - 1 || latest.isGap;
-        if (k !== active && done && left <= ms + 40 && left > 0) panTo(k, clamp(left, 380, ms));
+        if (k !== active && done && left <= ms + 40 && left > 0) {
+          panTo(k, clamp(left, 380, ms));
+          // the room gets its line as the camera sets off: the fridge opens, the page rolls in, and
+          // the words wait faint, so the room is ready when the camera lands and they're sung
+          if (rooms[k].inst) { early = next; said = -1; safe(rooms[k].inst, 'onLine', next, { jump: false }); }
+        }
       }
     },
     onPause(p) { paused = p; rooms.forEach((r) => safe(r.inst, 'onPause', p)); },
