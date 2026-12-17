@@ -28,17 +28,13 @@ const CRAYON = ["'Schoolbell', cursive", "'Gloria Hallelujah', cursive", "'Patri
 const TOYS = ['#e63a2e', '#f5b400', '#1f7ae0', '#22a356', '#9b3fd1', '#ff7a1a'];
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 
-// what's in the fridge: each kind is drawn in CSS and has its own label face
+// what's in the fridge: real groceries (carton, jar, can, bottle), each lit like glass, foil or card, with its own label face
 const FOOD = {
   milk:   { fam: "'Bebas Neue', sans-serif", w: 1.25, h: 2.2, min: 4 },
   juice:  { fam: "'Bebas Neue', sans-serif", w: 1.25, h: 2.1, min: 4 },
   jar:    { fam: "'Caveat', cursive", w: 1.15, h: 1.5, min: 2 },
-  can:    { fam: "'Archivo Black', 'Inter Tight', sans-serif", w: 1.0, h: 1.75, min: 1, max: 5 },
-  bottle: { fam: "'Pacifico', cursive", w: 0.95, h: 2.4, min: 2, max: 6 },
-  box:    { fam: "'Fredoka', sans-serif", w: 1.2, h: 1.25, min: 2 },
-  apple:  { fam: "'Fredoka', sans-serif", w: 1.0, h: 1.0, max: 4 },
-  egg:    { fam: "'Caveat', cursive", w: 0.8, h: 1.05, max: 3 },
-  cheese: { fam: "'Playfair Display', serif", w: 1.25, h: 1.5, min: 2, max: 6 },
+  can:    { fam: "'Archivo Black', 'Inter Tight', sans-serif", w: 1.0, h: 1.75, min: 1, max: 4 },
+  bottle: { fam: "'Playfair Display', serif", w: 0.95, h: 2.4, min: 2, max: 4 },
 };
 const SHOPS = [['GOLDEN WOK', '6123 8888'], ['LUCKY STAR', '6789 2020'], ['NONNA’S PIZZA', '6222 1010'], ['MR. KATSU', '6550 7171']];
 const DISHES = ['Hor Fun', 'Char Siew Rice', 'Mee Goreng', 'Spring Rolls (4)', 'Laksa', 'Sweet & Sour Pork', 'Fried Rice', 'Wonton Soup', 'Kung Pao Chicken', 'Chilli Crab', 'Egg Tart (2)'];
@@ -205,6 +201,23 @@ css('magnets', `
 .sc-magnets .cheese .bd::before { content: ''; position: absolute; inset: 0; clip-path: polygon(0 100%, 100% 100%, 100% 30%, 0 0);
   background: radial-gradient(circle at 18% 78%, #d99a1e 5%, transparent 6%), radial-gradient(circle at 88% 50%, #d99a1e 4%, transparent 5%), radial-gradient(circle at 92% 88%, #d99a1e 3%, transparent 4%), linear-gradient(160deg, #ffe07a, #f2b632); }
 .sc-magnets .cheese .lw { margin-top: 30%; color: #6a3b00; font-style: italic; }
+/* materials: the shelf light comes from above and a little left; glass shows a hard specular streak, foil a soft band, card only shading */
+.sc-magnets .milk .bd, .sc-magnets .juice .bd { background: linear-gradient(90deg, #cfd6d9 0%, #f7f8f6 18%, #ffffff 34%, #eef1f0 62%, #c9d0d3 100%); border-radius: 1px; box-shadow: inset 0 -.5vmin .8vmin rgba(0,0,0,.08), 0 .3vmin .5vmin rgba(20,40,60,.25); }
+.sc-magnets .milk .bd::before, .sc-magnets .juice .bd::before { background: linear-gradient(90deg, #bfc7ca, #eef1f0 30%, #fff 45%, #d9dfe1 70%, #b7c0c3); filter: none; }
+.sc-magnets .milk .bd::after { background: linear-gradient(90deg, #1f5fae, #3a7fd6 35%, #2b6cc0 70%, #1b4f92); }
+.sc-magnets .juice .bd { background: linear-gradient(90deg, #c8650a 0%, #f39320 22%, #ffb54a 36%, #f08a18 64%, #b85a07 100%); }
+.sc-magnets .juice .bd::before { background: linear-gradient(90deg, #b25806, #ee8c1c 35%, #ffab3e 48%, #c96a0c); }
+.sc-magnets .jar .bd { border-radius: 16% 16% 20% 20% / 10% 10% 14% 14%; background: linear-gradient(90deg, rgba(70,6,18,.96) 0%, rgba(150,20,40,.94) 22%, rgba(255,255,255,.55) 27%, rgba(150,20,40,.94) 31%, rgba(120,12,32,.95) 70%, rgba(60,4,14,.97) 100%);
+  box-shadow: inset 0 0 0 .25vmin rgba(255,255,255,.18), inset 0 -1vmin 1.2vmin rgba(0,0,0,.35), 0 .4vmin .6vmin rgba(20,30,40,.3); }
+.sc-magnets .jar .bd::before { background: linear-gradient(180deg, #f2d98c 0%, #c99a32 40%, #8a6418 100%), repeating-linear-gradient(90deg, rgba(0,0,0,.18) 0 2px, transparent 2px 5px); background-blend-mode: multiply; border-radius: 3px; box-shadow: 0 .15vmin .2vmin rgba(0,0,0,.35); }
+.sc-magnets .jar .lw { background: linear-gradient(180deg, #fffaf0, #f1e6cf); color: #4a2412; box-shadow: 0 0 0 1px rgba(90,50,20,.18); }
+.sc-magnets .can .bd { border-radius: 6% / 4%; background: linear-gradient(90deg, #5c0709 0%, #b5181d 16%, #e8353a 30%, #ffc2c2 37%, #e3262b 44%, #b0161a 72%, #4d0507 100%); box-shadow: 0 .4vmin .6vmin rgba(20,30,40,.3); }
+.sc-magnets .can .bd::before { background: linear-gradient(90deg, #6d7478, #e8ecee 35%, #ffffff 42%, #a6adb1 70%, #5f666a); top: -2.5%; height: 5%; }
+.sc-magnets .can .bd::after { content: ''; position: absolute; left: 3%; right: 3%; bottom: -1.5%; height: 3.5%; border-radius: 50%; background: linear-gradient(90deg, #5f666a, #c9cfd2 40%, #5f666a); }
+.sc-magnets .bottle .bd { filter: drop-shadow(0 .4vmin .5vmin rgba(20,30,40,.3)); }
+.sc-magnets .bottle .bd::before { background: linear-gradient(90deg, rgba(8,40,22,.95) 0%, rgba(30,120,70,.9) 22%, rgba(255,255,255,.6) 27%, rgba(30,120,70,.9) 31%, rgba(18,90,50,.92) 70%, rgba(6,34,18,.96) 100%); }
+.sc-magnets .bottle .lw { background: linear-gradient(180deg, #f8f1de, #e9dcbc); color: #2b1d0c; box-shadow: 0 0 0 1px rgba(60,40,10,.2); font-style: italic; }
+.sc-magnets .item .sh { background: radial-gradient(closest-side, rgba(20,40,55,.5), rgba(20,40,55,0)); }
 .sc-magnets .paper .pin { width: 9%; top: -3.5%; left: 50%; }
 .sc-magnets .pad .pin { width: 11%; top: -3%; left: 82%; }
 .sc-magnets .take .lw.hero:not(.wait) { scale: 1; color: #c4161c; }
@@ -235,28 +248,6 @@ const SH = 'drop-shadow(0 .5vmin .7vmin rgba(15,8,4,.32))';
 // box shadows are drawn once; drop-shadow filters were redrawn every frame while the camera moved
 const BSH = '0 .5vmin .9vmin rgba(15,8,4,.3)';
 css('magnets-paper', `
-.sc-magnets .cam { background: ${PG}, repeating-linear-gradient(0deg, transparent 0 calc(var(--tile) - 2px), rgba(0,0,0,.2) calc(var(--tile) - 2px) var(--tile)),
-    repeating-linear-gradient(90deg, transparent 0 calc(var(--tile) * 2 - 2px), rgba(0,0,0,.16) calc(var(--tile) * 2 - 2px) calc(var(--tile) * 2)), #4e4036; }
-.sc-magnets .floor { background: #221a15; background-image: ${PG}; box-shadow: none; }
-.sc-magnets .clock { background: #f4efe4; background-image: ${PG}; box-shadow: 0 0 0 .5vmin #2b2420; box-shadow: ${BSH}; }
-.sc-magnets .counter { background: #33281f; background-image: ${PG}, linear-gradient(#6f5a49 0 1.4vmin, transparent 1.4vmin); box-shadow: none; box-shadow: ${BSH}; }
-.sc-magnets .kettle { background: #b9c2c6; background-image: ${PG}, ${SIDE}; box-shadow: ${BSH}; border-radius: 38% 42% 10% 12%; }
-.sc-magnets .kettle::after { background: #9aa4a9; }
-.sc-magnets .mug { background: #ff2e88; background-image: ${PG}; box-shadow: ${BSH}; }
-.sc-magnets .body { background: #e9ebe6; background-image: ${PG}, ${SIDE}; box-shadow: none; box-shadow: ${BSH}; border-radius: calc(var(--fw) * .02); }
-.sc-magnets .inside { background: #dbe8ee; background-image: ${PG}, linear-gradient(rgba(255,255,255,.7), transparent 30%); box-shadow: inset 0 0 0 calc(var(--fw) * .012) #eef1ee; }
-.sc-magnets .inside::before { display: none; }
-.sc-magnets .shelf { background: #f4f7f6; background-image: ${PG}; box-shadow: 0 .6vmin .8vmin -.2vmin rgba(40,70,90,.35); clip-path: ${CUT}; }
-.sc-magnets .crisper { background: rgba(214,232,240,.8); background-image: ${PG}; box-shadow: none; }
-.sc-magnets .lamp { box-shadow: none; background: #fff6cf; background-image: ${PG}; }
-.sc-magnets .fin { background: #e4eff4; background-image: ${PG}; box-shadow: inset 0 0 0 calc(var(--fw) * .012) #f2f5f2; }
-.sc-magnets .tray { background: #b8d6e6; background-image: ${PG}, repeating-linear-gradient(90deg, rgba(90,140,170,.45) 0 2px, transparent 2px 18%); box-shadow: none; box-shadow: ${BSH}; }
-.sc-magnets .peas { background: #2f9a4c; background-image: ${PG}; box-shadow: none; box-shadow: ${BSH}; border-radius: 4% 6% 10% 8%; }
-.sc-magnets .tub { background: var(--tub); background-image: ${PG}, ${SIDE}; box-shadow: none; box-shadow: ${BSH}; }
-.sc-magnets .face { background: #eef0eb; background-image: ${PG}, ${SIDE}; box-shadow: none; }
-.sc-magnets .back { background: #dfe5e3; background-image: ${PG}; box-shadow: inset 0 0 0 calc(var(--fw) * .02) #eceeea; }
-.sc-magnets .back .rack { background: none; border-bottom-color: #f4f6f2; }
-.sc-magnets .handle { background: #9aa4a9; background-image: ${PG}, linear-gradient(90deg, transparent 55%, rgba(0,0,0,.2) 55%); box-shadow: none; box-shadow: ${BSH}; border-radius: 2px; }
 .sc-magnets .menu { background: #fbfbf7; background-image: ${PG}; box-shadow: none; box-shadow: ${BSH}; }
 .sc-magnets .menu img { filter: contrast(1.15) saturate(.85); }
 .sc-magnets .pin { background: #e0a400; background-image: ${PG}; box-shadow: 0 .25vmin .35vmin rgba(0,0,0,.4); }
@@ -274,22 +265,6 @@ css('magnets-paper', `
 .sc-magnets .txt.poetry .lw { background: #181818; background-image: ${PG}; box-shadow: none; filter: drop-shadow(0 .05em .07em rgba(0,0,0,.4)); }
 .sc-magnets .txt.dymo .lw { background: var(--tape, #c4161c); background-image: ${PG}; border-radius: 0; box-shadow: none; filter: drop-shadow(0 .05em .07em rgba(0,0,0,.35)); clip-path: polygon(0 0, 100% 0, 97% 50%, 100% 100%, 0 100%, 3% 50%); }
 .sc-magnets .txt.toy .lw b { text-shadow: 0 .05em .05em rgba(0,0,0,.35); }
-.sc-magnets .milk .bd, .sc-magnets .juice .bd { background: #f6f7f4; background-image: ${PG}, ${SIDE}; box-shadow: none; }
-.sc-magnets .juice .bd { background-color: #f28f1c; }
-.sc-magnets .jar .bd { background: #b8243a; background-image: ${PG}, ${SIDE}; box-shadow: none; }
-.sc-magnets .can .bd { background: #d8262b; background-image: ${PG}, ${SIDE}; }
-.sc-magnets .can .bd::before { background: #b9c0c4; }
-.sc-magnets .bottle .bd::before { background: #1f8a4c; background-image: ${PG}, ${SIDE}; }
-.sc-magnets .box .bd::before { background: #f4eee2; background-image: ${PG}, ${SIDE}; }
-.sc-magnets .apple .bd { background: #d8262b; background-image: ${PG}; border-radius: 46% 50% 44% 48% / 50% 52% 44% 46%; }
-.sc-magnets .egg .bd { background: #f6ecd8; background-image: ${PG}; }
-/* a retro fridge cut from mint card, so the cut edges show white; layered paper depth on the doors */
-.sc-magnets .body { background-color: #8fc6b0; }
-.sc-magnets .face { background-color: #a9d6c2; --core: .5vmin; }
-.sc-magnets .back { background-color: #98cbb5; }
-.sc-magnets .face::after { content: ''; position: absolute; left: 4%; right: 4%; bottom: 3%; height: 5%; background: rgba(40,80,64,.16); background-image: ${PG};
-  clip-path: polygon(0 30%, 10% 0, 22% 40%, 35% 5%, 48% 35%, 60% 0, 74% 40%, 88% 8%, 100% 30%, 100% 100%, 0 100%); }
-.sc-magnets .handle { background-color: #f3efe3; }
 .sc-magnets .recipe { position: absolute; left: 7%; top: 78%; width: 24%; height: 15%; transform: translateZ(1.5px); rotate: -6deg; background: #f1ead6; background-image: ${PG};
   padding: 4% 3%; display: flex; flex-direction: column; gap: 8%; filter: drop-shadow(0 .3vmin .4vmin rgba(15,8,4,.3)); }
 .sc-magnets .recipe b { font: 400 calc(var(--fw) * .028)/1 'Special Elite', monospace; color: #2a2620; letter-spacing: .05em; }
