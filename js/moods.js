@@ -26,7 +26,7 @@ const KINDS = {
   up:    /^(fly\w*|flyin'?|high\w*|sky|skies|float\w*|heaven\w*|rise|risin'?|rising|up|above|clouds?|wings?|soar\w*|moon)$/,
   down:  /^(fall\w*|fallin'?|fell|down|drown\w*|sink\w*|sank|low|lower|ground|deep|under\w*|bottom)$/,
   dance: /^(danc\w*|party\w*|partyin'?|groove\w*|move|movin'?|moving|jump\w*|bounce\w*|club|beat)$/,
-  rain:  /^(rain\w*|storm\w*|thunder\w*|lightning|ocean|sea|waves?|flood\w*|river|water|wet|drip\w*|drops?|pour\w*|puddles?|grey|gray|cloudy|umbrella|soak\w*|washed)$/,
+  rain:  /^(rain\w*|storm\w*|thunder\w*|lightning|ocean|sea|waves?|flood\w*|river|water|wet|drip\w*|raindrops?|droplets?|pour\w*|puddles?|grey|gray|cloudy|umbrella|soak\w*|washed)$/,
   fast:  /^(run\w*|runnin'?|fast\w*|speed\w*|rush\w*|race\w*|racin'?|racing|hurry|quick\w*|zoom)$/,
   dream: /^(dream\w*|sleep\w*|slumber|haz(e|y)|fade\w*|ghost\w*|memor(y|ies)|remember\w*|blur\w*)$/,
 };

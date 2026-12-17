@@ -140,8 +140,8 @@ css('ticker-seg', `
 .sc-ticker .field .glow { position: absolute; left: 0; right: 0; bottom: 0; height: 44%; background: linear-gradient(rgba(255,190,110,.18), transparent 60%); }
 .sc-ticker .field .car { position: absolute; bottom: 40%; width: 18%; height: 7%; border-radius: 40% 40% 10% 10%; background: #10141f; }
 .sc-ticker .field .car i { position: absolute; bottom: 20%; width: 14%; height: 24%; border-radius: 50%; background: #ff3b30; box-shadow: 0 0 2vmin #ff3b30; }
-.sc-ticker .field .rain { position: absolute; inset: -20%; background: repeating-linear-gradient(105deg, transparent 0 9px, rgba(190,210,255,.18) 9px 10px, transparent 10px 23px); }
-.sc-ticker .field .rain.r2 { opacity: .6; background-size: 140% 140%; filter: blur(1px); }
+.sc-ticker .field .rain { position: absolute; inset: -20%; background: repeating-linear-gradient(105deg, transparent 0 9px, rgba(190,210,255,.18) 9px 10px, transparent 10px 23px); will-change: transform; }
+.sc-ticker .field .rain.r2 { opacity: .5; background-size: 140% 140%; }
 .sc-ticker .field .rep { position: absolute; left: 62%; bottom: 17%; width: 22%; height: 52%; translate: -50% 0; }
 .sc-ticker .field .rep .coat { position: absolute; left: 10%; right: 10%; bottom: 0; height: 66%; border-radius: 42% 42% 0 0 / 30% 30% 0 0; background: linear-gradient(#3b2a1c, #1d150e); box-shadow: inset .8vmin .8vmin 1.6vmin rgba(255,200,140,.18); }
 .sc-ticker .field .rep .hd { position: absolute; left: 36%; right: 36%; top: 12%; height: 22%; border-radius: 46%; background: radial-gradient(ellipse at 40% 35%, #4a3528, #1e1510 70%); }
@@ -239,7 +239,7 @@ css('ticker-seg', `
 
 /* the posts */
 .sc-ticker .social { background: #0b0f17; }
-.sc-ticker .social .bgpic { position: absolute; inset: -10%; filter: blur(30px) brightness(.45) saturate(1.3); }
+.sc-ticker .social .bgpic { position: absolute; left: -10%; top: -10%; width: 12%; height: 12%; transform: scale(10); transform-origin: 0 0; filter: blur(3px) brightness(.45) saturate(1.3); will-change: transform; } /* blurred small and scaled up: the same soft wash for a hundredth of the work */
 .sc-ticker .social .feed { position: absolute; left: 50%; top: 10%; bottom: 24%; width: min(58%, 86vh); translate: -50% 0; display: flex; flex-direction: column; gap: 1.2vmin; }
 .sc-ticker.tall .social .feed { width: 90%; top: 12%; bottom: 26%; }
 .sc-ticker .social .post { position: relative; flex: none; display: grid; grid-template-columns: auto 1fr; gap: .2em .8em; padding: 1.4vmin 1.8vmin; border-radius: 1.4vmin; background: rgba(255,255,255,.96); color: #10141c; box-shadow: 0 1.2vmin 3vmin rgba(0,0,0,.4); font: 400 clamp(12px, 2vmin, 19px) / 1.3 ${HEAD}; }
@@ -266,7 +266,7 @@ css('ticker-seg', `
 
 /* ---- from the archive: an old newsreel, the line on a silent-film title card ---- */
 .sc-ticker .seg.archive { background: #120d07; overflow: hidden; }
-.sc-ticker .archive .reel { position: absolute; inset: 0; filter: sepia(1) contrast(1.15) brightness(.62) blur(1.5px); opacity: .55; }
+.sc-ticker .archive .reel { position: absolute; inset: 0; filter: sepia(1) contrast(1.15) brightness(.62); opacity: .55; will-change: transform; }
 .sc-ticker .archive .reel .pic { position: absolute; inset: -4%; }
 .sc-ticker .archive .card { position: absolute; left: 9%; right: 9%; top: 12%; bottom: 24%; background: #0d0a06; color: #efe3c8; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3% 7%;
   box-shadow: 0 0 0 .5vmin #0d0a06, 0 0 0 .8vmin #b9a27a, 0 0 0 1.4vmin #0d0a06, 0 0 0 1.6vmin #6e5c3e, 0 2vmin 4vmin rgba(0,0,0,.7); }
@@ -289,8 +289,9 @@ css('ticker-seg', `
 .sc-ticker .stadium .tier.t2 { bottom: 18%; height: 30%; background: #0b0b16; left: -15%; right: -15%; }
 .sc-ticker .stadium .lights { position: absolute; inset: 0; }
 .sc-ticker .stadium .lights { z-index: 1; }
-.sc-ticker .stadium .lights i { position: absolute; width: .7vmin; height: .7vmin; border-radius: 50%; background: #fff6d8; box-shadow: 0 0 1vmin #ffe9a8; }
-.sc-ticker .stadium .lights i.c { background: var(--accent, #ff5a8a); box-shadow: 0 0 1vmin var(--accent, #ff5a8a); }
+.sc-ticker .stadium .lights .lg { position: absolute; inset: 0; will-change: transform; }
+.sc-ticker .stadium .lights i { position: absolute; width: 1.6vmin; height: 1.6vmin; margin: -.45vmin; border-radius: 50%; background: radial-gradient(circle, #fff6d8 0 22%, rgba(255,233,168,.35) 32%, transparent 62%); }
+.sc-ticker .stadium .lights i.c { background: radial-gradient(circle, var(--accent, #ff5a8a) 0 22%, color-mix(in srgb, var(--accent, #ff5a8a) 35%, transparent) 32%, transparent 62%); }
 .sc-ticker .stadium .beam { position: absolute; bottom: 30%; width: 40%; height: 120%; transform-origin: 50% 100%; background: conic-gradient(from -8deg at 50% 100%, transparent, rgba(190,210,255,.16) 4deg, rgba(190,210,255,.16) 12deg, transparent 16deg); pointer-events: none; }
 .sc-ticker .stadium .screen { position: absolute; left: 50%; top: 9%; width: min(58%, 92vh); aspect-ratio: 16 / 8; translate: -50% 0; background: #02030a; border: .7vmin solid #23263a; box-shadow: 0 0 6vmin rgba(120,140,255,.25); display: flex; align-items: center; padding: 3% 4%; }
 .sc-ticker .stadium .screen .st { position: relative; width: 100%; height: 100%; color: #fff; --ghost: .08; --hero: var(--accent, #ffd23f); text-shadow: 0 0 .25em rgba(255,255,255,.35); }
@@ -314,7 +315,7 @@ css('ticker-collage', `
 .sc-ticker .desk .front b { font-family: ${STRAP}; color: #f6f1e6; }
 .sc-ticker .anchor .pp, .sc-ticker .rep .pp, .sc-ticker .mini .pp { position: absolute; inset: 0; }
 .sc-ticker .field .feed { position: absolute; inset: 0; }
-.sc-ticker .field .feed .kk-art { animation: tk-feed 14s ease-in-out infinite alternate; }
+.sc-ticker .field .feed .kk-art { animation: tk-feed 14s ease-in-out infinite alternate; will-change: transform; }
 @keyframes tk-feed { from { transform: scale(1.06) translate(-1%, 0); } to { transform: scale(1.12) translate(1.5%, -1%); } }
 .sc-ticker .field .bokeh { position: absolute; inset: 0; background: radial-gradient(circle at 12% 22%, rgba(255,190,120,.35) 0 1.4%, transparent 3.2%), radial-gradient(circle at 78% 14%, rgba(140,190,255,.3) 0 1.8%, transparent 3.8%), radial-gradient(circle at 64% 30%, rgba(255,120,90,.28) 0 1.1%, transparent 2.6%), radial-gradient(circle at 30% 10%, rgba(255,230,180,.25) 0 2%, transparent 4.4%), linear-gradient(180deg, rgba(10,14,24,.25), rgba(6,8,14,.55)); filter: blur(.6vmin); mix-blend-mode: screen; }
 .pp.sil > * { background-image: none !important; clip-path: none !important; }
@@ -531,8 +532,12 @@ export default function ticker(root, ctx) {
   }
 
   // ---- the cutaways: each a full-frame segment under the channel furniture
+  // the studio set stops drawing while a full-screen shot covers it (its TV wall and lights cost every frame)
+  let setHide = 0;
+  const showSet = (on) => { clearTimeout(setHide); if (on) set.style.visibility = ''; else setHide = setTimeout(() => { if (seg) set.style.visibility = 'hidden'; }, 520); };
   function dropSeg() {
     if (!seg) return;
+    showSet(true);
     const o = seg; seg = null; likes = null;
     anim(o, [{ opacity: 1 }, { opacity: 0 }], 300).finished.then(() => o.remove(), () => o.remove());
   }
@@ -546,6 +551,7 @@ export default function ticker(root, ctx) {
       [{ transform: 'scale(1.15)', opacity: 0 }, { transform: 'none', opacity: 1 }],
     ]), { duration: 480, easing: 'cubic-bezier(.6,0,.2,1)' });
     seg = e; segKind = kind;
+    showSet(false);
     return e;
   }
 
@@ -558,11 +564,8 @@ export default function ticker(root, ctx) {
     if (urlNow) show(urlNow, { ...lookNow, filter: 'saturate(.8) contrast(1.1) brightness(.72)', rotate: 0 });
     e.showFeed = show;
     el('div', 'bokeh', inner);
-    const r1 = el('div', 'rain', e), r2 = el('div', 'rain r2', e);
-    if (!still) {
-      anim(r1, [{ transform: 'translate(0,0)' }, { transform: 'translate(-5%, 22%)' }], { duration: 600, iterations: Infinity });
-      anim(r2, [{ transform: 'translate(0,0)' }, { transform: 'translate(-3%, 22%)' }], { duration: 950, iterations: Infinity });
-    }
+    const r1 = el('div', 'rain', e); // one rain layer: a second full-screen one doubled the drawing for little gain
+    if (!still) anim(r1, [{ transform: 'translate(0,0)' }, { transform: 'translate(-5%, 22%)' }], { duration: 600, iterations: Infinity });
     el('div', 'stamp', e, `● LIVE · ${pick(['HARBOUR RD.', 'KOPITIAM SQ.', 'OUTSIDE THE VENUE', 'DOWNTOWN', 'NIGHT BAZAAR', 'BAY FRONT'])}`);
     e.inner = inner;
   }
@@ -660,14 +663,16 @@ export default function ticker(root, ctx) {
       // two stage beams sweeping over the crowd
       [[18, -1], [82, 1]].forEach(([x, d]) => { const b = el('div', 'beam', e); b.style.left = `calc(${x}% - 20%)`; if (!still) anim(b, [{ transform: `rotate(${-22 * d}deg)` }, { transform: `rotate(${18 * d}deg)` }], { duration: rand(3200, 4600), iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' }); });
       el('div', 'tier t2', e); el('div', 'tier', e);
+      // phone lights in the crowd: drawn once into three groups, each group sways as one layer (not 240 animations)
       const lights = el('div', 'lights', e);
-      const n = still ? 120 : 240;
+      const n = still ? 100 : 170;
+      const groups = [0, 1, 2].map(() => el('div', 'lg', lights));
       for (let i = 0; i < n; i++) {
-        const d = el('i', chance(0.12) ? 'c' : '', lights);
+        const d = el('i', chance(0.12) ? 'c' : '', groups[i % 3]);
         const y = rand(52, 98);
         Object.assign(d.style, { left: rand(0, 100) + '%', top: y + '%', opacity: (0.45 + (y - 52) / 80).toFixed(2), scale: (0.6 + (y - 52) / 60).toFixed(2) });
-        if (!still && chance(0.5)) anim(d, [{ transform: 'translateX(0)' }, { transform: `translateX(${rand(-6, 6).toFixed(1)}px)` }], { duration: rand(900, 1600), iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' });
       }
+      if (!still) groups.forEach((g, k) => anim(g, [{ transform: 'translateX(0)' }, { transform: `translateX(${[-5, 4, -3][k]}px)` }], { duration: 1100 + k * 260, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' }));
       e.screen = el('div', 'screen', e);
       el('div', 'stamp', e, `● LIVE · ${pick(['THE STADIUM', 'NATIONAL STADIUM', 'OUTSIDE THE ARENA', 'BAY FRONT STAGE'])}`);
     }
