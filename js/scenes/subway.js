@@ -280,52 +280,14 @@ const KK_GR = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://
 const KK_DOT = 'radial-gradient(circle, rgba(0,0,0,.5) 0 30%, transparent 34%) 0 0 / 4px 4px';
 css('subway-collage', `
 .sc-subway { --gr: ${KK_GR}; }
-.sc-subway::after { content: ''; position: absolute; inset: 0; z-index: 30; pointer-events: none; background: var(--gr); opacity: .2; }
-.sc-subway .ceil { background-color: #e9e4d6 !important; background-image: var(--gr), repeating-linear-gradient(90deg, rgba(0,0,0,.06) 0 1px, transparent 1px 8%) !important; background-blend-mode: multiply; }
-.sc-subway .ceil::before { border-radius: 0; background: #fffbe8 !important; clip-path: ${cutPath(1)}; box-shadow: none; filter: drop-shadow(0 .3vmin .4vmin rgba(0,0,0,.2)); }
-.sc-subway .map::before { border-radius: 0; clip-path: ${tornPath('tb', 20)}; }
 .sc-subway .map i::before { box-shadow: 0 0 0 calc(var(--u) * .3) var(--line), .15vmin .3vmin .3vmin rgba(0,0,0,.3); }
 .sc-subway .map i.here::before { box-shadow: 0 0 0 calc(var(--u) * .35) var(--line), .15vmin .3vmin .4vmin rgba(0,0,0,.35); }
-.sc-subway .adw { position: relative; height: 62%; filter: drop-shadow(.3vmin .5vmin .5vmin rgba(0,0,0,.35)) drop-shadow(0 1.4vmin 2vmin rgba(0,0,0,.2)); rotate: -.6deg; }
-.sc-subway .adw:last-child { rotate: .8deg; }
+.sc-subway .adw { position: relative; height: 62%; }
+.sc-subway .adw .ad { height: 100%; }
 .sc-subway.tall .adw { display: none; }
-.sc-subway .adw .ad { height: 100%; border-radius: 0; clip-path: ${cutPath(1.2)}; box-shadow: none; }
 .sc-subway .ad .pic { filter: contrast(1.1) saturate(.9); }
-.sc-subway .ad .pic::after { content: ''; position: absolute; inset: 0; background: ${KK_DOT}; opacity: .35; mix-blend-mode: multiply; }
 .sc-subway .ad::after { background: linear-gradient(transparent 50%, rgba(0,0,0,.7)); }
-.sc-subway .sign { border-radius: 0; background: #2c2e33 var(--gr); background-blend-mode: multiply; box-shadow: 0 .5vmin .8vmin rgba(0,0,0,.35), 0 1.6vmin 2.4vmin rgba(0,0,0,.2); }
-.sc-subway .matrix { border-radius: 0; }
-.sc-subway .lower { background: #a9ada3 var(--gr) !important; background-blend-mode: multiply; }
-.sc-subway .win { border-radius: 0; clip-path: polygon(1% 2%, 99% 0, 100% 97%, 0 100%); }
-.sc-subway .win::after { background: linear-gradient(115deg, rgba(255,255,255,.08), transparent 40%); }
-.sc-subway .mullion { background: #2b2d31 var(--gr); }
-.sc-subway .station .name, .sc-subway .pv .pname { border-radius: 0; clip-path: ${cutPath(1.5)}; background-color: #f7f5ee; background-image: var(--gr); background-blend-mode: multiply; box-shadow: inset 0 0 0 .14em var(--line); filter: drop-shadow(.2vmin .4vmin .4vmin rgba(0,0,0,.35)); }
-.sc-subway .pole { border-radius: 0; background: #c9ccc6 var(--gr); background-blend-mode: multiply; box-shadow: none; filter: drop-shadow(.4vmin .3vmin .4vmin rgba(0,0,0,.35)); clip-path: polygon(10% 0, 90% 0, 100% 100%, 0 100%); }
-.sc-subway .seat { background: #2f5f9e var(--gr); background-blend-mode: multiply; box-shadow: none; clip-path: ${tornPath('t', 3)}; }
-.sc-subway .seat::after { background: repeating-linear-gradient(45deg, rgba(255,210,63,.25) 0 2px, transparent 2px 9px), repeating-linear-gradient(-45deg, rgba(224,36,46,.2) 0 2px, transparent 2px 13px); }
-.sc-subway .rail { background: #d9dcd6 var(--gr); background-blend-mode: multiply; box-shadow: none; filter: drop-shadow(0 .3vmin .4vmin rgba(0,0,0,.3)); }
-.sc-subway .strap::before { background: #2a2a2a var(--gr); border-radius: 0; clip-path: polygon(0 0, 100% 0, 92% 100%, 8% 100%); }
-.sc-subway .strap::after { border-radius: 0; border: none; aspect-ratio: 1; background: #f2f2ee var(--gr); background-blend-mode: multiply;
-  clip-path: polygon(50% 0, 85% 15%, 100% 50%, 85% 85%, 50% 100%, 15% 85%, 0 50%, 15% 15%, 50% 0, 50% 22%, 30% 30%, 22% 50%, 30% 70%, 50% 78%, 70% 70%, 78% 50%, 70% 30%, 50% 22%); box-shadow: none; filter: drop-shadow(0 .4vmin .4vmin rgba(0,0,0,.35)); }
-.sc-subway .strap:nth-of-type(3n)::after { background-color: #ffd23f; }
-.sc-subway .pv .wall { background-color: #e7e1cf; background-blend-mode: multiply; }
-.sc-subway .pv .wall::before { content: ''; position: absolute; inset: 0; background: var(--gr); mix-blend-mode: multiply; }
-.sc-subway .pv .band { clip-path: ${tornPath('tb', 30)}; }
-.sc-subway .pv .edge { background: #5d5850 var(--gr); background-blend-mode: multiply; }
-.sc-subway .pv .edge::before { background: repeating-linear-gradient(90deg, #f2c400 0 3%, #2b2b2b 3% 4.5%); box-shadow: none; clip-path: ${tornPath('b', 40)}; }
-.sc-subway .pv .trn { border-radius: 0; clip-path: polygon(0 4%, 2% 0, 100% 0, 100% 100%, 0 100%); filter: drop-shadow(0 .6vmin .8vmin rgba(0,0,0,.4)); }
-.sc-subway .pv .board { border-radius: 0; background: #1d1f23 var(--gr); background-blend-mode: screen; box-shadow: none; filter: drop-shadow(.4vmin .8vmin 1vmin rgba(0,0,0,.45)); }
-.sc-subway .pv .board::after { display: none; }
-.sc-subway .pv .rod { background: #1b1a1b var(--gr); }
-.sc-subway .pv .lamp.on { box-shadow: none; }
 .sc-subway .kk-tape { z-index: 8; }
-.sc-subway .tvm { border-radius: 0 !important; background: #4a4d55 var(--gr) !important; background-blend-mode: multiply; box-shadow: .5vmin .9vmin 1.2vmin rgba(0,0,0,.45), 0 2vmin 3vmin rgba(0,0,0,.25) !important; }
-.sc-subway .tvm .scr { border-radius: 0; background: #0f2a4a var(--gr); background-blend-mode: screen; box-shadow: none; }
-.sc-subway .tvm .btn { border-radius: 0; background-image: var(--gr); background-blend-mode: multiply; box-shadow: none; clip-path: ${cutPath(2)}; }
-.sc-subway .tvm .btn:nth-child(odd) { rotate: -.5deg; } .sc-subway .tvm .btn:nth-child(even) { rotate: .6deg; }
-.sc-subway .tvm .btn.on { background-image: var(--gr); filter: drop-shadow(0 .3vmin .3vmin rgba(0,0,0,.4)); }
-.sc-subway .tvm .tix { border-radius: 0; background: #fdfbf3 var(--gr); clip-path: ${tornPath('b', 18)}; }
-.sc-subway .tvm .slot { border-radius: 0; }
 .sc-subway .notice { position: absolute; z-index: 5; background: #f5f0e2 var(--gr); color: #15130f; box-shadow: .3vmin .6vmin 1vmin rgba(0,0,0,.4); --ghost: .2; --hero: #c2125f; }
 .sc-subway .notice .nt-head { position: absolute; left: 0; right: 0; top: 0; padding: .45em .8em; background: #15130f; color: #f5f0e2; font: 700 clamp(10px, 2vmin, 20px) / 1 ${SANS}; letter-spacing: .16em; }
 .sc-subway .notice .nt-txt { position: absolute; left: 6%; right: 6%; top: 20%; bottom: 15%; }
