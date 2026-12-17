@@ -154,7 +154,7 @@ css('ticker-seg', `
 /* weather map: the towns are the words */
 .sc-ticker .wxmap { background: radial-gradient(ellipse at 40% 30%, #2167a8, #0b2a52 70%); }
 .sc-ticker .wxmap svg.land { position: absolute; left: 4%; top: 12%; width: 92%; height: 66%; }
-.sc-ticker .wxmap svg.land path { fill: #4c9a5c; stroke: #c4ecb8; stroke-width: 1.4; }
+.sc-ticker .wxmap svg.land path { stroke: #c4ecb8; stroke-width: 1.4; }
 .sc-ticker .wxmap .front { position: absolute; height: .5vmin; background: repeating-linear-gradient(90deg, #3a8cff 0 8%, #e0242e 8% 16%); transform-origin: 0 50%; }
 .sc-ticker .wxmap .ttl { position: absolute; left: 4%; top: 12%; display: flex; gap: .5em; align-items: center; color: #fff; font: 700 clamp(16px, 3.4vmin, 36px) ${STRAP}; letter-spacing: .05em; }
 .sc-ticker .wxmap .ttl i { font-style: normal; background: #ffcf2e; color: #0b1220; padding: 0 .4em; }
@@ -349,7 +349,8 @@ css('ticker-collage', `
 /* a broadcast map: deep sea, muted terrain with relief, soft radar echoes drifting over it */
 .sc-ticker .wxmap { background: radial-gradient(ellipse at 45% 40%, #17324f, #071526 75%); }
 .sc-ticker .wxmap svg.land { filter: drop-shadow(0 0 .25vmin rgba(180,210,230,.35)) drop-shadow(0 .6vmin 1.2vmin rgba(0,0,0,.5)); }
-.sc-ticker .wxmap svg.land path { fill: #4f5a3e; stroke: rgba(220,230,235,.55); stroke-width: 1; stroke-dasharray: none; }
+.sc-ticker .wxmap svg.land path { stroke: rgba(220,230,235,.5); stroke-width: .6; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.sc-ticker .wxmap svg.land path.sh { fill: rgba(0,0,0,.4); stroke: none; }
 .sc-ticker .wxmap::before { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; mix-blend-mode: screen; opacity: .75; filter: blur(1.4vmin);
   background: radial-gradient(14% 18% at 30% 48%, rgba(70,200,90,.65), rgba(70,200,90,0)), radial-gradient(9% 12% at 34% 46%, rgba(240,210,60,.6), rgba(240,210,60,0)), radial-gradient(4% 6% at 35% 45%, rgba(230,70,50,.55), transparent),
   radial-gradient(18% 14% at 66% 56%, rgba(70,200,90,.5), rgba(70,200,90,0)), radial-gradient(8% 7% at 68% 55%, rgba(240,210,60,.45), transparent);
@@ -376,7 +377,25 @@ function paperPerson(parent, o = {}) {
 }
 
 const WX = '<svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="4"/><path d="M9 1.5v2M9 14.5v2M1.5 9h2M14.5 9h2M3.8 3.8l1.4 1.4M12.8 12.8l1.4 1.4"/><path d="M10 20h9a3.5 3.5 0 0 0 0-7 5 5 0 0 0-9.4 1.6A2.8 2.8 0 0 0 10 20z"/></svg>';
-const LAND = '<svg class="land" viewBox="0 0 400 220" preserveAspectRatio="none"><path d="M40 120 C 50 70 110 50 150 66 C 190 40 250 40 290 62 C 340 60 372 90 360 126 C 350 160 300 176 250 168 C 210 186 150 184 110 168 C 70 170 34 150 40 120 Z"/><path d="M300 30 c 14 -8 36 -4 40 8 c 2 12 -18 18 -32 14 c -12 -2 -16 -16 -8 -22 z"/></svg>';
+// a coastline, not a blob: an island traced with layered noise, a couple of small islands off it, terrain shaded high to low
+function coast(cx, cy, rx, ry, n, rough) {
+  const ph = [Math.random() * 6.28, Math.random() * 6.28, Math.random() * 6.28];
+  const pts = [];
+  for (let k = 0; k < n; k++) {
+    const a = (k / n) * Math.PI * 2;
+    const r = 1 + rough * (0.5 * Math.sin(a * 3 + ph[0]) + 0.28 * Math.sin(a * 7 + ph[1]) + 0.16 * Math.sin(a * 17 + ph[2]) + 0.08 * (Math.random() - 0.5));
+    pts.push(`${(cx + Math.cos(a) * rx * r).toFixed(1)} ${(cy + Math.sin(a) * ry * r).toFixed(1)}`);
+  }
+  return 'M' + pts.join(' L') + ' Z';
+}
+function landSVG() {
+  const main = coast(200, 116, 158, 64, 140, 0.22);
+  const isl = [coast(322, 36, 22, 11, 40, 0.3), coast(70, 196, 14, 7, 30, 0.3), coast(352, 182, 10, 6, 26, 0.3)];
+  return `<svg class="land" viewBox="0 0 400 220" preserveAspectRatio="none"><defs>
+<radialGradient id="tk-terr" cx="48%" cy="44%" r="62%"><stop offset="0" stop-color="#7a6a46"/><stop offset=".35" stop-color="#5f6a3f"/><stop offset=".75" stop-color="#46593a"/><stop offset="1" stop-color="#3a5236"/></radialGradient></defs>
+<path class="sh" d="${main}" transform="translate(0 2)"/>${[main, ...isl].map((d) => `<path d="${d}" fill="url(#tk-terr)"/>`).join('')}</svg>`;
+}
+const LAND = landSVG();
 
 export default function ticker(root, ctx) {
   root.classList.add('sc-ticker');
@@ -549,7 +568,7 @@ export default function ticker(root, ctx) {
 
   function buildMap(line) {
     const e = newSeg('wxmap');
-    e.insertAdjacentHTML('beforeend', LAND);
+    e.insertAdjacentHTML('beforeend', landSVG());
     const ttl = el('div', 'ttl', e);
     el('i', '', ttl, 'WEATHER');
     ttl.append(line.isChorus ? 'STORM WARNING' : pick(['TONIGHT', 'OVERNIGHT', 'THE WEEK AHEAD', 'YOUR FORECAST']));

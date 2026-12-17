@@ -30,8 +30,8 @@ const still = matchMedia('(prefers-reduced-motion: reduce)');
 
 // what's in the fridge: real groceries (carton, jar, can, bottle), each lit like glass, foil or card, with its own label face
 const FOOD = {
-  milk:   { fam: "'Bebas Neue', sans-serif", w: 1.25, h: 2.2, min: 4 },
-  juice:  { fam: "'Bebas Neue', sans-serif", w: 1.25, h: 2.1, min: 4 },
+  milk:   { fam: "'Bebas Neue', sans-serif", w: 1.25, h: 2.2, min: 3, max: 5 },
+  juice:  { fam: "'Bebas Neue', sans-serif", w: 1.25, h: 2.1, min: 3, max: 5 },
   jar:    { fam: "'Caveat', cursive", w: 1.15, h: 1.5, min: 2 },
   can:    { fam: "'Archivo Black', 'Inter Tight', sans-serif", w: 1.0, h: 1.75, min: 1, max: 4 },
   bottle: { fam: "'Playfair Display', serif", w: 0.95, h: 2.4, min: 2, max: 4 },
