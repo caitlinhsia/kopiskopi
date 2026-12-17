@@ -1232,7 +1232,7 @@ export default function turntable(root, ctx) {
       void sp;
       if (dt > 0) dkZoom += (dkZoomT - dkZoom) * Math.min(1, dt * (dkZoomT < dkZoom ? 4 : 2.2));
       // leaned in on the stereo, the notes are pushed off the edge: they step back until the camera returns
-      const leaning = dkZoom > 1.08; // above the small punch-in when the camera comes back to the deck
+      const leaning = dkZoom > 1.4; // only a deep lean pushes the notes away: at a gentle lean the sleeve stays in the shot
       if (leaning !== linerLean) { linerLean = leaning; liner.classList.toggle('leaning', leaning); }
       dk.style.scale = (dkZoom * (1 - 0.1 * dip)).toFixed(4);
       if (leanOff) {
