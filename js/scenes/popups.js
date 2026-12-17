@@ -114,7 +114,7 @@ css('popups', `
 .sc-popups .page { margin: 0 2px 2px; background: #fff; box-shadow: inset 1px 1px #808080, inset 2px 2px #000, inset -1px -1px #fff; padding: 3% 4%; min-height: 0; overflow: hidden; }
 .sc-popups .page .txt { height: 100%; color: #000; --ljust: flex-start; --lalign: left; --ghost: 0; align-content: flex-start; }
 /* progress */
-.sc-popups .fly { position: relative; height: calc(var(--mw) * .05); margin: 3% 5% 0; }
+.sc-popups .fly { position: relative; height: calc(var(--mw) * .05); margin: 3% 5% 0; container-type: inline-size; }
 .sc-popups .fly i { position: absolute; top: 20%; width: calc(var(--mw) * .03); height: calc(var(--mw) * .036); background: #fff; border: 1px solid #000; }
 .sc-popups .fly .a, .sc-popups .fly .b { position: absolute; top: 0; width: calc(var(--mw) * .05); height: 100%; background: linear-gradient(#ffe48a, #d9a42c); border: 1px solid #000; }
 .sc-popups .fly .a { left: 0; } .sc-popups .fly .b { right: 0; }
@@ -824,7 +824,9 @@ export default function popups(root, ctx) {
         const fly = el('div', 'fly', w);
         el('div', 'a', fly); el('div', 'b', fly);
         const pg = el('i', null, fly);
-        anim(pg, [{ left: '8%', top: '30%' }, { left: '45%', top: '-20%' }, { left: '82%', top: '30%' }], { duration: 900, iterations: Infinity });
+        // the page flies by transform (no relayout every frame): fly is a size container, so cqw is its width
+        Object.assign(pg.style, { left: '8%', top: '30%' });
+        anim(pg, [{ translate: '0 0' }, { translate: '37cqw calc(var(--mw) * -.025)' }, { translate: '74cqw 0' }], { duration: 900, iterations: Infinity });
         const bar = el('i', null, el('div', 'meter', w));
         anim(bar, [{ width: '0%' }, { width: '100%' }], { duration: Math.max(1500, l.duration), easing: 'steps(14)', fill: 'forwards' });
       }
@@ -1038,7 +1040,7 @@ export default function popups(root, ctx) {
       return {
         txt, face: pick([[VERDANA, 700, 1.05], [TIMES, 700, 1.08], [COURIER, 700, 1.08]]), color: '#000080', hero: '#c00',
         act() {
-          if (!reduce) anim(dot, [{ left: '0%' }, { left: 'calc(100% - .7em)' }], { duration: 700, direction: 'alternate', iterations: Infinity, easing: 'steps(8)' });
+          if (!reduce) { dot.parentElement.style.containerType = 'inline-size'; anim(dot, [{ translate: '0 0' }, { translate: 'calc(100cqw - .7em) 0' }], { duration: 700, direction: 'alternate', iterations: Infinity, easing: 'steps(8)' }); }
           const T = Math.max(1800, l.duration * 0.85);
           ['Verifying user name and password…', 'Logging on to network…', `Connected at ${pick(['28,800', '33,600', '44,000', '53,333', '56,000'])} bps`].forEach((t, i) => later(() => {
             st.textContent = t;

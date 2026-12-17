@@ -304,10 +304,12 @@ export function createMoods() {
     camAnim?.cancel();
     const dur = Math.max(4000, Math.min(16000, (line.duration || 4000) * 3));
     if (line.isChorus && !line.prevLine?.isChorus) {
-      camAnim = play(root, [{ scale: 1 }, { scale: 1.03, offset: 0.08 }, { scale: 1.02 }], { duration: dur, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' });
+      // the chorus lands with a quick push (short, so the whole-frame redraw it costs is brief), then holds still
+      camAnim = play(root, [{ scale: 1 }, { scale: 1.025, offset: 0.4 }, { scale: 1 }], { duration: 700, easing: 'cubic-bezier(.2,.8,.2,1)' });
     } else {
-      const dx = rnd(-0.5, 0.5), dy = rnd(-0.4, 0.4), s = 1 + rnd(0.004, 0.015);
-      camAnim = play(root, [{ translate: '0 0', scale: 1 }, { translate: `${dx}vw ${dy}vh`, scale: s }], { duration: dur, easing: 'ease-in-out', fill: 'forwards', direction: Math.random() < 0.5 ? 'normal' : 'reverse' });
+      // a drift, not a zoom: sliding the frame is free, rescaling it redraws every pixel each frame on machines without a graphics card
+      const dx = rnd(-0.5, 0.5), dy = rnd(-0.4, 0.4);
+      camAnim = play(root, [{ translate: '0 0' }, { translate: `${dx}vw ${dy}vh` }], { duration: dur, easing: 'ease-in-out', fill: 'forwards', direction: Math.random() < 0.5 ? 'normal' : 'reverse' });
     }
   }
 
