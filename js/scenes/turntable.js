@@ -316,7 +316,7 @@ css('turntable-collage', `
 .sc-turntable .tt-scraps { position: absolute; inset: 0 0 38% 0; pointer-events: none; }
 .sc-turntable.tall .tt-scraps { inset: 0 0 52% 0; }
 .sc-turntable .tt-scraps i { position: absolute; ${PAPER('var(--c)')} opacity: .8; }
-.sc-turntable .tt-scraps i.pic { background: var(--img) center / cover; filter: grayscale(1) contrast(1.3); opacity: .55; }
+.sc-turntable .tt-scraps i.pic { background: var(--img) center / cover; opacity: 1; border: .9vmin solid #1b1a18; outline: .35vmin solid #2b2925; box-shadow: inset 0 0 0 .5vmin #f2efe8, 0 .3vmin .6vmin rgba(0,0,0,.4), 0 1.6vmin 3vmin rgba(0,0,0,.35); }
 .sc-turntable .tt-scraps b { position: absolute; font: 400 clamp(14px, 2.6vmin, 28px) / 1 'Permanent Marker', cursive; color: #efe6d2; rotate: -6deg; opacity: .8; }
 .sc-turntable .dk .mote { display: none; }
 .sc-turntable .dk .sleeve { box-shadow: none; border-radius: 0; clip-path: var(--cut); }
@@ -466,13 +466,12 @@ export default function turntable(root, ctx) {
   const scrapsEl = el('div', 'tt-scraps', dk);
   const layWall = () => {
     scrapsEl.textContent = '';
-    ['#d6336c', '#e8b73a', '#1f8a86', '#efe6d2', '#2f4fa8'].forEach((c, i) => {
-      const g = el('i', i === 1 && ctx.track?.artUrl ? 'pic' : '', scrapsEl);
-      if (g.className === 'pic') g.style.setProperty('--img', `url("${ctx.track.artUrl}")`);
-      g.style.cssText += `--c:${c};left:${i * 20 + rand(-4, 8)}%;top:${rand(-6, 12)}%;width:${rand(9, 18)}%;height:${rand(16, 30)}%;rotate:${rand(-9, 9).toFixed(1)}deg;clip-path:${tornPath('trbl', 3, 7)}`;
-    });
-    el('b', null, scrapsEl, pick(['side A ♡', 'play it loud', 'track 4!!', 'no skips', 'for the drive'])).style.cssText = `left:${rand(50, 80)}%;top:${rand(6, 22)}%`;
-    tape(scrapsEl, { x: rand(20, 80), y: rand(10, 40), w: '10vmin' });
+    // one framed print of the record on the wall: no paper scraps, no marker scrawl
+    if (ctx.track?.artUrl) {
+      const g = el('i', 'pic', scrapsEl);
+      g.style.setProperty('--img', `url("${ctx.track.artUrl}")`);
+      g.style.cssText += `left:${rand(56, 64)}%;top:6%;width:auto;height:46%;aspect-ratio:1;`;
+    }
   };
   layWall();
   const col = el('div', 'col', dk);

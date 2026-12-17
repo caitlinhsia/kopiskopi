@@ -262,7 +262,8 @@ css('chat-collage', `
 .sc-chat .scrap { transition: translate 1.6s cubic-bezier(.22,1,.36,1), rotate 1.6s cubic-bezier(.22,1,.36,1), opacity .45s; }
 .sc-chat .scrap.away, .sc-chat .scraps .kk-tape.away { opacity: 0; }
 .sc-chat .scrap .kk-paper { background-size: cover, 220px, 300px; background-position: center; }
-.sc-chat .scrap.pic .kk-paper::before { content: ''; position: absolute; inset: 0; background: var(--img) center / cover; filter: grayscale(1) contrast(1.4) sepia(.15); opacity: .92; }
+.sc-chat .scrap.pic .kk-paper::before { content: ''; position: absolute; inset: 5%; background: var(--img) center / cover; } /* a glossy colour print with a white border */
+.sc-chat .scrap.pic .kk-paper { background: #f4f1ea; } .sc-chat .scrap.pic .kk-paper::after { content: ''; position: absolute; inset: 5%; background: linear-gradient(125deg, rgba(255,255,255,.22), transparent 38%); pointer-events: none; }
 .sc-chat .scrap .word { position: absolute; left: 8%; bottom: 10%; font: 400 clamp(14px, 2.4vmin, 26px) / 1 'Special Elite', 'Courier New', monospace; color: #1a1714; letter-spacing: .02em; }
 .sc-chat .phone { background: none; box-shadow: none; border-radius: 0; }
 .sc-chat .mount { filter: none; }
@@ -596,7 +597,8 @@ export default function chat(root, ctx) {
   function layScraps() {
     scrapLayer.textContent = '';
     scraps = [];
-    const n = isTall() ? 4 : 7;
+    // only real things on the desk: a couple of printed photos, no coloured paper squares
+    const n = imgsNow().length ? (isTall() ? 1 : 2) : 0;
     const cols = shuffle(SCRAPS.slice());
     for (let i = 0; i < n; i++) {
       const pic = i < 2 && imgsNow().length;
@@ -608,7 +610,7 @@ export default function chat(root, ctx) {
       scraps.push(w);
     }
     // the tape holds a scrap down at its top edge (loose on the table it landed on the phone's screen)
-    if (chance(0.6) && scraps.length) tape(pick(scraps), { x: rand(25, 75), y: 0, rot: rand(-20, 20), w: '12vmin' });
+
   }
   function shiftScraps() {
     if (reduce) return;

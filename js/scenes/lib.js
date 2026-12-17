@@ -433,11 +433,10 @@ export const riveLib = once(() => new Promise((ok, fail) => {
   document.head.append(s);
 }));
 
-/* ---------- collage kit: every scene is built from cut and torn paper ----------
-   The shared material of the scenes: paper with grain, torn and scissor-cut
-   edges, masking tape, halftone photos and soft cut-paper shadows. Objects are
-   paper shapes layered on paper, not vector clip-art: no glossy gradients,
-   no perfect rounded boxes, no glows standing in for light. */
+/* ---------- material kit: real things, lit like a photograph ----------
+   Paper is real paper (fibre, a faint grain, clean machine-cut edges), photos
+   are full-colour prints, shadows are two-layer contact + ambient shadows from
+   one soft key light. No torn clip-art edges, no flat cartoon fills. */
 
 const PGRAIN = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="220" height="220"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .35  0 0 0 0 .3  0 0 0 0 .25  0 0 0 .55 0"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>')}")`;
 const PAPER_FIBRE = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"><filter id="f"><feTurbulence type="turbulence" baseFrequency=".012 .9" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .18 0"/></filter><rect width="100%" height="100%" filter="url(#f)"/></svg>')}")`;
@@ -445,11 +444,11 @@ const PAPER_DOTS = 'radial-gradient(circle at 50% 50%, rgba(0,0,0,.55) 0 32%, tr
 
 css('kk-collage', `
 .kk-paper { background-color: var(--c, #f3efe6); background-image: ${PGRAIN}, ${PAPER_FIBRE}; background-blend-mode: multiply, screen; }
-.kk-cut { filter: drop-shadow(0 .45vmin .7vmin rgba(20,14,8,.34)); }
-.kk-lift { filter: drop-shadow(0 1.1vmin 1.6vmin rgba(20,14,8,.36)); }
+.kk-cut { filter: drop-shadow(0 .12vmin .2vmin rgba(10,8,6,.35)) drop-shadow(0 .6vmin 1.4vmin rgba(10,8,6,.22)); }
+.kk-lift { filter: drop-shadow(0 .2vmin .35vmin rgba(10,8,6,.3)) drop-shadow(0 1.4vmin 2.6vmin rgba(10,8,6,.28)); }
 .kk-halftone { position: relative; }
-.kk-halftone::after { content: ''; position: absolute; inset: 0; background: ${PAPER_DOTS}; mix-blend-mode: multiply; opacity: var(--dots, .35); pointer-events: none; }
-.kk-photo { filter: grayscale(1) contrast(1.35) brightness(1.05); mix-blend-mode: multiply; }
+.kk-halftone::after { content: ''; position: absolute; inset: 0; background: ${PAPER_DOTS}; mix-blend-mode: multiply; opacity: calc(var(--dots, .35) * .25); pointer-events: none; }
+.kk-photo { filter: saturate(.9) contrast(1.04); } /* a real print, in colour */
 .kk-tape { position: absolute; width: var(--w, 9vmin); height: calc(var(--w, 9vmin) * .3); background: rgba(236, 226, 196, .72); background-image: ${PGRAIN};
   clip-path: polygon(0 8%, 4% 0, 9% 10%, 14% 2%, 100% 0, 97% 30%, 100% 55%, 96% 80%, 100% 100%, 6% 96%, 0 100%, 3% 70%, 0 45%, 4% 25%);
   box-shadow: 0 .15vmin .4vmin rgba(0,0,0,.12); transform: translate(-50%, -50%) rotate(var(--r, -8deg)); pointer-events: none; z-index: 5; }
@@ -460,6 +459,7 @@ useFonts('Permanent+Marker', 'Caveat:wght@500;700');
 /** A jagged polygon for clip-path: torn paper on the given sides
  *  ('trbl' = top, right, bottom, left), scissor-straight on the rest. */
 export function tornPath(sides = 'trbl', rough = 1.6, step = 4) {
+  rough *= 0.12; // a real edge: torn paper reads as a fine fibrous line, not a zigzag
   const j = (on) => (on ? rand(0, rough) : 0);
   const pts = [];
   for (let x = 0; x <= 100; x += rand(step * 0.5, step * 1.4)) pts.push(`${Math.min(x, 100)}% ${j(sides.includes('t'))}%`);
@@ -470,6 +470,7 @@ export function tornPath(sides = 'trbl', rough = 1.6, step = 4) {
 }
 /** A hand-cut polygon: a scissor cut with slightly uneven corners and edges. */
 export function cutPath(wobble = 1.2) {
+  wobble *= 0.1; // machine-cut: straight, square corners
   const w = () => rand(-wobble, wobble);
   return `polygon(${w()}% ${w()}%, ${50 + w()}% ${w() * 0.5}%, ${100 + w()}% ${w()}%, ${100 + w() * 0.5}% ${50 + w()}%, ${100 + w()}% ${100 + w()}%, ${50 + w()}% ${100 + w() * 0.5}%, ${w()}% ${100 + w()}%, ${w() * 0.5}% ${50 + w()}%)`;
 }

@@ -171,6 +171,10 @@ css('ticker-seg', `
 .sc-ticker.tall .split { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; padding: 15% 4% 50%; }
 .sc-ticker .split .pane { position: relative; overflow: hidden; background: radial-gradient(ellipse at 50% 30%, #1a3a70, #081430); box-shadow: 0 0 0 .3vmin rgba(255,255,255,.6); }
 .sc-ticker .split .pane .pic { position: absolute; inset: 0; }
+.sc-ticker .split .mwall { position: absolute; inset: 8% 6% 30%; display: grid; grid-template-columns: repeat(3, 1fr); gap: .5vmin; filter: blur(.35vmin) saturate(.75) brightness(.8); }
+.sc-ticker .split .mwall .mon { position: relative; overflow: hidden; background: #05070c; box-shadow: 0 0 0 .3vmin #05070c, 0 0 2.4vmin rgba(110,150,255,.25); }
+.sc-ticker .split .mdesk { position: absolute; left: -4%; right: -4%; bottom: 0; height: 32%; background: linear-gradient(180deg, rgba(255,255,255,.22) 0, rgba(255,255,255,0) 1.5%, #1c2433 2%, #0c1019 60%, #07090e); box-shadow: 0 -1.4vmin 2.4vmin rgba(0,0,0,.55); }
+.sc-ticker .split .mdesk::after { content: ''; position: absolute; left: 20%; right: 20%; top: 2%; height: 30%; background: radial-gradient(50% 100% at 50% 0, rgba(140,180,255,.22), transparent); }
 .sc-ticker .split .pane .who { position: absolute; left: 0; bottom: 0; z-index: 3; padding: .25em .7em; background: #d6202a; color: #fff; font: 700 clamp(11px, 2vmin, 20px) ${COND}; letter-spacing: .05em; text-transform: uppercase; max-width: 90%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sc-ticker .split .pane .who.sat { background: #1d4fd8; }
 .sc-ticker .split .pane.talk { box-shadow: 0 0 0 .5vmin #ffcf2e; }
@@ -324,7 +328,15 @@ css('ticker-collage', `
 .sc-ticker .desk .front::before { background: #e0242e var(--gr); box-shadow: none; clip-path: ${tornPath('tb', 18)}; height: 11%; }
 .sc-ticker .desk .front b { font-family: ${STRAP}; color: #f6f1e6; }
 .sc-ticker .anchor .pp, .sc-ticker .rep .pp, .sc-ticker .mini .pp { position: absolute; inset: 0; }
-.pp { }
+.sc-ticker .field .feed { position: absolute; inset: 0; }
+.sc-ticker .field .feed .kk-art { animation: tk-feed 14s ease-in-out infinite alternate; }
+@keyframes tk-feed { from { transform: scale(1.06) translate(-1%, 0); } to { transform: scale(1.12) translate(1.5%, -1%); } }
+.sc-ticker .field .bokeh { position: absolute; inset: 0; background: radial-gradient(circle at 12% 22%, rgba(255,190,120,.35) 0 1.4%, transparent 3.2%), radial-gradient(circle at 78% 14%, rgba(140,190,255,.3) 0 1.8%, transparent 3.8%), radial-gradient(circle at 64% 30%, rgba(255,120,90,.28) 0 1.1%, transparent 2.6%), radial-gradient(circle at 30% 10%, rgba(255,230,180,.25) 0 2%, transparent 4.4%), linear-gradient(180deg, rgba(10,14,24,.25), rgba(6,8,14,.55)); filter: blur(.6vmin); mix-blend-mode: screen; }
+.pp.sil > * { background-image: none !important; clip-path: none !important; }
+.pp.sil .sh { position: absolute; left: 4%; right: 4%; bottom: 0; height: 46%; border-radius: 46% 46% 6% 6% / 62% 62% 6% 6%; background: radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--suit) 70%, #6b7590) 0%, var(--suit) 38%, #07080a 100%) !important; box-shadow: inset 0 .5vmin .6vmin -.2vmin rgba(200,215,255,.35); }
+.pp.sil .nk { position: absolute; left: 41%; width: 18%; bottom: 40%; height: 12%; background: linear-gradient(#15161a, #0b0c0e) !important; }
+.pp.sil .hd { position: absolute; left: 31%; width: 38%; bottom: 49%; height: 40%; border-radius: 47% 47% 44% 44% / 52% 52% 48% 48%; background: radial-gradient(80% 70% at 50% 35%, #2a2b30, #0d0e11 75%) !important; box-shadow: inset .4vmin .3vmin .5vmin -.25vmin rgba(220,230,255,.4), inset -.3vmin .2vmin .5vmin -.25vmin rgba(255,210,170,.25); }
+.pp.sil::after { content: ''; position: absolute; inset: -10% -20%; background: radial-gradient(closest-side, rgba(150,170,220,.18), transparent); z-index: -1; }
 .pp > * { position: absolute; background-color: var(--c); background-image: ${KK_GR}; background-blend-mode: multiply; }
 .pp .torso { left: 4%; right: 4%; bottom: 0; height: 58%; --c: var(--suit, #23262e); clip-path: polygon(14% 6%, 38% 0, 50% 22%, 62% 0, 86% 6%, 100% 30%, 100% 100%, 0 100%, 0 30%); }
 .pp .shirt { left: 38%; right: 38%; bottom: 36%; height: 21%; --c: var(--shirt, #f2ede2); clip-path: polygon(0 0, 100% 0, 50% 100%); }
@@ -358,9 +370,16 @@ css('ticker-collage', `
 .sc-ticker .field .rep .umb { border-radius: 0; background: #e0242e var(--gr); background-blend-mode: multiply; clip-path: polygon(0 100%, 6% 50%, 22% 16%, 50% 0, 78% 16%, 94% 50%, 100% 100%, 84% 84%, 67% 100%, 50% 84%, 33% 100%, 16% 84%); box-shadow: none; z-index: 2; }
 .sc-ticker .field .rep .flag { background: #e0242e var(--gr); clip-path: ${cutPath(3)}; box-shadow: none; z-index: 3; }
 .sc-ticker .field .rep .mic { z-index: 3; }
-.sc-ticker .wxmap { background: #1b4f8a var(--gr); background-blend-mode: multiply; }
-.sc-ticker .wxmap svg.land { filter: drop-shadow(0 .4vmin .5vmin rgba(0,0,0,.4)); }
-.sc-ticker .wxmap svg.land path { fill: #5aa36a; stroke: #f3efe6; stroke-width: 3; stroke-dasharray: 3 2; }
+/* a broadcast map: deep sea, muted terrain with relief, soft radar echoes drifting over it */
+.sc-ticker .wxmap { background: radial-gradient(ellipse at 45% 40%, #17324f, #071526 75%); }
+.sc-ticker .wxmap svg.land { filter: drop-shadow(0 0 .25vmin rgba(180,210,230,.35)) drop-shadow(0 .6vmin 1.2vmin rgba(0,0,0,.5)); }
+.sc-ticker .wxmap svg.land path { fill: #4f5a3e; stroke: rgba(220,230,235,.55); stroke-width: 1; stroke-dasharray: none; }
+.sc-ticker .wxmap::before { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; mix-blend-mode: screen; opacity: .75; filter: blur(1.4vmin);
+  background: radial-gradient(14% 18% at 30% 48%, rgba(70,200,90,.65), rgba(70,200,90,0)), radial-gradient(9% 12% at 34% 46%, rgba(240,210,60,.6), rgba(240,210,60,0)), radial-gradient(4% 6% at 35% 45%, rgba(230,70,50,.55), transparent),
+  radial-gradient(18% 14% at 66% 56%, rgba(70,200,90,.5), rgba(70,200,90,0)), radial-gradient(8% 7% at 68% 55%, rgba(240,210,60,.45), transparent);
+  animation: tk-radar 9s linear infinite; }
+@keyframes tk-radar { from { transform: translateX(-4%); } to { transform: translateX(4%); } }
+.sc-ticker .wxmap::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(transparent 55%, rgba(0,0,0,.45)); }
 .sc-ticker .wxmap .pin .lab { border-radius: 0; clip-path: ${cutPath(2.5)}; background-color: #f6f1e6; background-image: var(--gr); background-blend-mode: multiply; padding: .2em .55em; }
 .sc-ticker .wxmap .pin.hero .lab { background-color: #ffcf2e; }
 .sc-ticker .wxmap .pin:nth-child(3n) .lab { background-color: #fff; rotate: -3deg; } .sc-ticker .wxmap .pin:nth-child(3n+1) .lab { rotate: 2deg; }
@@ -371,7 +390,6 @@ css('ticker-collage', `
 .sc-ticker .paper .sheet { background: #efe7d2 var(--gr); clip-path: ${tornPath('b', 1.2)}; }
 .sc-ticker .paper { background: #2a1d14 var(--gr); background-blend-mode: multiply; }
 .sc-ticker .social .post, .sc-ticker .web .win { box-shadow: 0 .5vmin .8vmin rgba(0,0,0,.3), 0 2vmin 3vmin rgba(0,0,0,.25); }
-.sc-ticker .split .pane { background: #142a55 var(--gr); background-blend-mode: multiply; box-shadow: 0 0 0 .4vmin #f6f1e6, 0 1vmin 1.6vmin rgba(0,0,0,.4); }
 .sc-ticker .split .mini::before, .sc-ticker .split .mini::after { display: none; }
 .sc-ticker .logo-bug { background: #e0242e var(--gr); background-blend-mode: multiply; clip-path: ${cutPath(3)}; box-shadow: none; }
 .sc-ticker .bug .live { background: #e0242e var(--gr); }
@@ -389,28 +407,14 @@ css('ticker-collage', `
 .sc-ticker .third.s-tape .tag { background: #14a3a0; }
 `);
 
-// a person cut from paper: suit, shirt, tie, a halftone face, a hair piece, arms on pins
-const SKINS = [['#c48a63', '#a36f4f'], ['#8a5a3c', '#6f4630'], ['#e2b48f', '#c9966f'], ['#5e3b28', '#4a2d1e'], ['#d9a27a', '#b9805a']];
-const HAIRS = ['polygon(4% 100%, 0 40%, 18% 6%, 52% 0, 86% 8%, 100% 44%, 96% 100%, 80% 52%, 30% 44%, 14% 70%)',
-  'polygon(0 100%, 2% 30%, 30% 0, 74% 2%, 100% 30%, 100% 100%, 90% 60%, 60% 40%, 20% 46%, 8% 70%)',
-  'polygon(10% 60%, 8% 24%, 40% 0, 80% 8%, 96% 40%, 90% 64%, 70% 40%, 30% 38%)',
-  'polygon(-6% 140%, 0 30%, 26% 0, 76% 0, 104% 32%, 108% 140%, 90% 140%, 86% 50%, 50% 34%, 14% 50%, 10% 140%)'];
+// a presenter shot against the studio lights: a backlit silhouette with a rim of light,
+// no drawn face (a drawn person reads as a cartoon)
 function paperPerson(parent, o = {}) {
-  const p = el('div', 'pp', parent);
-  const [skin, skin2] = o.skin || pick(SKINS);
-  p.style.cssText = `--skin:${skin};--skin2:${skin2};--hair:${o.hair || pick(['#191512', '#2b1d14', '#5a3a22', '#0e0e10', '#7a4b2a'])};--suit:${o.suit || '#23262e'};--suit2:${o.suit2 || '#343844'};--shirt:${o.shirt || '#f2ede2'};--tie:${o.tie || pick(['#e0242e', '#14a3a0', '#1d4fd8', '#ff2e88'])};--hcut:${pick(HAIRS)}`;
-  if (o.arms !== false) { el('div', 'arm l', p); el('div', 'arm r', p); }
-  el('div', 'torso', p); el('div', 'shirt', p);
-  if (o.tie !== false) el('div', 'tie', p);
-  el('div', 'lap l', p); el('div', 'lap r', p);
-  el('div', 'neck', p);
-  const head = el('div', 'noggin', p);
-  el('div', 'ear l', head); el('div', 'ear r', head);
-  el('div', 'skin', head);
-  // cut-paper features, so nobody on screen is a blank oval
-  const face = el('div', 'face', head);
-  ['brow l', 'brow r', 'eye l', 'eye r', 'nose', 'mouth'].forEach((c) => el('i', c, face));
-  el('div', 'hair', head);
+  const p = el('div', 'pp sil', parent);
+  p.style.setProperty('--suit', o.suit || '#1b1d22');
+  el('div', 'sh', p);
+  const head = el('div', 'hd', p);
+  el('div', 'nk', p);
   p.head = head;
   return p;
 }
@@ -469,6 +473,7 @@ export default function ticker(root, ctx) {
   const pics = artCycler(ctx, (url, look) => {
     urlNow = url; lookNow = look;
     tvs[1].show(url, look);
+    try { seg?.showFeed?.(url, { ...look, filter: 'saturate(.8) contrast(1.1) brightness(.72)', rotate: 0 }); } catch { /* before the segments exist */ }
     const small = [0, 2, 3, 4].filter(() => chance(0.6));
     small.forEach((i) => tvs[i].show(pick(pics.urls) || url, { ...look, filter: pick(['grayscale(1) contrast(1.2)', 'saturate(1.6)', 'hue-rotate(190deg) saturate(1.3)', 'sepia(.6)', look.filter]), scale: rand(1.2, 1.8), x: rand(20, 80), y: rand(20, 80) }));
     otsShow(url, { ...look, rotate: 0 });
@@ -571,13 +576,12 @@ export default function ticker(root, ctx) {
   function buildField() {
     const e = newSeg('field');
     const inner = el('div', 'inner', e);
-    for (let i = 0; i < 8; i++) { const b = el('div', 'bld', inner); Object.assign(b.style, { left: (i * 13.5 - 4 + rand(-3, 3)) + '%', width: rand(9, 15) + '%', height: rand(16, 42) + '%' }); }
-    [16, 86].forEach((x) => { el('div', 'lamp', inner).style.left = x + '%'; });
-    const car = el('div', 'car', inner); car.style.left = pick(['6%', '30%']);
-    el('i', '', car).style.left = '6%'; el('i', '', car).style.right = '6%';
-    el('div', 'glow', inner);
-    const rep = el('div', 'rep', inner);
-    paperPerson(rep, { suit: pick(['#6b4a2a', '#2e3b2a', '#3d2a3f']), suit2: '#4a3a2a', tie: false, shirt: '#d9d2c2' }); if (chance(0.6)) el('div', 'umb', rep); el('div', 'mic', rep); el('div', 'flag', rep, 'KN');
+    // real footage, not a drawn street: the photo graded like a night camera feed, wet bokeh over it
+    const feed = el('div', 'feed', inner);
+    const show = artFrame(feed, { ms: 600 });
+    if (urlNow) show(urlNow, { ...lookNow, filter: 'saturate(.8) contrast(1.1) brightness(.72)', rotate: 0 });
+    e.showFeed = show;
+    el('div', 'bokeh', inner);
     const r1 = el('div', 'rain', e), r2 = el('div', 'rain r2', e);
     if (!still) {
       anim(r1, [{ transform: 'translate(0,0)' }, { transform: 'translate(-5%, 22%)' }], { duration: 600, iterations: Infinity });
@@ -627,7 +631,10 @@ export default function ticker(root, ctx) {
   function buildSplit() {
     const e = newSeg('split');
     const a = el('div', 'pane', e);
-    paperPerson(el('div', 'mini', a), { suit: '#1e2a48' });
+    // the studio as a camera sees it: a soft-focus wall of monitors behind an empty anchor desk, no drawn presenter
+    const wall = el('div', 'mwall', a);
+    for (let k = 0; k < 6; k++) artIn(el('div', 'mon', wall), { scale: 1.4 + k * 0.15, x: 30 + (k * 17) % 50, y: 30 + (k * 23) % 40 });
+    el('div', 'mdesk', a);
     el('div', 'who', a, pick(['In the studio', 'Kopi News 24', 'Anchor desk']));
     const b = el('div', 'pane', e);
     artIn(el('div', 'pic', b), { scale: 1.25 });
