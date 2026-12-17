@@ -505,6 +505,7 @@ css('popups', `
 const PGRAIN = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="220" height="220"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .35  0 0 0 0 .3  0 0 0 0 .25  0 0 0 .55 0"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>')}")`;
 const PSH = '0 .4vmin .8vmin rgba(10,6,2,.42), 0 1.6vmin 3vmin rgba(10,6,2,.28)';
 css('popups-collage', `
+.sc-popups .wallart, .sc-popups .mon > .note { display: none; } /* decluttered: the device on screen is the show */
 .sc-popups .pp-ground { display: none; } /* the paper-shape backdrop is gone: the room behind the desk is lit, not cut out */
 .sc-popups .world > .kk-tape { z-index: 6; }
 .sc-popups .scrib { position: absolute; z-index: 1; font: 400 calc(var(--mw) * .03) / 1.05 'Permanent Marker', cursive; color: #efe6d2; rotate: -4deg; white-space: nowrap; opacity: .85; pointer-events: none; }

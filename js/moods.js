@@ -16,7 +16,7 @@
 const KINDS = {
   cry:   /^(cr(y|ies|ied|yin'?|ying)|tears?|teardrops?|weep\w*|sob\w*|sad|sadness|lonely|alone|lonesome|hurts?|hurtin'?|hurting|pain\w*|sorrow\w*|grie(f|ve\w*)|blue|miss(in'?|ing)?)$/,
   fire:  /^(fire\w*|burn\w*|flames?|flaming|hot|heat\w*|blaze\w*|lit|smok(e|in'?|ing)|ashes|sparks?|ignite\w*)$/,
-  love:  /^(love\w*|lovin'?|heart\w*|kiss\w*|darlin'?|darling|adore\w*|crush\w*|sweetheart|valentine|lips|forever)$/,
+  love:  /^(love\w*|lovin'?|lover\w*|heart\w*|kiss\w*|darlin'?|darling|adore\w*|crush\w*|sweetheart|valentine|lips|forever|baby|babe|honey|sugar|hold|holdin'?|holding|touch\w*|mine|together|beautiful|pretty|cute|hug\w*|romance|romantic|date|wanna|want|need)$/,
   cold:  /^(cold\w*|ice|icy|freez\w*|froze\w*|frozen|snow\w*|winter|chill\w*|frost\w*|numb)$/,
   money: /^(money|cash|rich\w*|gold\w*|diamonds?|dollars?|bands|paid|bills|millions?|racks|ice[d]?out|bling)$/,
   light: /^(light\w*|sun\w*|shin(e|es|in'?|ing)|bright\w*|glow\w*|stars?|starlight|sunlight|gleam\w*|sparkl\w*|golden)$/,
@@ -26,7 +26,7 @@ const KINDS = {
   up:    /^(fly\w*|flyin'?|high\w*|sky|skies|float\w*|heaven\w*|rise|risin'?|rising|up|above|clouds?|wings?|soar\w*|moon)$/,
   down:  /^(fall\w*|fallin'?|fell|down|drown\w*|sink\w*|sank|low|lower|ground|deep|under\w*|bottom)$/,
   dance: /^(danc\w*|party\w*|partyin'?|groove\w*|move|movin'?|moving|jump\w*|bounce\w*|club|beat)$/,
-  rain:  /^(rain\w*|storm\w*|thunder\w*|lightning|ocean|sea|waves?|flood\w*|river)$/,
+  rain:  /^(rain\w*|storm\w*|thunder\w*|lightning|ocean|sea|waves?|flood\w*|river|water|wet|drip\w*|drops?|pour\w*|puddles?|grey|gray|cloudy|umbrella|soak\w*|washed)$/,
   fast:  /^(run\w*|runnin'?|fast\w*|speed\w*|rush\w*|race\w*|racin'?|racing|hurry|quick\w*|zoom)$/,
   dream: /^(dream\w*|sleep\w*|slumber|haz(e|y)|fade\w*|ghost\w*|memor(y|ies)|remember\w*|blur\w*)$/,
 };
@@ -83,7 +83,11 @@ const CSS = `
   linear-gradient(90deg, transparent 46%, #fff6c8 50%, transparent 54%), linear-gradient(transparent 46%, #fff6c8 50%, transparent 54%);
   filter: drop-shadow(0 0 4px #ffd75e); }
 .kk-fx .mote { width: .7vmin; height: .7vmin; border-radius: 50%; background: rgba(255,255,240,.85); box-shadow: 0 0 1vmin rgba(255,255,220,.8); }
-.kk-fx .scrap { width: 4.2vmin; height: 2.6vmin; background: var(--c, #f2a1b8); clip-path: polygon(0 12%, 18% 0, 46% 8%, 74% 0, 100% 14%, 94% 52%, 100% 88%, 70% 100%, 38% 92%, 10% 100%, 0 64%); }
+.kk-fx .heart { width: var(--s, 4vmin); aspect-ratio: 1; background: var(--c, #ff3d7f);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 22'%3E%3Cpath d='M12 21.5 10.3 20C4.2 14.5 0 10.8 0 6.3 0 2.7 2.8 0 6.4 0c2.1 0 4.1 1 5.6 2.5C13.5 1 15.5 0 17.6 0 21.2 0 24 2.7 24 6.3c0 4.5-4.2 8.2-10.3 13.7z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 22'%3E%3Cpath d='M12 21.5 10.3 20C4.2 14.5 0 10.8 0 6.3 0 2.7 2.8 0 6.4 0c2.1 0 4.1 1 5.6 2.5C13.5 1 15.5 0 17.6 0 21.2 0 24 2.7 24 6.3c0 4.5-4.2 8.2-10.3 13.7z'/%3E%3C/svg%3E") center / contain no-repeat; }
+.kk-fx .heart.big { --s: 34vmin; left: 50%; top: 50%; margin: -17vmin 0 0 -17vmin; }
+.kk-fx .bead { width: var(--s, 1.4vmin); aspect-ratio: .82; border-radius: 50% 50% 48% 48% / 56% 56% 44% 44%; background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.85) 0 12%, rgba(200,225,255,.25) 30%, rgba(120,160,220,.12) 70%); box-shadow: inset 0 -.15vmin .25vmin rgba(255,255,255,.35), 0 .15vmin .3vmin rgba(0,10,30,.35); }
 .kk-fx .streak { left: 50%; top: 50%; height: 2px; transform-origin: 0 50%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.7)); }
 .kk-fx .bolt { inset: 0; background: rgba(230,240,255,.85); mix-blend-mode: screen; opacity: 0; }
 .kk-fx .split { inset: 0; mix-blend-mode: screen; opacity: 0;
@@ -182,16 +186,27 @@ export function createMoods() {
         return play(p, [{ transform: 'translate(0,0)', opacity: 1 }, { transform: `translate(${rnd(-8, 8)}vw, -${rnd(45, 90)}vh)`, opacity: 0 }], { duration: rnd(1600, 2800), delay: rnd(0, 700), easing: 'ease-out', fill: 'backwards' });
       });
     },
-    love() {
-      tint('radial-gradient(ellipse at 50% 50%, transparent 35%, rgba(255,70,130,.45))', 1, 2800, 'screen');
-      // torn scraps of pink and red paper drift up, like confetti cut from a valentine
-      spray('scrap', 11, (p, i) => {
-        p.style.setProperty('--c', ['#f2a1b8', '#e8335f', '#fbd3dc', '#c81e4f'][i % 4]);
-        p.style.left = rnd(6, 94) + '%'; p.style.bottom = '-6vh';
-        const s = rnd(0.7, 1.3), r = rnd(-180, 180);
-        return play(p, [{ transform: `translate(0,0) rotate(0deg) scale(${s})`, opacity: 0 }, { opacity: 1, offset: 0.15 }, { transform: `translate(${rnd(-8, 8)}vw, -${rnd(55, 95)}vh) rotate(${r}deg) scale(${s})`, opacity: 0 }], { duration: rnd(2400, 3400), delay: i * 120, easing: 'cubic-bezier(.2,.6,.4,1)', fill: 'backwards' });
+    love(chorus) {
+      tint('radial-gradient(ellipse at 50% 50%, transparent 30%, rgba(255,60,120,.5))', 1, 3200, 'screen');
+      // one big heart beats behind everything, then a rush of hearts floats up, swaying
+      const big = div('heart big', layer);
+      big.style.setProperty('--c', 'rgba(255,70,130,.28)');
+      play(big, [{ transform: 'scale(.4)', opacity: 0 }, { transform: 'scale(1.1)', opacity: 1, offset: 0.18 }, { transform: 'scale(.95)', offset: 0.3 }, { transform: 'scale(1.08)', offset: 0.42 }, { transform: 'scale(1.6)', opacity: 0 }], { duration: 1800, easing: 'ease-out' })
+        .finished.then(() => big.remove(), () => big.remove());
+      const cols = ['#ff3d7f', '#ff6fa3', '#e8335f', '#ffc1d6', '#ff1f5a', '#ffd1dc'];
+      spray('heart', chorus ? 46 : 30, (p, i) => {
+        p.style.setProperty('--c', cols[i % cols.length]);
+        p.style.setProperty('--s', rnd(1.8, 7.5) + 'vmin');
+        p.style.left = rnd(2, 98) + '%'; p.style.bottom = '-8vh';
+        const sw = rnd(3, 9) * (Math.random() < 0.5 ? -1 : 1), up = rnd(60, 115);
+        return play(p, [
+          { transform: 'translate(0,0) rotate(0deg) scale(.6)', opacity: 0 },
+          { transform: `translate(${sw}vw, -${up * 0.33}vh) rotate(${sw * 2}deg) scale(1)`, opacity: 1, offset: 0.3 },
+          { transform: `translate(${-sw}vw, -${up * 0.66}vh) rotate(${-sw * 2}deg) scale(1.05)`, opacity: 0.9, offset: 0.65 },
+          { transform: `translate(${sw * 0.5}vw, -${up}vh) rotate(${sw}deg) scale(.8)`, opacity: 0 },
+        ], { duration: rnd(2600, 4200), delay: rnd(0, 1200), easing: 'ease-out' });
       });
-      nudge([{ scale: 1 }, { scale: 1.015 }, { scale: 1 }], { duration: 500, easing: 'ease-out', iterations: 2 });
+      nudge([{ scale: 1 }, { scale: 1.03 }, { scale: 1 }, { scale: 1.02 }, { scale: 1 }], { duration: 900, easing: 'ease-out' });
     },
     cold() {
       tint('radial-gradient(ellipse at 50% 50%, transparent 40%, rgba(170,215,255,.6))', 1, 3400, 'screen');
@@ -243,15 +258,30 @@ export function createMoods() {
       tint('linear-gradient(transparent 30%, rgba(0,0,10,.7))', 0.9, 2400);
     },
     dance() { dance = 4; },
-    rain() {
-      tint('linear-gradient(rgba(20,40,80,.45), rgba(0,10,30,.55))', 0.8, 3000);
-      spray('tear', 34, (p) => {
-        p.style.left = rnd(0, 100) + '%';
-        p.style.height = rnd(6, 12) + 'vh';
-        return play(p, [{ transform: 'translateY(0) rotate(8deg)', opacity: 0.8 }, { transform: 'translate(-12vh, 125vh) rotate(8deg)', opacity: 0.5 }], { duration: rnd(700, 1100), delay: rnd(0, 1800), easing: 'linear', fill: 'backwards' });
+    rain(chorus) {
+      tint('linear-gradient(rgba(20,40,80,.5), rgba(0,10,30,.6))', 0.85, 4200);
+      // a real downpour: long slanted streaks in two depths, beads landing on the glass and running down
+      spray('tear', chorus ? 140 : 95, (p) => {
+        const near = Math.random() < 0.3;
+        p.style.left = rnd(-10, 110) + '%';
+        p.style.height = (near ? rnd(14, 22) : rnd(6, 12)) + 'vh';
+        p.style.width = near ? '3px' : '1.5px';
+        p.style.opacity = near ? '.9' : '.55';
+        return play(p, [{ transform: 'translate(0, -16vh) rotate(12deg)' }, { transform: 'translate(-30vh, 135vh) rotate(12deg)' }], { duration: near ? rnd(450, 650) : rnd(800, 1200), delay: rnd(0, 3000), easing: 'linear', fill: 'backwards' });
       });
-      const b = div('bolt', layer);
-      play(b, [{ opacity: 0 }, { opacity: 0.9, offset: 0.05 }, { opacity: 0, offset: 0.12 }, { opacity: 0.6, offset: 0.2 }, { opacity: 0 }], { duration: 900, delay: 300, fill: 'backwards' }).finished.then(() => b.remove(), () => b.remove());
+      spray('bead', chorus ? 26 : 16, (p) => {
+        p.style.left = rnd(3, 97) + '%'; p.style.top = rnd(4, 80) + '%';
+        p.style.setProperty('--s', rnd(0.8, 2.4) + 'vmin');
+        const run = Math.random() < 0.5;
+        return play(p, [{ transform: 'scale(0)', opacity: 0 }, { transform: 'scale(1)', opacity: 1, offset: 0.08 }, { transform: run ? `translateY(${rnd(10, 30)}vh) scaleY(1.2)` : 'scale(1)', opacity: run ? 0.2 : 0.8, offset: 0.9 }, { opacity: 0 }],
+          { duration: rnd(2400, 4200), delay: rnd(0, 2400), easing: 'cubic-bezier(.6,0,.9,.6)' });
+      });
+      [300, 1700].forEach((d, k) => {
+        if (k && !chorus) return;
+        const b = div('bolt', layer);
+        play(b, [{ opacity: 0 }, { opacity: 0.9, offset: 0.05 }, { opacity: 0, offset: 0.12 }, { opacity: 0.6, offset: 0.2 }, { opacity: 0 }], { duration: 900, delay: d, fill: 'backwards' }).finished.then(() => b.remove(), () => b.remove());
+      });
+      nudge([...Array(6)].map((_, i) => ({ translate: i === 5 ? '0 0' : `${rnd(-0.4, 0.4)}vmin ${rnd(-0.3, 0.3)}vmin` })), { duration: 360, delay: 300, easing: 'linear' });
     },
     fast() {
       spray('streak', 26, (p) => {
@@ -302,10 +332,12 @@ export function createMoods() {
     },
     fire(kind, chorus) {
       const now = clock;
-      if (now - lastAny < 1.4) return;
-      if (now - (last[kind] ?? -99) < (kind === 'shake' || kind === 'break' ? 2.5 : chorus ? 6 : 4)) return;
+      if (now - lastAny < 0.9) return;
+      // hearts and rain come back sooner than the rest: they're the moments people wait for
+      const gap = kind === 'shake' || kind === 'break' ? 2.5 : kind === 'love' || kind === 'rain' ? (chorus ? 2.6 : 3.2) : chorus ? 4.5 : 3.5;
+      if (now - (last[kind] ?? -99) < gap) return;
       lastAny = now; last[kind] = now;
-      try { FX[kind]?.(); } catch (e) { console.error('[moods]', e); }
+      try { FX[kind]?.(chorus); } catch (e) { console.error('[moods]', e); }
     },
     beat() {
       if (dance > 0 && root && !still.matches) { dance--; play(root, [{ scale: 1 }, { scale: 1.025 }, { scale: 1 }], { duration: 280, easing: 'ease-out' }); }

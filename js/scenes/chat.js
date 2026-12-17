@@ -599,7 +599,7 @@ export default function chat(root, ctx) {
     scrapLayer.textContent = '';
     scraps = [];
     // only real things on the desk: a couple of printed photos, no coloured paper squares
-    const n = imgsNow().length ? (isTall() ? 1 : 2) : 0;
+    const n = 0; // the phone alone on the desk: loose prints only crowded it
     const cols = shuffle(SCRAPS.slice());
     for (let i = 0; i < n; i++) {
       const pic = i < 2 && imgsNow().length;

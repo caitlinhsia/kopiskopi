@@ -352,6 +352,21 @@ export function room(root, opts = {}) {
  * Returns { spans, light(i), size }. Call light(i) from onWord.
  */
 const LYRIC_CAP = 0.075; // of the screen's short side: about 45px on a laptop window, 29px on a phone
+// the line's loaded word set in a second face against the first: a serif line gets a poster or marker word, a script line a fat display word
+const MIX = {
+  serif: [["'Bebas Neue', sans-serif", 400, 'normal', '.03em'], ["'Permanent Marker', cursive", 400, 'normal', '0'], ["'Syne', sans-serif", 800, 'normal', '-.01em']],
+  hand: [["'Abril Fatface', serif", 400, 'normal', '0'], ["'Bebas Neue', sans-serif", 400, 'normal', '.03em'], ["'Playfair Display', serif", 900, 'italic', '-.01em']],
+  sans: [["'Playfair Display', serif", 900, 'italic', '-.01em'], ["'Abril Fatface', serif", 400, 'normal', '0'], ["'Permanent Marker', cursive", 400, 'normal', '0'], ["'Shrikhand', serif", 400, 'normal', '0']],
+};
+let mixFonts = null;
+function mixFace(family) {
+  const f = family.toLowerCase();
+  if (/mono|press start|courier|vt323|silkscreen|pixel|dot/.test(f)) return null; // device type (LCDs, flap boards, typewriters) stays one face
+  mixFonts ??= useFonts('Bebas+Neue', 'Permanent+Marker', 'Syne:wght@800', 'Abril+Fatface', 'Playfair+Display:ital,wght@1,900', 'Shrikhand');
+  const set = /cursive|hand|marker|caveat|kalam|script|chalk/.test(f) ? MIX.hand : /serif/.test(f) && !/sans-serif/.test(f) ? MIX.serif : MIX.sans;
+  return set[Math.floor(Math.random() * set.length)];
+}
+
 export function lyric(box, line, opts = {}) {
   const { family = 'sans-serif', weight = 400, lineHeight = 1.08, maxSize = 220, minSize = 12, upper = false, gap = 0.28, fill = 0.94 } = opts;
   box.classList.add('kk-lyric');
@@ -383,6 +398,13 @@ export function lyric(box, line, opts = {}) {
     if (i < words.length - 1) s.style.marginRight = gap + 'em';
     return s;
   });
+  // the hero and any loaded word in a contrasting face (set before the fit, so the shrink below counts it)
+  const mix = opts.mix === false ? null : mixFace(family);
+  if (mix) spans.forEach((s, i) => {
+    if (i !== hero && !line?.kw?.[i]) return;
+    s.classList.add('mix');
+    Object.assign(s.style, { fontFamily: mix[0], fontWeight: mix[1], fontStyle: mix[2], letterSpacing: mix[3] });
+  });
   // word gaps and real glyphs can wrap wider than the measure: shrink to fit
   // (with the words held still, so an entrance offset doesn't count as overflow)
   const shrink = () => {
@@ -403,6 +425,9 @@ export function lyric(box, line, opts = {}) {
       box.style.fontSize = size + 'px';
       shrink();
     }, () => {});
+  }
+  if (mix && document.fonts && !document.fonts.check(`${mix[2]} ${mix[1]} 40px ${mix[0]}`)) {
+    document.fonts.load(`${mix[2]} ${mix[1]} 40px ${mix[0]}`).then(() => { if (box.isConnected) shrink(); }, () => {});
   }
   let lit = -1;
   return {
