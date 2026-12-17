@@ -275,6 +275,7 @@ css('chat-collage', `
 .sc-chat .body { position: absolute; inset: 0; z-index: -1; border-radius: 16% 13% 15% 14% / 7.6% 7% 7.4% 7.8%; --c: #161413; }
 .sc-chat .body::after { content: ''; position: absolute; inset: 1.4%; border-radius: inherit; border: 1px dashed rgba(236,227,207,.16); }
 .sc-chat .phone > .kk-tape { z-index: 3; }
+.sc-chat .mount, .sc-chat .phone > .kk-tape { display: none; } /* the phone lies on the desk itself: no paper mount, no tape */
 .sc-chat .screen { box-shadow: 0 0 0 calc(var(--w) * .006) #050505; }
 .sc-chat .note { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(38,38,42,.9); box-shadow: none; }
 .sc-chat .lk-foot i { backdrop-filter: none; background: rgba(30,30,34,.7); }
