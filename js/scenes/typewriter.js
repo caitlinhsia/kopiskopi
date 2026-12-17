@@ -248,11 +248,6 @@ css('typewriter', `
 @media (prefers-reduced-motion: reduce) { .sc-typewriter .wall .note { transition: none; } }
 `);
 css('typewriter-collage', `
-.sc-typewriter::after { background: none; }
-.sc-typewriter .world { ${WP('#6a4429')} background-image: ${WGRAIN}, repeating-linear-gradient(92deg, rgba(0,0,0,.1) 0 2px, transparent 2px 13px); }
-.sc-typewriter .lamp::before { ${WP('#2a5a46')} }
-.sc-typewriter .lamp::after { background: #fff1c2; filter: none; border-radius: 50% / 40%; opacity: .9; }
-.sc-typewriter .shadow { background: rgba(0,0,0,.28); filter: none; clip-path: ellipse(48% 34% at 50% 50%); }
 .sc-typewriter .paper { box-shadow: ${WSH}; background-image: ${WGRAIN} !important; background-blend-mode: multiply; }
 @property --tw-b { syntax: '<percentage>'; inherits: true; initial-value: 0%; }
 .sc-typewriter .paper.burning { z-index: 3; animation: kk-tw-burn 1.45s cubic-bezier(.5,0,.8,.6) forwards;
@@ -261,27 +256,7 @@ css('typewriter-collage', `
   background: radial-gradient(circle at var(--bx) var(--by), transparent var(--tw-b), #ffb43a calc(var(--tw-b) + 1%), #c2410c calc(var(--tw-b) + 3%), rgba(40,18,6,.85) calc(var(--tw-b) + 5%), rgba(90,50,20,.35) calc(var(--tw-b) + 11%), transparent calc(var(--tw-b) + 18%)); }
 @keyframes kk-tw-burn { to { --tw-b: 150%; } }
 .sc-typewriter .ember { position: absolute; z-index: 6; width: 5px; height: 5px; border-radius: 50%; background: #ffb43a; box-shadow: 0 0 8px 2px rgba(255,120,30,.8); pointer-events: none; }
-.sc-typewriter .platen { ${WP('#1d1d1d')} box-shadow: none; }
-.sc-typewriter .platen::before, .sc-typewriter .platen::after { ${WP('#3a3a3a')} box-shadow: none; }
-.sc-typewriter .lever { ${WP('#c9c6be')} box-shadow: 0 5px 5px rgba(0,0,0,.4); }
-.sc-typewriter .lever::before { ${WP('#b8b4ab')} }
-.sc-typewriter .body { ${WP('#25483a')} }
-.sc-typewriter .body::before { background: rgba(240,230,210,.35); height: 2px; }
-.sc-typewriter .body::after { content: ''; position: absolute; inset: 12px 9% 12px; clip-path: inherit; border-top: 2px dashed rgba(240,230,210,.18); }
-.sc-typewriter .spool { filter: none; }
-.sc-typewriter .badge { color: #efe0b0; text-shadow: none; font-family: 'Special Elite', 'Courier Prime', monospace; }
-.sc-typewriter .guide { background: rgba(220,230,240,.25); }
-.sc-typewriter .key { ${WP('#1b1b1b')} box-shadow: 0 0 0 4px #e8e2d2, 0 9px 0 2px rgba(0,0,0,.55); border-radius: 48% 52% 50% 50% / 50% 48% 52% 50%; }
-.sc-typewriter .key.down { box-shadow: 0 0 0 4px #e8e2d2, 0 3px 0 2px rgba(0,0,0,.55); }
-.sc-typewriter .space { ${WP('#d8d2c2')} box-shadow: 0 8px 0 rgba(0,0,0,.55); }
-.sc-typewriter .bar { background: #bdb8ad; }
-.sc-typewriter .ding { text-shadow: none; font-family: 'Permanent Marker', cursive; color: #ffe08a; }
-.sc-typewriter .dy .book { ${WP('#6e2a63')} box-shadow: ${WSH}; border-radius: 12px 9px 11px 10px; }
-.sc-typewriter .ph { ${WP('#141416')} box-shadow: ${WSH}; border-radius: 16% 14% 15% 15% / 7.6% 7% 7.4% 7.6%; }
 .sc-typewriter .ph .note .hd i { background: #2fc556; }
-.sc-typewriter .wall { ${WP('#2c2620')} background-image: ${WGRAIN}, repeating-linear-gradient(90deg, rgba(255,255,255,.035) 0 3px, transparent 3px 60px); }
-.sc-typewriter .wall::after { ${WP('#5b3e28')} box-shadow: none; }
-.sc-typewriter .wall .lights { background: radial-gradient(circle at 50% 70%, #ffe7a3 0 7%, transparent 7.5%) 0 0 / 4.2% 100% repeat-x; filter: none; }
 .sc-typewriter .wall .board { box-shadow: ${WSH}; }
 .sc-typewriter .tw-tape { position: absolute; z-index: 7; }
 /* type that reads: a heavier strike on every face, and dry rows only a little faded */
