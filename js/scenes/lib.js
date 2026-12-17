@@ -351,6 +351,7 @@ export function room(root, opts = {}) {
  *   opts: { family, weight, lineHeight, maxSize, minSize, upper, gap (em between words), fill (0-1 of box), timed }
  * Returns { spans, light(i), size }. Call light(i) from onWord.
  */
+const LYRIC_CAP = 0.075; // of the screen's short side: about 45px on a laptop window, 29px on a phone
 export function lyric(box, line, opts = {}) {
   const { family = 'sans-serif', weight = 400, lineHeight = 1.08, maxSize = 220, minSize = 12, upper = false, gap = 0.28, fill = 0.94 } = opts;
   box.classList.add('kk-lyric');
@@ -364,7 +365,10 @@ export function lyric(box, line, opts = {}) {
   const words = (upper ? text.toUpperCase() : text).split(/\s+/).filter(Boolean);
   const timed = opts.timed ?? !!line?.wordTimes?.length;
   const W = box.clientWidth * fill, H = box.clientHeight * fill;
-  let { size } = fitRows(words.join(' ') || ' ', { family, weight, maxWidth: W, maxHeight: H, maxSize, minSize, lineHeight });
+  // the scene leads, the line sits in it: never larger than a set share of the screen, however big its box
+  const cap = opts.cap ?? Math.min(window.innerWidth, window.innerHeight) * LYRIC_CAP;
+  const top = Math.min(maxSize, Math.max(minSize, cap));
+  let { size } = fitRows(words.join(' ') || ' ', { family, weight, maxWidth: W, maxHeight: H, maxSize: top, minSize, lineHeight });
   box.style.font = `${weight} ${size}px / ${lineHeight} ${family}`;
   // the line's hero: its loaded word if it has one, else its longest word (not on short lines)
   let hero = -1;
@@ -395,7 +399,7 @@ export function lyric(box, line, opts = {}) {
   if (document.fonts && !document.fonts.check(face)) {
     document.fonts.load(face).then(() => {
       if (!box.isConnected) return;
-      size = fitRows(words.join(' ') || ' ', { family, weight, maxWidth: W, maxHeight: H, maxSize, minSize, lineHeight }).size;
+      size = fitRows(words.join(' ') || ' ', { family, weight, maxWidth: W, maxHeight: H, maxSize: top, minSize, lineHeight }).size;
       box.style.fontSize = size + 'px';
       shrink();
     }, () => {});

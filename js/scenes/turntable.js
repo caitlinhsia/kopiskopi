@@ -695,7 +695,7 @@ export default function turntable(root, ctx) {
     const b = el('b', null, jkBig, ctx.track?.name || 'side a');
     b.style.fontFamily = f.family; b.style.fontWeight = f.weight; b.style.textTransform = f.upper ? 'uppercase' : 'none';
     el('i', null, jkBig, `A${trackNo} · ${ctx.track?.artists?.split(',')[0] || ''}`);
-    later(() => { let fs = jkBig.clientWidth * 0.24; b.style.fontSize = fs + 'px'; while (fs > 10 && (jkBig.scrollHeight > jkBig.clientHeight + 1 || b.scrollWidth > jkBig.clientWidth + 1)) { fs *= 0.9; b.style.fontSize = fs + 'px'; } }, 0);
+    later(() => { let fs = Math.min(jkBig.clientWidth * 0.13, Math.min(innerWidth, innerHeight) * 0.05); /* a cover title, quieter than any lyric */ b.style.fontSize = fs + 'px'; while (fs > 10 && (jkBig.scrollHeight > jkBig.clientHeight + 1 || b.scrollWidth > jkBig.clientWidth + 1)) { fs *= 0.9; b.style.fontSize = fs + 'px'; } }, 0);
     // the record inside is tucked in, then slides half out once the jacket lands
     jkVin.style.transition = 'none'; jkVin.style.setProperty('--vx', '0%'); void jkVin.offsetWidth; jkVin.style.transition = '';
     later(() => jkVin.style.setProperty('--vx', chorus ? '46%' : rand(22, 38).toFixed(0) + '%'), 260);
@@ -1041,7 +1041,7 @@ export default function turntable(root, ctx) {
     if (spell || chance(0.2)) click();
     // the camera leans in on the stereo when the words go up on its bars
     const tallNow = root.classList.contains('tall');
-    const leanTo = lineHome === 'bars' ? (tallNow ? 1.1 : 1.6) : lineHome === 'record' ? (tallNow ? 1.12 : 1.45) : 1;
+    const leanTo = lineHome === 'bars' ? (tallNow ? 1.08 : 1.3) : lineHome === 'record' ? (tallNow ? 1.08 : 1.25) : 1;
     const leanFn = lineHome === 'record' ? originAtDeck : originAtHifi;
     if (leanTo > 1 && dkZoomT === 1 && dkZoom < 1.12) { leanFn(); leanKind = lineHome; dkZoomT = leanTo; } // lean in toward the stereo, or the record
     else if (leanTo > 1 && leanKind !== lineHome) {

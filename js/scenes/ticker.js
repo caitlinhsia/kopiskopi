@@ -601,7 +601,7 @@ export default function ticker(root, ctx) {
     const words = (line.words?.length ? line.words : line.text.split(/\s+/)).slice(0, 12);
     const n = words.length, tall = tallNow();
     const cols = tall ? 2 : clamp(Math.ceil(n / 2), 1, 4), rowsN = Math.ceil(n / cols);
-    const ps = clamp(Math.min(root.clientWidth / (cols * 5.4), root.clientHeight / (rowsN * 4.4)), 14, 46);
+    const ps = clamp(Math.min(root.clientWidth / (cols * 5.4), root.clientHeight / (rowsN * 4.4)), 14, Math.min(window.innerWidth, window.innerHeight) * 0.05); // city labels on a weather map, not headlines
     const hero = heroOf(words);
     const pins = words.map((w, i) => {
       const c = i % cols, r = Math.floor(i / cols);

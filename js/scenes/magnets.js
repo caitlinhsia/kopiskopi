@@ -448,7 +448,8 @@ export default function magnets(root, ctx) {
   }
   function look(r, pad = 0.2, max = 2.4) {
     if (!r) { camS.ts = 1; camS.tx = 0; camS.ty = 0; return; }
-    const s = clamp(Math.min(W / (r.w * (1 + pad * 2)), H / (r.h * (1 + pad * 2))), 1, max);
+    // a gentle lean, never a close-up: the fridge and the kitchen stay in the shot
+    const s = clamp(Math.min(W / (r.w * (1 + pad * 2)), H / (r.h * (1 + pad * 2))), 1, Math.min(max, 1.35));
     camS.ts = s;
     camS.tx = clamp(W / 2 - s * (r.x + r.w / 2), W - s * W, 0);
     camS.ty = clamp(H / 2 - s * (r.y + r.h / 2), H - s * H, 0);
@@ -706,7 +707,7 @@ export default function magnets(root, ctx) {
       const lw = measure(words[i], `700 ${fs}px ${f.fam}`) + fs * 0.9;
       return { iw: Math.max(lw, fs * 1.7 * f.w), ih: fs * f.h * 1.05 };
     };
-    let fs = IH * 0.2, rows;
+    let fs = IH * 0.13, rows;
     for (let tries = 0; tries < 40; tries++) {
       rows = [[]]; let x = 0;
       const pd = fs * 0.62; // room for each item to bob and pop without touching its neighbour
