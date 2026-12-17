@@ -311,7 +311,7 @@ css('turntable', `
 .sc-turntable .dk .remote i.on { background: #ffe2a8; box-shadow: 0 0 6px #ffd38a; }
 `);
 css('turntable-collage', `
-.sc-turntable .tt-scraps { display: none; } /* decluttered: the turntable, the stereo and the sleeve are the show */
+.sc-turntable .tt-scraps, .sc-turntable .rig > .sleeve { display: none; } /* decluttered: the turntable, the stereo and the one sleeve are the show */
 .sc-turntable .tt-scraps { position: absolute; inset: 0 0 38% 0; pointer-events: none; }
 .sc-turntable.tall .tt-scraps { inset: 0 0 52% 0; }
 .sc-turntable .tt-scraps i { position: absolute; ${PAPER('var(--c)')} opacity: .8; }
