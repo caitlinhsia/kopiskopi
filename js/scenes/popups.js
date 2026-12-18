@@ -1284,26 +1284,25 @@ export default function popups(root, ctx) {
     const lg = el('div', 'logo', rh);
     ['k', 'o', 'p', 'i', 's'].forEach((c) => el('b', null, lg, c));
     el('span', null, rh, typed);
-    el('div', 'stat', r, `Results 1 - 10 of about ${Math.floor(rand(1, 900))},${String(Math.floor(rand(0, 999))).padStart(3, '0')} for ${typed.split(' ').slice(0, 4).join(' ')}… (0.${Math.floor(rand(12, 79))} seconds)`);
-    if (typed !== l.text) { const d = el('div', 'dym', r, 'Did you mean: '); el('i', null, d, l.text); }
+    el('div', 'stat', r, `Results 1 - 10 of about ${Math.floor(rand(1, 900))},${String(Math.floor(rand(0, 999))).padStart(3, '0')} (0.${Math.floor(rand(12, 79))} seconds)`);
+    // the line shows once, in the answer box: the stat line, title and links around it don't repeat it
     const feat = el('div', 'feat', r);
     el('small', null, feat, `${song()} — ${artist()} · lyrics`);
     const ans = el('div', 'ans', feat);
     const vh = web.view.clientHeight;
     ans.style.setProperty('--ah', vh * (typed !== l.text ? 0.3 : 0.34) + 'px');
     const p = pics();
-    const ws = l.text.split(/\s+/);
     for (let i = 0; i < 4; i++) {
       if (i === 1 && p.length) { const row = el('div', 'imgs', r); for (let k = 0; k < 4; k++) { const im = el('img', null, row); im.alt = ''; im.src = p[k % p.length]; } }
       const h = el('div', 'hit', r);
       const site = SITES[(i + l.index) % SITES.length];
-      el('a', null, h, i === 0 ? `${song()} Lyrics - ${artist()}` : i === 3 ? `${pick(SN)}'s ${song()} page!!` : `${ws.slice(0, 4).join(' ')}${pick(TAILS)}`);
+      el('a', null, h, i === 0 ? `${song()} Lyrics - ${artist()}` : i === 3 ? `${pick(SN)}'s ${song()} page!!` : `${song()}${pick(TAILS)}`);
       el('small', null, h, `http://www.${site}/`);
     }
     r.classList.add('on');
     web.hits = [...r.querySelectorAll('.hit a')];
     web.url.textContent = web.resUrl = `http://www.kopisearch.com/search?q=${encodeURIComponent(typed).slice(0, 48)}`;
-    setTitle(web, `kopisearch: ${typed.split(' ').slice(0, 3).join(' ')}`);
+    setTitle(web, 'kopisearch: results');
     const [fam, wt, lh] = pick([[WEB, 600, 1.1], [FAM, 600, 1.08], [GEORGIA, 600, 1.06], [WEB, 400, 1.1]]);
     await fontReady(fam, wt);
     if (!alive()) return;
