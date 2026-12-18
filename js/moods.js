@@ -143,6 +143,7 @@ export function createMoods() {
   layer.setAttribute('aria-hidden', 'true');
   const grade = div('grade', layer);
   const veil = div('veil', layer);
+  veil.style.display = 'none';
   document.body.append(layer);
 
   const still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -166,7 +167,10 @@ export function createMoods() {
   const tint = (bg, peak, hold, mode = 'normal') => {
     veil.style.background = bg;
     veil.style.mixBlendMode = mode;
-    play(veil, [{ opacity: 0 }, { opacity: peak, offset: 0.15 }, { opacity: peak, offset: 0.7 }, { opacity: 0 }], { duration: hold, easing: 'ease-in-out' });
+    veil.style.display = '';
+    const a = play(veil, [{ opacity: 0 }, { opacity: peak, offset: 0.15 }, { opacity: peak, offset: 0.7 }, { opacity: 0 }], { duration: hold, easing: 'ease-in-out' });
+    // once faded out the wash is taken away: left in place, a blended full-screen layer costs every frame even when invisible
+    a.finished.then(() => { if (veil.getAnimations().every((x) => x === a || x.playState === 'finished')) { veil.style.display = 'none'; veil.style.mixBlendMode = 'normal'; } }, () => {});
   };
   const nudge = (frames, opts) => { if (root && !still.matches) play(root, frames, typeof opts === 'number' ? { duration: opts } : opts); };
 

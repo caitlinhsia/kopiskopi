@@ -62,7 +62,7 @@ css('magnets', `
 .sc-magnets .kettle { position: absolute; bottom: 100%; width: 32%; aspect-ratio: 1; border-radius: 40% 40% 12% 12%; background: linear-gradient(90deg, #7f8b91, #e6ecef 40%, #8b979d); }
 .sc-magnets .kettle::after { content: ''; position: absolute; right: -24%; top: 30%; width: 34%; height: 14%; background: #7f8b91; border-radius: 0 40% 40% 0; rotate: -24deg; }
 .sc-magnets .mug { position: absolute; bottom: 100%; width: 16%; aspect-ratio: .9; border-radius: 0 0 26% 26%; background: #c4161c; }
-.sc-magnets .fridge { position: absolute; transform-style: preserve-3d; }
+.sc-magnets .fridge { position: absolute; /* flat, with its own perspective: the doors still swing in depth, but the fridge and everything on its shelves are no longer depth-sorted together every frame */ transform-style: flat; perspective: 2600px; perspective-origin: 30% 40%; }
 .sc-magnets .shadow { position: absolute; left: -4%; right: -4%; bottom: -2%; height: 6%; background: radial-gradient(ellipse at 50% 50%, rgba(0,0,0,.55), transparent 72%); }
 .sc-magnets .body { position: absolute; inset: 0; border-radius: calc(var(--fw) * .03); background: linear-gradient(90deg, #aab3b6, #e3e8e9 8%, #eef1f1 50%, #d3d9db 92%, #9da7aa);
   box-shadow: 0 30px 60px -20px rgba(0,0,0,.7), inset 0 0 0 1px rgba(0,0,0,.15); }
