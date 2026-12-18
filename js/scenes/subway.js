@@ -86,7 +86,7 @@ css('subway', `
 .sc-subway .win canvas { position: absolute; inset: 0; width: 100%; height: 100%; will-change: transform; }
 .sc-subway .win::after { content: ''; position: absolute; inset: 0; background: linear-gradient(115deg, rgba(255,255,255,.1), transparent 30%, transparent 70%, rgba(255,255,255,.05)); pointer-events: none; }
 .sc-subway .mullion { position: absolute; top: 0; bottom: 0; left: 50%; width: calc(var(--u) * 1.4); translate: -50% 0; background: linear-gradient(90deg, #2c2f33, #5b6067, #2c2f33); z-index: 3; }
-.sc-subway .refl { position: absolute; inset: 8% 6%; z-index: 2; color: rgba(235,240,255,.82); --ghost: .0; --gblur: 6px; text-shadow: 0 0 .3em rgba(160,190,255,.4); mix-blend-mode: screen; }
+.sc-subway .refl { position: absolute; inset: 8% 6%; z-index: 2; color: rgba(235,240,255,.82); --ghost: .0; --gblur: 0px; text-shadow: 0 0 .3em rgba(160,190,255,.4); }
 .sc-subway .refl .lw { transition: opacity .5s ease-out, filter .6s ease-out; }
 .sc-subway .fog { position: absolute; inset: 0; z-index: 2; opacity: 0; transition: opacity 1.2s ease; pointer-events: none; overflow: hidden;
   background: radial-gradient(circle at 18% 30%, rgba(255,255,255,.5) 0 .25vmin, transparent .35vmin) 0 0 / 7vmin 6vmin,
@@ -97,7 +97,7 @@ css('subway', `
   animation: kk-sub-rain 1.1s linear infinite; opacity: .35; }
 @keyframes kk-sub-rain { to { transform: translateY(50%); } }
 .sc-subway .win.fogged .fog { opacity: 1; }
-.sc-subway .win.fogged .refl { mix-blend-mode: normal; color: rgba(12,16,26,.9) !important; text-shadow: 0 0 .06em rgba(12,16,26,.55), 0 0 .3em rgba(12,16,26,.25); transform: none !important; }
+.sc-subway .win.fogged .refl { color: rgba(12,16,26,.9) !important; text-shadow: 0 0 .06em rgba(12,16,26,.55), 0 0 .3em rgba(12,16,26,.25); transform: none !important; }
 .sc-subway .win.fogged .refl .lw { position: relative; transition: clip-path .42s cubic-bezier(.4,0,.2,1), opacity .1s; clip-path: inset(-20% -5% -40% -5%); }
 .sc-subway .win.fogged .refl .lw.wait { opacity: 1; filter: none; clip-path: inset(-20% 105% -40% -5%); }
 .sc-subway .win.fogged .refl .lw:nth-child(3n+1):not(.wait)::after { content: ''; position: absolute; left: 45%; top: 82%; width: .07em; height: 0; border-radius: 0 0 .05em .05em; background: rgba(12,16,26,.55); animation: kk-sub-drip 2.6s .5s ease-in forwards; }
@@ -121,9 +121,9 @@ css('subway', `
 
 /* ---- the platform view */
 .sc-subway .car, .sc-subway .pv { transition: opacity .55s ease, transform .9s cubic-bezier(.22,1,.36,1), filter .55s; }
-.sc-subway .car.off { opacity: 0; transform: scale(1.12); pointer-events: none; }
+.sc-subway .car.off { opacity: 0; transform: scale(1.12); pointer-events: none; visibility: hidden; transition: opacity .55s ease, transform .9s cubic-bezier(.22,1,.36,1), visibility 0s .6s; }
 .sc-subway .pv { position: absolute; inset: 0; overflow: hidden; background: #0d0b0a; z-index: 2; }
-.sc-subway .pv.off { opacity: 0; transform: scale(.94); filter: blur(6px); pointer-events: none; }
+.sc-subway .pv.off { opacity: 0; transform: scale(.94); pointer-events: none; visibility: hidden; transition: opacity .55s ease, transform .9s cubic-bezier(.22,1,.36,1), visibility 0s .6s; }
 .sc-subway .pv .wall { position: absolute; left: 0; right: 0; top: 0; height: 74%;
   background: repeating-linear-gradient(90deg, rgba(0,0,0,.2) 0 1px, transparent 1px 5%), repeating-linear-gradient(rgba(0,0,0,.2) 0 1px, transparent 1px 7%), linear-gradient(#bdb6a3, #a39b86); }
 .sc-subway .pv .wall::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 60% 70% at 50% 35%, rgba(255,230,180,.18), rgba(10,8,6,.72) 80%); }
@@ -170,16 +170,16 @@ css('subway', `
 .sc-subway .pv .state { display: flex; gap: calc(var(--cell) * .4); align-items: center; margin-top: calc(var(--cell) * .35); color: #8b9099; font: 500 calc(var(--cell) * .34) ${MONO}; letter-spacing: .14em; text-transform: uppercase; }
 .sc-subway .pv .lamp { width: calc(var(--cell) * .3); height: calc(var(--cell) * .3); border-radius: 50%; background: #3a2c10; }
 .sc-subway .pv .lamp.on { background: #ffb21e; box-shadow: 0 0 calc(var(--cell) * .3) #ffb21e; }
-.sc-subway .pv canvas.crowd { position: absolute; inset: 0; z-index: 6; pointer-events: none; will-change: transform; }
+.sc-subway .pv canvas.crowd { position: absolute; inset: auto 0 0 0; height: 40% !important; z-index: 6; pointer-events: none; will-change: transform; }
 .sc-subway.tall .pv .trow { grid-template-columns: 4.5em 1fr 2.4em; } .sc-subway.tall .pv .trow .rem { display: none; }
 `);
 
 css('subway-x', `
-.sc-subway .car.dim { filter: brightness(.45) saturate(.8) blur(2px); }
+.sc-subway .car.dim { filter: brightness(.45) saturate(.8); } /* no blur: a blurred carriage that keeps moving is redrawn whole every frame */
 .sc-subway .ov { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
 .sc-subway .pv .wall { background: repeating-linear-gradient(90deg, rgba(0,0,0,.2) 0 1px, transparent 1px 5%), repeating-linear-gradient(rgba(0,0,0,.2) 0 1px, transparent 1px 7%), linear-gradient(var(--tile, #bdb6a3), var(--tile2, #a39b86)); transition: background .6s; }
-.sc-subway .pv .rig, .sc-subway .pv .wall, .sc-subway .pv .trn { transition: filter .5s, opacity .5s; }
-.sc-subway .pv.tvmode .rig, .sc-subway .pv.tvmode .wall, .sc-subway .pv.tvmode .trn { filter: brightness(.78); } /* the platform stays in view around the machine */
+.sc-subway .pv::after { content: ''; position: absolute; inset: 0; z-index: 6; background: rgba(0,0,0,.22); opacity: 0; transition: opacity .5s; pointer-events: none; }
+.sc-subway .pv.tvmode::after { opacity: 1; } /* the platform dims around the machine with a plain shade, not a filter: a filtered layer with a train moving in it is redrawn whole every frame */
 
 /* ticket machine */
 .sc-subway .tvm { position: absolute; left: 50%; top: 14%; bottom: 22%; width: min(42%, 64vh); translate: -50% 0; z-index: 7; display: flex; flex-direction: column; gap: 2%; padding: 2.2%;
@@ -285,7 +285,7 @@ css('subway-collage', `
 .sc-subway .adw { position: relative; height: 62%; }
 .sc-subway .adw .ad { height: 100%; }
 .sc-subway.tall .adw { display: none; }
-.sc-subway .ad .pic { filter: contrast(1.1) saturate(.9); }
+/* the ad photos are shown as they are: a filter here re-rendered them every frame as the carriage rocked */
 .sc-subway .ad::after { background: linear-gradient(transparent 50%, rgba(0,0,0,.7)); }
 .sc-subway .kk-tape { z-index: 8; }
 .sc-subway .notice { position: absolute; z-index: 5; background: #f5f0e2 var(--gr); color: #15130f; box-shadow: .3vmin .6vmin 1vmin rgba(0,0,0,.4); --ghost: .2; --hero: #c2125f; }
@@ -355,6 +355,13 @@ export default function subway(root, ctx) {
   const lamp = el('div', 'lamp', status);
   const statusTxt = el('span', '', status, 'On time');
   const crowd = canvas(pv, 'crowd');
+  // people only walk in the bottom strip, so the canvas covers just that strip: far fewer pixels redrawn each frame
+  crowd.onResize = () => {
+    const { cv, g, w, h, dpr } = crowd;
+    cv.height = Math.ceil(h * 0.4 * dpr);
+    g.setTransform(dpr, 0, 0, dpr, 0, -h * 0.6 * dpr);
+  };
+  let crowdAcc = 0;
   let cols = 16, rows = 3, nTimes = 3, cells = [], wordCells = [], flipClock = 0, plat = Math.floor(rand(1, 9));
   const history = [], active = new Set();
   const mkPerson = (x) => ({ x, dir: chance(0.5) ? 1 : -1, v: rand(0.03, 0.07), s: rand(0.75, 1.3), ph: rand(6), bag: chance(0.4), shade: Math.floor(rand(4, 14)) });
@@ -450,8 +457,10 @@ export default function subway(root, ctx) {
     renderTimes();
   }
   function drawCrowd(dt) {
+    // walking reads fine at 30 frames a second, and it halves the redraws
+    crowdAcc += dt; if (crowdAcc < 1 / 32) return; dt = crowdAcc; crowdAcc = 0;
     const { g, w, h } = crowd;
-    g.clearRect(0, 0, w, h);
+    g.clearRect(0, h * 0.6, w, h * 0.4);
     if (still || !w) return;
     // passengers as cut-paper figures: coat, legs on pins, a head, a bag; a soft paper shadow under each
     const poly = (pts, cx, base, H) => { g.beginPath(); pts.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](cx + x * H, base - y * H)); g.closePath(); g.fill(); };
@@ -1048,7 +1057,8 @@ export default function subway(root, ctx) {
       station.style.transform = `translateX(${(stationX * 100).toFixed(1)}%)`;
       if (!still) {
         const rock = Math.sin(sway * 2.1) * 0.12 * speed + Math.sin(sway * 5.3) * 0.05 * speed;
-        car.style.transform = `rotate(${rock.toFixed(3)}deg) translateY(${(bump * 0.25 + Math.abs(Math.sin(sway * 9)) * 0.08 * speed).toFixed(3)}%)`;
+        // a sideways sway reads as the same rocking, and unlike a rotation it moves the carriage without resampling it
+        car.style.transform = `translate3d(${(rock * 2).toFixed(3)}%, 0, 0) translateY(${(bump * 0.25 + Math.abs(Math.sin(sway * 9)) * 0.08 * speed).toFixed(3)}%)`;
         // straps swing against the acceleration, and with the rocking
         for (const s of straps) {
           const force = -accel * 9 + Math.sin(sway * 2.1 + s.i * 0.4) * 3 * speed + bump * (s.i % 2 ? 2 : -2);
