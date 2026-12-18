@@ -281,7 +281,7 @@ css('turntable', `
   transition: translate .45s cubic-bezier(.2,.8,.2,1), scale .45s cubic-bezier(.2,.8,.2,1), filter .45s; box-shadow: 0 -2px 6px rgba(0,0,0,.35), inset 0 0 0 1px rgba(255,255,255,.08);
   container-type: inline-size; background: #222 center / cover; color: #fff; }
 .sc-turntable .dk .crate .slv::after { content: ''; position: absolute; inset: 0; background: linear-gradient(120deg, rgba(255,255,255,.16), transparent 40%), linear-gradient(transparent 70%, rgba(0,0,0,.3)); pointer-events: none; }
-.sc-turntable .dk .crate .slv .t { position: absolute; left: 8%; right: 8%; top: 9%; height: 54%; display: flex; align-items: flex-start; overflow: hidden; line-height: 1.02; overflow-wrap: normal; word-break: normal; hyphens: none; }
+.sc-turntable .dk .crate .slv .t { position: absolute; left: 8%; right: 8%; top: 9%; height: 40%; display: flex; align-items: flex-start; overflow: hidden; line-height: 1.02; overflow-wrap: normal; word-break: normal; hyphens: none; }
 .sc-turntable .dk .crate .slv .m { position: absolute; left: 8%; right: 8%; bottom: 7%; display: flex; justify-content: space-between; font: 500 5.4cqw/1 'DM Mono', monospace; letter-spacing: .12em; text-transform: uppercase; opacity: .8; }
 .sc-turntable .dk .crate .slv.art .t { top: auto; bottom: 18%; height: auto; max-height: 46%; padding: 3% 5%; background: rgba(0,0,0,.62); left: 0; right: 0; }
 .sc-turntable .dk .crate .slv.ring::before { content: ''; position: absolute; right: -28%; bottom: -28%; width: 80%; aspect-ratio: 1; border-radius: 50%; background: repeating-radial-gradient(circle, #111 0 2px, #1d1d1d 2px 4px); box-shadow: 0 0 0 4cqw rgba(0,0,0,.15); }
@@ -526,6 +526,11 @@ export default function turntable(root, ctx) {
   sleeves.reverse();
   sleeves.forEach((sv) => crate.insertBefore(sv, crate.firstChild));
   placeSleeves();
+  // the starting sleeves are sized too, once the faces load and whenever the crate changes size, so no title is cut off
+  const fitAll = () => sleeves.forEach(fitSleeve);
+  document.fonts?.ready.then(() => { if (!root.isConnected) return; fitAll(); });
+  const crateRO = new ResizeObserver(() => fitAll());
+  crateRO.observe(crate);
   /** Flips the front sleeve forward; the one behind it carries this title. */
   function flipCrate(title) {
     if (root.classList.contains('tall')) return;
@@ -1145,7 +1150,7 @@ export default function turntable(root, ctx) {
     meta: 'light',
     onBeat(b) { kick = b.bar === 0 ? 1 : 0.6; if (current?.line.isChorus) glowRing.animate([{ opacity: 0.15 + b.kick * 0.35 }, { opacity: 0.05 }], { duration: 300 }); wkApi.onBeat(b); },
     onWord({ index, word }) { said = index; lyr?.light(index); phone.word?.(index); vfdWord(index); if (eqMode && station === 'dk') setMask(clean(word)); },
-    destroy() { lseq.cancel(); ro.disconnect(); cv.destroy(); vAnim?.cancel(); wkApi.destroy(); timers = []; for (const a of anims) a.cancel(); },
+    destroy() { lseq.cancel(); ro.disconnect(); crateRO.disconnect(); cv.destroy(); vAnim?.cancel(); wkApi.destroy(); timers = []; for (const a of anims) a.cancel(); },
     onTrack(track) {
       layWall();
       trackNo = (trackNo % 6) + 1;
