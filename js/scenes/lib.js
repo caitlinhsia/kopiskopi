@@ -405,6 +405,9 @@ export function lyric(box, line, opts = {}) {
     s.classList.add('mix');
     Object.assign(s.style, { fontFamily: mix[0], fontWeight: mix[1], fontStyle: mix[2], letterSpacing: mix[3] });
   });
+  // a word in another face is often taller than its neighbours: give the rows room so they never touch
+  if (box.querySelector('.mix')) box.style.lineHeight = String(Math.max(lineHeight + 0.1, 1.14));
+  else if (lineHeight < 1.04 && words.length > 3) box.style.lineHeight = '1.04';
   // word gaps and real glyphs can wrap wider than the measure: shrink to fit
   // (with the words held still, so an entrance offset doesn't count as overflow)
   const shrink = () => {
