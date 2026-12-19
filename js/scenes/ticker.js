@@ -92,7 +92,7 @@ css('ticker', `
 .sc-ticker .strip .mk .up { color: #5bd58a; } .sc-ticker .strip .mk .dn { color: #ff6b6b; }
 .sc-ticker .crawl { position: absolute; left: 0; right: 0; bottom: 4%; height: 7%; min-height: 34px; z-index: 6; background: #f4c400; color: #0b1220; display: flex; align-items: center; overflow: hidden; }
 .sc-ticker .crawl .lab { flex: none; height: 100%; display: grid; place-items: center; padding: 0 1em; background: #0b1220; color: #f4c400; font: 700 clamp(13px, 2.2vmin, 22px) ${STRAP}; letter-spacing: .08em; z-index: 1; }
-.sc-ticker .crawl .belt { white-space: nowrap; font: 700 clamp(14px, 2.6vmin, 26px) ${HEAD}; padding-left: 100%; }
+.sc-ticker .crawl .belt { white-space: nowrap; font: 700 clamp(14px, 2.6vmin, 26px) ${HEAD}; padding-left: 1.2em; }
 .sc-ticker .crawl .belt span::after { content: ''; display: inline-block; width: .45em; height: .45em; margin: 0 1.2em; background: #d6202a; rotate: 45deg; vertical-align: middle; }
 .sc-ticker .sting { position: absolute; inset: 0; z-index: 8; overflow: hidden; pointer-events: none; }
 .sc-ticker .sting .sw { position: absolute; left: -20%; right: -20%; height: 34%; top: 33%; background: linear-gradient(90deg, #8e0c13, #e0242e 40%, #ff5a5a 50%, #e0242e 60%, #8e0c13); transform: skewY(-6deg); box-shadow: 0 0 6vmin rgba(224,36,46,.6); }
@@ -300,6 +300,14 @@ css('ticker-seg', `
 .sc-ticker .stadium .burst { position: absolute; width: 1px; height: 1px; pointer-events: none; }
 .sc-ticker .stadium .burst i { position: absolute; left: 0; top: 0; width: .55vmin; height: .55vmin; border-radius: 50%; background: var(--c); box-shadow: 0 0 1vmin var(--c); }
 .sc-ticker.tall .stadium .screen { width: 88%; top: 14%; }
+.sc-ticker .stadium .haze { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(70% 40% at 50% 50%, color-mix(in srgb, var(--accent, #7f8cff) 34%, transparent), transparent 72%), linear-gradient(transparent 45%, rgba(140,130,220,.2) 68%, transparent 88%); }
+.sc-ticker .stadium .crowd { position: absolute; left: 0; right: 0; bottom: 10.5%; width: 100%; height: 30%; z-index: 2; pointer-events: none; overflow: visible; }
+.sc-ticker.tall .stadium .crowd { height: 24%; }
+.sc-ticker .stadium::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 11%; z-index: 2; background: #020206; }
+.sc-ticker .stadium .crowd .bd { fill: #020206; }
+.sc-ticker .stadium .crowd .rim { fill: none; stroke: color-mix(in srgb, var(--accent, #9aa8ff) 60%, #fff); stroke-width: 2.2; stroke-linecap: round; opacity: .5; }
+.sc-ticker .stadium .crowd .ph rect { fill: #eaf2ff; stroke: rgba(220,235,255,.28); stroke-width: 7; paint-order: stroke; }
+.sc-ticker .stadium .crowd .cg { transform-box: view-box; transform-origin: 50% 100%; }
 `);
 
 
@@ -475,10 +483,13 @@ export default function ticker(root, ctx) {
     // the crawl carries the rest of the night's news: the lyric only ever lives in one place
     const who = ctx.track?.artists || 'The band', song = ctx.track?.name || 'the single';
     const heads = [`${who} fans queue round the block`, `“${song}” climbs the charts again`, 'Kopi prices steady for a third week', 'Last train running on time, officials say', 'Rain expected after midnight', 'Uncle’s Corner stays open late', `Encore confirmed for ${who}`, 'Harbour Road lanterns switched on early', 'Night bazaar breaks attendance record'];
-    heads.sort(() => Math.random() - 0.5).slice(0, 6).forEach((t) => el('span', '', belt, t));
+    // two copies back to back, so the belt loops without a gap and is never empty
+    const six = heads.sort(() => Math.random() - 0.5).slice(0, 6);
+    for (let k = 0; k < 2; k++) six.forEach((t) => el('span', '', belt, t));
     beltAnim?.cancel();
-    const w = belt.scrollWidth;
+    const w = belt.scrollWidth / 2;
     beltAnim = belt.animate([{ transform: 'translateX(0)' }, { transform: `translateX(${-w}px)` }], { duration: w * 9, iterations: Infinity });
+    beltAnim.currentTime = Math.random() * w * 9;
   }
   function fillMarket() {
     mk.textContent = '';
@@ -673,6 +684,31 @@ export default function ticker(root, ctx) {
         Object.assign(d.style, { left: rand(0, 100) + '%', top: y + '%', opacity: (0.45 + (y - 52) / 80).toFixed(2), scale: (0.6 + (y - 52) / 60).toFixed(2) });
       }
       if (!still) groups.forEach((g, k) => anim(g, [{ transform: 'translateX(0)' }, { transform: `translateX(${[-5, 4, -3][k]}px)` }], { duration: 1100 + k * 260, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' }));
+      // haze and stage glow under the screen, then the front rows in silhouette, some with phones up
+      el('div', 'haze', e);
+      const NS = 'http://www.w3.org/2000/svg';
+      const sv = document.createElementNS(NS, 'svg');
+      sv.setAttribute('class', 'crowd'); sv.setAttribute('viewBox', '0 0 1000 220'); sv.setAttribute('preserveAspectRatio', 'xMidYMax slice');
+      let body = '', rims = '', glows = '';
+      for (let row = 0; row < 2; row++) {
+        const base = row ? 220 : 196, sc = row ? 1.25 : 0.9;
+        for (let x = rand(-20, 10); x < 1030; x += rand(30, 46) * sc) {
+          const h = rand(0.9, 1.12) * sc, hy = base - 92 * h, hr = 15 * h;
+          body += `M${x - 30 * h},${base + 4}C${x - 30 * h},${hy + 40 * h} ${x - 22 * h},${hy + 26 * h} ${x},${hy + 24 * h}C${x + 22 * h},${hy + 26 * h} ${x + 30 * h},${hy + 40 * h} ${x + 30 * h},${base + 4}Z`;
+          body += `M${x - hr},${hy}a${hr},${hr * 1.1} 0 1,0 ${hr * 2},0a${hr},${hr * 1.1} 0 1,0 ${-hr * 2},0Z`;
+          rims += `M${x - hr * 0.8},${hy - hr * 0.55}a${hr},${hr} 0 0,1 ${hr * 1.6},0`;
+          if (chance(row ? 0.16 : 0.24)) {
+            // an arm up, a phone in the hand
+            const sx = x + (chance(0.5) ? 1 : -1) * 18 * h, tx = sx + rand(-14, 14) * h, ty = hy - rand(34, 58) * h;
+            body += `M${sx - 5 * h},${hy + 34 * h}L${tx - 4 * h},${ty + 8 * h}L${tx + 4 * h},${ty + 8 * h}L${sx + 5 * h},${hy + 34 * h}Z`;
+            body += `M${tx - 6 * h},${ty - 6 * h}h${12 * h}v${16 * h}h${-12 * h}Z`;
+            glows += `<rect x="${tx - 4.5 * h}" y="${ty - 4.5 * h}" width="${9 * h}" height="${12 * h}" rx="${1.5 * h}"/>`;
+          }
+        }
+      }
+      sv.innerHTML = `<g class="cg"><path class="bd" d="${body}"/><path class="rim" d="${rims}"/><g class="ph">${glows}</g></g>`;
+      e.appendChild(sv);
+      e.crowd = sv.firstChild;
       e.screen = el('div', 'screen', e);
       el('div', 'stamp', e, `● LIVE · ${pick(['THE STADIUM', 'NATIONAL STADIUM', 'OUTSIDE THE ARENA', 'BAY FRONT STAGE'])}`);
     }
@@ -933,7 +969,7 @@ export default function ticker(root, ctx) {
     meta: 'none',
     onLine(l) { said = -1; return onLine(l); },
     onWord({ index }) { said = index; lyr?.light(index); nod = 1; keepIn(); },
-    onBeat(b) { if (b.bar === 0) anim(live, [{ filter: 'brightness(1.6)' }, { filter: 'brightness(1)' }], 300); if (segKind === 'stadium' && (b.bar === 0 || (b.level > 0.7 && chance(0.4)))) firework(); },
+    onBeat(b) { if (b.bar === 0) anim(live, [{ filter: 'brightness(1.6)' }, { filter: 'brightness(1)' }], 300); if (segKind === 'stadium' && seg?.crowd && !still) anim(seg.crowd, [{ transform: 'translateY(0)' }, { transform: `translateY(${b.bar === 0 ? -9 : -4}px)`, offset: 0.3 }, { transform: 'translateY(0)' }], { duration: 320, easing: 'ease-out' }); if (segKind === 'stadium' && (b.bar === 0 || (b.level > 0.7 && chance(0.4)))) firework(); },
     onTick({ dt }) {
       if (!dt) return;
       sc += dt;
