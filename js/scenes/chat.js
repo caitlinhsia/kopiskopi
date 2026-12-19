@@ -55,6 +55,10 @@ css('chat', `
 .sc-chat .msg.kk-lyric { display: block; overflow: visible; text-align: left; }
 .sc-chat .msg .lw { display: inline; white-space: normal; transition: opacity .2s; }
 .sc-chat .msg .lw.wait { opacity: .1; transform: translateY(.18em) scale(.92); }
+.sc-chat .msg.lead { font-size: 1.3em; font-weight: 600; letter-spacing: -.02em; line-height: 1.16; max-width: 84%; }
+.sc-chat .msg.lead.f-hand { font-size: 1.62em; } .sc-chat .msg.lead.f-type { font-weight: 400; } .sc-chat .msg.lead.f-serif { font-weight: 600; }
+.sc-chat .msg.was { opacity: .5; transition: opacity .6s; }
+.sc-chat .msg.old.pic { width: 46%; }
 .sc-chat .msg.big { background: none !important; font-size: 2.4em; padding: 0; line-height: 1.1; }
 .sc-chat .msg.big::before, .sc-chat .msg.big::after { display: none; }
 .sc-chat .msg.pic { padding: 0; overflow: hidden; width: 58%; aspect-ratio: 1; background-color: #222 !important; background-size: cover; background-position: center; border-radius: 1em; }
@@ -330,6 +334,10 @@ css('chat-collage', `
 .sc-chat .ct-abc { position: absolute; right: 1%; top: 18%; bottom: 8%; display: flex; flex-direction: column; justify-content: space-between; font-size: .42em; color: #14a3a0; font-weight: 600; }
 .sc-chat .ct-card { position: absolute; inset: 0; background: linear-gradient(#2c2c30, #000 50%); display: flex; flex-direction: column; align-items: center; padding-top: calc(var(--w) * .2); text-align: center; }
 .sc-chat .ct-card .cd-name { font-size: 1.5em; }
+.sc-chat .ct-card .cd-acts { align-self: stretch; }
+.sc-chat .ct-card .cd-f { align-self: stretch; text-align: left; }
+.sc-chat .cd-pics .strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: .25em; margin-top: .25em; }
+.sc-chat .cd-pics .strip i { aspect-ratio: 1; border-radius: .35em; background: #333 center / cover no-repeat; }
 @media (prefers-reduced-motion: reduce) { .sc-chat .scrap { transition: none; } }
 `);
 
@@ -649,14 +657,33 @@ export default function chat(root, ctx) {
     // an opened thread has a bit of history already
     if (c.list.children.length) return;
     const s = el('div', 'stamp', c.list); s.innerHTML = `<b>${pick(['Yesterday', 'Sat', 'Thu', 'Today'])}</b> ${timeNow()}`;
-    const k = Math.floor(rand(1, 3));
+    const k = Math.floor(rand(4, 7));
+    const used = new Set();
+    let extras = 0, side = chance(0.5) ? 'me' : 'in';
     for (let i = 0; i < k; i++) {
-      const side = chance(0.5) ? 'me' : 'in';
+      if (i && chance(0.55)) side = side === 'me' ? 'in' : 'me';
+      if (i === 3 && chance(0.6)) { const st = el('div', 'stamp', c.list); st.innerHTML = `<b>Today</b> ${timeNow()}`; }
       const r = el('div', `row ${side} new`, c.list);
       if (c.group && side === 'in') { const m = pick(c.members); el('div', 'from', r, m.name); r.classList.add('grp'); }
-      // old lines from earlier in the song, never the ones on screen right now
-      const past = history.slice(0, -3).filter((h) => h !== c.name);
-      el('div', 'msg tail', r, past.length && chance(0.5) ? pick(past) : pick(ASIDES));
+      const roll = Math.random();
+      const img = covers.length ? pick(covers) : ctx.track?.artUrl;
+      if (extras < 2 && roll < 0.16 && img) {
+        // a photo someone sent earlier
+        const ph = el('div', 'msg pic old', r); ph.style.backgroundImage = `url("${img}")`; extras++;
+      } else if (extras < 2 && roll < 0.3) {
+        // an old voice note, already played
+        const v = el('div', 'msg tail voice old', r);
+        icon(v, 'pl', 'M7 4.5v15l12.5-7.5z');
+        const bars = el('div', 'bars', v);
+        for (let j = 0; j < 22; j++) el('i', null, bars).style.height = `${Math.round(22 + 70 * Math.abs(Math.sin(j * 2.3 + k) * Math.cos(j * 0.7)))}%`;
+        el('span', null, v, `0:${String(Math.floor(rand(4, 48))).padStart(2, '0')}`); extras++;
+      } else {
+        // old chatter; never a lyric, so the song's lines only ever appear once, as they're sung
+        let t = pick(ASIDES); for (let n = 0; n < 6 && used.has(t); n++) t = pick(ASIDES);
+        used.add(t);
+        const m = el('div', 'msg tail', r, t);
+        if (chance(0.18)) { const tp = el('div', 'tap heart', m); icon(tp, 'h', 'M12 21s-7.5-4.6-9.6-9.1C.9 8.6 3 5 6.4 5c2 0 3.4 1.1 4.1 2.3h3C14.2 6.1 15.6 5 17.6 5 21 5 23.1 8.6 21.6 11.9 19.5 16.4 12 21 12 21z'); }
+      }
     }
     c.lastSide = null; c.lastRow = null;
   }
@@ -738,7 +765,10 @@ export default function chat(root, ctx) {
     const r = row(side, from);
     const face = !line || big ? '' : pick(['', '', '', ' f-round', ' f-serif', ' f-hand', ' f-type']);
     const sms = side === 'me' && chance(0.12) ? ' sms' : '';
-    const b = el('div', `msg tail kk-lyric${big ? ' big' : ''}${face}${sms}${effect === 'ink' ? ' ink' : ''}`);
+    const b = el('div', `msg tail kk-lyric${big ? ' big' : ''}${line && !big ? ' lead' : ''}${face}${sms}${effect === 'ink' ? ' ink' : ''}`);
+    if (line) root.querySelectorAll('.msg.lead:not(.was)').forEach((o) => o.classList.add('was'));
+    // a repeated line moves down to now: its older copy leaves the thread, so a line is only ever in one place
+    if (line) C.list.querySelectorAll('.msg.kk-lyric').forEach((o) => { if (o.textContent.trim() === line.text.trim()) { const orow = o.closest('.row'); if (orow && orow.querySelectorAll('.msg').length <= 1) orow.remove(); else o.remove(); } });
     const spans = line ? words(b, line, line.wordTimes?.length || effect === 'ink') : (b.textContent = text, []);
     const before = C.list.scrollHeight;
     r.insertBefore(b, r.querySelector('.mini'));
@@ -1264,6 +1294,15 @@ export default function chat(root, ctx) {
           el('div', 'cd-sub', card, pick(['mobile', 'iPhone', 'home', 'work']));
           const acts = el('div', 'cd-acts', card);
           [['message', 'msg'], ['call', 'phone'], ['video', 'video'], ['mail', 'mail']].forEach(([t, k]) => { const a = el('div', null, acts); icon(a, '', PATHS[k]); el('span', null, a, t); });
+          // a real contact page below the buttons: number, shared photos, a note
+          const f1 = el('div', 'cd-f', card); el('small', null, f1, pick(['mobile', 'iPhone'])); el('div', null, f1, `+65 9${Math.floor(rand(100, 999))} ${Math.floor(rand(1000, 9999))}`);
+          const shots = covers.length ? covers : ctx.track?.artUrl ? [ctx.track.artUrl] : [];
+          if (shots.length) {
+            const f2 = el('div', 'cd-f cd-pics', card); el('small', null, f2, `Photos · ${Math.floor(rand(12, 240))}`);
+            const strip = el('div', 'strip', f2);
+            for (let j = 0; j < 4; j++) { const t = el('i', null, strip); t.style.backgroundImage = `url("${shots[j % shots.length]}")`; t.style.backgroundPosition = `${[50, 20, 80, 35][j]}% ${[50, 30, 70, 60][j]}%`; t.style.backgroundSize = `${[100, 180, 220, 150][j]}%`; }
+          }
+          const f3 = el('div', 'cd-f', card); el('small', null, f3, 'notes'); el('div', null, f3, pick(['met at the gig', 'owes me $12', 'DO NOT text after 2am', 'karaoke partner', 'from uni', 'the one with the car']));
           if (!reduce) A(card, [{ transform: 'translateX(100%)' }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)' });
           camera({ x: 0.5, y: 0.34, zoom: 1.35, zoomTall: 1.06 });
           // and the message button gets tapped, so the next line opens their thread
@@ -1481,7 +1520,6 @@ export default function chat(root, ctx) {
     const big = line.text.length <= 4 || /^[\p{Extended_Pictographic}\s]+$/u.test(line.text);
     const mine = mode === 'group' ? chance(0.25) : line.isChorus ? chance(0.6) : chance(0.42);
     const from = mode === 'group' && !mine ? pick(C.members.filter((m) => m !== C.lastFrom).length ? C.members.filter((m) => m !== C.lastFrom) : C.members) : null;
-    if (line.repeat > 0 && sent.has(line.text) && chance(0.5)) tapback(sent.get(line.text), 'x');
 
     // the chorus arriving sometimes comes with a photo of the cover
     if (line.isChorus && !line.prevLine?.isChorus && (covers.length || ctx.track?.artUrl) && chance(0.5)) {
