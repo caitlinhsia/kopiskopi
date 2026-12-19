@@ -197,8 +197,10 @@ css('ticker-seg', `
 .sc-ticker.tall .paper .body .col:last-child { display: none; }
 .sc-ticker .paper .ph { position: relative; overflow: hidden; background: #888; filter: grayscale(1) contrast(1.2); }
 .sc-ticker .paper .ph .pic { position: absolute; inset: 0; }
-.sc-ticker .paper .col { background: repeating-linear-gradient(#5b5446 0 1px, transparent 1px .9vmin); background-size: 100% .9vmin; opacity: .5; }
-.sc-ticker .paper .col::first-line { color: transparent; }
+.sc-ticker .paper .col { position: relative; z-index: 1; overflow: hidden; padding-top: .3em; color: #2a251d; font: 400 clamp(6px, 1.12vmin, 11px) / 1.32 ${SERIF}; text-align: justify; hyphens: auto; -webkit-mask: linear-gradient(#000 82%, transparent); mask: linear-gradient(#000 82%, transparent); }
+.sc-ticker .paper .col b { display: block; font: 900 clamp(9px, 1.7vmin, 16px) / 1.05 ${SERIF}; color: #16130e; margin-bottom: .25em; text-align: left; }
+.sc-ticker .paper .col i { display: block; font: 600 clamp(6px, 1vmin, 10px) ${COND}; letter-spacing: .1em; text-transform: uppercase; color: #6b6253; margin-bottom: .45em; font-style: normal; }
+.sc-ticker .paper .col p { margin: 0 0 .5em; text-indent: 1em; }
 
 /* the website */
 .sc-ticker .web { background: linear-gradient(#0d1424, #05080f); }
@@ -646,7 +648,21 @@ export default function ticker(root, ctx) {
     const body = el('div', 'body', sh);
     const ph = el('div', 'ph', body);
     artIn(el('div', 'pic', ph), { scale: 1.1 });
-    el('div', 'col', body); el('div', 'col', body);
+    // two columns of real small print: a sub-head, a byline, then copy that runs off the bottom
+    const who = ctx.track?.artists?.split(',')[0] || 'The band', song = ctx.track?.name || 'the single';
+    const STORIES = [
+      ['Crowds gather downtown', `Fans lined Harbour Road well before dusk, many singing along to “${song}” from phones held over their heads. Stall owners said they had not seen queues like it since the night market reopened. “We ran out of kopi by nine,” one said. Police described the mood as cheerful and asked drivers to avoid the area until after midnight.`],
+      ['Night train adds services', `Extra trains will run until 1am to carry people home, the operator said on Saturday. Platforms at Kopitiam Square were busy through the evening, with staff handing out maps and water. Commuters are advised to tap in early and keep to the left on escalators.`],
+      [`${who} confirms encore`, `In a short statement this afternoon, a spokesperson confirmed the set would run long. Organisers have asked for patience at the gates and reminded ticket holders that re-entry is not allowed. Merchandise lines were reported to stretch around two blocks.`],
+      ['Rain held off, for now', `Forecasters expect showers after midnight but say the evening should stay dry. Humidity remains high across the island, with temperatures expected to fall only slightly overnight. Umbrellas are recommended for anyone heading home late.`],
+    ].sort(() => Math.random() - 0.5);
+    for (let k = 0; k < 2; k++) {
+      const col = el('div', 'col', body);
+      el('b', null, col, STORIES[k][0]);
+      el('i', null, col, `By ${pick(['M. Tan', 'R. Lim', 'S. Kaur', 'J. Ong', 'A. Rahman'])}`);
+      el('p', null, col, STORIES[k][1]);
+      el('p', null, col, STORIES[(k + 2) % 4][1]);
+    }
     const rot = rand(-4, 4).toFixed(1);
     if (!still) anim(sh, [{ transform: 'rotate(-700deg) scale(.05)', opacity: 0 }, { transform: `rotate(${rot}deg) scale(1)`, opacity: 1 }], { duration: 900, easing: 'cubic-bezier(.2,.8,.25,1)', fill: 'forwards' });
     else sh.style.transform = `rotate(${rot}deg)`;

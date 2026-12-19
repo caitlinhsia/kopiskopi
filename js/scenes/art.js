@@ -114,6 +114,14 @@ export function artCycler(ctx, show, { every = 4, tilt = 4, alts = true } = {}) 
       if (alts && t) coversFor(t).then((list) => { if (mine === token && list.length) urls = list; });
     },
     line(line) {
+      // the cover can arrive after the track starts: pick it up on the next line instead of staying blank
+      if (!urls.length && ctx.track?.artUrl) {
+        const mine = token, t = ctx.track;
+        urls = [t.artUrl];
+        put(urls[0], look({ plain: true }), { first: true });
+        if (alts) coversFor(t).then((list) => { if (mine === token && list.length) urls = list; });
+        return;
+      }
       if (!urls.length || !line) return;
       const chorus = !!line.isChorus;
       since += 1;
