@@ -315,6 +315,9 @@ css('popups', `
 .sc-popups .bat::after { content: ''; position: absolute; right: -5px; top: 25%; height: 50%; width: 3px; background: #17220f; }
 .sc-popups .bat i { flex: 1; background: #17220f; }
 .sc-popups .msgs { position: absolute; left: .32em; right: .32em; top: 1.25em; bottom: 1.15em; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; }
+.sc-popups .pto { margin-bottom: auto; padding-bottom: .2em; border-bottom: 1px dashed rgba(23,34,15,.45); font-size: .62em; line-height: 1.15; }
+.sc-popups .pto b { display: block; font-weight: 400; letter-spacing: .04em; }
+.sc-popups .pto span { display: block; opacity: .6; }
 .sc-popups .msg { margin-top: .25em; word-wrap: break-word; flex: none; }
 .sc-popups .msg .who { display: block; font-size: .62em; letter-spacing: .06em; opacity: .85; }
 .sc-popups .msg.old { opacity: .4; font-size: .8em; }
@@ -1650,7 +1653,13 @@ export default function popups(root, ctx) {
       // each message its own look; the phone at a new angle
       const face = n > 50 ? ' f-sm' : l.isChorus && n < 26 ? ' f-big' : n < 22 ? pick(['', ' f-big', ' f-px']) : n < 40 ? pick(['', '', ' f-px']) : '';
       const align = incoming ? '' : pick(['', '', ' c-c', ' c-r']);
-      [...msgs.querySelectorAll('.msg')].forEach((o) => o.remove()); // one message on the screen: the old lines don't hang around beside it
+      [...msgs.querySelectorAll('.msg, .pto')].forEach((o) => o.remove()); // one message on the screen: the old lines don't hang around beside it
+      if (!incoming) {
+        // a real compose screen: who it's going to, and what they last said (never a lyric)
+        const to = el('div', 'pto', msgs);
+        el('b', null, to, 'To: ' + pick(['Jess', 'Mum', 'Kev', 'Bubbletea99', 'Ah Boy', 'Mei Mei', 'Darren']));
+        el('span', null, to, pick(['> u coming 2nite?', '> wat time u reach', '> call me ok', '> lol ok', '> where r u', '> miss u :(', '> ur turn to buy']));
+      }
       const m = el('div', 'msg' + (incoming ? ' in' : '') + face + align, msgs);
       if (!reduce) {
         rig.style.rotate = rand(-6, 1).toFixed(1) + 'deg';
@@ -1787,7 +1796,7 @@ export default function popups(root, ctx) {
     let w;
     if (l.isChorus) w = pick(pagerFits(l) ? ['pager', 'phone', 'mon'] : ['phone', 'mon']);
     else w = pagerFits(l) && chance(0.3) ? 'pager' : chance(0.26) ? 'phone' : 'mon';
-    if (w !== 'mon' && w === lastDev && devRun >= 1 && chance(0.6)) w = 'mon';
+    if (w !== 'mon' && w === lastDev && devRun >= 1) w = 'mon'; // the same gadget never takes two lines running
     if (devRun >= 2) w = 'mon';
     if (w === 'mon' && monRun >= 3 && chance(0.7)) w = n <= 40 ? pick(['pager', 'phone']) : 'phone';
     if (w === 'mon') { monRun++; devRun = 0; } else { devRun++; monRun = 0; lastDev = w; }
@@ -1827,6 +1836,9 @@ export default function popups(root, ctx) {
     tq.q.length = 0;
     if (last) { last.el.textContent = last.text; last = null; }
     desk.querySelectorAll('.ctx, .dragico').forEach((m) => m.remove());
+    // a repeated line moves to its new place: any older copy still up on a window, the phone or the pager goes blank
+    const norm = (t) => t.replace(/\s+/g, ' ').trim().toLowerCase();
+    if (!l.isGap) root.querySelectorAll('.kk-lyric, .msg').forEach((o) => { if (norm(o.textContent).replace(/^[^:]*:\s*/, '') === norm(l.text) || norm(o.textContent) === norm(l.text)) o.textContent = ''; });
     if (sav) { saverStop(); if (!reduce) anim(cursor, [{ translate: '0 0' }, { translate: '6px -4px' }, { translate: '0 0' }], 200); }
     if (!l.isChorus && minis.length) clearMinis();
     clock.textContent = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
@@ -1876,7 +1888,7 @@ export default function popups(root, ctx) {
     if (bsod) { bsod.remove(); bsod = null; }
     if (l.isChorus && !reduce) pile(Math.round(rand(3, 5)));
     let kind = l.isChorus ? pick(['error', 'error', 'im', 'sol', 'sol', 'amp']) : chance(0.45) ? 'web' : pick(['error', 'pad', 'copy', 'ask', 'im', 'amp', 'amp', 'dl', 'dl', 'burn', 'files', 'files', 'dial']);
-    if (kind === lastApp && APPS.includes(kind)) kind = l.isChorus ? 'error' : 'web';
+    if (kind === lastApp && kind !== 'web') kind = l.isChorus ? (kind === 'error' ? 'sol' : 'error') : 'web'; // no window twice running
     lastApp = kind;
     // now and then, a little housekeeping first: a new wallpaper, or a file dragged to the bin
     if (kind === 'web') return browse(l, alive);
