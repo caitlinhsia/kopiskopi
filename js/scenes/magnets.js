@@ -35,7 +35,15 @@ const FOOD = {
   jar:    { fam: "'Caveat', cursive", w: 1.15, h: 1.5, min: 2 },
   can:    { fam: "'Archivo Black', 'Inter Tight', sans-serif", w: 1.0, h: 1.75, min: 1, max: 4 },
   bottle: { fam: "'Playfair Display', serif", w: 0.95, h: 2.4, min: 2, max: 4 },
+  // new things on the shelves, so every chorus doesn't pull out the same cans
+  egg:     { fam: "'Gochi Hand', cursive", w: 1.25, h: 1.75, max: 5, s: 0.74 },
+  yogurt:  { fam: "'Fredoka', sans-serif", w: 1.3, h: 1.35, max: 6 },
+  takeout: { fam: "'Alfa Slab One', serif", w: 1.35, h: 1.6, min: 3, s: 0.72 },
+  orange:  { fam: "'Oswald', sans-serif", w: 1.55, h: 1.55, max: 5, s: 0.6 },
+  butter:  { fam: "'Playfair Display', serif", w: 1.6, h: 0.95, min: 3 },
 };
+// each chorus takes one shelf's worth of things, never the same set twice running
+const SHELF_SETS = [['milk', 'juice', 'can', 'jar', 'bottle'], ['egg', 'orange', 'egg'], ['yogurt', 'butter', 'jar'], ['takeout', 'bottle', 'can'], ['egg', 'yogurt', 'orange', 'butter'], ['takeout', 'milk', 'orange']];
 const SHOPS = [['GOLDEN WOK', '6123 8888'], ['LUCKY STAR', '6789 2020'], ['NONNA’S PIZZA', '6222 1010'], ['MR. KATSU', '6550 7171']];
 const DISHES = ['Hor Fun', 'Char Siew Rice', 'Mee Goreng', 'Spring Rolls (4)', 'Laksa', 'Sweet & Sour Pork', 'Fried Rice', 'Wonton Soup', 'Kung Pao Chicken', 'Chilli Crab', 'Egg Tart (2)'];
 const TUBS = [['#ffd6e0', '#c2185b', 'STRAWBERRY'], ['#d9f2e6', '#1b7a4c', 'MINT CHOC CHIP'], ['#fff1c9', '#9a6a00', 'VANILLA BEAN'], ['#e3dcff', '#5b3fc4', 'UBE SWIRL'], ['#f6e0cf', '#7a3b12', 'COOKIE DOUGH']];
@@ -217,6 +225,28 @@ css('magnets', `
 .sc-magnets .bottle .bd { filter: drop-shadow(0 .4vmin .5vmin rgba(20,30,40,.3)); }
 .sc-magnets .bottle .bd::before { background: linear-gradient(90deg, rgba(8,40,22,.95) 0%, rgba(30,120,70,.9) 22%, rgba(255,255,255,.6) 27%, rgba(30,120,70,.9) 31%, rgba(18,90,50,.92) 70%, rgba(6,34,18,.96) 100%); }
 .sc-magnets .bottle .lw { background: linear-gradient(180deg, #f8f1de, #e9dcbc); color: #2b1d0c; box-shadow: 0 0 0 1px rgba(60,40,10,.2); font-style: italic; }
+/* eggs, written on in pen */
+.sc-magnets .egg .bd { border-radius: 50% 50% 47% 47% / 60% 60% 40% 40%; background: radial-gradient(ellipse at 34% 28%, #fffdf8 0%, #f3e6d2 38%, #d9c2a2 100%); box-shadow: inset -.4vmin -.6vmin 1vmin rgba(120,80,40,.22), 0 .4vmin .6vmin rgba(20,30,40,.28); }
+.sc-magnets .egg:nth-child(3n) .bd { background: radial-gradient(ellipse at 34% 28%, #f6dcc0 0%, #d9a77a 42%, #a8724a 100%); }
+.sc-magnets .egg .lw { color: #2a2a6a; margin-top: 12%; }
+/* a yogurt pot: foil lid, a printed band */
+.sc-magnets .yogurt .bd { top: 10%; clip-path: polygon(0 0, 100% 0, 90% 100%, 10% 100%); background: linear-gradient(90deg, #e9ecef 0%, #fff 30%, #f4f6f7 60%, #d5dadd 100%); }
+.sc-magnets .yogurt .bd::before { content: ''; position: absolute; left: 0; right: 0; top: 58%; bottom: 0; background: linear-gradient(90deg, #b8186a, #ec4a98 35%, #c51f76); }
+.sc-magnets .yogurt::before { content: ''; position: absolute; left: -2%; right: -2%; top: 4%; height: 9%; border-radius: 40%; z-index: 1; background: linear-gradient(90deg, #9aa3a8, #f2f5f6 40%, #c3cacd 60%, #8e979c); box-shadow: 0 .15vmin .2vmin rgba(0,0,0,.25); }
+.sc-magnets .yogurt .lw { color: #8a0f4e; margin-top: -18%; }
+/* a takeaway box with its wire handle */
+.sc-magnets .takeout .bd { top: 16%; clip-path: polygon(0 0, 100% 0, 88% 100%, 12% 100%); background: linear-gradient(90deg, #e8e2d6, #fffdf8 35%, #f4efe4 65%, #d8d0c0); }
+.sc-magnets .takeout .bd::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 12%; background: repeating-linear-gradient(90deg, #c4161c 0 8%, transparent 8% 12%); opacity: .85; }
+.sc-magnets .takeout::before { content: ''; position: absolute; left: 28%; right: 28%; top: 0; height: 26%; border: .35vmin solid #8d959a; border-bottom: 0; border-radius: 50% 50% 0 0 / 100% 100% 0 0; }
+.sc-magnets .takeout .lw { color: #b3121a; margin-top: 8%; }
+/* an orange with its little sticker */
+.sc-magnets .orange .bd { border-radius: 50%; background: radial-gradient(circle at 34% 30%, #ffc46b 0%, #ff8a1a 34%, #e86a00 70%, #b84f00 100%); box-shadow: inset -.6vmin -.8vmin 1.2vmin rgba(120,40,0,.35), 0 .4vmin .6vmin rgba(20,30,40,.3); }
+.sc-magnets .orange .bd::before { content: ''; position: absolute; left: 47%; top: -3%; width: 9%; height: 12%; border-radius: 40%; background: #4d7a1e; rotate: 20deg; }
+.sc-magnets .orange .lw { padding: .12em .4em; border-radius: 999px; background: linear-gradient(180deg, #fff, #eaf3e0); color: #2c6a1c; box-shadow: 0 .1vmin .2vmin rgba(0,0,0,.25); }
+/* a block of butter in its foil */
+.sc-magnets .butter .bd { top: 6%; border-radius: 3px; background: linear-gradient(180deg, #fff3b0 0%, #f6dc63 45%, #e2bf3a 100%); box-shadow: inset 0 .3vmin 0 rgba(255,255,255,.5), 0 .4vmin .6vmin rgba(20,30,40,.28); }
+.sc-magnets .butter .bd::after { content: ''; position: absolute; left: 0; right: 0; top: 0; bottom: 0; background: linear-gradient(115deg, transparent 0 68%, rgba(255,255,255,.35) 68% 72%, transparent 72%); }
+.sc-magnets .butter .lw { color: #1d3f8a; font-style: italic; }
 .sc-magnets .item .sh { background: radial-gradient(closest-side, rgba(20,40,55,.5), rgba(20,40,55,0)); }
 .sc-magnets .paper .pin { width: 9%; top: -3.5%; left: 50%; }
 .sc-magnets .pad .pin { width: 11%; top: -3%; left: 82%; }
@@ -383,7 +413,7 @@ export default function magnets(root, ctx) {
 
   let txt = null, lyr = null, items = [], drawing = null, take = null, tub = null, leftover = null, listItems = [];
   const seq = sequencer();
-  let said = -1, t = 0, W = 1, H = 1, fw = 1, fh = 1, fx = 0, fy = 0, lastStyle = '', lastMode = '';
+  let said = -1, t = 0, W = 1, H = 1, fw = 1, fh = 1, fx = 0, fy = 0, lastStyle = '', lastMode = '', chorusMode = '', lastIdx = -9;
   let untilPeek = randi(6, 9);
   // the doors and the camera spring toward where they're wanted, on the song clock
   const doorS = { a: 0, v: 0, to: 0 }, frzS = { a: 0, v: 0, to: 0 };
@@ -654,10 +684,12 @@ export default function magnets(root, ctx) {
   }
 
   /* ---------- chorus: things floating in the fridge ---------- */
+  let shelfSet = SHELF_SETS[0], setIdx = -1;
   function kindFor(word) {
     const n = word.length;
-    const ok = Object.entries(FOOD).filter(([, f]) => (f.min ? n >= f.min : true) && (f.max ? n <= f.max : true)).map(([k]) => k);
-    return pick(ok);
+    const fits = (k) => { const f = FOOD[k]; return (f.min ? n >= f.min : true) && (f.max ? n <= f.max : true); };
+    const ok = shelfSet.filter(fits);
+    return pick(ok.length ? ok : Object.keys(FOOD).filter(fits));
   }
   function drop(it) {
     const e = it.e;
@@ -679,8 +711,10 @@ export default function magnets(root, ctx) {
     const maxRows = shelves.length;
     const dims = (i, fs) => {
       const f = FOOD[kinds[i]];
-      const lw = measure(words[i], `700 ${fs}px ${f.fam}`) + fs * 0.9;
-      return { iw: Math.max(lw, fs * 1.7 * f.w), ih: fs * f.h * 1.05 };
+      // some things carry small writing (an egg, an orange's sticker): the thing keeps its shape round the word
+      const k = f.s || 1, lw = measure(words[i], `700 ${fs * k}px ${f.fam}`) + fs * k * 0.9;
+      const iw = Math.max(lw * (f.s ? 1.25 : 1), fs * 1.7 * f.w);
+      return { iw, ih: f.s ? iw * (f.h / f.w) : fs * f.h * 1.05 }; // an egg stays taller than wide, an orange round
     };
     let fs = IH * 0.13, rows;
     for (let tries = 0; tries < 40; tries++) {
@@ -713,7 +747,7 @@ export default function magnets(root, ctx) {
         const bd = el('div', 'bd', e);
         const kw = l.kw?.[i];
         const lab = el('span', 'lw' + (kw ? ` kw kw-${kw}` : ''), bd, words[i]);
-        lab.style.font = `700 ${fs}px/1 ${f.fam}`;
+        lab.style.font = `700 ${fs * (f.s || 1)}px/1 ${f.fam}`;
         items.push({ e, i, x, phase: rand(0, 6.28), spin: 0, lift: 0, lit: false, born: t });
         x += iw + pd;
       });
@@ -764,6 +798,27 @@ export default function magnets(root, ctx) {
     }
     untilPeek -= 1;
     lyr = null;
+    // a new chorus picks how it plays: the food floating off the shelves (a different shelf each time),
+    // big magnets across the door, the freezer's frost, or the leftovers tub
+    // a new chorus: the last line here wasn't a chorus, or lines were skipped (At Home sends only choruses here)
+    const freshChorus = l.isChorus && (!String(lastMode).startsWith('c') || l.index !== lastIdx + 1);
+    lastIdx = l.index;
+    if (freshChorus) {
+      const opts = ['float', 'float', 'door', 'freezer', 'leftovers'].filter((m) => m !== chorusMode);
+      chorusMode = pick(opts);
+      if (chorusMode === 'float') { let k; do k = randi(0, SHELF_SETS.length - 1); while (k === setIdx && SHELF_SETS.length > 1); setIdx = k; shelfSet = SHELF_SETS[k]; }
+    }
+    if (l.isChorus && chorusMode !== 'float') {
+      if (items.length) { items.forEach((it) => drop(it)); items = []; }
+      lastMode = 'c-' + chorusMode;
+      if (chorusMode !== 'leftovers') setOpen(false);
+      if (chorusMode !== 'freezer') setFreezer(false);
+      if (chorusMode !== 'door') clearTxt();
+      if (chorusMode === 'door') await onDoor(l, alive);
+      else if (chorusMode === 'freezer') await onFreezer(l, alive);
+      else await onLeftovers(l, alive);
+      return;
+    }
     if (l.isChorus) {
       setFreezer(false);
       clearTxt();
