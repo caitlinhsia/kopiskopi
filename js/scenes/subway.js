@@ -128,6 +128,8 @@ css('subway', `
   background: repeating-linear-gradient(90deg, rgba(0,0,0,.2) 0 1px, transparent 1px 5%), repeating-linear-gradient(rgba(0,0,0,.2) 0 1px, transparent 1px 7%), linear-gradient(#bdb6a3, #a39b86); }
 .sc-subway .pv .wall::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 60% 70% at 50% 35%, rgba(255,230,180,.18), rgba(10,8,6,.72) 80%); }
 .sc-subway .pv .band { position: absolute; left: 0; right: 0; top: 76%; height: 5%; background: var(--line); }
+.sc-subway .pv .pname { transition: opacity .3s; }
+.sc-subway .pv.chalking .pname { opacity: 0; }
 .sc-subway .pv .pname { position: absolute; top: 81%; translate: 0 -50%; padding: .25em .7em; background: #f7f5ee; color: #1a1a1a; border-radius: .2em; white-space: nowrap; z-index: 1;
   font: 800 calc(var(--u) * 3.6) / 1 'Overpass', system-ui, sans-serif; box-shadow: inset 0 0 0 .14em var(--line), 0 .1em .3em rgba(0,0,0,.35); }
 .sc-subway .pv .pname::before { content: ''; display: inline-block; width: .7em; height: .7em; margin-right: .35em; border-radius: 50%; border: .14em solid var(--line); vertical-align: -.02em; }
@@ -253,7 +255,10 @@ css('subway-x', `
 .sc-subway .nws .dl { display: flex; justify-content: space-between; font: 500 clamp(9px, calc(var(--u) * 1.15), 13px) ${MONO}; letter-spacing: .1em; text-transform: uppercase; border-bottom: 1px solid #1a1712; padding-bottom: .3em; }
 .sc-subway .nws .hl { position: relative; flex: 0 0 38%; --ghost: .25; --hero: #a3121d; }
 .sc-subway .nws .cols { flex: 1; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1.6vmin; }
-.sc-subway .nws .cols i { background: repeating-linear-gradient(#5b5446 0 1px, transparent 1px .9vmin); opacity: .45; }
+.sc-subway .nws .cols .cl { overflow: hidden; min-height: 0; color: #2a251d; font: 400 clamp(6px, calc(var(--u) * 1.1), 11px) / 1.32 ${SERIF}; text-align: justify; -webkit-mask: linear-gradient(#000 80%, transparent); mask: linear-gradient(#000 80%, transparent); }
+.sc-subway .nws .cols .cl b { display: block; font: 900 clamp(8px, calc(var(--u) * 1.6), 16px) / 1.05 ${SERIF}; color: #16130e; margin-bottom: .3em; text-align: left; }
+.sc-subway .nws .cols .cl p { margin: 0; text-indent: 1em; }
+.sc-subway.tall .nws .cols { grid-template-columns: 1fr 1fr; } .sc-subway.tall .nws .cols .cl:last-child { display: none; }
 .sc-subway .nws .hand { display: none; }
 .sc-subway .grid { transition: opacity .4s; } .sc-subway .grid.aside { opacity: .4; } /* a notice on the board steps back so the line, elsewhere, leads */
 
@@ -267,6 +272,8 @@ css('subway-x', `
 .sc-subway .cap { position: absolute; left: 50%; bottom: 16%; translate: -50% 0; z-index: 9; display: flex; align-items: center; gap: .7em; max-width: 86%; padding: .6em 1em; border-radius: .5em;
   background: rgba(10,10,14,.86); color: #fff; font: 500 clamp(12px, calc(var(--u) * 1.9), 22px) / 1.25 ${SANS}; box-shadow: 0 1vmin 3vmin rgba(0,0,0,.5); }
 .sc-subway .cap svg { flex: none; width: 1.4em; height: 1.4em; fill: none; stroke: #ffd23f; stroke-width: 2; }
+/* a plain announcement moves up out of the way while something is held up in the carriage */
+.sc-subway:has(.ov > *) .cap:not(.big) { bottom: auto; top: 2.5%; }
 .sc-subway .cap.big { width: 80%; height: 26%; bottom: 10%; align-items: center; }
 .sc-subway .cap.big .cbox { position: relative; flex: 1; height: 100%; --ghost: .25; --hero: #ffd23f; }
 .sc-subway:has(.phn) .cap:not(.big) { left: 5%; translate: 0 0; max-width: 44%; }
@@ -554,7 +561,7 @@ export default function subway(root, ctx) {
   const held = new Set();
   let tq = [], over = null, tvm = null, tvmLyr = null, cap = null, city = CITIES[0], progress = null, nWords = 1, lastMode = '';
   const after = (sec, fn) => { tq.push({ t: flipClock + sec, fn }); };
-  const fontsX = useFonts('Space+Grotesk:wght@500;700', 'Permanent+Marker', 'Playfair+Display:wght@700;900', 'Caveat:wght@700');
+  const fontsX = useFonts('Space+Grotesk:wght@500;700', 'Permanent+Marker', 'Playfair+Display:wght@400;700;900', 'Caveat:wght@700');
   const wordsOf = (l) => (l.words?.length ? l.words : (l.text || '').split(/\s+/).filter(Boolean)).slice(0, 12);
   const heroOf = (ws) => { let h = -1; ws.forEach((w, i) => { if (w.replace(/\W/g, '').length >= 4 && (h < 0 || w.length > ws[h].length)) h = i; }); return h; };
   const tallNow = () => root.clientWidth < root.clientHeight;
@@ -726,7 +733,13 @@ export default function subway(root, ctx) {
     el('span', '', dl, pick(['Late edition', 'Final', 'Night extra'])); el('span', '', dl, new Date().toLocaleDateString([], { day: 'numeric', month: 'short' })); el('span', '', dl, 'Free');
     const hl = el('div', 'hl', o);
     const cols = el('div', 'cols', o);
-    for (let i = 0; i < 3; i++) el('i', '', cols);
+    const COPY = [
+      ['Last trains run late', 'Services on the Kopi Line will run until 1am tonight. Staff will be on every platform to help, and lifts at Old Market are working again after repairs this week.'],
+      ['Night bazaar packed', 'Stalls at the night bazaar sold out early as crowds stayed past eleven. Organisers thanked visitors and asked them to take rubbish home.'],
+      ['Showers after midnight', 'Light rain is expected across the city overnight, clearing by morning. Temperatures will stay warm and humid.'],
+      ['Lost: one umbrella', 'A green umbrella was left in car 7 on Thursday. It can be collected from the office at Kopitiam Square between 9 and 5.'],
+    ].sort(() => Math.random() - 0.5);
+    for (let i = 0; i < 3; i++) { const c = el('div', 'cl', cols); el('b', '', c, COPY[i][0]); el('p', '', c, COPY[i][1] + ' ' + COPY[(i + 1) % 4][1]); }
     [['-5%', '-14deg'], ['', '14deg']].forEach(([lft, r], i) => { const h = el('div', 'hand', o); h.style.rotate = r; if (i) h.style.right = '-5%'; else h.style.left = lft; });
     if (!still) anim(o, [{ transform: 'translateY(30%) rotateX(30deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 520, easing: 'cubic-bezier(.2,.9,.3,1)' });
     return lyric(hl, l, { family: SERIF, weight: 900, lineHeight: 1.06, maxSize: clamp(root.clientHeight * 0.12, 22, 120), gap: 0.2, fill: 0.97, entrance: false });
@@ -839,7 +852,9 @@ export default function subway(root, ctx) {
     if (pm === lastPlat) pm = pm === 'board' ? pick(['ticket', 'chalk']) : 'board';
     lastPlat = pm;
     if (pm === 'ticket') ticketLine(l); else hideTvm();
+    pv.classList.toggle('chalking', pm === 'chalk');
     if (pm === 'chalk') { chalkLine(l); flaps(pick(['SEE BOARD', 'SERVICE NOTICE', 'MIND THE GAP']).split(' '), false, 260, true, true); }
+    else if (pm === 'ticket') { hideChalk(); flaps(pick(['TICKETS ONLY', 'PLEASE WAIT', 'NEXT TRAIN SOON']).split(' '), false, 260, true, true); }
     else { hideChalk(); flaps(l.words, !!l.isChorus, clamp(l.duration * 0.15, 200, 500), !l.wordTimes?.length); }
     statusTxt.textContent = l.isChorus ? `Now boarding, platform ${plat}` : l.isLast ? 'Final call' : 'On time';
     // after a few lines (or when the chorus hits) the train pulls in behind the board
