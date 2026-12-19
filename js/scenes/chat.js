@@ -545,7 +545,9 @@ export default function chat(root, ctx) {
     if (reduce) return;
     const tall = isTall();
     if (focus) {
-      const s = Math.min(1.22, tall ? focus.zoomTall ?? 1.12 : focus.zoom ?? 1.4); // a lean, not a close-up: the phone in the hand stays in shot
+      // a lean, not a close-up: the whole phone stays in shot, so on a laptop (where it nearly fills the height) it barely grows
+      const fit = Math.max(1, (root.clientHeight * 0.97) / (PH || 1));
+      const s = Math.min(1.22, fit, tall ? focus.zoomTall ?? 1.12 : focus.zoom ?? 1.4);
       phone.style.transformOrigin = `${focus.x * 100}% ${focus.y * 100}%`;
       phone.style.scale = s.toFixed(3);
       const tx = tall ? 0 : (0.5 - focus.x) * PW + (NO_ECHO ? 0 : focus.dx || 0) * root.clientWidth;
