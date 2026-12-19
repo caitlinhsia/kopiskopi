@@ -253,7 +253,7 @@ css('turntable', `
 .sc-turntable .buzz { position: absolute; z-index: 5; right: 2.5%; bottom: -14%; width: clamp(180px, 21vw, 250px); aspect-ratio: .5; border-radius: 13% / 6.5%; padding: 2.6%;
   background: linear-gradient(140deg, #2c2d33, #0b0b0e 40%); box-shadow: 0 34px 60px rgba(0,0,0,.65), 0 0 0 2px #1d1d22, inset 0 0 0 1px rgba(255,255,255,.14);
   transform: translateY(170%); pointer-events: none; container-type: inline-size; }
-.sc-turntable.tall .buzz { right: auto; left: 15%; width: 70%; bottom: -32%; }
+.sc-turntable.tall .buzz { right: auto; left: 15%; width: 70%; bottom: -14%; }
 .sc-turntable .buzz .scr { position: relative; height: 100%; border-radius: 11% / 5.5%; overflow: hidden; color: #fff; text-align: center; font-family: 'Inter Tight', system-ui, sans-serif;
   background: radial-gradient(circle at 25% 15%, color-mix(in srgb, var(--accent) 60%, #fff 10%), transparent 55%), linear-gradient(165deg, color-mix(in srgb, var(--accent) 55%, #1b1626), #0e0b14); }
 .sc-turntable .buzz .clock { margin-top: 13%; font: 250 22cqw/1 'Inter Tight', system-ui, sans-serif; letter-spacing: -.03em; }
@@ -262,8 +262,8 @@ css('turntable', `
 .sc-turntable .buzz .top { display: flex; align-items: center; gap: 2.4cqw; font: 600 4.2cqw/1 'Inter Tight', system-ui, sans-serif; letter-spacing: .05em; color: rgba(18,18,22,.55); }
 .sc-turntable .buzz .top i { width: 6.4cqw; aspect-ratio: 1; border-radius: 1.7cqw; background: linear-gradient(#5ff27a, #20b445); }
 .sc-turntable .buzz .top em { margin-left: auto; font-style: normal; letter-spacing: 0; }
-.sc-turntable .buzz .note b { display: block; margin-top: 2.6cqw; font: 700 6.2cqw/1.15 'Inter Tight', system-ui, sans-serif; }
-.sc-turntable .buzz .note p { margin: 1.2cqw 0 0; font: 500 7.4cqw/1.25 'Inter Tight', system-ui, sans-serif; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+.sc-turntable .buzz .note b { display: block; margin-top: 2.6cqw; font: 700 5.4cqw/1.15 'Inter Tight', system-ui, sans-serif; }
+.sc-turntable .buzz .note p { margin: 1.2cqw 0 0; font: 600 9.8cqw/1.18 'Inter Tight', system-ui, sans-serif; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
 .sc-turntable .buzz .bar { position: absolute; left: 34%; right: 34%; bottom: 2.4%; height: 1.2cqw; border-radius: 1cqw; background: rgba(255,255,255,.8); }
 /* the J-card as a tracklist: every lyric so far is a song title */
 .sc-turntable .wk .jcard .tl { position: absolute; left: 13%; right: 5%; top: 16%; margin: 0; padding: 0; list-style: none; font: 700 clamp(11px, 1.8vmin, 15px)/1.55 'Courier Prime', monospace; color: rgba(23,23,28,.7); }
@@ -693,6 +693,7 @@ export default function turntable(root, ctx) {
     const lopts = { family: f.family, weight, lineHeight: f.lh, maxSize: Math.min(f.max, txt.clientHeight * (tallNow ? 0.34 : 0.3)), gap: f.gap, upper: f.upper, fill: 0.92 };
     txt.style.fontStyle = style;
     lyr = lyric(txt, line, lopts);
+    if (lineHome === 'sleeve') jk.classList.remove('blank'); // the cover title steps aside only once the line is printed
     txt.style.alignContent = vAlign;
     fitLiner(lyr);
     // set again from scratch once the face has loaded: a fit made in the stand-in font only ever shrinks
@@ -1000,7 +1001,7 @@ export default function turntable(root, ctx) {
     lineSeq++;
     liner.classList.toggle('quiet', phoneLine || (spell && !line.isChorus));
     liner.classList.toggle('hush', !!phoneLine); // the phone has the line: nothing readable under it
-    jk.classList.toggle('blank', lineHome !== 'sleeve');
+    if (lineHome !== 'sleeve') jk.classList.add('blank');
     // the crate gets flipped: when the words are up on the bars, the front
     // sleeve carries this line; otherwise now and then an older one
     if (!line.isGap) {
@@ -1160,6 +1161,8 @@ export default function turntable(root, ctx) {
       rings.innerHTML = '';
       current = null;
       setMask(''); eqMode = false; liner.classList.remove('quiet', 'hush');
+      // before the first line the sleeve is already a printed cover with the song's title, never a blank square
+      pressJacket(pick(Object.values(FACES)), false); jk.classList.add('blank');
       wkApi.onTrack(track);
     },
     onLine(line) {
