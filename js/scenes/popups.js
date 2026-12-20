@@ -1304,7 +1304,10 @@ export default function popups(root, ctx) {
     }
     r.classList.add('on');
     web.hits = [...r.querySelectorAll('.hit a')];
-    web.url.textContent = web.resUrl = `http://www.kopisearch.com/search?q=${encodeURIComponent(typed).slice(0, 48)}`;
+    // the answer takes the line over: the query and the address keep only its first words, so it's in one place
+    const shortQ = typed.split(/\s+/).slice(0, 3).join(' ') + (typed.split(/\s+/).length > 3 ? '…' : '');
+    web.q.textContent = shortQ;
+    web.url.textContent = web.resUrl = `http://www.kopisearch.com/search?q=${encodeURIComponent(typed.split(/\s+/).slice(0, 3).join(' '))}&hl=en`;
     setTitle(web, 'kopisearch: results');
     const [fam, wt, lh] = pick([[WEB, 600, 1.1], [FAM, 600, 1.08], [GEORGIA, 600, 1.06], [WEB, 400, 1.1]]);
     await fontReady(fam, wt);
@@ -1337,7 +1340,7 @@ export default function popups(root, ctx) {
       k++;
       web.q.textContent = chars.slice(0, k).join('');
       if (k === ends[Math.floor(ends.length / 2)] || k === chars.length) webSugg(web, web.q.textContent, l);
-      later(step, 22 + Math.random() * 18);
+      later(step, 11 + Math.random() * 9); // fast enough that each word is in within about a tenth of a second of being sung
     };
     webTyping = (i) => { target = Math.max(target, ends[Math.min(i, ends.length - 1)] || 0); if (!stepping) { stepping = true; step(); } };
     if (said >= 0) webTyping(said);

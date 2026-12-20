@@ -784,7 +784,7 @@ export default function ticker(root, ctx) {
     after(0.1, () => { lead.classList.add('hover'); glide(centre(lead), 600); });
     after(Math.min(0.85, dur * 0.3), () => {
       click(centre(lead));
-      url.textContent = 'kopinews.com/' + pick(['music', 'feels', 'live']) + '/' + slug(line.text);
+      url.textContent = 'kopinews.com/' + pick(['music', 'feels', 'live']) + '/' + slug(line.text.split(/\s+/).slice(0, 3).join(' ')) + '-' + Math.random().toString(36).slice(2, 7);
       const pg = el('div', 'page art', site);
       pg.style.transform = 'none';
       el('div', 'crumb', pg, `${pick(NAV.slice(1))} › ${line.isChorus ? 'Breaking' : 'Latest'}`);

@@ -429,8 +429,11 @@ export function lyric(box, line, opts = {}) {
       shrink();
     }, () => {});
   }
-  if (mix && document.fonts && !document.fonts.check(`${mix[2]} ${mix[1]} 40px ${mix[0]}`)) {
-    document.fonts.load(`${mix[2]} ${mix[1]} 40px ${mix[0]}`).then(() => { if (box.isConnected) shrink(); }, () => {});
+  // the contrasting face's stylesheet may still be on its way (until then the browser thinks there's nothing to load):
+  // wait for the sheet, then the font, then fit again, so a wider word never runs off the edge
+  if (mix && document.fonts) {
+    const spec = `${mix[2]} ${mix[1]} 40px ${mix[0]}`;
+    Promise.resolve(mixFonts).then(() => document.fonts.load(spec)).then(() => { if (box.isConnected) shrink(); }, () => {});
   }
   let lit = -1;
   return {
