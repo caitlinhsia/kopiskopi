@@ -103,8 +103,7 @@ css('sticky', `
 .sc-sticky .clip .mast { position: absolute; left: 6%; right: 6%; top: 5%; display: flex; justify-content: space-between; border-bottom: 3px double #2a2620; padding-bottom: 6px; font: 700 22px/1 'Old Standard TT', serif; letter-spacing: .12em; color: #2a2620; text-transform: uppercase; }
 .sc-sticky .clip .cols { position: absolute; left: 6%; right: 6%; bottom: 6%; height: 24%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 5%;
   --bar: repeating-linear-gradient(transparent 0 7px, rgba(40,36,30,.42) 7px 10px, transparent 10px 15px); }
-.sc-sticky .clip .cols i { background: var(--bar); }
-.sc-sticky .clip .cols i:nth-child(2) { background: linear-gradient(rgba(40,36,30,.5), rgba(40,36,30,.35)) 0 0 / 100% 42% no-repeat, var(--bar) 0 48% / 100% 100% no-repeat; }
+.sc-sticky .clip .cols p { margin: 0; overflow: hidden; font: 400 15px / 1.3 'Old Standard TT', Georgia, serif; color: #2a2620; text-align: justify; hyphens: auto; -webkit-mask: linear-gradient(#000 70%, transparent); mask: linear-gradient(#000 70%, transparent); }
 .sc-sticky .clip .txt { position: absolute; left: 6%; right: 6%; top: 17%; bottom: 33%; flex: none; color: #16130f; --hero: #8e1111; }
 .sc-sticky .gig .face { background: var(--gc, #e2372b); clip-path: polygon(0 1%, 100% 0, 99% 100%, 1% 99%); }
 .sc-sticky .gig .art { position: absolute; left: 8%; right: 8%; top: 7%; height: 42%; background-size: cover; background-position: center; filter: grayscale(1) contrast(1.4); mix-blend-mode: multiply; opacity: .9; }
@@ -245,7 +244,7 @@ export default function sticky(root, ctx) {
   el('div', 'face2', drawer);
   const caseNo = el('div', 'case', drawer);
   useFonts('Shadows+Into+Light', 'Kalam:wght@700', 'Gochi+Hand', 'Reenie+Beanie', 'Homemade+Apple', 'Gloria+Hallelujah',
-    'Special+Elite', 'Black+Ops+One', 'Playfair+Display:wght@900', 'Abril+Fatface', 'Oswald:wght@700', 'Old+Standard+TT:wght@700', 'Bebas+Neue', 'DM+Mono');
+    'Special+Elite', 'Black+Ops+One', 'Playfair+Display:wght@900', 'Abril+Fatface', 'Oswald:wght@700', 'Old+Standard+TT:wght@400;700', 'Bebas+Neue', 'DM+Mono');
   // the magnifying glass and the shadow of the hand that pins things up
   const lens = el('div', 'lens', board);
   const hand = document.createElementNS(SVGNS, 'svg');
@@ -601,7 +600,8 @@ export default function sticky(root, ctx) {
     el('span', null, mast, new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric' }));
     const txt = el('div', 'txt', node);
     const cols = el('div', 'cols', node);
-    for (let i = 0; i < 3; i++) el('i', null, cols);
+    const COPY = ['Witnesses say the music could be heard three streets away. Neighbours were not surprised.', 'Police were called at 11pm but left after one song. No arrests were made.', 'The owner said the bar would close at eleven, as it always does. Nobody believed him.', 'A lost scarf was handed in at the counter. It has not been claimed.'].sort(() => Math.random() - 0.5);
+    for (let i = 0; i < 3; i++) el('p', null, cols, COPY[i]);
     const w = N * rand(1.45, 1.7), h = N * rand(1.0, 1.15);
     const it = mount(node, w, h, { ...spot(w, h), rot: rand(-5, 5) });
     if (chance(0.5)) pinEl(node); else { const wt = el('div', 'washi', node); wt.style.setProperty('--wr', rand(-6, 6) + 'deg'); wt.style.setProperty('--wc', 'rgba(230,200,120,.75)'); it.pin.y = it.y - h / 2; }
@@ -688,7 +688,10 @@ export default function sticky(root, ctx) {
     const plain = it.el.classList.contains('note') && !/\b(pol|clip|bag|map|gig|stub)\b/.test(it.el.className);
     const tr = plain && chance(0.6) ? nextTreat(lastTreat, line.isChorus ? ['ransom', 'stamp', 'stencil', 'poster', 'cutout'] : ['ransom', 'stamp', 'label', 'stencil', 'marker', 'cutout', 'caption', 'poster']) : null;
     lastTreat = tr || 'hand';
-    const base = { family: it.hand.fam, weight: it.hand.w, lineHeight: it.hand.lh, upper: !!it.hand.upper, maxSize: it.lensy ? 120 : 150, fill: rand(0.84, 0.94) };
+    // the board is drawn scaled; the screen-size cap on lyrics is about what you see, so it's set in board units
+    const { W: vw, H: vh } = view();
+    const boardCap = (Math.min(vw, vh) * 0.075) / Math.max(0.2, baseScale());
+    const base = { family: it.hand.fam, weight: it.hand.w, lineHeight: it.hand.lh, upper: !!it.hand.upper, maxSize: it.lensy ? 120 : 150, fill: rand(0.84, 0.94), cap: boardCap };
     // the line goes on the card at once; when its font arrives the line is set again in it (never a blank card waiting for a font)
     const fam = tr ? treatOpts(tr).family : it.hand.fam, wgt = tr ? treatOpts(tr).weight : it.hand.w;
     const build = () => {
@@ -725,7 +728,7 @@ export default function sticky(root, ctx) {
       want.r = -(parseFloat(focus.el.style.rotate) || 0) * 0.35;
     }
     const chorus = cur?.under ? 1 : 0;
-    want.zoom = wide ? 0.42 : burst > 0 ? 0.62 : chorus ? 1.06 : 1;
+    want.zoom = wide ? 0.42 : burst > 0 ? (W < H ? 0.9 : 0.62) : chorus ? 1.06 : 1;
     let s = baseScale() * want.zoom;
     // the clue being sung always fits the screen, however wide it is (a poster on a phone)
     if (focus && !wide && burst <= 0) s = Math.min(s, (W * 0.9) / (focus.w || N), (H * 0.78) / (focus.h || N));

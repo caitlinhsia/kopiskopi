@@ -571,7 +571,9 @@ export default function typewriter(root, ctx) {
     Object.assign(word.style, { left: end + cw * 0.6 + 'px', top: '0px', lineHeight: LH + 'px' });
     // the note stays on the paper: on a narrow page there may be no margin left for it
     const pageW = row.offsetParent?.clientWidth || Infinity;
-    if (row.offsetLeft + word.offsetLeft + word.offsetWidth > pageW - cw * 0.5) word.remove();
+    // and on a phone the page runs past the screen: the note must also end inside the screen
+    const scr = root.getBoundingClientRect(), wr = word.getBoundingClientRect();
+    if (row.offsetLeft + word.offsetLeft + word.offsetWidth > pageW - cw * 0.5 || wr.right > scr.right - 10 || wr.left < scr.left + 4) word.remove();
     const d = still.matches ? 0 : 1;
     anim(line, [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 260 * d, easing: 'ease-out', fill: 'backwards' });
     anim(word, [{ clipPath: 'inset(-30% 100% -30% 0)' }, { clipPath: 'inset(-30% -10% -30% 0)' }], { duration: 520 * d, delay: 300 * d, easing: 'ease-out', fill: 'backwards' });
