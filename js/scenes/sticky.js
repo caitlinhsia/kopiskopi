@@ -281,8 +281,9 @@ export default function sticky(root, ctx) {
       const a = rand(0, Math.PI * 2), d = rand(0.75, 1.15) * Math.max(N, (w + h) / 2) * 1.05;
       const x = clamp(from.x + Math.cos(a) * d, -1700, 1700), y = clamp(from.y + Math.sin(a) * d * 0.8, -1500, 1500);
       let near = Infinity;
-      for (const it of items.slice(-6)) near = Math.min(near, Math.hypot(it.x - x, (it.y - y) * 1.2) - (it.w + w) * 0.45);
-      const score = Math.min(near, 200) - Math.hypot(x, y) * 0.08 + rand(0, 40);
+      for (const it of items.slice(-6)) near = Math.min(near, Math.hypot(it.x - x, (it.y - y) * 1.2) - (it.w + w) * 0.56);
+      // overlapping a recent clue is heavily penalised: the new card has to sit clear
+      const score = (near < 0 ? near * 4 : Math.min(near, 200)) - Math.hypot(x, y) * 0.08 + rand(0, 40);
       if (score > bestScore) { bestScore = score; best = { x, y }; }
     }
     return best;
@@ -725,7 +726,9 @@ export default function sticky(root, ctx) {
     }
     const chorus = cur?.under ? 1 : 0;
     want.zoom = wide ? 0.42 : burst > 0 ? 0.62 : chorus ? 1.06 : 1;
-    const s = baseScale() * want.zoom;
+    let s = baseScale() * want.zoom;
+    // the clue being sung always fits the screen, however wide it is (a poster on a phone)
+    if (focus && !wide && burst <= 0) s = Math.min(s, (W * 0.9) / (focus.w || N), (H * 0.78) / (focus.h || N));
     const wob = still.matches ? 0 : 1;
     const target = { x: want.x + noise(t * 0.15, 2) * 18 * wob, y: want.y + noise(t * 0.13, 5) * 14 * wob, s, r: want.r * wob };
     if (kick > 0 && dt) { kick = Math.max(0, kick - dt); target.x += rand(-1, 1) * kick * 40; target.y += rand(-1, 1) * kick * 30; }
