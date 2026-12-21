@@ -471,6 +471,10 @@ body.picking .remote:not(:where(#scene *)), body.picking .meta { opacity: 0; poi
 /* the scene on now: set in ink, a magenta dot pressed on beside it */
 .strip:not(:where(#scene *)).current { background: var(--ink); color: var(--paper); }
 .strip:not(:where(#scene *)).current b { font-weight: 700 !important; }
+/* hovered or focused, the current pill stays ink (a light hover wash under white text can't be read) */
+.strip:not(:where(#scene *)).current:hover, .strip:not(:where(#scene *)).current:focus-visible { background: #2a282e; color: var(--paper); }
+.strip:not(:where(#scene *)).current:focus-visible { outline: 3px solid var(--teal); outline-offset: 3px; }
+.strip:not(:where(#scene *)):not(.current):focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .strip:not(:where(#scene *)).current i { color: var(--mag); }
 .strip:not(:where(#scene *)).current::after { content: ''; position: absolute; top: 5px; right: 6px; width: 6px; height: 6px; border-radius: 50%; background: var(--mag); }
 .strip:not(:where(#scene *))[aria-disabled='true'] { opacity: .35; cursor: default; }
@@ -525,3 +529,4 @@ body.preview { cursor: default; }
 /* Mac app: lyrics as the desktop wallpaper. Nothing to click, so no controls. */
 body.wall .remote:not(:where(#scene *)), body.wall .status.soft { display: none !important; }
 body.wall .meta { pointer-events: none; }
+.rm-menu .speed .sync-row button[aria-pressed='true'] { background: var(--mag); color: var(--ink); }
