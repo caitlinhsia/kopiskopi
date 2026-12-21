@@ -540,6 +540,24 @@ export function lyric(box, line, opts = {}) {
     shrink();
   };
   noWidow();
+  // no word stranded alone on a row of a block (I WAIT BY THE / PHONE LIKE A / HIGH / SCHOOL MOVIE):
+  // narrow the measure a step at a time until every row has company, as long as the line still fits
+  const balance = () => {
+    if (spans.length < 4) return;
+    const rows = () => { const m = new Map(); for (const x of spans) { const t = x.offsetTop; m.set(t, (m.get(t) || 0) + 1); } return [...m.values()]; };
+    const lonely = (r) => r.length >= 2 && r.some((n, i) => n === 1 && (i < r.length - 1 || r.length > 2) && spans.length >= r.length * 2);
+    if (!lonely(rows())) return;
+    const fits = () => box.scrollHeight <= box.clientHeight + 1 && box.scrollWidth <= box.clientWidth + 1;
+    box.classList.add('kk-fitting');
+    let done = false;
+    for (let pad = 3; pad <= 24 && !done; pad += 3) {
+      box.style.paddingInline = pad + '%';
+      done = fits() && !lonely(rows());
+    }
+    if (!done) box.style.paddingInline = '';
+    box.classList.remove('kk-fitting');
+  };
+  balance();
   // shown in a stand-in font while the real one loads: size it again once it arrives
   const face = `${weight} 40px ${family}`;
   if (document.fonts && !document.fonts.check(face)) {
