@@ -14,7 +14,7 @@ export function lyricCheckOn() {
   } catch { return false; }
 }
 
-function opacityChain(e) {
+export function opacityChain(e) {
   let o = 1;
   for (let n = e; n && n.nodeType === 1; n = n.parentElement) {
     const cs = getComputedStyle(n);
@@ -26,7 +26,7 @@ function opacityChain(e) {
 
 // the first thing stacked above the lyric at a point that would actually hide it:
 // an opaque fill, or a picture; glass, glare and other see-through layers don't count
-function coveredBy(e, x, y) {
+export function coveredBy(e, x, y) {
   for (const h of document.elementsFromPoint(x, y)) {
     if (e.contains(h) || h.contains(e)) return null;
     if (h.closest('.kk-fx')) continue;
@@ -38,10 +38,10 @@ function coveredBy(e, x, y) {
   return null;
 }
 
-/** Why the line isn't readable, or '' if it is. */
-export function lyricProblem(root, line) {
+/** The elements showing the line's words (tools/audit.js uses this too). */
+export function lyricEls(root, line) {
   const want = letters(line.text);
-  if (want.length < 2) return '';
+  if (want.length < 2) return [];
   const els = [...root.querySelectorAll('.kk-lyric')].filter((e) => {
     const t = letters(e.textContent).replace(/_/g, '');
     return t.length >= 2 && (want.includes(t.slice(0, 12)) || t.includes(want.slice(0, 12)));
@@ -61,6 +61,13 @@ export function lyricProblem(root, line) {
       els.push(...layer.filter((e) => e !== root));
     }
   }
+  return els;
+}
+
+/** Why the line isn't readable, or '' if it is. */
+export function lyricProblem(root, line) {
+  if (letters(line.text).length < 2) return '';
+  const els = lyricEls(root, line);
   if (!els.length) return 'no lyric element for the line' + (DEBUG ? ' [' + [...root.querySelectorAll('.kk-lyric')].map((e) => letters(e.textContent).slice(0, 24)).join(' | ') + ']' : '');
   let why = '';
   for (const e of els) {

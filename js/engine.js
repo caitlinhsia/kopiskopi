@@ -11,6 +11,8 @@ import { analyzeBeat, beatAt } from './beat.js';
 import { createMoods, readSong } from './moods.js';
 import { lyricCheckOn, createLyricCheck } from './lyriccheck.js';
 
+// tools/audit.js reads what's being sung from here (?audit only)
+const AUDIT = (() => { try { return new URLSearchParams(location.search).has('audit'); } catch { return false; } })();
 const LEAD = 450; // ms: how early a line is handed over, unless the scene asks for more (its `lead`)
 const norm = (s) => s.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, '').replace(/\s+/g, ' ').trim();
 
@@ -181,6 +183,7 @@ export function createEngine(root, ctx) {
     // while paused, time stands still for the scene too (canvases stop moving)
     safe(inst.onTick, { dt: playing ? dt : 0, now, pos, p, line, word, wordP, beat, playing });
     if (check && playing && now - lastCheck > 250) { lastCheck = now; try { check(root, line, pos, now); } catch {} }
+    if (AUDIT) window.__kkAudit = { text: line?.text || '', time: line?.time ?? -1, duration: line?.duration || 0, isGap: !line || !!line.isGap, pos, playing, idx: lines.indexOf(line), n: lines.length };
   }
   const check = lyricCheckOn() ? createLyricCheck() : null;
   let lastCheck = 0;
