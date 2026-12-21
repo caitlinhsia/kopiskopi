@@ -1,1124 +1,739 @@
-// Night Train: the last train home. It starts on the platform: across the
-// tracks the tiled wall carries the station name, and hanging over the edge
-// the old split-flap departures board clatters each line in, every flap
-// falling through the alphabet before it lands, earlier lines dropping into
-// the timetable rows below. Then the train pulls in behind the board, and we
-// step aboard: up over the doors the amber LED sign spells out each line,
-// straps sway, the city streams by in the window, and some lines show up as
-// a reflection in the dark glass instead. Every few stops we get off again
-// onto a new platform and watch the train pull away. Chorus = the board goes
-// amber, the car lights flicker and the train picks up speed; gaps = a
-// tunnel, or DELAYED on the board. Along the way: the ticket machine on the
-// platform (every destination a word, tapped as it's sung, the ticket
-// printing out), the route map lighting up stop by stop, a passenger's phone
-// and newspaper, a tag sprayed on the carriage, the station announcement in
-// captions, and a different city out of the window at every stop.
-import { el, css, anim, rand, randi, pick, chance, sequencer, canvas, fontReady, room, lyric, songPlaces, emerge, useFonts, clamp, tornPath, cutPath, tape } from './lib.js';
-import { artCycler, artFrame } from './art.js';
+// Night Train: the last train home, one continuous ride.
+// It starts on a tiled platform: the split-flap departures board clatters
+// each line in, the lightbox ad across the tracks carries another, and the
+// station's enamel sign is named from the song. The train pulls in, its
+// door sign lights up with a line, the doors open and the camera steps
+// through them into the carriage: the amber sign over the door, the card ad
+// above the seats, a line reflected in the dark window while the city
+// streams past. Every few lines the train slows into a station (tiles slide
+// to a stop in the windows), the doors open and we step back out onto the
+// platform as the train pulls away. In the instrumental parts we drop into
+// the tunnel and the camera swirls through the lights, then comes out at
+// the light at the end, back at a new station.
+import { el, css, rand, randi, pick, chance, clamp, sequencer, canvas, lyric, songPlaces, emerge, useFonts, fontReady } from './lib.js';
 
-const FAM = "'VT323', ui-monospace, monospace";
-const GLASS = "'Inter Tight', system-ui, sans-serif";
-const ENAMEL = "'Overpass', system-ui, sans-serif";
-const STOCK_STOPS = ['Kopitiam Square', 'Old Market', 'Harbour Road', 'Lantern St', 'Riverside', 'Clock Tower', 'Night Bazaar', 'Hill Park', 'Fountain Gate', 'Uncle’s Corner', 'Bay Front', 'Last Stop'];
-const carTag = `KOPI LINE · CAR ${2 + Math.floor(Math.random() * 7)}`;
-const ADS = [['Kopi O', 'kosong, always'], ['Night Owl FM', 'all hits, no sleep'], ['Lost & Found', 'level 2, desk 9'], ['Mind the gap', 'between us'], ['Teh tarik', 'pulled fresh']];
-const DOTS = 'radial-gradient(circle, #000 58%, transparent 62%) 0 0 / var(--dot) var(--dot)';
-const COATS = ['#2a3d66', '#7a3b2a', '#3d5a3a', '#e0242e', '#14a3a0', '#c9a24a', '#4a2f4f', '#f3efe6'];
-const SKINS = ['#c48a63', '#8a5a3c', '#e2b48f', '#5e3b28', '#d9a27a'];
-const LINES = ['#e2372b', '#1f8a4c', '#f2a900', '#2a64c8', '#8c3fb0'];
-const FLAP = "'Oswald', 'Archivo Black', sans-serif";
-const MONO = "'DM Mono', ui-monospace, monospace";
-const CHARS = ' ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,!?\'-&';
-const REMARKS = ['ON TIME', 'BOARDING', 'DEPARTED', 'DELAYED', 'LAST CALL'];
-const SANS = "'Space Grotesk', 'Overpass', system-ui, sans-serif";
-const MARKER = "'Permanent Marker', cursive";
+const WW = 1600, WH = 1000;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+const UI = "'Inter Tight', system-ui, sans-serif";
+const DOT = "'Doto', 'VT323', ui-monospace, monospace";
+const ENAMEL = "'Overpass', 'Inter Tight', system-ui, sans-serif";
 const SERIF = "'Playfair Display', Georgia, serif";
-const CHALK = "'Caveat', 'Permanent Marker', cursive";
-const LEDS = [['#ffa53a', '#ff7a00'], ['#7dff8a', '#21c23a'], ['#ff5a4a', '#e0141c'], ['#e8f4ff', '#8fc7ff'], ['#ffd84a', '#f2a900']];
-const SPRAY = ['#ff3d7f', '#2ee6a8', '#ffd23f', '#58b6ff', '#ff7a2e', '#c77dff'];
-const CONTACTS = ['mum', 'him', 'Lou', 'work (ignore)', 'Mei', 'little sis', 'the group chat'];
-// a different city out of the window at each stop
+const HEAVY = "'Archivo Black', 'Inter Tight', sans-serif";
+const TALL = "'Anton', 'Oswald', sans-serif";
+const STOCK_STOPS = ['Old Market', 'Harbour Road', 'Lantern St', 'Riverside', 'Clock Tower', 'Night Bazaar', 'Hill Park', 'Fountain Gate', 'Bay Front', 'Last Stop'];
+const LINES = ['#d4372c', '#1f8a4c', '#e8a100', '#2a64c8', '#8c3fb0', '#0f8f8a'];
+// tile glazes, one per station: [face light, face dark, grout]
+const TILES = [['#f3f1ea', '#dcd8cc', '#a9a596'], ['#e3efe9', '#c4d8cf', '#8fa59b'], ['#f1e6d6', '#dccab2', '#a8957c'], ['#e6e8f1', '#c9cddd', '#9298ad'], ['#efe9cf', '#d9d0a6', '#a59c74']];
 const CITIES = [
-  { sky: '#070a14', blk: '20,26,44', win: '255,210,140', hMin: 0.25, hMax: 0.75, lights: ['#ffd28a', '#ffefc2', '#9fd3ff', '#ff9a6b', '#fff'] },
-  { sky: '#120616', blk: '34,14,40', win: '255,90,190', hMin: 0.35, hMax: 0.9, lights: ['#ff4fb0', '#7af0ff', '#ff9ae0', '#b18cff', '#fff'] },
-  { sky: '#06131a', blk: '10,30,34', win: '140,240,220', hMin: 0.08, hMax: 0.3, lights: ['#8ff7e0', '#ffe9a8', '#5fd0ff', '#fff'] },
-  { sky: '#160d06', blk: '42,26,14', win: '255,170,90', hMin: 0.15, hMax: 0.45, lights: ['#ffb35c', '#ffd8a0', '#ff7b3a', '#fff3d6'] },
-  { sky: '#04081a', blk: '14,22,52', win: '170,200,255', hMin: 0.45, hMax: 0.95, lights: ['#a9c6ff', '#ffffff', '#ffd28a', '#7fb0ff'] },
+  { sky: ['#05070f', '#141a2e'], blk: '#0b0f1c', win: ['#ffd28a', '#ffefc2', '#9fd3ff'], trail: ['#ffcf7a', '#ff9a5b', '#fff1d0'] },
+  { sky: ['#0c0414', '#2a0f33'], blk: '#14071a', win: ['#ff5fb8', '#7af0ff', '#ffb3e6'], trail: ['#ff4fb0', '#7af0ff', '#b18cff'] },
+  { sky: ['#03111a', '#0d2c36'], blk: '#061820', win: ['#8ff7e0', '#ffe9a8', '#5fd0ff'], trail: ['#8ff7e0', '#5fd0ff', '#ffffff'] },
+  { sky: ['#120a04', '#33200e'], blk: '#1a0f06', win: ['#ffb35c', '#ffd8a0', '#ff7b3a'], trail: ['#ffb35c', '#ff7b3a', '#fff3d6'] },
 ];
-const TILES = [['#bdb6a3', '#a39b86'], ['#9fb7b0', '#7f9a92'], ['#c9a58e', '#a9846d'], ['#a8a9c4', '#8586a6'], ['#c7c09a', '#a8a07a']];
-const TRAIN = '<svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 11h14M8 21l2-4M16 21l-2-4"/><circle cx="9" cy="14" r=".6"/><circle cx="15" cy="14" r=".6"/></svg>';
+const ADS = [['Kopi O', 'kosong, always'], ['Night Owl FM', 'all hits, no sleep'], ['Mind the gap', 'between us'], ['Teh tarik', 'pulled fresh daily'], ['Lost & Found', 'level 2, desk 9']];
+const CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+
+const tileSvg = ([a, b, g]) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='120' height='60'><defs><linearGradient id='t' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='${a}'/><stop offset='1' stop-color='${b}'/></linearGradient></defs><rect width='120' height='60' fill='${g}'/><g fill='url(#t)'><rect x='1.5' y='1.5' width='57' height='27' rx='2.5'/><rect x='61.5' y='1.5' width='57' height='27' rx='2.5'/><rect x='-28.5' y='31.5' width='57' height='27' rx='2.5'/><rect x='31.5' y='31.5' width='57' height='27' rx='2.5'/><rect x='91.5' y='31.5' width='57' height='27' rx='2.5'/></g></svg>`)}")`;
 
 css('subway', `
-.sc-subway .car { position: absolute; inset: -3%; display: grid; grid-template-rows: 46% 1fr; transition: filter .12s; transform-origin: 50% 120%; will-change: transform; }
-.sc-subway .ceil { position: relative; display: grid; grid-template-columns: 1fr minmax(0, 3.4fr) 1fr; gap: 2.2%; align-items: end; padding: 0 5% 2.5%;
-  background: linear-gradient(#eef0eb, #c9cdc6 70%, #a9aea6); box-shadow: inset 0 -6px 14px rgba(0,0,0,.25); }
-.sc-subway .ceil::before { content: ''; position: absolute; left: 8%; right: 8%; top: 6%; height: 7%; border-radius: 99px; background: linear-gradient(#fff, #f3f1e3); box-shadow: 0 0 30px rgba(255,250,220,.8); transition: opacity .08s; }
-.sc-subway .car.flick .ceil::before { opacity: .2; }
-.sc-subway .map { position: absolute; left: 6%; right: 6%; top: 18%; height: 7%; display: flex; align-items: center; }
-.sc-subway .map::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 22%; translate: 0 -50%; border-radius: 99px; background: var(--line); }
-.sc-subway .map i { position: relative; flex: 1; display: grid; place-items: center; }
-.sc-subway .map i::before { content: ''; width: calc(var(--u) * 1.5); aspect-ratio: 1; border-radius: 50%; background: #fff; box-shadow: 0 0 0 calc(var(--u) * .35) var(--line); }
-.sc-subway .map i.here::before { background: #ffd23f; box-shadow: 0 0 0 calc(var(--u) * .35) var(--line), 0 0 calc(var(--u) * 1.4) #ffd23f; animation: kk-sub-here 1s steps(2) infinite; }
-@keyframes kk-sub-here { 50% { background: #fff; } }
-.sc-subway .map i.gone::before { background: #b9bdb6; }
-.sc-subway .ad { position: relative; height: 62%; border-radius: calc(var(--u) * .5); overflow: hidden; background: #222; box-shadow: inset 0 0 0 calc(var(--u) * .5) #8d928b, 0 calc(var(--u) * .6) calc(var(--u) * 1.4) rgba(0,0,0,.3); }
-.sc-subway .ad .pic { position: absolute; inset: 0; overflow: hidden; }
-.sc-subway .ad b { position: absolute; left: 8%; right: 8%; bottom: 9%; z-index: 2; font: 800 calc(var(--u) * 2.2) / 1 ${ENAMEL}; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.6); text-transform: uppercase; letter-spacing: .02em; }
-.sc-subway .ad small { display: block; margin-top: .3em; font: 500 calc(var(--u) * 1.3) / 1.1 ${GLASS}; text-transform: none; letter-spacing: 0; opacity: .9; }
-.sc-subway .ad::after { content: ''; position: absolute; inset: 0; z-index: 2; background: linear-gradient(transparent 45%, rgba(0,0,0,.7)), linear-gradient(115deg, rgba(255,255,255,.18), transparent 40%); }
-.sc-subway .sign { position: relative; height: 72%; padding: 1.4% 2.2%; border-radius: calc(var(--u) * 1.2);
-  background: linear-gradient(#5d6166, #3a3d42); box-shadow: inset 0 2px 0 rgba(255,255,255,.35), 0 calc(var(--u) * 1.2) calc(var(--u) * 2.4) rgba(0,0,0,.4); }
-.sc-subway .matrix { position: relative; height: 100%; border-radius: calc(var(--u) * .6); background: #0c0705; box-shadow: inset 0 0 calc(var(--u) * 3) #000; overflow: hidden;
-  display: grid; grid-template-rows: auto 1fr; --dot: max(3px, calc(var(--u) * .62)); }
-.sc-subway .matrix::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle, rgba(255,140,40,.07) 40%, transparent 46%) 0 0 / var(--dot) var(--dot); pointer-events: none; }
-.sc-subway .top { position: relative; display: flex; justify-content: space-between; padding: .6% 2% 0; font: 400 calc(var(--u) * 3.4) / 1 ${FAM}; color: #ff9b2e; text-shadow: 0 0 .2em #ff7a00;
-  -webkit-mask: ${DOTS}; mask: ${DOTS}; white-space: nowrap; overflow: hidden; }
-.sc-subway .top b { font-weight: 400; color: #ffd28a; }
-.sc-subway .txt { position: relative; padding: 0 4%; color: var(--led, #ffa53a); text-shadow: 0 0 .08em var(--led2, #ff8a00), 0 0 .3em var(--led3, rgba(255,120,0,.6)); --ghost: .1; text-transform: uppercase;
-  -webkit-mask: ${DOTS}; mask: ${DOTS}; }
-.sc-subway .txt.chorus { color: #fff1d6; text-shadow: 0 0 .08em #fff, 0 0 .3em rgba(255,200,120,.8); }
-.sc-subway .txt.scroll .lw { animation: kk-sub-in .35s steps(4) both; }
-@keyframes kk-sub-in { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
-.sc-subway .lower { position: relative; background: linear-gradient(#babfb7, #8d938b); }
-.sc-subway .win { position: absolute; left: 5%; right: 5%; top: 9%; height: 70%; border-radius: calc(var(--u) * 3); overflow: hidden; background: #04050a;
-  box-shadow: inset 0 0 0 calc(var(--u) * 1) #50555c, inset 0 0 0 calc(var(--u) * 1.4) #2c2f33, inset 0 0 calc(var(--u) * 8) rgba(0,0,0,.9); }
-.sc-subway .ghost { position: absolute; pointer-events: none; }
-.sc-subway .win canvas { position: absolute; inset: 0; width: 100%; height: 100%; will-change: transform; }
-.sc-subway .win::after { content: ''; position: absolute; inset: 0; background: linear-gradient(115deg, rgba(255,255,255,.1), transparent 30%, transparent 70%, rgba(255,255,255,.05)); pointer-events: none; }
-.sc-subway .mullion { position: absolute; top: 0; bottom: 0; left: 50%; width: calc(var(--u) * 1.4); translate: -50% 0; background: linear-gradient(90deg, #2c2f33, #5b6067, #2c2f33); z-index: 3; }
-.sc-subway .refl { position: absolute; inset: 8% 6%; z-index: 2; color: rgba(235,240,255,.82); --ghost: .0; --gblur: 0px; text-shadow: 0 0 .3em rgba(160,190,255,.4); }
-.sc-subway .refl .lw { transition: opacity .5s ease-out, filter .6s ease-out; }
-.sc-subway .fog { position: absolute; inset: 0; z-index: 2; opacity: 0; transition: opacity 1.2s ease; pointer-events: none; overflow: hidden;
-  background: radial-gradient(circle at 18% 30%, rgba(255,255,255,.5) 0 .25vmin, transparent .35vmin) 0 0 / 7vmin 6vmin,
-    radial-gradient(circle at 70% 60%, rgba(255,255,255,.4) 0 .18vmin, transparent .3vmin) 0 0 / 5vmin 4.5vmin,
-    linear-gradient(170deg, rgba(214,222,232,.66), rgba(186,196,210,.58) 60%, rgba(160,170,186,.7)); }
-.sc-subway .fog::after { content: ''; position: absolute; left: 0; right: 0; top: -100%; height: 200%;
-  background: repeating-linear-gradient(97deg, transparent 0 2.6vmin, rgba(255,255,255,.55) 2.6vmin 2.75vmin, transparent 2.75vmin 6.1vmin) 0 0 / 100% 23vmin;
-  animation: kk-sub-rain 1.1s linear infinite; opacity: .35; }
-@keyframes kk-sub-rain { to { transform: translateY(50%); } }
-.sc-subway .win.fogged .fog { opacity: 1; }
-.sc-subway .win.fogged .refl { color: rgba(12,16,26,.9) !important; text-shadow: 0 0 .06em rgba(12,16,26,.55), 0 0 .3em rgba(12,16,26,.25); transform: none !important; }
-.sc-subway .win.fogged .refl .lw { position: relative; transition: clip-path .42s cubic-bezier(.4,0,.2,1), opacity .1s; clip-path: inset(-20% -5% -40% -5%); }
-.sc-subway .win.fogged .refl .lw.wait { opacity: 1; filter: none; clip-path: inset(-20% 105% -40% -5%); }
-.sc-subway .win.fogged .refl .lw:nth-child(3n+1):not(.wait)::after { content: ''; position: absolute; left: 45%; top: 82%; width: .07em; height: 0; border-radius: 0 0 .05em .05em; background: rgba(12,16,26,.55); animation: kk-sub-drip 2.6s .5s ease-in forwards; }
-@keyframes kk-sub-drip { to { height: .8em; opacity: .5; } }
+.sc-train { background: #07080b; overflow: hidden; }
+.sc-train .stg { position: absolute; inset: 0; overflow: hidden; background: #07080b; }
+.sc-train .stg.off { visibility: hidden; }
+.sc-train .stg.top { z-index: 3; }
+.sc-train .wd { position: absolute; left: 0; top: 0; width: ${WW}px; height: ${WH}px; transform-origin: 0 0; will-change: transform; }
+.sc-train .wd > * { position: absolute; }
+.sc-train .kk-lyric { display: flex; flex-wrap: wrap; align-content: center; justify-content: center; text-align: center; }
 
-.sc-subway .station { position: absolute; inset: 0; z-index: 1; opacity: 0;
-  background: repeating-linear-gradient(90deg, rgba(0,0,0,.18) 0 1px, transparent 1px 7%), repeating-linear-gradient(rgba(0,0,0,.18) 0 1px, transparent 1px 12%), linear-gradient(#e9e4d6, #cfc8b6 70%, #6b6458 70.5%, #3a352d); }
-.sc-subway .station .band { position: absolute; left: 0; right: 0; top: 18%; height: 7%; background: var(--line); }
-.sc-subway .station .name { position: absolute; top: 32%; padding: .25em .6em; background: #f7f5ee; color: #1a1a1a; border-radius: .2em; white-space: nowrap;
-  font: 800 calc(var(--u) * 4.6) / 1 ${ENAMEL}; box-shadow: inset 0 0 0 .14em var(--line), 0 .1em .3em rgba(0,0,0,.35); }
-.sc-subway .station .name::before { content: ''; display: inline-block; width: .7em; height: .7em; margin-right: .35em; border-radius: 50%; border: .14em solid var(--line); vertical-align: -.02em; }
-.sc-subway .pole { position: absolute; top: 0; bottom: -10%; width: calc(var(--u) * 1.6); border-radius: 99px; background: linear-gradient(90deg, #8a8f95, #f4f6f7 40%, #9aa0a6); box-shadow: calc(var(--u) * .6) 0 calc(var(--u) * 1.2) rgba(0,0,0,.35); z-index: 3; }
-.sc-subway .seat { position: absolute; bottom: 0; left: 0; right: 0; height: 16%; background: linear-gradient(#2f5f9e, #1d3e6c); box-shadow: inset 0 3px 0 rgba(255,255,255,.2); }
-.sc-subway .seat::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle, rgba(255,255,255,.08) 1px, transparent 1.5px) 0 0 / 7px 7px; }
-.sc-subway .rail { position: absolute; left: -3%; right: -3%; top: 44%; height: calc(var(--u) * 1.1); z-index: 4; background: linear-gradient(#f4f6f7, #8a8f95); box-shadow: 0 calc(var(--u) * .5) calc(var(--u) * 1) rgba(0,0,0,.3); }
-.sc-subway .strap { position: absolute; top: 44%; width: calc(var(--u) * 5); z-index: 4; transform-origin: 50% 0; will-change: transform; }
-.sc-subway .strap::before { content: ''; display: block; margin: 0 auto; width: 34%; height: calc(var(--u) * 5); background: linear-gradient(90deg, #2a2a2a, #4a4a4a, #2a2a2a); border-radius: 0 0 calc(var(--u) * .4) calc(var(--u) * .4); }
-.sc-subway .strap::after { content: ''; display: block; width: 100%; aspect-ratio: 1.1; margin-top: calc(var(--u) * -.6); border-radius: 46% 46% 50% 50%; border: calc(var(--u) * 1.1) solid #f2f2ee; box-sizing: border-box; box-shadow: 0 calc(var(--u) * .8) calc(var(--u) * 1.2) rgba(0,0,0,.35), inset 0 0 0 1px rgba(0,0,0,.15); }
-.sc-subway.tall .ceil { grid-template-columns: minmax(0, 1fr); padding: 0 4% 3%; }
-.sc-subway.tall .ad { display: none; }
+/* ---------- platform ---------- */
+.sc-train .pl .ceil { left: 0; top: 0; width: ${WW}px; height: 92px; background: linear-gradient(#0a0b0e, #1b1e23); }
+.sc-train .pl .ceil i { position: absolute; top: 44px; width: 280px; height: 9px; border-radius: 5px; background: linear-gradient(#fff, #efece0); box-shadow: 0 0 26px 7px rgba(255,247,222,.32); }
+.sc-train .pl .wall { left: 0; top: 92px; width: ${WW}px; height: 548px; background-size: 120px 60px; }
+.sc-train .pl .wall::after { content: ''; position: absolute; inset: 0; background:
+  linear-gradient(rgba(20,16,10,.38), transparent 22%, transparent 70%, rgba(10,8,6,.5)),
+  radial-gradient(120% 80% at 50% 0%, transparent 40%, rgba(0,0,0,.35)); }
+.sc-train .pl .band { left: 0; top: 150px; width: ${WW}px; height: 26px; background: var(--ln); box-shadow: 0 2px 0 rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.25); }
+.sc-train .pl .nm { left: 640px; top: 214px; width: 360px; height: 92px; border-radius: 10px; display: grid; place-items: center;
+  background: linear-gradient(#26324a, #182238); box-shadow: inset 0 0 0 5px #f4f2ea, inset 0 0 0 8px #182238, 0 8px 16px rgba(0,0,0,.35);
+  color: #f4f2ea; font: 800 40px/1 ${ENAMEL}; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
+.sc-train .pl .nm::before { content: ''; position: absolute; left: 22px; top: 50%; width: 30px; height: 30px; translate: 0 -50%; border-radius: 50%; border: 6px solid var(--ln); }
+.sc-train .pl .nm span { padding-left: 34px; }
+.sc-train .pl .mouth { left: 1470px; top: 250px; width: 170px; height: 400px; border-radius: 170px 0 0 0;
+  background: radial-gradient(80% 60% at 70% 70%, #000, #050506 60%, #15161a); box-shadow: inset 10px 10px 30px rgba(0,0,0,.9), -6px 0 0 #8d8a80; }
+.sc-train .pl .ad { left: 1040px; top: 228px; width: 400px; height: 270px; border-radius: 6px; padding: 12px; display: grid; grid-template-columns: 38% 1fr;
+  background: linear-gradient(#5a5e64, #3a3d42); box-shadow: 0 10px 24px rgba(0,0,0,.4), 0 0 60px rgba(255,250,235,.18); }
+.sc-train .pl .ad .im { background: #222 center / cover; border-radius: 2px 0 0 2px; }
+.sc-train .pl .ad .tx { position: relative; background: linear-gradient(#fbf8f0, #efe8d8); border-radius: 0 2px 2px 0; padding: 16px 16px 34px; display: grid; }
+.sc-train .pl .ad .tx .kk-lyric { color: #17171a; }
+.sc-train .pl .ad .tx small { position: absolute; left: 16px; right: 16px; bottom: 12px; font: 600 11px/1 ${UI}; letter-spacing: .14em; text-transform: uppercase; color: #8a8478; }
+.sc-train .pl .ad.ink .tx { background: linear-gradient(#17181b, #0d0d0f); }
+.sc-train .pl .ad.ink .tx .kk-lyric { color: #f3efe5; }
+.sc-train .pl .ad.col .tx { background: var(--ln); }
+.sc-train .pl .ad.col .tx .kk-lyric, .sc-train .pl .ad.col .tx small { color: #fff; }
+.sc-train .pl .pit { left: 0; top: 640px; width: ${WW}px; height: 84px; background: linear-gradient(#0c0c0d, #19191a 60%, #0e0e0f); }
+.sc-train .pl .pit::before, .sc-train .pl .pit::after { content: ''; position: absolute; left: 0; right: 0; height: 7px; border-radius: 3px; background: linear-gradient(#d9dadb, #6e7072); }
+.sc-train .pl .pit::before { top: 36px; } .sc-train .pl .pit::after { top: 64px; }
+.sc-train .pl .floor { left: 0; top: 724px; width: ${WW}px; height: 276px; background: linear-gradient(#6a6862, #4a4844 40%, #2c2b29); }
+.sc-train .pl .edge { left: 0; top: 724px; width: ${WW}px; height: 46px; background: radial-gradient(circle, rgba(0,0,0,.18) 30%, transparent 34%) 0 0 / 14px 14px, linear-gradient(#f0bf2a, #d7a512); box-shadow: 0 -3px 0 #cfcac0, 0 6px 10px rgba(0,0,0,.35); }
+/* the departures board, hanging from the ceiling */
+.sc-train .pl .bd { left: 120px; top: 108px; width: 460px; height: 252px; border-radius: 8px; z-index: 5; padding: 14px 18px;
+  background: linear-gradient(#202226, #121316); box-shadow: inset 0 0 0 2px #34373d, 0 18px 34px rgba(0,0,0,.55); display: grid; grid-template-rows: 22px 1fr 22px; gap: 10px; }
+.sc-train .pl .bd::before, .sc-train .pl .bd::after { content: ''; position: absolute; top: -108px; width: 6px; height: 108px; background: linear-gradient(90deg, #444, #888, #444); }
+.sc-train .pl .bd::before { left: 60px; } .sc-train .pl .bd::after { right: 60px; }
+.sc-train .pl .bd .hd, .sc-train .pl .bd .ft { display: flex; justify-content: space-between; align-items: center; font: 600 13px/1 ${UI}; letter-spacing: .16em; text-transform: uppercase; color: #f2a93b; }
+.sc-train .pl .bd .ft { color: #9a9ea6; }
+.sc-train .pl .bd .ft b { color: #f2f2f2; font-weight: 700; }
+.sc-train .grid { display: grid; gap: 4px 3px; align-content: center; justify-content: center; }
+.sc-train .grid i { position: relative; display: grid; place-items: center; font-style: normal; color: #f4f4f0; font-weight: 700; font-family: ${UI}; border-radius: 2px;
+  background: linear-gradient(#2a2c31 0 49%, #1b1c20 51%); box-shadow: inset 0 -1px 0 rgba(255,255,255,.05); }
+.sc-train .grid i::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: rgba(0,0,0,.75); }
+.sc-train .grid i.lit { color: #ffb340; }
+.sc-train .grid.amb i { color: #ffcf6a; }
+.sc-train .grid.amb i.lit { color: #fff; }
+/* the train */
+.sc-train .pl .tr { left: -120px; top: 236px; width: 1840px; height: 452px; z-index: 3; border-radius: 30px 30px 8px 8px;
+  background: repeating-linear-gradient(90deg, rgba(255,255,255,.035) 0 2px, transparent 2px 7px), linear-gradient(#a9aeb3, #e7eaec 12%, #c9cdd1 40%, #9aa0a5 78%, #6b7075);
+  box-shadow: inset 0 -26px 40px rgba(0,0,0,.35), inset 0 6px 0 rgba(255,255,255,.4), 0 20px 30px rgba(0,0,0,.4); }
+.sc-train .pl .tr.away { visibility: hidden; }
+.sc-train .pl .tr .stripe { position: absolute; left: 0; right: 0; top: 318px; height: 20px; background: var(--ln); box-shadow: 0 1px 0 rgba(255,255,255,.3); }
+.sc-train .pl .tr .w { position: absolute; top: 112px; width: 300px; height: 150px; border-radius: 14px; overflow: hidden;
+  background: linear-gradient(180deg, #fff2d6, #e2c592 70%, #a8875a); box-shadow: inset 0 0 0 6px #2a2e32, inset 0 0 0 8px #575c61; }
+.sc-train .pl .tr .w::before { content: ''; position: absolute; left: 0; right: 0; top: 18px; height: 6px; background: #b9bec2; }
+.sc-train .pl .tr .w::after { content: ''; position: absolute; inset: 0; background: linear-gradient(112deg, rgba(255,255,255,.34) 0 14%, transparent 14% 34%, rgba(255,255,255,.12) 34% 38%, transparent 38%), linear-gradient(rgba(20,26,34,.25), rgba(20,26,34,.45)); }
+.sc-train .pl .tr .dr { position: absolute; left: 1030px; top: 96px; width: 180px; height: 356px; overflow: hidden; border-radius: 6px 6px 0 0;
+  background: linear-gradient(#fff1d2, #e7cc9c 60%, #b8986a); box-shadow: inset 0 0 0 4px #3a3f44; }
+.sc-train .pl .tr .dr .pole { position: absolute; left: 50%; top: 0; bottom: 0; width: 10px; translate: -50% 0; background: linear-gradient(90deg, #8c9094, #f2f3f4, #8c9094); }
+.sc-train .pl .tr .dr .lf { position: absolute; top: 0; bottom: 0; width: 50%; background: linear-gradient(#c3c8cc, #a5abb0); transition: transform .9s cubic-bezier(.6,0,.3,1); }
+.sc-train .pl .tr .dr .lf::before { content: ''; position: absolute; left: 16px; right: 16px; top: 22px; height: 168px; border-radius: 8px; background: linear-gradient(#e9d3a8, #b7966b); box-shadow: inset 0 0 0 4px #2a2e32; }
+.sc-train .pl .tr .dr .lf.l { left: 0; box-shadow: inset -2px 0 0 #3a3f44; } .sc-train .pl .tr .dr .lf.r { right: 0; box-shadow: inset 2px 0 0 #3a3f44; }
+.sc-train .pl .tr .dr.open .lf.l { transform: translateX(-100%); } .sc-train .pl .tr .dr.open .lf.r { transform: translateX(100%); }
+.sc-train .led { border-radius: 8px; background: linear-gradient(#0d0d0e, #050505); box-shadow: inset 0 0 0 3px #2b2e33, 0 2px 0 rgba(255,255,255,.2); }
+.sc-train .led .kk-lyric { color: #ffab2e; text-shadow: 0 0 10px rgba(255,150,30,.55); }
+.sc-train .led .kk-lyric .lw.wait { opacity: .18; }
+.sc-train .led.amb .kk-lyric { color: var(--ac); text-shadow: 0 0 12px var(--ac); }
+.sc-train .led > div { position: absolute; inset: 8px 16px; }
+.sc-train .led .idle { display: grid; place-items: center; height: 100%; font: 900 30px/1 ${DOT}; color: #ffab2e; text-transform: uppercase; align-self: center; text-align: center; text-shadow: 0 0 10px rgba(255,150,30,.5); opacity: .9; }
+.sc-train .pl .tr .led { position: absolute; left: 900px; top: -6px; width: 440px; height: 112px; }
 
-/* ---- the platform view */
-.sc-subway .car, .sc-subway .pv { transition: opacity .55s ease, transform .9s cubic-bezier(.22,1,.36,1), filter .55s; }
-.sc-subway .car.off { opacity: 0; transform: scale(1.12); pointer-events: none; visibility: hidden; transition: opacity .55s ease, transform .9s cubic-bezier(.22,1,.36,1), visibility 0s .6s; }
-.sc-subway .pv { position: absolute; inset: 0; overflow: hidden; background: #0d0b0a; z-index: 2; }
-.sc-subway .pv.off { opacity: 0; transform: scale(.94); pointer-events: none; visibility: hidden; transition: opacity .55s ease, transform .9s cubic-bezier(.22,1,.36,1), visibility 0s .6s; }
-.sc-subway .pv .wall { position: absolute; left: 0; right: 0; top: 0; height: 74%;
-  background: repeating-linear-gradient(90deg, rgba(0,0,0,.2) 0 1px, transparent 1px 5%), repeating-linear-gradient(rgba(0,0,0,.2) 0 1px, transparent 1px 7%), linear-gradient(#bdb6a3, #a39b86); }
-.sc-subway .pv .wall::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 60% 70% at 50% 35%, rgba(255,230,180,.18), rgba(10,8,6,.72) 80%); }
-.sc-subway .pv .band { position: absolute; left: 0; right: 0; top: 76%; height: 5%; background: var(--line); }
-.sc-subway .pv .pname { transition: opacity .3s; }
-.sc-subway .pv.chalking .pname { opacity: 0; }
-.sc-subway .pv .pname { position: absolute; top: 81%; translate: 0 -50%; padding: .25em .7em; background: #f7f5ee; color: #1a1a1a; border-radius: .2em; white-space: nowrap; z-index: 1;
-  font: 800 calc(var(--u) * 3.6) / 1 'Overpass', system-ui, sans-serif; box-shadow: inset 0 0 0 .14em var(--line), 0 .1em .3em rgba(0,0,0,.35); }
-.sc-subway .pv .pname::before { content: ''; display: inline-block; width: .7em; height: .7em; margin-right: .35em; border-radius: 50%; border: .14em solid var(--line); vertical-align: -.02em; }
-.sc-subway .pv .lights { position: absolute; left: 0; right: 0; top: 2%; height: 2.2%; background: repeating-linear-gradient(90deg, #fff6dc 0 14%, transparent 14% 25%); filter: drop-shadow(0 0 12px rgba(255,240,200,.9)); opacity: .85; }
-.sc-subway .pv .pit { position: absolute; left: 0; right: 0; top: 74%; bottom: 18%; background: linear-gradient(#0c0a08, #1b1612);
-  box-shadow: inset 0 calc(var(--u) * 1.5) calc(var(--u) * 2) rgba(0,0,0,.8); }
-.sc-subway .pv .pit::before, .sc-subway .pv .pit::after { content: ''; position: absolute; left: 0; right: 0; height: 7%; background: linear-gradient(#9ba0a5, #4b4f53); }
-.sc-subway .pv .pit::before { top: 34%; } .sc-subway .pv .pit::after { top: 70%; }
-.sc-subway .pv .edge { position: absolute; left: 0; right: 0; bottom: 0; height: 18%; z-index: 4; background: linear-gradient(#5d5850, #2b2723); }
-.sc-subway .pv .edge::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 12%; background: repeating-linear-gradient(90deg, #f2c400 0 3%, #d9ae00 3% 3.4%); box-shadow: 0 2px 6px rgba(0,0,0,.6); }
-.sc-subway .pv .trn { position: absolute; left: 0; top: 16%; height: 66%; width: 260%; z-index: 3; transform: translateX(110%); will-change: transform;
-  border-radius: calc(var(--u) * 3) calc(var(--u) * 3) calc(var(--u) * 1) calc(var(--u) * 1);
-  background: linear-gradient(transparent 70%, var(--line) 70% 77%, transparent 77%), repeating-linear-gradient(90deg, transparent 0 1.3%, rgba(10,12,18,.95) 1.3% 7.5%, transparent 7.5% 9%, #5b6168 9% 9.25%, transparent 9.25% 12.5%) 0 18% / 100% 40% no-repeat,
-    linear-gradient(#e6e9ec, #b8bec4 55%, #8c9298); box-shadow: inset 0 calc(var(--u) * .5) 0 rgba(255,255,255,.6), 0 0 calc(var(--u) * 5) rgba(0,0,0,.6); }
-.sc-subway .pv .trn::after { content: ''; position: absolute; inset: 18% 0 42%; background: repeating-linear-gradient(90deg, transparent 0 1.3%, rgba(255,226,170,.22) 1.3% 7.5%, transparent 7.5% 12.5%); }
-.sc-subway .pv .rig { position: absolute; left: 50%; top: var(--btop, 6%); translate: -50% 0; z-index: 5; }
-.sc-subway .pv .rod { position: absolute; bottom: 100%; width: calc(var(--cell) * .14); height: 60vh; background: linear-gradient(90deg, #1b1a1b, #3a383a, #1b1a1b); }
-.sc-subway .pv .board { position: relative; padding: calc(var(--cell) * .45) calc(var(--cell) * .5) calc(var(--cell) * .5); background: linear-gradient(#1d1f23, #131418); border-radius: calc(var(--cell) * .12);
-  box-shadow: 0 0 0 calc(var(--cell) * .1) #2e3238, 0 0 0 calc(var(--cell) * .14) #0b0c0e, 0 calc(var(--cell) * .6) calc(var(--cell) * 1.4) rgba(0,0,0,.75); }
-.sc-subway .pv .board::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(170deg, rgba(255,255,255,.05), transparent 35%); pointer-events: none; }
-.sc-subway .pv .head { display: grid; grid-template-columns: auto 1fr auto; gap: calc(var(--cell) * .4); align-items: center; margin: 0 .1em calc(var(--cell) * .3); color: #f4c542; font: 600 calc(var(--cell) * .42) ${FLAP}; letter-spacing: .14em; }
-.sc-subway .pv .head svg { width: calc(var(--cell) * .55); height: calc(var(--cell) * .55); fill: none; stroke: #f4c542; stroke-width: 2; }
-.sc-subway .pv .head .clk { font: 500 calc(var(--cell) * .42) ${MONO}; color: #f2f2f0; letter-spacing: .05em; }
-.sc-subway .pv .grid { display: grid; grid-template-columns: repeat(var(--cols), var(--cell)); gap: calc(var(--cell) * .08); }
-.sc-subway .pv .cell { position: relative; height: calc(var(--cell) * 1.36); border-radius: calc(var(--cell) * .08); overflow: hidden; perspective: calc(var(--cell) * 6);
-  background: linear-gradient(#26282d 0 49%, #1f2125 51%); color: #6f737b; font: 500 calc(var(--cell) * 1.02)/calc(var(--cell) * 1.36) ${FLAP}; text-align: center; transition: color .2s; box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 1px 1px rgba(0,0,0,.6); }
-.sc-subway .pv .cell.sung { color: #f6f5ef; }
-.sc-subway .pv .amber .cell.sung { color: #ffb21e; text-shadow: 0 0 .25em rgba(255,170,30,.35); }
-.sc-subway .pv .cell::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 2px; margin-top: -1px; background: #0b0c0e; z-index: 3; }
-.sc-subway .pv .half { position: absolute; left: 0; right: 0; height: 50%; overflow: hidden; backface-visibility: hidden; z-index: 2; color: inherit; }
-.sc-subway .pv .half span { position: absolute; left: 0; right: 0; height: 200%; }
-.sc-subway .pv .half.t { top: 0; background: #26282d; transform-origin: 50% 100%; } .sc-subway .pv .half.t span { top: 0; }
-.sc-subway .pv .half.b { bottom: 0; background: #1f2125; transform-origin: 50% 0; } .sc-subway .pv .half.b span { bottom: 0; }
-.sc-subway .pv .times { margin-top: calc(var(--cell) * .35); border-top: 1px solid rgba(255,255,255,.08); }
-.sc-subway .pv .trow { display: grid; grid-template-columns: 4.5em 1fr 3em 7.5em; gap: .8em; align-items: center; padding: .38em .2em; border-bottom: 1px solid rgba(255,255,255,.05);
-  font: 500 calc(var(--cell) * .36) ${MONO}; color: #c9ccd2; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
-.sc-subway .pv .trow .dest { overflow: hidden; text-overflow: ellipsis; color: #f2f2f0; }
-.sc-subway .pv .trow .plat { text-align: center; background: #26282d; border-radius: .2em; color: #f4c542; }
-.sc-subway .pv .trow .rem { text-align: right; color: #8b9099; } .sc-subway .pv .trow .rem.hot { color: #ffb21e; }
-.sc-subway .pv .state { display: flex; gap: calc(var(--cell) * .4); align-items: center; margin-top: calc(var(--cell) * .35); color: #8b9099; font: 500 calc(var(--cell) * .34) ${MONO}; letter-spacing: .14em; text-transform: uppercase; }
-.sc-subway .pv .lamp { width: calc(var(--cell) * .3); height: calc(var(--cell) * .3); border-radius: 50%; background: #3a2c10; }
-.sc-subway .pv .lamp.on { background: #ffb21e; box-shadow: 0 0 calc(var(--cell) * .3) #ffb21e; }
-.sc-subway .pv canvas.crowd { position: absolute; inset: auto 0 0 0; height: 40% !important; z-index: 6; pointer-events: none; will-change: transform; }
-.sc-subway.tall .pv .trow { grid-template-columns: 4.5em 1fr 2.4em; } .sc-subway.tall .pv .trow .rem { display: none; }
-`);
+/* ---------- carriage ---------- */
+.sc-train .ca .back { left: 0; top: 0; width: ${WW}px; height: ${WH}px; background: linear-gradient(#e4e1d8, #cfcbc0); }
+.sc-train .ca .ceil { left: 0; top: 0; width: ${WW}px; height: 118px; background: linear-gradient(#f6f5f0, #d9d6cc); box-shadow: 0 6px 12px rgba(0,0,0,.12); }
+.sc-train .ca .ceil i { position: absolute; left: 80px; right: 80px; top: 40px; height: 22px; border-radius: 11px; background: linear-gradient(#fff, #f6f2e2); box-shadow: 0 0 40px 10px rgba(255,250,230,.55); transition: opacity .06s; }
+.sc-train .ca.flick .ceil i { opacity: .25; }
+.sc-train .ca .cv { left: 60px; top: 252px; width: 1480px; height: 360px; }
+.sc-train .ca .cv canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sc-train .ca .pil { top: 240px; height: 380px; background: linear-gradient(90deg, #c9c5ba, #e4e1d8 40%, #bcb8ad); }
+.sc-train .ca .fr { top: 252px; height: 360px; border-radius: 18px; box-shadow: inset 0 0 0 10px #3a3e43, inset 0 0 0 13px #6b7076, inset 0 14px 30px rgba(0,0,0,.45); pointer-events: none; }
+.sc-train .ca .fr::after { content: ''; position: absolute; inset: 13px; border-radius: 8px; background: linear-gradient(110deg, rgba(255,255,255,.1) 0 10%, transparent 10% 40%, rgba(255,255,255,.05) 40% 43%, transparent 43%); }
+.sc-train .ca .refl { left: 1100px; top: 286px; width: 380px; height: 230px; }
+.sc-train .ca .refl .kk-lyric { color: rgba(255,255,255,.92); text-shadow: 0 0 18px rgba(255,255,255,.25); }
+.sc-train .ca .refl .kk-lyric .lw.wait { opacity: .15; }
+.sc-train .ca .seat { top: 540px; height: 190px; border-radius: 22px 22px 6px 6px;
+  background: radial-gradient(circle at 25% 25%, rgba(255,255,255,.12) 0 12%, transparent 14%) 0 0 / 26px 26px, radial-gradient(circle at 75% 75%, rgba(0,0,0,.18) 0 10%, transparent 12%) 0 0 / 26px 26px, linear-gradient(color-mix(in srgb, var(--ln) 70%, #222), color-mix(in srgb, var(--ln) 45%, #111));
+  box-shadow: inset 0 6px 0 rgba(255,255,255,.12), 0 14px 24px rgba(0,0,0,.3); }
+.sc-train .ca .seat::after { content: ''; position: absolute; left: -10px; right: -10px; bottom: -24px; height: 34px; border-radius: 10px; background: linear-gradient(color-mix(in srgb, var(--ln) 60%, #222), color-mix(in srgb, var(--ln) 35%, #000)); }
+.sc-train .ca .floor { left: 0; top: 740px; width: ${WW}px; height: 260px; background: radial-gradient(circle, rgba(255,255,255,.05) 30%, transparent 34%) 0 0 / 18px 18px, linear-gradient(#5a5c5e, #3a3b3d); }
+.sc-train .ca .pole { top: 0; width: 20px; height: ${WH}px; border-radius: 10px; background: linear-gradient(90deg, #7d8186, #f4f5f6 40%, #babec2 60%, #6d7176); box-shadow: 6px 0 10px rgba(0,0,0,.2); z-index: 4; }
+.sc-train .ca .rail { left: 0; top: 240px; width: ${WW}px; height: 12px; border-radius: 7px; background: linear-gradient(#f4f5f6, #8d9195); box-shadow: 0 6px 8px rgba(0,0,0,.18); z-index: 4; }
+.sc-train .ca .dr { left: 590px; top: 238px; width: 420px; height: 502px; overflow: hidden; border-radius: 10px 10px 0 0; background: linear-gradient(#26282c, #0b0b0c); box-shadow: inset 0 0 0 4px #4a4e53; }
+.sc-train .ca .dr .out { position: absolute; inset: 0; background-size: 120px 60px; opacity: 0; transition: opacity .3s; }
+.sc-train .ca .dr.st .out { opacity: 1; }
+.sc-train .ca .dr .lf { position: absolute; top: 0; bottom: 0; width: 50%; background: linear-gradient(#cdd1d4, #a9aeb2); transition: transform .9s cubic-bezier(.6,0,.3,1); }
+.sc-train .ca .dr .lf.l { left: 0; box-shadow: inset -2px 0 0 #50555a; } .sc-train .ca .dr .lf.r { right: 0; box-shadow: inset 2px 0 0 #50555a; }
+.sc-train .ca .dr .lf::before { content: ''; position: absolute; left: 30px; right: 30px; top: 40px; height: 250px; border-radius: 12px; background: transparent; box-shadow: inset 0 0 0 7px #3a3e43, 0 0 0 999px transparent; }
+.sc-train .ca .dr.open .lf.l { transform: translateX(-100%); } .sc-train .ca .dr.open .lf.r { transform: translateX(100%); }
+.sc-train .ca .dr .gl { position: absolute; top: 40px; height: 250px; width: 150px; border-radius: 12px; overflow: hidden; }
+.sc-train .ca .dr .gl canvas { position: absolute; top: -26px; height: 360px; width: 1480px; }
+.sc-train .ca .led { left: 580px; top: 122px; width: 440px; height: 112px; }
+.sc-train .ca .card { left: 80px; top: 118px; width: 450px; height: 118px; border-radius: 4px; padding: 10px 14px 22px; display: grid; position: absolute;
+  background: linear-gradient(#fbf8f0, #ece5d4); box-shadow: inset 0 0 0 3px #8e9296, 0 4px 8px rgba(0,0,0,.15); }
+.sc-train .ca .card .kk-lyric { color: #18181a; }
+.sc-train .ca .card small { position: absolute; left: 14px; right: 14px; bottom: 6px; font: 600 10px/1 ${UI}; letter-spacing: .14em; text-transform: uppercase; color: #8a8478; display: flex; justify-content: space-between; }
+.sc-train .ca .card.ink { background: linear-gradient(#18191c, #0e0e10); } .sc-train .ca .card.ink .kk-lyric { color: #f2eee4; }
+.sc-train .ca .card.col { background: var(--ln); } .sc-train .ca .card.col .kk-lyric, .sc-train .ca .card.col small { color: #fff; }
+.sc-train .ca .map { left: 1070px; top: 124px; width: 450px; height: 108px; border-radius: 4px; padding: 14px 20px; position: absolute;
+  background: linear-gradient(#fbfaf6, #eeebe2); box-shadow: inset 0 0 0 3px #8e9296, 0 4px 8px rgba(0,0,0,.15); }
+.sc-train .ca .map .hd { font: 700 12px/1 ${UI}; letter-spacing: .14em; text-transform: uppercase; color: #6b6f75; display: flex; justify-content: space-between; }
+.sc-train .ca .map .hd b { color: var(--ln); }
+.sc-train .ca .map .ln { position: absolute; left: 30px; right: 30px; top: 66px; height: 6px; border-radius: 3px; background: var(--ln); }
+.sc-train .ca .map .ln i { position: absolute; top: 50%; width: 16px; height: 16px; translate: -50% -50%; border-radius: 50%; background: #fff; box-shadow: 0 0 0 4px var(--ln); }
+.sc-train .ca .map .ln i.at { width: 20px; height: 20px; background: var(--ln); box-shadow: 0 0 0 4px #fff, 0 0 0 7px var(--ln); }
+.sc-train .ca .map .ln i span { position: absolute; top: 18px; left: 50%; translate: -50% 0; font: 600 10px/1 ${UI}; color: #55595f; white-space: nowrap; }
 
-css('subway-x', `
-.sc-subway .car.dim { filter: brightness(.45) saturate(.8); } /* no blur: a blurred carriage that keeps moving is redrawn whole every frame */
-.sc-subway .ov { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
-.sc-subway .pv .wall { background: repeating-linear-gradient(90deg, rgba(0,0,0,.2) 0 1px, transparent 1px 5%), repeating-linear-gradient(rgba(0,0,0,.2) 0 1px, transparent 1px 7%), linear-gradient(var(--tile, #bdb6a3), var(--tile2, #a39b86)); transition: background .6s; }
-.sc-subway .pv::after { content: ''; position: absolute; inset: 0; z-index: 6; background: rgba(0,0,0,.22); opacity: 0; transition: opacity .5s; pointer-events: none; }
-.sc-subway .pv.tvmode::after { opacity: 1; } /* the platform dims around the machine with a plain shade, not a filter: a filtered layer with a train moving in it is redrawn whole every frame */
-
-/* ticket machine */
-.sc-subway .tvm { position: absolute; left: 50%; top: 14%; bottom: 22%; width: min(42%, 64vh); translate: -50% 0; z-index: 7; display: flex; flex-direction: column; gap: 2%; padding: 2.2%;
-  border-radius: calc(var(--u) * 1.6); background: linear-gradient(#4a5361, #262b33); box-shadow: inset 0 2px 0 rgba(255,255,255,.25), 0 3vmin 6vmin rgba(0,0,0,.6); }
-.sc-subway.tall .tvm { width: 80%; top: 14%; bottom: 24%; }
-/* one thing holds the line: when the ticket machine or the chalk sign has it, the departures board steps back (gone on phones) */
-.sc-subway .rig { transition: opacity .35s ease; }
-.sc-subway .pv.tvmode .rig, .sc-subway .pv.chalking .rig { opacity: .28; }
-.sc-subway.tall .pv.tvmode .rig, .sc-subway.tall .pv.chalking .rig { opacity: 0; }
-.sc-subway:not(.tall) .tvm { left: auto; right: 6%; translate: none; width: min(34%, 56vh); top: 18%; bottom: 16%; }
-.sc-subway .tvm .brand { display: flex; justify-content: space-between; align-items: center; color: #e8ecf2; font: 700 clamp(11px, calc(var(--u) * 1.8), 20px) ${SANS}; letter-spacing: .08em; text-transform: uppercase; }
-.sc-subway .tvm .brand i { width: 1.6em; height: 1.6em; border-radius: 50%; background: var(--line); display: grid; place-items: center; color: #fff; font-style: normal; font-size: .8em; }
-.sc-subway .tvm .scr { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 3%; padding: 3.5%; border-radius: calc(var(--u) * .8); background: linear-gradient(#123257, #0a1b31); box-shadow: inset 0 0 calc(var(--u) * 2) #000; }
-.sc-subway .tvm .q { color: #9fd0ff; font: 500 clamp(11px, calc(var(--u) * 1.7), 19px) ${SANS}; display: flex; justify-content: space-between; }
-.sc-subway .tvm .q b { color: #fff; }
-.sc-subway .tvm .dest { position: relative; flex: none; height: 30%; color: #fff; --ljust: flex-start; --lalign: left; --ghost: .3; --hero: #ffd23f; border-bottom: 1px solid rgba(159,208,255,.3); }
-.sc-subway.tall .tvm .dest, .sc-subway .tvm.tall .dest { height: 34%; }
-.sc-subway .tvm .btns { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(var(--bc, 2), 1fr); grid-auto-rows: 1fr; gap: calc(var(--u) * .8); }
-.sc-subway .tvm .btn { position: relative; display: flex; align-items: center; justify-content: space-between; gap: .4em; padding: 0 .6em; border-radius: calc(var(--u) * .6); overflow: hidden;
-  background: linear-gradient(#24578f, #1a416d); color: #fff; font: 700 var(--bs, 22px) / 1 ${SANS}; box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 2px 0 #0a1a2c; transition: background .15s, transform .15s, opacity .3s; opacity: .55; }
-.sc-subway .tvm .btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sc-subway .tvm .btn { transition: opacity .18s ease-out, transform .25s cubic-bezier(.3,1.4,.5,1); } .sc-subway .tvm .btn:not(.in) { opacity: .18; transform: scale(.94); } .sc-subway .tvm .btn:not(.in) span { filter: blur(4px); }
-.sc-subway .tvm .btn small { flex: none; font: 500 .55em ${MONO}; color: #a9d2ff; }
-.sc-subway .tvm .btn.on { opacity: 1; background: linear-gradient(var(--line), color-mix(in srgb, var(--line) 70%, #000)); transform: scale(.95); }
-.sc-subway .tvm .btn.hero span { text-decoration: underline; text-decoration-thickness: .08em; text-underline-offset: .15em; }
-.sc-subway .tvm .tap { position: absolute; width: calc(var(--u) * 6); height: calc(var(--u) * 6); margin: calc(var(--u) * -3) 0 0 calc(var(--u) * -3); border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,.7), transparent 70%); pointer-events: none; z-index: 2; }
-.sc-subway .tvm .slot { position: relative; flex: none; height: calc(var(--u) * 1.6); margin: 0 18%; border-radius: 99px; background: #0b0d10; box-shadow: inset 0 2px 4px #000; }
-.sc-subway .tvm .tix { position: absolute; left: 6%; right: 6%; top: 50%; z-index: -1; padding: .6em .8em; border-radius: .3em; background: #fdfbf3; color: #1a1a1a; font: 500 clamp(10px, calc(var(--u) * 1.5), 16px) / 1.3 ${MONO}; text-transform: uppercase; letter-spacing: .04em;
-  box-shadow: 0 1vmin 2vmin rgba(0,0,0,.5); border-top: .35em solid var(--line); }
-.sc-subway .tvm .tix b { display: block; font: 700 1.25em / 1.15 ${SANS}; text-transform: none; letter-spacing: 0; margin: .2em 0; }
-.sc-subway .tvm .tix small { display: flex; justify-content: space-between; color: #666; }
-.sc-subway .hand { position: absolute; z-index: 8; width: calc(var(--u) * 7); aspect-ratio: .7; border-radius: 45% 45% 40% 40%; background: linear-gradient(160deg, #e2b593, #b98260); box-shadow: 0 1vmin 2vmin rgba(0,0,0,.4); transform-origin: 50% 100%; pointer-events: none; }
-.sc-subway .tvm .hand { transition: left .2s cubic-bezier(.4,0,.2,1), top .2s cubic-bezier(.4,0,.2,1); }
-.sc-subway .hand::before { content: ''; position: absolute; left: 30%; top: -48%; width: 38%; height: 70%; border-radius: 40% 40% 30% 30%; background: linear-gradient(160deg, #e7bd9c, #c08a68); }
-
-/* route map */
-.sc-subway .rmap { position: absolute; left: 6%; right: 6%; top: 12%; bottom: 20%; padding: 2.5% 3.5%; border-radius: calc(var(--u) * 1.2); background: #f7f5ee; color: #1a1a1a;
-  box-shadow: 0 2vmin 5vmin rgba(0,0,0,.55), inset 0 0 0 calc(var(--u) * .5) #d9d4c7; }
-.sc-subway.tall .rmap { left: 5%; right: 5%; top: 10%; bottom: 18%; }
-.sc-subway .rmap .rt { display: flex; align-items: center; gap: .6em; font: 800 clamp(13px, calc(var(--u) * 2.2), 24px) ${ENAMEL}; }
-.sc-subway .rmap .rt i { display: grid; place-items: center; width: 1.6em; height: 1.6em; border-radius: 50%; background: var(--line); color: #fff; font-style: normal; font-size: .8em; }
-.sc-subway .rmap .rt small { margin-left: auto; font: 500 .62em ${MONO}; color: #777; letter-spacing: .06em; }
-.sc-subway .rmap .area { position: absolute; left: 4%; right: 4%; top: 20%; bottom: 8%; }
-.sc-subway .rmap svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.sc-subway .rmap svg path { fill: none; stroke: var(--line); stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-.sc-subway .rmap .st { position: absolute; translate: -50% -50%; width: calc(var(--u) * 2.2); aspect-ratio: 1; border-radius: 50%; background: #fff; border: calc(var(--u) * .5) solid var(--line); box-sizing: border-box; transition: background .2s, transform .25s; }
-.sc-subway .rmap .st.on { background: #1a1a1a; transform: scale(1.15); }
-.sc-subway .rmap .nm { position: absolute; translate: -50% 0; white-space: nowrap; font: 700 var(--ns, 22px) / 1 ${ENAMEL}; color: #9a978e; transition: color .2s; }
-.sc-subway .rmap .nm.on { color: #1a1a1a; }
-.sc-subway .rmap .nm.hero.on { color: var(--line); }
-.sc-subway .rmap .you { position: absolute; z-index: 2; translate: -50% -50%; width: calc(var(--u) * 3.4); aspect-ratio: 1; border-radius: 50%; background: #ffd23f; box-shadow: 0 0 0 calc(var(--u) * .5) #1a1a1a, 0 0 calc(var(--u) * 2) #ffd23f; transition: left .45s cubic-bezier(.5,0,.2,1), top .45s cubic-bezier(.5,0,.2,1); }
-
-/* a passenger's phone */
-.sc-subway .phn { position: absolute; right: 14%; bottom: -8%; width: min(32%, 44vh); aspect-ratio: 9 / 18.5; padding: calc(var(--u) * 1); border-radius: calc(var(--u) * 4); background: #0d0d10; rotate: -7deg;
-  box-shadow: inset 0 0 0 2px #333, 0 3vmin 6vmin rgba(0,0,0,.6); }
-.sc-subway.tall .phn { right: 15%; width: 64%; bottom: 9%; }
-.sc-subway .phn .scr { position: relative; height: 100%; display: flex; flex-direction: column; gap: 3%; padding: 14% 7% 8%; border-radius: calc(var(--u) * 3); overflow: hidden; background: #f4f4f7; color: #111; font: 500 clamp(11px, calc(var(--u) * 1.5), 16px) ${SANS}; }
-.sc-subway .phn .scr::before { content: ''; position: absolute; left: 50%; top: 2.5%; width: 30%; height: 3.5%; translate: -50% 0; border-radius: 99px; background: #0d0d10; }
-.sc-subway .phn .ttl { font: 700 clamp(13px, calc(var(--u) * 2.2), 24px) ${SANS}; display: flex; justify-content: space-between; align-items: baseline; }
-.sc-subway .phn .ttl small { font: 500 .6em ${SANS}; color: #888; }
-.sc-subway .phn .box { position: relative; flex: 1; min-height: 0; --ghost: .22; }
-.sc-subway .phn.notes .scr { background: #fffbe8; } .sc-subway .phn.notes .ttl { color: #c99a00; }
-.sc-subway .phn.msg .box { flex: 0 1 auto; height: 52%; padding: 6% 7%; border-radius: 1.2em 1.2em 1.2em .3em; background: #e5e5ea; }
-.sc-subway .phn.msg .from { font: 600 clamp(10px, calc(var(--u) * 1.3), 14px) ${SANS}; color: #888; }
-.sc-subway .phn.music .scr { background: linear-gradient(#5a2a4a, #1b0f1f); color: #fff; }
-.sc-subway .phn.music .ttl small { color: rgba(255,255,255,.6); }
-.sc-subway .phn .bar2 { height: .35em; border-radius: 99px; background: rgba(0,0,0,.12); overflow: hidden; } .sc-subway .phn.music .bar2 { background: rgba(255,255,255,.2); }
-.sc-subway .phn .bar2 i { display: block; height: 100%; width: 0; background: currentColor; }
-.sc-subway .thumb { position: absolute; z-index: 1; width: 22%; aspect-ratio: .55; border-radius: 45%; background: linear-gradient(150deg, #e2b593, #b07a58); }
-
-/* a newspaper held up across the aisle */
-.sc-subway .nws { position: absolute; left: 50%; top: 9%; bottom: 14%; width: min(62%, 96vh); translate: -50% 0; padding: 2.2% 2.6%; display: flex; flex-direction: column; gap: .8vmin;
-  background: linear-gradient(#efe9d9, #ddd4bd); color: #1a1712; box-shadow: 0 3vmin 6vmin rgba(0,0,0,.6); }
-.sc-subway.tall .nws { width: 90%; top: 12%; bottom: 20%; }
-.sc-subway .nws .mast { text-align: center; font: 900 clamp(18px, calc(var(--u) * 4.4), 54px) / 1 ${SERIF}; border-bottom: 3px double #1a1712; padding-bottom: .1em; }
-.sc-subway .nws .dl { display: flex; justify-content: space-between; font: 500 clamp(9px, calc(var(--u) * 1.15), 13px) ${MONO}; letter-spacing: .1em; text-transform: uppercase; border-bottom: 1px solid #1a1712; padding-bottom: .3em; }
-.sc-subway .nws .hl { position: relative; flex: 0 0 38%; --ghost: .25; --hero: #a3121d; }
-.sc-subway .nws .cols { flex: 1; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1.6vmin; }
-.sc-subway .nws .cols .cl { overflow: hidden; min-height: 0; color: #2a251d; font: 400 clamp(6px, calc(var(--u) * 1.1), 11px) / 1.32 ${SERIF}; text-align: justify; -webkit-mask: linear-gradient(#000 80%, transparent); mask: linear-gradient(#000 80%, transparent); }
-.sc-subway .nws .cols .cl b { display: block; font: 900 clamp(8px, calc(var(--u) * 1.6), 16px) / 1.05 ${SERIF}; color: #16130e; margin-bottom: .3em; text-align: left; }
-.sc-subway .nws .cols .cl p { margin: 0; text-indent: 1em; }
-.sc-subway.tall .nws .cols { grid-template-columns: 1fr 1fr; } .sc-subway.tall .nws .cols .cl:last-child { display: none; }
-.sc-subway .nws .hand { display: none; }
-.sc-subway .grid { transition: opacity .4s; } .sc-subway .grid.aside { opacity: .4; } /* a notice on the board steps back so the line, elsewhere, leads */
-
-/* a tag sprayed on the carriage */
-.sc-subway .tagbox { position: absolute; color: var(--spray); --ghost: 0; text-shadow: 0 0 .06em var(--spray), .03em .04em 0 rgba(0,0,0,.35); }
-.sc-subway .tagbox .lw { transition: opacity .25s, filter .3s; }
-.sc-subway .tagbox .lw.wait { opacity: 0 !important; filter: blur(6px); }
-.sc-subway .drip { position: absolute; width: .35vmin; border-radius: 0 0 99px 99px; background: var(--spray); opacity: .85; transform-origin: 50% 0; }
-
-/* the announcement, captioned */
-.sc-subway .cap { position: absolute; left: 50%; bottom: 16%; translate: -50% 0; z-index: 9; display: flex; align-items: center; gap: .7em; max-width: 86%; padding: .6em 1em; border-radius: .5em;
-  background: rgba(10,10,14,.86); color: #fff; font: 500 clamp(12px, calc(var(--u) * 1.9), 22px) / 1.25 ${SANS}; box-shadow: 0 1vmin 3vmin rgba(0,0,0,.5); }
-.sc-subway .cap svg { flex: none; width: 1.4em; height: 1.4em; fill: none; stroke: #ffd23f; stroke-width: 2; }
-/* a plain announcement moves up out of the way while something is held up in the carriage */
-.sc-subway:has(.ov > *) .cap:not(.big) { bottom: auto; top: 2.5%; }
-.sc-subway .cap.big { width: 80%; height: 26%; bottom: 10%; align-items: center; }
-.sc-subway .cap.big .cbox { position: relative; flex: 1; height: 100%; --ghost: .25; --hero: #ffd23f; }
-.sc-subway:has(.phn) .cap:not(.big) { left: 5%; translate: 0 0; max-width: 44%; }
-.sc-subway.tall:has(.phn) .cap:not(.big) { left: 50%; translate: -50% 0; max-width: 86%; bottom: auto; top: 4%; }
-`);
-
-const SPEAKER = '<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg>';
-
-// ---- the collage layer: the carriage and the platform cut from card, enamel paper and tape
-const KK_GR = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="3" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .3  0 0 0 0 .26  0 0 0 0 .2  0 0 0 .6 0"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>')}")`;
-const KK_DOT = 'radial-gradient(circle, rgba(0,0,0,.5) 0 30%, transparent 34%) 0 0 / 4px 4px';
-css('subway-collage', `
-.sc-subway { --gr: ${KK_GR}; }
-.sc-subway .map i::before { box-shadow: 0 0 0 calc(var(--u) * .3) var(--line), .15vmin .3vmin .3vmin rgba(0,0,0,.3); }
-.sc-subway .map i.here::before { box-shadow: 0 0 0 calc(var(--u) * .35) var(--line), .15vmin .3vmin .4vmin rgba(0,0,0,.35); }
-.sc-subway .adw { position: relative; height: 62%; }
-.sc-subway .adw .ad { height: 100%; }
-.sc-subway.tall .adw { display: none; }
-/* the ad photos are shown as they are: a filter here re-rendered them every frame as the carriage rocked */
-.sc-subway .ad::after { background: linear-gradient(transparent 50%, rgba(0,0,0,.7)); }
-.sc-subway .kk-tape { z-index: 8; }
-.sc-subway .notice { position: absolute; z-index: 5; background: #f5f0e2 var(--gr); color: #15130f; box-shadow: .3vmin .6vmin 1vmin rgba(0,0,0,.4); --ghost: .2; --hero: #c2125f; }
-.sc-subway .notice .nt-head { position: absolute; left: 0; right: 0; top: 0; padding: .45em .8em; background: #15130f; color: #f5f0e2; font: 700 clamp(10px, 2vmin, 20px) / 1 ${SANS}; letter-spacing: .16em; }
-.sc-subway .notice .nt-txt { position: absolute; left: 6%; right: 6%; top: 20%; bottom: 15%; }
-.sc-subway .notice .nt-foot { position: absolute; left: 6%; right: 6%; bottom: 4%; font: 500 clamp(8px, 1.3vmin, 13px) / 1.2 ${SANS}; color: #6a6355; }
-.sc-subway .aboard { position: absolute; z-index: 8; right: 4%; bottom: 4%; width: 32%; height: 44%; rotate: 1.5deg; background: #1f3a2e var(--gr); background-blend-mode: multiply; color: #f4f1e6;
-  border: 1.4vmin solid #8a5a33; box-shadow: .5vmin .9vmin 1.2vmin rgba(0,0,0,.45); --ghost: .16; --hero: #ffd23f; }
-.sc-subway .aboard::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 30% 40%, rgba(255,255,255,.08), transparent 60%); pointer-events: none; }
-.sc-subway .aboard .ab-head { position: absolute; left: 6%; right: 6%; top: 5%; font: 700 clamp(14px, 3.4vmin, 34px) / 1 ${CHALK}; color: #f7c9d6; text-decoration: underline; text-underline-offset: .15em; }
-.sc-subway .aboard .ab-txt { position: absolute; left: 6%; right: 6%; top: 20%; bottom: 16%; }
-.sc-subway .aboard .ab-sig { position: absolute; right: 6%; bottom: 4%; font: 700 clamp(11px, 2.2vmin, 22px) / 1 ${CHALK}; color: #bfe3d6; }
-.sc-subway.tall .aboard { right: 5%; width: 90%; bottom: 13%; height: 32%; rotate: 0deg; }
+/* ---------- tunnel ---------- */
+.sc-train .tn canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 `);
 
 export default function subway(root, ctx) {
-  // the stations are named from the song: "Next station: Heartbreak" (stock names fill in)
-  let STOPS = STOCK_STOPS, stopsFor = null;
-  const freshStops = () => { if (ctx.song && stopsFor !== ctx.song) { stopsFor = ctx.song; STOPS = songPlaces(ctx, STOCK_STOPS, 'stop'); try { if (view === 'platform') pname.textContent = STOPS[si % STOPS.length]; } catch {} } };
-  root.classList.add('sc-subway');
-  const { stage } = room(root, { floor: false, light: false, grain: 0.1, vignette: 0.45 });
-  const car = el('div', 'car', stage);
-  const ceil = el('div', 'ceil', car);
-  const map = el('div', 'map', ceil);
-  // each advert sits in a wrapper that carries its paper shadow, so the cut edge doesn't clip it away
-  const ads = [0, 1].map(() => el('div', 'ad', el('div', 'adw', ceil)));
-  const sign = el('div', 'sign', ceil);
-  ceil.insertBefore(sign, ads[1].parentNode);
-  const matrix = el('div', 'matrix', sign);
-  const top = el('div', 'top', matrix);
-  const stop = el('span', null, top);
-  const clock = el('b', null, top);
-  const txt = el('div', 'txt', matrix);
-  const lower = el('div', 'lower', car);
-  const win = el('div', 'win', lower);
-  const station = el('div', 'station', win);
-  el('div', 'band', station);
-  const sName = el('div', 'name', station);
-  const cv = canvas(win);
-  let lastSec = -1;
-  // on rainy stretches the window steams up and lines get written in it with a finger
-  const fog = el('div', 'fog', win);
-  const refl = el('div', 'refl', win);
-  el('div', 'mullion', win);
-  el('div', 'seat', lower);
-  [22, 78].forEach((x) => { const p = el('div', 'pole', lower); p.style.left = x + '%'; });
-  el('div', 'rail', car);
-  const straps = [10, 30, 50, 70, 90].map((x, i) => { const s = el('div', 'strap', car); s.style.left = `calc(${x}% - var(--u) * 2.5)`; return { s, a: 0, v: 0, k: rand(0.8, 1.2), i }; });
+  root.classList.add('sc-train');
+  useFonts('Inter+Tight:wght@400;600;700;800', 'Overpass:wght@800', 'Doto:wght@800;900', 'VT323', 'Playfair+Display:ital,wght@0,700;1,700', 'Archivo+Black', 'Anton');
 
-  // ---- the platform: tiled wall across the tracks, the board hanging over the edge
-  const pv = el('div', 'pv', stage);
-  const wall = el('div', 'wall', pv);
-  el('div', 'lights', wall);
-  el('div', 'band', wall);
-  const pname = el('div', 'pname', wall);
-  el('div', 'pit', pv);
-  const trn = el('div', 'trn', pv);
-  el('div', 'edge', pv);
-  const rig = el('div', 'rig', pv);
-  const rods = [el('div', 'rod', rig), el('div', 'rod', rig)];
-  rods[0].style.left = '12%'; rods[1].style.right = '12%';
-  const board = el('div', 'board', rig);
-  const head = el('div', 'head', board);
-  head.innerHTML = TRAIN;
-  el('span', '', head, 'DEPARTURES');
-  const bclk = el('span', 'clk', head, '00:00');
-  const grid = el('div', 'grid', board);
-  const times = el('div', 'times', board);
-  const status = el('div', 'state', board);
-  const lamp = el('div', 'lamp', status);
-  const statusTxt = el('span', '', status, 'On time');
-  const crowd = canvas(pv, 'crowd');
-  // people only walk in the bottom strip, so the canvas covers just that strip: far fewer pixels redrawn each frame
-  crowd.onResize = () => {
-    const { cv, g, w, h, dpr } = crowd;
-    cv.height = Math.ceil(h * 0.4 * dpr);
-    g.setTransform(dpr, 0, 0, dpr, 0, -h * 0.6 * dpr);
+  // ---------- stages ----------
+  const mk = (cls) => { const s = el('div', 'stg ' + cls, root); const w = el('div', 'wd', s); return { s, w, cam: { tx: 0, ty: 0, k: 1 } }; };
+  const P = mk('pl'), C = mk('ca off'), T = mk('tn off');
+
+  // platform
+  const pc = el('div', 'ceil', P.w); [120, 560, 1000].forEach((x) => { el('i', null, pc).style.left = x + 'px'; });
+  const wall = el('div', 'wall', P.w);
+  el('div', 'band', P.w);
+  const nm = el('div', 'nm', P.w); const nmT = el('span', null, nm);
+  const mouth = el('div', 'mouth', P.w);
+  const ad = el('div', 'ad', P.w); const adIm = el('div', 'im', ad); const adTx = el('div', 'tx', ad); const adBox = el('div', null, adTx); const adSm = el('small', null, adTx);
+  el('div', 'pit', P.w);
+  el('div', 'floor', P.w);
+  el('div', 'edge', P.w);
+  const tr = el('div', 'tr away', P.w);
+  el('div', 'stripe', tr);
+  [80, 420, 1340, 1680].forEach((x) => { el('div', 'w', tr).style.left = x + 'px'; });
+  const tdr = el('div', 'dr', tr); el('div', 'pole', tdr); el('div', 'lf l', tdr); el('div', 'lf r', tdr);
+  const tled = el('div', 'led', tr); const tledBox = el('div', null, tled);
+  const bd = el('div', 'bd', P.w);
+  const bdHd = el('div', 'hd', bd); el('span', null, bdHd, 'Departures'); const bdClk = el('span', null, bdHd, '23:41');
+  const grid = el('div', 'grid', bd);
+  const bdFt = el('div', 'ft', bd); const ftL = el('span', null, bdFt); const ftR = el('b', null, bdFt);
+
+  // carriage
+  el('div', 'back', C.w);
+  const cceil = el('div', 'ceil', C.w); el('i', null, cceil);
+  const cvHost = el('div', 'cv', C.w);
+  const win = canvas(cvHost);
+  [[0, 80], [540, 50], [1010, 60], [1520, 80]].forEach(([x, w]) => { const p = el('div', 'pil', C.w); p.style.left = x + 'px'; p.style.width = w + 'px'; });
+  const [winA] = [[80, 460], [1060, 460]].map(([x, w]) => { const f = el('div', 'fr', C.w); f.style.left = x + 'px'; f.style.width = w + 'px'; return f; });
+  const refl = el('div', 'refl', C.w);
+  const cdr = el('div', 'dr', C.w); const cOut = el('div', 'out', cdr);
+  const leaves = [el('div', 'lf l', cdr), el('div', 'lf r', cdr)];
+  // the door glass shows the same world rushing by: a copy of the window canvas in each leaf
+  const doorCv = leaves.map((lf, k) => { const g = el('div', 'gl', lf); g.style.left = '30px'; const c = el('canvas', null, g); c.style.left = -(590 + k * 210 + 30 - 60) + 'px'; return c; });
+  [[80, 460], [1060, 460]].forEach(([x, w]) => { const s = el('div', 'seat', C.w); s.style.left = x + 'px'; s.style.width = w + 'px'; });
+  el('div', 'floor', C.w);
+  el('div', 'rail', C.w);
+  [566, 1014].forEach((x) => { el('div', 'pole', C.w).style.left = x + 'px'; });
+  const cled = el('div', 'led', C.w); const cledBox = el('div', null, cled);
+  const card = el('div', 'card', C.w); const cardBox = el('div', null, card); const cardSm = el('small', null, card);
+  const map = el('div', 'map', C.w); const mapHd = el('div', 'hd', map); const mapLn = el('div', 'ln', map);
+
+  // tunnel
+  const tun = canvas(T.s);
+
+  // ---------- state ----------
+  let dead = false, paused = false, view = 'pl', lyr = null, cover = ctx.track?.artUrl || '';
+  let STOPS = STOCK_STOPS.slice(), stopI = 0, city = 0, lnCol = LINES[0];
+  let trainHere = false, plN = 0, caN = 0, caMax = 4, arriving = false, lastPlace = '', chorus = false;
+  let speed = 0, speedT = 0, winMode = 'city', stationOff = 0, stationStop = 0;
+  const seq = sequencer();
+  const timers = new Set();
+  const later = (f, ms) => { const t = setTimeout(() => { timers.delete(t); if (!dead) f(); }, ms); timers.add(t); return t; };
+  const clearLater = () => { timers.forEach(clearTimeout); timers.clear(); };
+  root.style.setProperty('--ac', ctx.accent || '#ffb340');
+
+  // ---------- camera: frame a box of the world, then drift in slowly ----------
+  const R = {
+    board: { x: 120, y: 108, w: 460, h: 252 }, ad: { x: 1040, y: 228, w: 400, h: 270 }, nm: { x: 640, y: 214, w: 360, h: 92 },
+    tled: { x: 780, y: 230, w: 440, h: 112 }, tdoor: { x: 910, y: 332, w: 180, h: 356 }, mouth: { x: 1440, y: 240, w: 160, h: 420 },
+    wide: { x: 0, y: 60, w: WW, h: 900 },
+    cled: { x: 580, y: 122, w: 440, h: 112 }, card: { x: 80, y: 124, w: 450, h: 108 }, refl: { x: 1080, y: 262, w: 440, h: 300 },
+    cdoor: { x: 590, y: 238, w: 420, h: 502 }, cwin: { x: 80, y: 252, w: 460, h: 360 }, cwide: { x: 0, y: 100, w: WW, h: 760 },
   };
-  let crowdAcc = 0;
-  let cols = 16, rows = 3, nTimes = 3, cells = [], wordCells = [], flipClock = 0, plat = Math.floor(rand(1, 9));
-  const history = [], active = new Set();
-  const mkPerson = (x) => ({ x, dir: chance(0.5) ? 1 : -1, v: rand(0.03, 0.07), s: rand(0.75, 1.3), ph: rand(6), bag: chance(0.4), shade: Math.floor(rand(4, 14)) });
-  const people = []; // no figures on the platform: the board, the train and the rain carry it
-  const flapsIn = useFonts('Oswald:wght@500;600');
+  let lastShot = { P: null, C: null };
+  function place(S, tx, ty, k, ms, ease = 'cubic-bezier(.45,0,.2,1)') {
+    S.cam = { tx, ty, k };
+    S.w.style.transition = ms && !reduce.matches ? `transform ${ms}ms ${ease}` : 'none';
+    S.w.style.transform = `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(${k.toFixed(4)})`;
+  }
+  function frame(r, pad) {
+    const VW = root.clientWidth || 1, VH = root.clientHeight || 1;
+    const cover = Math.max(VW / WW, VH / WH);
+    let k = r ? Math.min(VW / (r.w * pad), VH / (r.h * pad)) : cover;
+    k = clamp(k, cover, cover * 2.4);
+    const cx = r ? r.x + r.w / 2 : WW / 2, cy = r ? r.y + r.h / 2 : WH / 2;
+    return { k, tx: clamp(VW / 2 - cx * k, VW - WW * k, 0), ty: clamp(VH / 2 - cy * k, VH - WH * k, 0), VW, VH, cover };
+  }
+  let camTok = 0;
+  function shoot(S, r, { pad = 1.7, ms = 1100, drift = 6000 } = {}) {
+    const tok = ++camTok;
+    lastShot[S === P ? 'P' : 'C'] = { r, pad };
+    const f = frame(r, pad);
+    place(S, f.tx, f.ty, f.k, ms);
+    if (!drift || reduce.matches) return;
+    later(() => {
+      if (tok !== camTok) return;
+      const z = 1.04, k = Math.min(f.k * z, f.cover * 2.5);
+      const tx = clamp(f.VW / 2 - (f.VW / 2 - f.tx) * (k / f.k), f.VW - WW * k, 0), ty = clamp(f.VH / 2 - (f.VH / 2 - f.ty) * (k / f.k), f.VH - WH * k, 0);
+      place(S, tx, ty, k, drift, 'cubic-bezier(.3,0,.4,1)');
+    }, ms + 30);
+  }
+  const ro = new ResizeObserver(() => { for (const [S, key] of [[P, 'P'], [C, 'C']]) { const sh = lastShot[key]; const f = frame(sh?.r, sh?.pad || 1.7); place(S, f.tx, f.ty, f.k, 0); } });
+  ro.observe(root);
 
-  function buildBoard() {
-    const W = root.clientWidth, H = root.clientHeight;
-    const tall = W < H;
-    cols = tall ? 10 : W < 1000 ? 15 : 18;
-    rows = tall ? 5 : 3;
-    nTimes = tall ? 2 : 3;
-    const cell = Math.max(10, Math.floor(Math.min((W * (tall ? 0.84 : 0.62)) / (cols * 1.08), (H * (tall ? 0.36 : 0.3)) / (rows * 1.44), H * (tall ? 0.042 : 0.054))));
-    rig.style.setProperty('--cell', cell + 'px');
-    rig.style.setProperty('--cols', cols);
-    rig.style.setProperty('--btop', tall ? '9%' : '5%');
-    pname.style.left = tall ? '6%' : pick(['5%', '58%']);
-    grid.textContent = '';
-    cells = []; active.clear();
-    for (let i = 0; i < rows * cols; i++) cells.push({ e: el('div', 'cell', grid, ' '), ch: ' ' });
-    renderTimes();
+  // ---------- one view leads, the next grows out of a box in it ----------
+  const STG = { pl: P, ca: C, tn: T };
+  function go(v, rect, ms = 820) {
+    const from = STG[view], to = STG[v];
+    if (from === to) return;
+    Object.values(STG).forEach((S) => S.s.classList.remove('top'));
+    to.s.classList.remove('off');
+    to.s.classList.add('top');
+    view = v;
+    const done = () => { if (view === v) { from.s.classList.add('off'); to.s.classList.remove('top'); } };
+    if (reduce.matches) return done();
+    const a = emerge(to.s, rect, { ms, radius: rect?.round ? 999 : 12, easing: 'cubic-bezier(.7,0,.25,1)' });
+    a.finished.then(done, done);
   }
-  function layoutFlaps(words) {
-    const lines = [[]];
-    let len = 0;
-    words.forEach((w, wi) => {
-      w = w.toUpperCase().replace(/[^A-Z0-9.,!?'&\- ]/g, '').slice(0, cols);
-      if (!w) return;
-      if (len && len + 1 + w.length > cols) { if (lines.length >= rows) return; lines.push([]); len = 0; }
-      lines[lines.length - 1].push({ w, wi, at: len ? len + 1 : 0 });
-      len += (len ? 1 : 0) + w.length;
-    });
-    const top = Math.max(0, Math.floor((rows - lines.length) / 2));
-    const out = Array(rows * cols).fill(' '), owner = Array(rows * cols).fill(-1);
-    lines.forEach((l, i) => l.forEach(({ w, wi, at }) => [...w].forEach((ch, j) => { const k = (top + i) * cols + Math.min(at + j, cols - 1); out[k] = ch; owner[k] = wi; })));
-    return { out, owner };
+
+  // ---------- stations ----------
+  function freshStops() {
+    const s = songPlaces(ctx, STOCK_STOPS, 'stop');
+    STOPS = s.length >= 3 ? s : STOCK_STOPS.slice();
+    stopI = 0;
+    dressStation();
   }
-  function setChar(cell, ch) { cell.ch = ch; cell.e.firstChild ? (cell.e.firstChild.nodeValue = ch) : cell.e.prepend(document.createTextNode(ch)); }
-  // each flap has a little schedule on the song's clock, so pausing freezes it and a slow frame skips letters
-  function flipTo(cell, target, delay) {
-    if (cell.ch === target) { active.delete(cell); return; }
-    cell.goal = Math.max(0, CHARS.indexOf(target));
-    cell.steps = Math.floor(rand(3, 8));
-    cell.start = flipClock + delay / 1000;
-    cell.k = -1;
-    active.add(cell);
+  const stopName = (k = 0) => STOPS[(stopI + k) % STOPS.length];
+  function dressStation() {
+    const t = TILES[stopI % TILES.length];
+    wall.style.backgroundImage = tileSvg(t);
+    cOut.style.backgroundImage = tileSvg(t);
+    lnCol = LINES[(stopI + randi(0, 2)) % LINES.length];
+    root.style.setProperty('--ln', lnCol);
+    nmT.textContent = stopName();
+    city = stopI % CITIES.length;
+    buildCity();
+    idleBoard();
+    renderMap();
+    tledBox.textContent = ''; lyrClear(tledBox); el('div', 'idle', tledBox, stopName(1));
+    idleCled();
+    adDress();
   }
-  function stepFlaps(dt) {
-    flipClock += dt;
-    const anims = dt < 0.05 && !still && view === 'platform';
-    for (const cell of active) {
-      const k = Math.floor((flipClock - cell.start) / 0.045);
-      if (k < 0 || k === cell.k) continue;
-      cell.k = k;
-      const from = cell.ch, to = CHARS[(cell.goal - cell.steps + Math.min(k, cell.steps) + CHARS.length) % CHARS.length] || ' ';
-      setChar(cell, to);
-      if (anims && from !== to) {
-        const t = el('div', 'half t', cell.e); el('span', '', t, from);
-        const b = el('div', 'half b', cell.e); el('span', '', b, to);
-        t.animate([{ transform: 'rotateX(0deg)', filter: 'brightness(1)' }, { transform: 'rotateX(-90deg)', filter: 'brightness(.5)' }], { duration: 40, easing: 'ease-in', fill: 'forwards' }).finished.then(() => t.remove(), () => t.remove());
-        b.animate([{ transform: 'rotateX(90deg)', filter: 'brightness(1.6)' }, { transform: 'rotateX(90deg)', offset: 0.45 }, { transform: 'rotateX(0deg)', filter: 'brightness(1)' }], { duration: 75, easing: 'ease-out' }).finished.then(() => b.remove(), () => b.remove());
+  function idleCled() { lyrClear(cledBox); cledBox.textContent = ''; el('div', 'idle', cledBox, 'Next: ' + stopName(1)); }
+  function idleCard() {
+    lyrClear(cardBox); cardBox.textContent = ''; card.className = 'card';
+    const c = pick(ADS); cardSm.innerHTML = `<span>${c[0]}</span><span>${c[1]}</span>`;
+    el('div', null, cardBox, c[0]).style.cssText = `font: 700 italic 40px/1 ${SERIF}; align-self:center; text-align:center;`; cardBox.style.cssText = 'display:grid; height:100%;';
+  }
+  function renderMap() {
+    mapHd.innerHTML = '';
+    el('span', null, mapHd, 'Kopi Line');
+    const b = el('b', null, mapHd, 'Next: ' + stopName(1));
+    mapLn.textContent = '';
+    for (let k = -1; k <= 3; k++) {
+      const i = el('i', k === 0 ? 'at' : '', mapLn); i.style.left = ((k + 1) / 4) * 100 + '%';
+      el('span', null, i, STOPS[(stopI + k + STOPS.length) % STOPS.length]);
+    }
+    return b;
+  }
+  function adDress() {
+    adIm.style.backgroundImage = cover ? `url("${cover}")` : 'linear-gradient(135deg, #333, #111)';
+    const a = pick(ADS); adSm.textContent = `${a[0]} — ${a[1]}`;
+    adBox.textContent = ''; lyrClear(adBox);
+    el('div', null, adBox, a[0]).style.cssText = `font: 700 italic 44px/1.05 ${SERIF}; align-self: center; color: inherit;`;
+    adBox.style.cssText = 'display:grid; place-items:center; color:#17171a;';
+    idleCard();
+  }
+  const lyrClear = (b) => { b.classList.remove('kk-lyric'); b.removeAttribute('style'); };
+
+  // ---------- split-flap board ----------
+  let cells = [], wordCells = [], cols = 0, rows = 0, flipping = false;
+  function layout(words, maxRows, colsList) {
+    for (const c of colsList) {
+      const rs = []; let cur = '';
+      for (const w0 of words) {
+        let w = w0;
+        while (w.length > c) { if (cur) { rs.push(cur); cur = ''; } rs.push(w.slice(0, c)); w = w.slice(c); }
+        if (!cur) cur = w; else if ((cur + ' ' + w).length <= c) cur += ' ' + w; else { rs.push(cur); cur = w; }
       }
-      if (k >= cell.steps) active.delete(cell);
+      if (cur) rs.push(cur);
+      if (rs.length <= maxRows(c) || c === colsList[colsList.length - 1]) return { c, rs };
     }
   }
-  function flaps(words, amber, spread = 600, sungAll = false, aside = false) {
-    const { out, owner } = layoutFlaps(words);
+  function flaps(text, { amber = false } = {}) {
+    const words = text.toUpperCase().split(/\s+/).filter(Boolean);
+    const GW = 424, GH = 170;
+    const cellW = (c) => (GW - (c - 1) * 3) / c, cellH = (c) => cellW(c) * 1.4;
+    const { c, rs } = layout(words, (c) => Math.floor((GH + 4) / (cellH(c) + 4)), [14, 16, 18, 20, 24]);
+    const nr = Math.max(rs.length, 1);
+    if (c !== cols || nr !== rows) {
+      cols = c; rows = nr; grid.textContent = '';
+      const w = cellW(c), h = cellH(c);
+      grid.style.gridTemplateColumns = `repeat(${c}, ${w.toFixed(2)}px)`;
+      grid.style.gridAutoRows = h.toFixed(2) + 'px';
+      grid.style.fontSize = (h * 0.7).toFixed(1) + 'px';
+      cells = [];
+      for (let i = 0; i < c * nr; i++) { const e = el('i', null, grid); e.appendChild(document.createTextNode(' ')); cells.push({ e, ch: ' ', tgt: ' ', n: 0, at: 0 }); }
+    }
+    grid.classList.toggle('amb', amber);
     wordCells = [];
-    cells.forEach((c, k) => {
-      c.e.classList.toggle('sung', sungAll || owner[k] < 0);
-      if (owner[k] >= 0) (wordCells[owner[k]] ||= []).push(c);
-      flipTo(c, out[k], ((k % cols) / cols) * spread + rand(0, 80));
+    const now = performance.now();
+    let wi = 0;
+    rs.forEach((row, r) => {
+      const pad = Math.floor((c - row.length) / 2);
+      const line = ' '.repeat(pad) + row + ' '.repeat(c - row.length - pad);
+      let inWord = false;
+      [...line].forEach((ch, x) => {
+        const cell = cells[r * c + x];
+        cell.e.classList.remove('lit');
+        if (ch !== ' ') { if (!inWord) { wordCells[wi] = []; inWord = true; } wordCells[wi].push(cell); } else if (inWord) { inWord = false; wi++; }
+        if (cell.tgt === ch && cell.ch === ch) return;
+        cell.tgt = ch;
+        cell.n = reduce.matches ? 0 : randi(2, 5);
+        cell.at = now + x * 14 + r * 40;
+      });
+      if (inWord) wi++;
     });
-    grid.classList.toggle('amber', amber);
-    grid.classList.toggle('aside', aside);
+    for (let i = rs.length * c; i < cells.length; i++) { const cell = cells[i]; cell.tgt = ' '; cell.n = 2; cell.at = now; }
+    flipping = true;
   }
-  const hhmm = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-  function renderTimes() {
-    times.textContent = '';
-    history.slice(-nTimes).reverse().forEach((h, i) => {
-      const r = el('div', 'trow', times);
-      el('span', '', r, h.time); el('span', 'dest', r, h.text); el('span', 'plat', r, String(h.plat));
-      el('span', 'rem' + (h.rem === 'BOARDING' || h.rem === 'LAST CALL' ? ' hot' : ''), r, h.rem);
-      if (i === 0 && h.fresh) { if (!still) anim(r, [{ clipPath: 'inset(0 0 100% 0)', transform: 'translateY(-40%)' }, { clipPath: 'inset(0 0 0 0)', transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' }); h.fresh = false; }
-    });
+  function stepFlaps(now) {
+    if (!flipping) return;
+    let busy = false;
+    for (const cell of cells) {
+      if (cell.ch === cell.tgt && cell.n <= 0) continue;
+      busy = true;
+      if (now < cell.at) continue;
+      const ch = cell.n > 0 ? CHARS[randi(0, CHARS.length - 1)] : cell.tgt;
+      cell.n--; cell.at = now + 45;
+      cell.ch = ch; cell.e.firstChild.nodeValue = ch;
+    }
+    flipping = busy;
   }
-  function logLine(pl) {
-    if (!pl || pl.isGap || !pl.text) return;
-    history.push({ time: hhmm(new Date(Date.now() + history.length * 4 * 60000)), text: STOPS[(si + 2 + history.length) % STOPS.length].toUpperCase(), plat, rem: pl.isChorus ? 'BOARDING' : pick(REMARKS), fresh: true });
-    plat = (plat % 12) + 1;
-    history.slice(-nTimes, -1).forEach((h) => { if (chance(0.5)) h.rem = h.rem === 'BOARDING' ? 'DEPARTED' : pick(REMARKS); });
-    while (history.length > 8) history.shift();
-    renderTimes();
+  function idleBoard() {
+    flaps(`${stopName(1)} ${randi(2, 6)} MIN`);
+    ftL.textContent = 'Platform 2';
+    ftR.textContent = 'Kopi Line';
   }
-  function drawCrowd(dt) {
-    // walking reads fine at 30 frames a second, and it halves the redraws
-    crowdAcc += dt; if (crowdAcc < 1 / 32) return; dt = crowdAcc; crowdAcc = 0;
-    const { g, w, h } = crowd;
-    g.clearRect(0, h * 0.6, w, h * 0.4);
-    if (still || !w) return;
-    // passengers as cut-paper figures: coat, legs on pins, a head, a bag; a soft paper shadow under each
-    const poly = (pts, cx, base, H) => { g.beginPath(); pts.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](cx + x * H, base - y * H)); g.closePath(); g.fill(); };
-    for (const p of people) {
-      p.x += p.dir * p.v * dt; p.ph += dt * 6 * p.v / 0.05;
-      if (p.x > 1.25 || p.x < -0.25) Object.assign(p, mkPerson(p.dir > 0 ? -0.2 : 1.2), { dir: p.dir });
-      p.coat ??= pick(COATS); p.skin ??= pick(SKINS); p.hat ??= chance(0.25);
-      const H = h * 0.34 * p.s, cx = p.x * w, base = h * (1.08 + (p.s - 1) * 0.1);
-      const sw = Math.sin(p.ph) * 0.12, d = p.dir;
-      for (const pass of [0, 1]) {
-        g.save();
-        if (!pass) { g.translate(H * 0.035, H * 0.03); g.fillStyle = 'rgba(0,0,0,.22)'; }
-        const f = (c) => { if (pass) g.fillStyle = c; };
-        f('#1d1a1c');
-        poly([[-0.07 + sw * 0.5, 0], [-0.01 + sw * 0.5, 0], [-0.01, 0.44], [-0.08, 0.44]], cx, base, H);
-        poly([[0.01 - sw * 0.5, 0], [0.07 - sw * 0.5, 0], [0.08, 0.44], [0.01, 0.44]], cx, base, H);
-        f(p.coat);
-        poly([[-0.15, 0.36], [0.15, 0.36], [0.13, 0.78], [0.06, 0.84], [-0.06, 0.84], [-0.13, 0.78]], cx, base, H);
-        f(p.skin);
-        poly([[-0.065, 0.86], [-0.04, 0.99], [0.03, 1.0], [0.07, 0.93], [0.06, 0.85], [0, 0.83]], cx, base, H);
-        f('#17130f');
-        if (p.hat) poly([[-0.1, 0.96], [0.1, 0.96], [0.06, 1.05], [-0.06, 1.05]], cx, base, H);
-        else poly([[-0.07, 0.9], [-0.05, 1.01], [0.04, 1.02], [0.075, 0.95], [0.02, 0.97]], cx, base, H);
-        if (p.bag) { f(p.coat === '#e0242e' ? '#f3efe6' : '#e0242e'); poly([[-d * 0.2, 0.36], [-d * 0.06, 0.36], [-d * 0.07, 0.54], [-d * 0.21, 0.52]], cx, base, H); }
-        g.restore();
+
+  // ---------- the window: city, tunnel or station sliding by ----------
+  let far = null, farW = 2400;
+  function buildCity() {
+    const c = CITIES[city];
+    far = document.createElement('canvas'); far.width = farW; far.height = 360;
+    const g = far.getContext('2d');
+    let x = 0;
+    while (x < farW) {
+      const w = rand(50, 140), h = rand(80, 300);
+      g.fillStyle = c.blk; g.fillRect(x, 360 - h, w, h);
+      for (let yy = 360 - h + 10; yy < 350; yy += 14) for (let xx = x + 8; xx < x + w - 8; xx += 12) if (Math.random() < 0.28) { g.fillStyle = pick(c.win); g.globalAlpha = rand(0.35, 0.95); g.fillRect(xx, yy, 5, 7); }
+      g.globalAlpha = 1;
+      x += w + rand(4, 26);
+    }
+  }
+  let trails = [];
+  function drawWin(dt) {
+    const { g, w, h } = win;
+    if (!w) return;
+    const c = CITIES[city];
+    speed += (speedT - speed) * Math.min(1, dt * 1.6);
+    if (winMode === 'station') {
+      // tiles slide in and come to rest
+      stationOff += (stationStop - stationOff) * Math.min(1, dt * 1.4);
+      const t = TILES[stopI % TILES.length];
+      g.fillStyle = t[2]; g.fillRect(0, 0, w, h);
+      const off = -(stationOff * 3) % 60;
+      for (let y = 0; y < h; y += 30) for (let x = off - 60 + ((y / 30) % 2 ? 30 : 0); x < w; x += 60) { g.fillStyle = y % 60 ? t[1] : t[0]; g.fillRect(x + 1.5, y + 1.5, 57, 27); }
+      g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(0, 0, w, h);
+      g.fillStyle = lnCol; g.fillRect(0, 40, w, 16);
+      const sx = 1040 + (stationStop - stationOff) * 3;
+      g.fillStyle = '#1c263c'; g.fillRect(sx, 120, 380, 90);
+      g.strokeStyle = '#f4f2ea'; g.lineWidth = 5; g.strokeRect(sx + 6, 126, 368, 78);
+      g.fillStyle = '#f4f2ea'; g.font = `800 40px ${ENAMEL}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(stopName(1).toUpperCase(), sx + 190, 167);
+    } else if (winMode === 'tunnel') {
+      g.fillStyle = '#060607'; g.fillRect(0, 0, w, h);
+      stationOff += speed * dt * 900;
+      for (let k = 0; k < 4; k++) {
+        const x = w - ((stationOff + k * 520) % (w + 400));
+        const gr = g.createRadialGradient(x, 70, 0, x, 70, 90); gr.addColorStop(0, 'rgba(255,210,150,.9)'); gr.addColorStop(1, 'rgba(255,210,150,0)');
+        g.fillStyle = gr; g.fillRect(x - 90, -20, 180, 180);
+      }
+      g.strokeStyle = 'rgba(120,120,120,.35)'; g.lineWidth = 3; [150, 170, 240].forEach((y) => { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); });
+    } else {
+      const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, c.sky[0]); gr.addColorStop(1, c.sky[1]);
+      g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      stationOff += speed * dt * 120;
+      const ox = -(stationOff % farW);
+      g.drawImage(far, ox, h - 360); g.drawImage(far, ox + farW, h - 360);
+      // near lights streak past
+      if (trails.length < 26) trails.push({ x: rand(0, w), y: rand(h * 0.15, h * 0.95), l: rand(60, 260), c: pick(c.trail), a: rand(0.25, 0.8), v: rand(0.8, 1.6) });
+      g.lineCap = 'round';
+      for (const t of trails) {
+        t.x -= speed * dt * 1600 * t.v;
+        if (t.x + t.l < 0) { t.x = w + rand(0, 400); t.y = rand(h * 0.15, h * 0.95); }
+        g.strokeStyle = t.c; g.globalAlpha = t.a; g.lineWidth = 3;
+        g.beginPath(); g.moveTo(t.x, t.y); g.lineTo(t.x + t.l * (0.3 + speed), t.y); g.stroke();
+      }
+      g.globalAlpha = 1;
+    }
+    // copy into the two door panes
+    doorCv.forEach((dc) => { if (dc.width !== win.cv.width) { dc.width = win.cv.width; dc.height = win.cv.height; } dc.getContext('2d').drawImage(win.cv, 0, 0); });
+  }
+
+  // ---------- the tunnel: swirl through the lights ----------
+  let rot = 0, rotV = 0, tz = 0, pulse = 0;
+  function drawTun(dt) {
+    const { g, w, h } = tun;
+    if (!w) return;
+    rotV += ((chorus ? 0.5 : 0.28) - rotV) * Math.min(1, dt * 0.8);
+    rot += rotV * dt;
+    tz += dt * (0.55 + pulse * 0.4);
+    pulse *= Math.pow(0.04, dt);
+    const cx = w / 2 + Math.sin(rot * 0.7) * w * 0.06, cy = h / 2 + Math.cos(rot * 0.5) * h * 0.05;
+    g.fillStyle = '#040405'; g.fillRect(0, 0, w, h);
+    const end = g.createRadialGradient(cx, cy, 0, cx, cy, Math.min(w, h) * 0.18);
+    end.addColorStop(0, 'rgba(255,240,215,.55)'); end.addColorStop(1, 'rgba(255,240,215,0)');
+    g.fillStyle = end; g.fillRect(0, 0, w, h);
+    const D = Math.max(w, h) * 0.32, N = 16;
+    g.save(); g.translate(cx, cy); g.rotate(rot);
+    for (let i = N - 1; i >= 0; i--) {
+      const z = ((i + 1 - (tz % 1)) / N);
+      const r = D / (z * 2.2 + 0.08);
+      if (r > Math.max(w, h) * 1.6) continue;
+      const a = Math.min(1, (1 - z) * 1.4);
+      g.strokeStyle = `rgba(${90 + pulse * 120},${92 + pulse * 100},${100 + pulse * 80},${a * 0.55})`;
+      g.lineWidth = Math.max(1, 26 / (z * 6 + 0.4));
+      g.beginPath(); g.ellipse(0, 0, r, r * 0.82, 0, 0, Math.PI * 2); g.stroke();
+      // lamps along the walls
+      for (let k = 0; k < 4; k++) {
+        const ang = k * (Math.PI / 2) + Math.PI / 4 + i * 0.07;
+        const lx = Math.cos(ang) * r, ly = Math.sin(ang) * r * 0.82, ls = Math.max(1.5, 20 / (z * 6 + 0.4));
+        const lg = g.createRadialGradient(lx, ly, 0, lx, ly, ls * 3);
+        lg.addColorStop(0, `rgba(255,214,150,${a})`); lg.addColorStop(1, 'rgba(255,214,150,0)');
+        g.fillStyle = lg; g.fillRect(lx - ls * 3, ly - ls * 3, ls * 6, ls * 6);
       }
     }
-    g.filter = 'none'; g.globalAlpha = 1;
+    // the rails run to the light
+    g.strokeStyle = 'rgba(200,200,205,.5)'; g.lineWidth = 3;
+    [-0.18, 0.18].forEach((s) => { g.beginPath(); g.moveTo(s * 20, 20); g.lineTo(s * D * 6, D * 4); g.stroke(); });
+    g.restore();
   }
-  // the train on the platform: it pulls in behind the board and stops, or pulls away
-  let trnAnim = null;
-  function trainIn() {
-    trnAnim?.cancel();
-    statusTxt.textContent = 'Arriving';
-    if (still) { trn.style.transform = 'translateX(-40%)'; return; }
-    trnAnim = anim(trn, [{ transform: 'translateX(110%)' }, { transform: 'translateX(-40%)' }], { duration: 2600, easing: 'cubic-bezier(.15,.7,.25,1)', fill: 'forwards' });
+
+  // ---------- frame loop: only what's on screen is drawn ----------
+  let lastT = performance.now(), raf = 0;
+  function loop(now) {
+    raf = requestAnimationFrame(loop);
+    const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+    if (paused) return;
+    if (view === 'pl') stepFlaps(now);
+    if (view === 'ca') drawWin(dt);
+    if (view === 'tn') drawTun(dt);
+  }
+  raf = requestAnimationFrame(loop);
+
+  // ---------- lyric places ----------
+  const LY = (box, l, o) => (lyr = lyric(box, l, { cap: 96, minSize: 24, gap: 0.26, fill: 0.96, lineHeight: 1.08, ...o }));
+  function clearPlaces() {
+    if (lastPlace === 'tled') { lyrClear(tledBox); tledBox.textContent = ''; el('div', 'idle', tledBox, stopName(1)); }
+    if (lastPlace === 'ad') adDress();
+    if (lastPlace === 'board') idleBoard();
+    if (lastPlace === 'cled') idleCled();
+    if (lastPlace === 'card') idleCard();
+    if (lastPlace === 'refl') { lyrClear(refl); refl.textContent = ''; }
+    lastPlace = '';
+    lyr = null;
+  }
+  function boardLine(l) {
+    flaps(l.text, { amber: l.isChorus });
+    ftL.textContent = l.isChorus ? 'Express' : 'Now boarding';
+    ftR.textContent = stopName(1);
+    lyr = { light: (i) => { (wordCells[i] || []).forEach((c) => c.e.classList.add('lit')); } };
+    lastPlace = 'board';
+    shoot(P, R.board, { pad: chance(0.5) ? 1.5 : 2 });
+  }
+  function adLine(l) {
+    ad.className = 'ad ' + pick(['', 'ink', 'col']);
+    adBox.textContent = ''; adBox.removeAttribute('style');
+    adBox.style.cssText = 'position:absolute; inset:16px 16px 34px;';
+    const st = pick([[SERIF, 700], [HEAVY, 400], [TALL, 400]]);
+    LY(adBox, l, { family: st[0], weight: st[1], upper: st[0] !== SERIF, maxSize: 64 });
+    lastPlace = 'ad';
+    shoot(P, R.ad, { pad: 1.6 });
+  }
+  let dotOk = false;
+  fontReady('Doto', 900).then(() => { dotOk = true; }, () => {});
+  function tledLine(l) {
+    if (!dotOk) return boardLine(l);
+    tledBox.textContent = '';
+    
+    LY(tledBox, l, { family: DOT, weight: 900, upper: true, maxSize: 38, minSize: 20, lineHeight: 1.05, fill: 0.86, entrance: false, hero: false, mix: false });
+    tled.classList.toggle('amb', !!l.isChorus);
+    lastPlace = 'tled';
+    shoot(P, R.tled, { pad: 1.6 });
+  }
+  function cledLine(l) {
+    if (!dotOk) return dotOk || cardLine(l);
+    cledBox.textContent = '';
+    
+    LY(cledBox, l, { family: DOT, weight: 900, upper: true, maxSize: 38, minSize: 20, lineHeight: 1.05, fill: 0.86, entrance: false, hero: false, mix: false });
+    cled.classList.toggle('amb', !!l.isChorus);
+    lastPlace = 'cled';
+    shoot(C, R.cled, { pad: 1.6 });
+  }
+  function cardLine(l) {
+    card.className = 'card ' + pick(['', 'ink', 'col']);
+    cardBox.textContent = ''; cardBox.removeAttribute('style');
+    cardBox.style.cssText = 'position:absolute; inset:8px 14px 20px;';
+    const st = pick([[SERIF, 700], [HEAVY, 400], [TALL, 400]]);
+    LY(cardBox, l, { family: st[0], weight: st[1], upper: st[0] !== SERIF, maxSize: 52 });
+    lastPlace = 'card';
+    shoot(C, R.card, { pad: 1.6 });
+  }
+  function reflLine(l) {
+    refl.textContent = '';
+    LY(refl, l, { family: UI, weight: 400, maxSize: 58, entrance: 'blur' });
+    lastPlace = 'refl';
+    shoot(C, R.refl, { pad: 1.5 });
+  }
+
+  // ---------- the ride ----------
+  function trainIn(ms = 2600) {
+    trainHere = true;
+    tr.classList.remove('away');
+    tdr.classList.remove('open');
+    if (reduce.matches) return;
+    tr.animate([{ transform: 'translateX(1900px)' }, { transform: 'translateX(0)' }], { duration: ms, easing: 'cubic-bezier(.15,.7,.25,1)' });
   }
   function trainOut() {
-    trnAnim?.cancel();
-    if (still) { trn.style.transform = 'translateX(110%)'; return; }
-    trn.style.transform = 'translateX(-40%)';
-    trnAnim = anim(trn, [{ transform: 'translateX(-40%)' }, { transform: 'translateX(-260%)' }], { duration: 3200, easing: 'cubic-bezier(.6,0,.85,.6)', fill: 'forwards' });
+    tdr.classList.remove('open');
+    later(() => {
+      if (reduce.matches) { tr.classList.add('away'); trainHere = false; return; }
+      const a = tr.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-2100px)' }], { duration: 3000, easing: 'cubic-bezier(.55,0,.8,.6)', fill: 'forwards' });
+      a.finished.then(() => { a.cancel(); tr.classList.add('away'); trainHere = false; }, () => {});
+    }, 1100);
   }
-  function setView(v) {
-    const prev = view;
-    view = v;
-    if (v === 'car') { hideTvm(); hideChalk(); } else { clearOver(); clearCap(); }
-    // one comes out of the other: boarding, the carriage opens out of the train's lit windows; getting off,
-    // the platform opens out of the carriage window
-    const nu = v === 'car' ? car : v === 'platform' ? pv : null, old = nu === car ? pv : car;
-    if (!still && nu && prev !== v && !old.classList.contains('off')) {
-      let src;
-      if (v === 'car') {
-        const T = trn.getBoundingClientRect(), R = root.getBoundingClientRect();
-        const l = Math.max(T.left, R.left + R.width * 0.36), r = Math.min(T.right, R.left + R.width * 0.64);
-        src = r - l > 20 ? { left: l, top: T.top + T.height * 0.18, width: r - l, height: T.height * 0.4 } : null;
-      } else src = win.getBoundingClientRect();
-      nu.style.transition = 'none'; nu.style.zIndex = '4';
-      nu.classList.remove('off');
-      const a = emerge(nu, src, { ms: 950, radius: 8 });
-      const end = () => { nu.style.transition = ''; nu.style.zIndex = ''; if (view === v) old.classList.add('off'); };
-      a.finished.then(end, end);
-      return;
-    }
-    pv.classList.toggle('off', v !== 'platform');
-    car.classList.toggle('off', v !== 'car');
+  function board(l) {
+    // through the train doors and into the carriage
+    tdr.classList.add('open');
+    shoot(P, R.tdoor, { pad: 1.15, ms: 700, drift: 0 });
+    later(() => {
+      const rr = tdr.getBoundingClientRect();
+      shoot(C, R.cdoor, { pad: 1.05, ms: 0, drift: 0 });
+      cdr.classList.add('open'); cdr.classList.remove('st');
+      go('ca', { left: rr.left, top: rr.top, width: rr.width, height: rr.height });
+      winMode = 'city'; speed = 0; speedT = 0.05; stationOff = 0;
+      later(() => { cdr.classList.remove('open'); later(() => { speedT = chorus ? 1.3 : 0.8; }, 900); }, 500);
+      caN = 0; caMax = randi(4, 6); arriving = false;
+      later(() => { if (view === 'ca') { trainHere = false; tr.classList.add('away'); } }, 950);
+      carLine(l, true);
+    }, reduce.matches ? 0 : 640);
   }
-
-  // the ad cards carry the album art, each with its own look
-  const adFrames = ads.map((a) => { const p = el('div', 'pic', a); const f = artFrame(p, { ms: 900 }); const b = el('b', '', a); return { f, b }; });
-  let adI = 0;
-  const pics = artCycler(ctx, (url, look) => {
-    const which = adFrames[adI++ % 2];
-    which.f(url, look);
-    const [h, s] = pick(ADS);
-    which.b.textContent = h;
-    el('small', '', which.b, s);
-  }, { every: 3 });
-
-  const seq = sequencer();
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let view = 'platform', platLines = 0, platGoal = 3, boarding = false, lyr = null, said = -1, line = null, si = 0, speed = 1, target = 1, t = 0, sway = 0, bump = 0, inStation = 0, stationX = 1.2, sinceStation = 0, mode = 'sign';
-  const lineCol = pick(LINES);
-  root.style.setProperty('--line', lineCol);
-  let lights = Array.from({ length: 70 }, () => ({ x: rand(), y: rand(0.15, 0.95), z: rand(0.2, 1), c: pick(['#ffd28a', '#ffefc2', '#9fd3ff', '#ff9a6b', '#fff']), w: rand(2, 7) }));
-  let blocks = Array.from({ length: 22 }, () => ({ x: rand(), w: rand(0.04, 0.12), h: rand(0.25, 0.75), z: rand(0.3, 0.8) }));
-  const N_MAP = 7;
-  for (let i = 0; i < N_MAP; i++) el('i', '', map);
-  const markMap = () => [...map.children].forEach((d, i) => { const at = si % N_MAP; d.className = i === at ? 'here' : i < at ? 'gone' : ''; });
-  freshStops();
-  markMap();
-  // the ad cards start with the cover in both
-  adFrames.forEach((a, i) => { if (ctx.track?.artUrl) { a.f(ctx.track.artUrl, { filter: i ? 'grayscale(1) contrast(1.1)' : 'none', rotate: 0, scale: 1.05, x: 50, y: 50, flip: false }); const [h, s] = ADS[i]; a.b.textContent = h; el('small', '', a.b, s); } });
-  pics.track();
-
-  const size = () => {
-    const W = root.clientWidth, H = root.clientHeight;
-    root.style.setProperty('--u', (Math.min(W, H * 1.6) / 100).toFixed(2) + 'px');
-    root.classList.toggle('tall', W < H);
-    buildBoard();
-  };
-  size();
-  const ro = new ResizeObserver(size);
-  ro.observe(root);
-  const time = () => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  const fontsIn = useFonts('Overpass:wght@500;800');
-
-  // ---- extras: the song's clock, the overlays, the cities
-  const ov = el('div', 'ov', stage);
-  const held = new Set();
-  let tq = [], over = null, tvm = null, tvmLyr = null, cap = null, city = CITIES[0], progress = null, nWords = 1, lastMode = '';
-  const after = (sec, fn) => { tq.push({ t: flipClock + sec, fn }); };
-  const fontsX = useFonts('Space+Grotesk:wght@500;700', 'Permanent+Marker', 'Playfair+Display:wght@400;700;900', 'Caveat:wght@700');
-  const wordsOf = (l) => (l.words?.length ? l.words : (l.text || '').split(/\s+/).filter(Boolean)).slice(0, 12);
-  const heroOf = (ws) => { let h = -1; ws.forEach((w, i) => { if (w.replace(/\W/g, '').length >= 4 && (h < 0 || w.length > ws[h].length)) h = i; }); return h; };
-  const tallNow = () => root.clientWidth < root.clientHeight;
-  function setCity(i) {
-    city = CITIES[i % CITIES.length];
-    lights = Array.from({ length: 70 }, () => ({ x: rand(), y: rand(0.15, 0.95), z: rand(0.2, 1), c: pick(city.lights), w: rand(2, 7) }));
-    blocks = Array.from({ length: 22 }, () => ({ x: rand(), w: rand(0.04, 0.12), h: rand(city.hMin, city.hMax), z: rand(0.3, 0.8) }));
-    const [a, b] = TILES[i % TILES.length];
-    pv.style.setProperty('--tile', a); pv.style.setProperty('--tile2', b);
+  function alight(l) {
+    // the doors open on the platform and we step out; the train pulls away behind us
+    cdr.classList.add('open');
+    shoot(C, R.cdoor, { pad: 1.1, ms: 600, drift: 0 });
+    later(() => {
+      const rr = cdr.getBoundingClientRect();
+      stopI = (stopI + 1) % STOPS.length;
+      dressStation();
+      tr.classList.remove('away'); trainHere = true; tdr.classList.add('open');
+      shoot(P, R.tdoor, { pad: 1.1, ms: 0, drift: 0 });
+      go('pl', { left: rr.left, top: rr.top, width: rr.width, height: rr.height });
+      cdr.classList.remove('open', 'st'); winMode = 'city';
+      plN = 1;
+      later(() => { boardLine(l); trainOut(); }, reduce.matches ? 0 : 700);
+    }, reduce.matches ? 0 : 560);
   }
-  // now = true when another phone/paper/map is about to take its place: the old one goes at once,
-  // so two never sit on top of each other
-  function clearOver(now = false) {
-    car.classList.remove('dim');
-    progress = null;
-    if (!over) return;
-    const o = over; over = null;
-    if (now || still) { o.remove(); return; }
-    anim(o, [{ opacity: 1 }, { opacity: 0 }], 200).finished.then(() => o.remove(), () => o.remove());
+  function intoTunnel() {
+    const node = view === 'ca' ? winA : mouth;
+    arriving = false;
+    if (view === 'pl') shoot(P, R.mouth, { pad: 1.2, ms: 800, drift: 0 });
+    else shoot(C, R.cwin, { pad: 1.15, ms: 800, drift: 0 });
+    later(() => {
+      if (view === 'tn') return;
+      const rr = node.getBoundingClientRect();
+      rot = 0; rotV = 0; tz = 0;
+      go('tn', { left: rr.left, top: rr.top, width: rr.width, height: rr.height }, 900);
+    }, reduce.matches ? 0 : 760);
   }
-  function clearCap(all = true) {
-    if (!cap || (!all && !cap.classList.contains('big'))) return;
-    const c = cap; cap = null;
-    anim(c, [{ opacity: 1 }, { opacity: 0 }], 250).finished.then(() => c.remove(), () => c.remove());
-  }
-  // the announcement, typed out in captions; or the line itself, read out
-  function caption(text, l) {
-    clearCap();
-    const c = el('div', 'cap' + (l ? ' big' : ''), stage);
-    cap = c;
-    c.insertAdjacentHTML('afterbegin', SPEAKER);
-    if (!still) anim(c, [{ transform: 'translateY(40%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 300, easing: 'cubic-bezier(.2,.9,.3,1)' });
-    if (l) {
-      const b = el('div', 'cbox', c);
-      return lyric(b, l, { family: SANS, weight: 700, lineHeight: 1.1, maxSize: 64, gap: 0.26, fill: 0.94 });
-    }
-    const sp = el('span', '', c);
-    let i = 0;
-    const step = () => { if (cap !== c) return; sp.textContent = text.slice(0, ++i); if (i < text.length) after(0.028, step); else after(3.5, () => cap === c && clearCap()); };
-    step();
-    return null;
+  function outOfTunnel(l) {
+    // the light at the end: a new station grows out of it
+    stopI = (stopI + 1) % STOPS.length;
+    dressStation();
+    tr.classList.add('away'); trainHere = false;
+    plN = 0; arriving = false;
+    const S = root.getBoundingClientRect(), d = Math.min(S.width, S.height) * 0.2;
+    go('pl', { left: S.left + S.width / 2 - d / 2, top: S.top + S.height / 2 - d / 2, width: d, height: d, round: true }, 1000);
+    shoot(P, null, { ms: 0, drift: 0 });
+    later(() => platformLine(l), reduce.matches ? 0 : 450);
   }
 
-  // the ticket machine on the platform: each word a destination, tapped as it's sung
-  function hideTvm() {
-    tvmLyr = null;
-    if (!tvm) return;
-    const t = tvm; tvm = null;
-    pv.classList.remove('tvmode');
-    anim(t, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(6%)' }], 300).finished.then(() => t.remove(), () => t.remove());
-  }
-  function ticketLine(l) {
-    hideTvm();
-    pv.classList.add('tvmode');
-    const t = el('div', 'tvm', pv);
-    tvm = t;
-    const br = el('div', 'brand', t);
-    br.append('Tickets'); el('i', '', br, String(plat));
-    const scr = el('div', 'scr', t);
-    const q = el('div', 'q', scr);
-    q.append('Choose your destination'); el('b', '', q, pick(['Single', 'Return', 'Night pass', 'Day rover']));
-    // the destination as it's chosen, big across the top of the screen: the line itself
-    const dest = el('div', 'dest', scr);
-    const btns = el('div', 'btns', scr);
-    const slot = el('div', 'slot', t);
-    const words = wordsOf(l), tall = tallNow();
-    const bc = words.length > 8 && !tall ? 3 : words.length < 3 ? 1 : 2;
-    const rowsN = Math.ceil(words.length / bc);
-    btns.style.setProperty('--bc', bc);
-    const longest = Math.max(3, ...words.map((w, k) => STOPS[(si + 1 + k) % STOPS.length].length));
-    const bw = btns.clientWidth / bc, bh = btns.clientHeight / rowsN;
-    btns.style.setProperty('--bs', clamp(Math.min(bh * 0.45, (bw * 0.8) / (longest * 0.6 + 2.4)), 11, 48).toFixed(1) + 'px');
-    const hero = heroOf(words);
-    // the keys are the stops; one is tapped for each word sung, and the line itself builds big across the top
-    const bEls = words.map((w, i) => { const b = el('div', 'btn' + (i === hero ? ' hero' : ''), btns); el('span', '', b, STOPS[(si + 1 + i) % STOPS.length]); el('small', '', b, '$' + rand(1.2, 4.8).toFixed(2)); return b; });
-    if (!still) anim(t, [{ transform: 'translateY(8%) scale(.96)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.2,.9,.3,1)' });
-    const tapAt = (b) => {
-      const r = b.getBoundingClientRect(), o = t.getBoundingClientRect();
-      const x = r.left - o.left + r.width * 0.5, y = r.top - o.top + r.height * 0.55;
-      if (still) return;
-      const tp = el('div', 'tap', t);
-      Object.assign(tp.style, { left: x + 'px', top: y + 'px' });
-      anim(tp, [{ transform: 'scale(.3)', opacity: 1 }, { transform: 'scale(1.4)', opacity: 0 }], { duration: 380 }).finished.then(() => tp.remove(), () => tp.remove());
-    };
-    let lit = -1;
-    const destLyr = lyric(dest, l, { family: SANS, weight: 700, lineHeight: 1.08, maxSize: clamp(root.clientHeight * 0.075, 18, 72), gap: 0.26, fill: 0.92, entrance: false });
-    tvmLyr = { light(i) { destLyr.light(i); for (let k = lit + 1; k <= i && k < bEls.length; k++) { bEls[k].classList.add('on', 'in'); tapAt(bEls[k]); } lit = Math.max(lit, i); } };
-    if (!l.wordTimes?.length) tvmLyr.light(99);
-    // and the ticket prints
-    after(clamp((l.duration || 3000) / 1000 * 0.72, 1, 5), () => {
-      if (tvm !== t) return;
-      const tx = el('div', 'tix', slot);
-      el('span', '', tx, `To: ${STOPS[(si + 1) % STOPS.length]}`);
-      el('b', '', tx, pick(['Off-peak single', 'Night return', 'Day rover', 'Any route']));
-      const sm = el('small', '', tx); el('span', '', sm, 'Admit one'); el('span', '', sm, `Plat ${plat} · ${time()}`);
-      if (!still) anim(tx, [{ transform: 'translateY(-70%)', clipPath: 'inset(70% 0 0 0)' }, { transform: 'translateY(0)', clipPath: 'inset(0 0 0 0)' }], { duration: 900, easing: 'steps(9)' });
-    });
-  }
-
-  // the route map up over the door: each word a stop, the you-are-here dot moving along
-  function routeLine(l) {
-    car.classList.add('dim');
-    const o = el('div', 'rmap', ov);
-    over = o;
-    const rt = el('div', 'rt', o);
-    el('i', '', rt, String((si % 9) + 1));
-    rt.append(`${pick(['Night', 'Harbour', 'Lantern', 'Riverside', 'Circle'])} Line`);
-    el('small', '', rt, `towards ${STOPS[(si + 5) % STOPS.length]}`);
-    const area = el('div', 'area', o);
-    const words = wordsOf(l), n = words.length, tall = tallNow();
-    const cols = tall ? Math.min(n, 2) : n > 6 ? Math.ceil(n / 2) : n;
-    const rowsN = Math.ceil(n / cols);
-    const pts = words.map((w, i) => {
-      const r = Math.floor(i / cols);
-      let c = i % cols;
-      if (r % 2) c = cols - 1 - c;
-      return [cols === 1 ? 50 : 10 + c * (80 / (cols - 1)), rowsN === 1 ? 40 : 10 + r * (72 / (rowsN - 1))];
-    });
-    const sv = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    sv.setAttribute('viewBox', '0 0 100 100'); sv.setAttribute('preserveAspectRatio', 'none');
-    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    path.setAttribute('d', pts.map((p, i) => (i ? 'L' : 'M') + p[0] + ' ' + p[1]).join(' ') || 'M0 0');
-    sv.appendChild(path); area.appendChild(sv);
-    const aw = area.clientWidth, ah = area.clientHeight;
-    const longest = Math.max(3, ...words.map((w) => w.length));
-    const ns = clamp(Math.min((aw * 0.8) / Math.max(1, cols) / (longest * 0.58 + 0.6), (ah / rowsN) * 0.3), 12, 44);
-    area.style.setProperty('--ns', ns.toFixed(1) + 'px');
-    const hero = heroOf(words);
-    const sts = pts.map(([x, y]) => { const d = el('div', 'st', area); Object.assign(d.style, { left: x + '%', top: y + '%' }); return d; });
-    // a stop where the line turns straight down gets its name above, clear of the line
-    const turns = (i) => pts[i + 1] && pts[i + 1][0] === pts[i][0];
-    const nms = words.map((w, i) => { const d = el('div', 'nm' + (i === hero ? ' hero' : ''), area, w); Object.assign(d.style, { left: pts[i][0] + '%', top: turns(i) ? `calc(${pts[i][1]}% - ${ns * 1.75}px)` : `calc(${pts[i][1]}% + ${ns * 0.75}px)` }); return d; });
-    // two columns on a phone: names sit beside their stop, just above the line, so the names of stacked rows never meet
-    if (cols === 2) nms.forEach((d, i) => { const [x, y] = pts[i]; const left = x < 50; Object.assign(d.style, { left: `calc(${x}% + ${left ? ns * 0.9 : -ns * 0.9}px)`, top: `calc(${y}% - ${ns * 1.3}px)`, translate: left ? '0 0' : '-100% 0' }); });
-    const you = el('div', 'you', area);
-    Object.assign(you.style, { left: (pts[0]?.[0] ?? 50) + '%', top: (pts[0]?.[1] ?? 50) + '%' });
-    if (!still) anim(o, [{ transform: 'scale(.9) translateY(4%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 380, easing: 'cubic-bezier(.2,.9,.3,1)' });
-    let lit = -1;
-    return { light(i) { for (let k = lit + 1; k <= i && k < n; k++) { sts[k].classList.add('on'); nms[k].classList.add('on'); Object.assign(you.style, { left: pts[k][0] + '%', top: pts[k][1] + '%' }); } lit = Math.max(lit, i); } };
-  }
-
-  // a passenger's phone, held low: notes, a text, or the lyrics screen
-  function phoneLine(l) {
-    car.classList.add('dim');
-    const kind = pick(['notes', 'msg', 'music']);
-    const o = el('div', 'phn ' + kind, ov);
-    over = o;
-    const scr = el('div', 'scr', o);
-    const ttl = el('div', 'ttl', scr);
-    let face = [SANS, 700];
-    if (kind === 'notes') { ttl.append('Notes'); el('small', '', ttl, time()); face = pick([[SANS, 700], [MARKER, 400]]); }
-    else if (kind === 'msg') { ttl.append(pick(CONTACTS)); el('small', '', ttl, 'now'); el('div', 'from', scr, 'Text message'); face = [SANS, 500]; }
-    else { ttl.append(ctx.track?.name || 'Now playing'); el('small', '', ttl, ctx.track?.artists || ''); face = [SANS, 700]; }
-    const box = el('div', 'box', scr);
-    if (kind === 'music') { const b = el('div', 'bar2', scr); progress = el('i', '', b); }
-    if (kind === 'msg') el('small', '', scr, 'Delivered').style.cssText = 'align-self:flex-end;color:#999;font-size:.8em';
-    nWords = Math.max(1, wordsOf(l).length);
-    if (!still) anim(o, [{ transform: 'translateY(45%) rotate(6deg)' }, { transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.2,.9,.3,1)' });
-    return lyric(box, l, { family: face[0], weight: face[1], lineHeight: 1.12, maxSize: clamp(root.clientHeight * 0.07, 16, 60), gap: 0.26, fill: 0.95 });
-  }
-
-  // a newspaper held up across the aisle
-  function newsLine(l) {
-    car.classList.add('dim');
-    const o = el('div', 'nws', ov);
-    over = o;
-    el('div', 'mast', o, pick(['The Night Edition', 'The Late Post', 'Metro Tonight']));
-    const dl = el('div', 'dl', o);
-    el('span', '', dl, pick(['Late edition', 'Final', 'Night extra'])); el('span', '', dl, new Date().toLocaleDateString([], { day: 'numeric', month: 'short' })); el('span', '', dl, 'Free');
-    const hl = el('div', 'hl', o);
-    const cols = el('div', 'cols', o);
-    const COPY = [
-      ['Last trains run late', 'Services on the Kopi Line will run until 1am tonight. Staff will be on every platform to help, and lifts at Old Market are working again after repairs this week.'],
-      ['Night bazaar packed', 'Stalls at the night bazaar sold out early as crowds stayed past eleven. Organisers thanked visitors and asked them to take rubbish home.'],
-      ['Showers after midnight', 'Light rain is expected across the city overnight, clearing by morning. Temperatures will stay warm and humid.'],
-      ['Lost: one umbrella', 'A green umbrella was left in car 7 on Thursday. It can be collected from the office at Kopitiam Square between 9 and 5.'],
-    ].sort(() => Math.random() - 0.5);
-    for (let i = 0; i < 3; i++) { const c = el('div', 'cl', cols); el('b', '', c, COPY[i][0]); el('p', '', c, COPY[i][1] + ' ' + COPY[(i + 1) % 4][1]); }
-    [['-5%', '-14deg'], ['', '14deg']].forEach(([lft, r], i) => { const h = el('div', 'hand', o); h.style.rotate = r; if (i) h.style.right = '-5%'; else h.style.left = lft; });
-    if (!still) anim(o, [{ transform: 'translateY(30%) rotateX(30deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 520, easing: 'cubic-bezier(.2,.9,.3,1)' });
-    return lyric(hl, l, { family: SERIF, weight: 900, lineHeight: 1.06, maxSize: clamp(root.clientHeight * 0.12, 22, 120), gap: 0.2, fill: 0.97, entrance: false });
-  }
-
-  // a tag sprayed across the window, word by word, dripping
-  function tagLine(l) {
-    const box = el('div', 'tagbox', ov);
-    over = box;
-    const tall = tallNow();
-    const w = tall ? 88 : rand(55, 78);
-    Object.assign(box.style, { left: (tall ? 6 : rand(6, 94 - w)) + '%', width: w + '%', top: (tall ? 54 : rand(50, 56)) + '%', height: (tall ? 26 : 30) + '%', rotate: rand(-6, 3).toFixed(1) + 'deg' });
-    const col = pick(SPRAY);
-    box.style.setProperty('--spray', col);
-    const ly = lyric(box, l, { family: MARKER, lineHeight: 1.14, maxSize: 220, gap: 0.22, fill: 0.95, entrance: false });
-    const dur = clamp((l.duration || 3000) / 1000, 1, 6);
-    for (let i = 0; i < 7; i++) after(dur * (0.2 + i * 0.1), () => {
-      if (over !== box) return;
-      const d = el('div', 'drip', box);
-      Object.assign(d.style, { left: rand(4, 96) + '%', top: rand(55, 85) + '%' });
-      if (!still) anim(d, [{ height: '0' }, { height: rand(2, 7).toFixed(1) + 'vmin' }], { duration: 1800, easing: 'ease-out', fill: 'forwards' });
-      else d.style.height = '3vmin';
-    });
-    return ly;
-  }
-
-  // a printed passenger notice taped to the window
-  function noticeLine(l) {
-    const box = el('div', 'notice', ov);
-    over = box;
-    const tall = tallNow();
-    const w = tall ? 84 : rand(40, 52);
-    Object.assign(box.style, { left: (tall ? 8 : rand(8, 92 - w)) + '%', width: w + '%', top: (tall ? 50 : rand(46, 52)) + '%', height: (tall ? 32 : 40) + '%', rotate: rand(-3, 3).toFixed(1) + 'deg' });
-    el('div', 'nt-head', box, pick(['PASSENGER NOTICE', 'PLEASE NOTE', 'LOST PROPERTY', 'SERVICE CHANGE']));
-    el('div', 'nt-foot', box, `${STOPS[si % STOPS.length]} line · by order of the night manager`);
-    tape(box, { x: 8, y: 0, rot: -20, w: '7vmin' }); tape(box, { x: 92, y: 0, rot: 18, w: '7vmin' });
-    const t = el('div', 'nt-txt', box);
-    if (!still) anim(box, [{ transform: 'translateY(-14%) rotate(-4deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' });
-    return lyric(t, l, { family: SERIF, weight: 900, lineHeight: 1.14, maxSize: 150, gap: 0.24, fill: 0.92, entrance: false });
-  }
-  // on the platform: the station staff chalk the line on an A-board
-  let chalkEl = null;
-  function hideChalk() {
-    if (!chalkEl) return;
-    const c = chalkEl; chalkEl = null;
-    if (still) { c.remove(); return; }
-    anim(c, [{ opacity: 1 }, { opacity: 0, transform: 'translateY(6%)' }], { duration: 300, fill: 'forwards' }).finished.then(() => c.remove(), () => c.remove());
-  }
-  async function chalkLine(l) {
-    hideChalk();
-    const c = el('div', 'aboard', pv);
-    chalkEl = c;
-    el('div', 'ab-head', c, pick(['SERVICE UPDATE', 'TONIGHT', 'NOTICE', 'STAFF SAY']));
-    const t = el('div', 'ab-txt', c);
-    el('div', 'ab-sig', c, pick(['— the station master', '— Uncle Lim, platform 2', '— staff', '— thank you for travelling']));
-    if (!still) anim(c, [{ transform: 'translateY(20%) rotate(-3deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 480, easing: 'cubic-bezier(.2,.8,.2,1)' });
-    await fontsX; await fontReady(CHALK, 700);
-    if (chalkEl !== c) return;
-    tvmLyr = lyric(t, l, { family: CHALK, weight: 700, lineHeight: 1.12, maxSize: 150, gap: 0.24, fill: 0.92 });
-    if (said >= 0) tvmLyr.light(said);
-  }
-
-  function arrive() {
-    const name = STOPS[si % STOPS.length];
-    sName.textContent = name;
-    sName.style.left = '30%';
-    inStation = 1; stationX = 1.4; target = 0.08;
-    stop.textContent = `THIS IS: ${name.toUpperCase()}`;
-    sinceStation = 0;
-    caption(`This is ${name}. Doors will open on the ${pick(['left', 'right'])}. ${pick(['Mind the gap.', 'Change here for the night bus.', 'Please take all your belongings.', ''])}`.trim());
-  }
-  function depart() {
-    if (!inStation) return;
-    inStation = 0; target = 1; si++; markMap();
-    setCity(si);
-    if (chance(0.6)) caption(`The next station is ${STOPS[si % STOPS.length]}.`);
-  }
-
-  // the outgoing line leaves its own way: the sign rolls it up, the glass lets it fog away
-  function exit(box, kind) {
-    if (!box.childElementCount || still) return;
-    // the LED sign clears at once, so the old line never sits over the new one
-    if (kind === 'sign') return;
-    const g = box.cloneNode(true);
-    g.classList.add('ghost');
-    g.removeAttribute('data-in');
-    Object.assign(g.style, { left: box.offsetLeft + 'px', top: box.offsetTop + 'px', width: box.offsetWidth + 'px', height: box.offsetHeight + 'px', margin: 0 });
-    box.parentNode.insertBefore(g, box);
-    const frames = kind === 'sign'
-      ? pick([[{ transform: 'none' }, { transform: 'translateY(-100%)' }], [{ clipPath: 'inset(0 0 0 0)' }, { clipPath: 'inset(0 0 0 100%)' }], [{ opacity: 1 }, { opacity: 0 }]])
-      : [{ opacity: 1 }, { opacity: 0, transform: 'translateX(-3%)' }];
-    anim(g, frames, { duration: kind === 'sign' ? 320 : 300, easing: kind === 'sign' ? 'steps(5)' : 'ease-out', fill: 'forwards' }).finished.then(() => g.remove(), () => g.remove());
-  }
-  const LEDS = [['#ffa53a', '#ff8a00', 'rgba(255,120,0,.6)'], ['#7dff8a', '#2bff5a', 'rgba(40,255,90,.5)'], ['#ff5a3a', '#ff2a00', 'rgba(255,60,0,.55)'], ['#ffd56a', '#ffb000', 'rgba(255,180,0,.55)']];
-  let ledI = 0, lastPlat = '', lastLed = -1;
-
-  // on the platform, the line goes up on the board
   function platformLine(l) {
-    line = l;
-    pics.line(l);
-    platLines++;
-    if (l.isGap) {
-      hideTvm();
-      flaps(pick(['DELAYED', 'PLEASE STAND BY', 'NEXT TRAIN SOON', 'MIND THE GAP']).split(' '), true, 300, true, true);
-      statusTxt.textContent = 'Delayed';
-      return;
+    clearPlaces();
+    plN++;
+    // the ride keeps moving, chorus or not: board, ad, the train pulls in, its sign, then aboard
+    if (plN === 1) return boardLine(l);
+    if (plN === 2) return trainHere ? boardLine(l) : adLine(l);
+    if (plN === 3) {
+      if (!trainHere) { trainIn(); boardLine(l); shoot(P, { x: 120, y: 108, w: 460, h: 560 }, { pad: 1.15, ms: 1000, drift: 4000 }); return; }
+      return tledLine(l);
     }
-    // the board, the ticket machine or the chalked A-board: never the same one twice running
-    let pm = l.isChorus || boarding ? 'board' : pick(['board', 'ticket', 'chalk']);
-    if (pm === lastPlat) pm = pm === 'board' ? pick(['ticket', 'chalk']) : 'board';
-    lastPlat = pm;
-    if (pm === 'ticket') ticketLine(l); else hideTvm();
-    pv.classList.toggle('chalking', pm === 'chalk');
-    if (pm === 'chalk') { chalkLine(l); flaps(pick(['SEE BOARD', 'SERVICE NOTICE', 'MIND THE GAP']).split(' '), false, 260, true, true); }
-    else if (pm === 'ticket') { hideChalk(); flaps(pick(['TICKETS ONLY', 'PLEASE WAIT', 'NEXT TRAIN SOON']).split(' '), false, 260, true, true); }
-    else { hideChalk(); flaps(l.words, !!l.isChorus, clamp(l.duration * 0.15, 200, 500), !l.wordTimes?.length); }
-    statusTxt.textContent = l.isChorus ? `Now boarding, platform ${plat}` : l.isLast ? 'Final call' : 'On time';
-    // after a few lines (or when the chorus hits) the train pulls in behind the board
-    if (!boarding && (platLines >= platGoal || (l.isChorus && platLines >= 2))) { boarding = true; trainIn(); }
+    if (plN === 4 && trainHere && !l.isChorus) return tledLine(l);
+    if (trainHere) return board(l);
+    trainIn(); plN = 3; boardLine(l);
+  }
+  function carLine(l, first = false) {
+    if (!first) clearPlaces();
+    caN++;
+    if (arriving) {
+      // doors open at the next station: out we go
+      arriving = false;
+      return alight(l);
+    }
+    const opts = ['cled', 'card', 'refl'].filter((p) => p !== lastPlace);
+    let p = first ? 'cled' : l.isChorus ? pick(['cled', 'refl']) : pick(opts);
+    if (p === lastPlace) p = opts[0];
+    if (p === 'cled') cledLine(l); else if (p === 'card') cardLine(l); else reflLine(l);
+    if (caN >= caMax && !l.isChorus) {
+      // slowing into the next station: tiles slide in and stop
+      arriving = true;
+      later(() => {
+        if (view !== 'ca') return;
+        winMode = 'station'; stationOff = 0; stationStop = 600; speedT = 0;
+        cdr.classList.add('st');
+      }, Math.min(1600, (l.duration || 3000) * 0.4));
+    }
   }
 
-  let signNext = false;
-  let mashFirst = !!ctx.mashup; // in a mashup the first line goes straight on the big sign in the carriage
-  async function onLine(l) {
-    freshStops();
+  function onLine(l) {
     const alive = seq.next();
-    if (mashFirst && !l.isGap) { mashFirst = false; signNext = true; if (view === 'platform') boarding = true; }
-    if (view === 'platform') {
-      logLine(l.prevLine);
-      if (!boarding) return platformLine(l);
-      // all aboard: inside, the platform slides away in the window
-      boarding = false;
-      setView('car');
-      sName.textContent = STOPS[si % STOPS.length];
-      sName.style.left = '30%';
-      inStation = 1; stationX = 0; speed = 0.1;
-      depart();
-      sinceStation = 0;
-      return carLine(l, alive);
-    }
-    if (inStation && !l.isGap && !l.isChorus && chance(0.75)) {
-      // step off onto the new platform; the train pulls away behind the board
-      inStation = 0; stationX = 1.4; target = 1;
-      exit(txt, 'sign'); exit(refl, 'glass');
-      pname.textContent = STOPS[si % STOPS.length];
-      setView('platform');
-      trainOut();
-      platLines = 0; platGoal = Math.floor(rand(2, 5));
-      logLine(l.prevLine);
-      return platformLine(l);
-    }
-    return carLine(l, alive);
-  }
-
-  async function carLine(l, alive) {
-    exit(txt, 'sign'); exit(refl, 'glass');
-    const prevL = l.prevLine;
-    if (!prevL || prevL.isGap || !!prevL.isChorus !== !!l.isChorus) {
-      const [a, b, c] = LEDS[ledI++ % LEDS.length];
-      root.style.setProperty('--led', a); root.style.setProperty('--led2', b); root.style.setProperty('--led3', c);
-    }
-    line = l;
-    pics.line(l);
-    clock.textContent = time();
-    sinceStation++;
-    if (l.isGap) {
-      depart();
-      win.classList.remove('fogged');
-      stop.textContent = 'TUNNEL'; txt.textContent = ''; refl.textContent = ''; lyr = null; target = 2.2;
-      clearOver(); clearCap(false);
+    if (l.isGap || !l.text.trim()) {
+      clearPlaces();
+      if (l.duration > 2600 && view !== 'tn') {
+        chorus = false;
+        intoTunnel();
+      } else if (view === 'ca') shoot(C, R.cwide, { pad: 1, ms: 1200 });
+      else if (view === 'pl') shoot(P, R.wide, { pad: 1, ms: 1200 });
       return;
     }
-    // pull into a station every so often in the verses
-    if (inStation && sinceStation >= 2) depart();
-    else if (!inStation && !l.isChorus && sinceStation >= 5 && chance(0.7)) arrive();
-    if (!inStation) { target = l.isChorus ? 1.7 : 1; stop.textContent = `NEXT: ${STOPS[si % STOPS.length].toUpperCase()}`; }
-    // most lines go up on the sign; others in the dark glass, on the route
-    // map, a passenger's phone or paper, a tag on the window, or read out
-    const r = Math.random();
-    const pool = l.isChorus ? ['sign', 'sign', 'tag', 'notice'] : inStation ? ['announce', 'sign', 'notice'] : ['sign', 'sign', 'glass', 'fog', 'fog', 'route', 'phone', 'news', 'tag', 'notice'];
-    mode = pick(pool);
-    if (signNext) { mode = 'sign'; signNext = false; }
-    // never the same treatment twice running
-    while (mode === lastMode) mode = pick(pool);
-    lastMode = mode;
-    clearCap(false);
-    await Promise.all([fontReady(FAM), fontReady("'Press Start 2P'"), fontsIn.then(() => fontReady(GLASS, 300)), fontsX.then(() => Promise.all([fontReady(SANS, 700), fontReady(MARKER), fontReady(SERIF, 900)]))]);
+    const was = chorus; chorus = !!l.isChorus;
+    if (chorus !== was && view === 'ca' && !arriving) speedT = chorus ? 1.3 : 0.8;
     if (!alive()) return;
-    clearOver(true);
-    // the fog stays on the glass for a line or two after it's written in, then clears
-    win.classList.toggle('fogged', mode === 'fog');
-    if (mode !== 'sign' && mode !== 'glass' && mode !== 'fog') {
-      refl.textContent = '';
-      lyric(txt, { text: inStation ? `This is ${STOPS[si % STOPS.length]}` : `Next: ${STOPS[si % STOPS.length]}` }, { family: FAM, lineHeight: 0.95, maxSize: 160, gap: 0.32, fill: 0.86, upper: true, timed: false, hero: false, entrance: false });
-      stop.textContent = carTag; // the big board names the stop; the strip above says which train this is
-      lyr = mode === 'route' ? routeLine(l) : mode === 'phone' ? phoneLine(l) : mode === 'news' ? newsLine(l) : mode === 'tag' ? tagLine(l) : mode === 'notice' ? noticeLine(l) : caption('', l);
-      if (said >= 0) lyr?.light(said);
-      return;
-    }
-    if (mode === 'glass' || mode === 'fog') {
-      // the sign keeps telling you where you're going while the line is in the window
-      lyric(txt, { text: `Next: ${STOPS[si % STOPS.length]}` }, { family: FAM, lineHeight: 0.95, maxSize: 160, gap: 0.32, fill: 0.86, upper: true, timed: false, hero: false, entrance: false });
-      stop.textContent = carTag;
-      // somewhere in the glass, at its own size and slant
-      const wpct = rand(55, 88), lpct = rand(4, 96 - wpct), tpct = rand(4, 30);
-      Object.assign(refl.style, { left: lpct + '%', width: wpct + '%', right: 'auto', top: tpct + '%', bottom: rand(8, 30) + '%', transform: `skewX(${rand(-8, 4).toFixed(1)}deg)` });
-      refl.style.color = pick(['rgba(235,240,255,.85)', 'rgba(255,236,210,.85)', 'rgba(210,255,240,.8)']);
-      const gf = mode === 'fog' ? pick([["'Caveat', cursive", 700, 'normal'], ["'Permanent Marker', cursive", 400, 'normal']]) : pick([[GLASS, 300, 'italic'], [GLASS, 200, 'normal'], ["'Playfair Display', serif", 400, 'italic']]);
-      await fontReady(gf[0], gf[1]);
-      refl.style.fontStyle = gf[2];
-      lyr = lyric(refl, l, { family: gf[0], weight: gf[1], lineHeight: 1.05, maxSize: 130 * rand(0.75, 1.05), gap: 0.24, fill: 0.9 });
-      refl.style.setProperty('--ljust', pick(['flex-start', 'center', 'flex-end']));
-      refl.style.setProperty('--hero', '#fff');
-    } else {
-      refl.textContent = '';
-      const pix = chance(0.3) && !l.isChorus;
-      txt.style.setProperty('--ljust', pick(['center', 'center', 'flex-start']));
-      txt.style.setProperty('--hero', l.isChorus ? '#fff' : '#ffe9b0');
-      // the sign changes colour each time it's used
-      let li = Math.floor(rand(0, LEDS.length)); if (li === lastLed) li = (li + 1) % LEDS.length; lastLed = li;
-      txt.style.setProperty('--led', LEDS[li][0]); txt.style.setProperty('--led2', LEDS[li][1]);
-      lyr = pix
-        ? lyric(txt, l, { family: "'Press Start 2P', monospace", lineHeight: 1.25, maxSize: 90, gap: 0.5, fill: 0.92, upper: true })
-        : lyric(txt, l, { family: FAM, lineHeight: 0.95, maxSize: 260 * rand(0.8, 1), gap: 0.32, fill: 0.92, upper: true });
-      txt.classList.toggle('scroll', !l.wordTimes?.length);
-    }
-    if (said >= 0) lyr.light(said);
+    if (view === 'tn') return outOfTunnel(l);
+    if (view === 'ca') return carLine(l);
+    return platformLine(l);
   }
 
-  function toPlatform() {
-    setView('platform');
-    boarding = false; platLines = 0; platGoal = Math.floor(rand(2, 4)); inStation = 0; stationX = 1.4;
-    trnAnim?.cancel(); trn.style.transform = 'translateX(110%)';
-    pname.textContent = STOPS[si % STOPS.length];
-    statusTxt.textContent = 'On time';
-  }
-  toPlatform();
+  freshStops();
+  shoot(P, R.board, { pad: 1.8, ms: 0 });
+  const clk = setInterval(() => { const d = new Date(); bdClk.textContent = d.toTimeString().slice(0, 5); }, 15000);
+  bdClk.textContent = new Date().toTimeString().slice(0, 5);
 
-  const sprites = { key: '', blocks: null, b: [] };
-  const streaks = new Map();
-  function streak(c) {
-    if (!streaks.has(c)) {
-      const s = document.createElement('canvas'); s.width = 64; s.height = 4;
-      const q = s.getContext('2d'); const gr = q.createLinearGradient(0, 0, 64, 0);
-      gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, c); q.fillStyle = gr; q.fillRect(0, 0, 64, 4);
-      streaks.set(c, s);
-    }
-    return streaks.get(c);
-  }
-  function draw() {
-    const { g, w, h } = cv;
-    if (!w) return;
-    const tunnel = line?.isGap;
-    g.clearRect(0, 0, w, h);
-    g.fillStyle = tunnel ? '#050403' : city.sky;
-    g.fillRect(0, 0, w, h);
-    if (tunnel) {
-      for (let i = 0; i < 6; i++) {
-        const x = ((i / 6 - t * 1.4) % 1 + 1) % 1 * w * 1.3 - w * 0.15;
-        const gr = g.createRadialGradient(x, h * 0.3, 0, x, h * 0.3, h * 0.5);
-        gr.addColorStop(0, 'rgba(255,200,120,.9)'); gr.addColorStop(1, 'transparent');
-        g.fillStyle = gr; g.fillRect(x - h * 0.6, 0, h * 1.2, h);
-      }
-      return;
-    }
-    // each building, windows and all, is drawn once into its own little canvas and then just slid along
-    const key = `${w}x${h}`;
-    if (sprites.key !== key || sprites.blocks !== blocks) {
-      sprites.key = key; sprites.blocks = blocks;
-      sprites.b = blocks.map((b) => {
-        const bw = Math.max(2, Math.round(b.w * w)), bh = Math.max(2, Math.round(h * b.h));
-        const c = document.createElement('canvas'); c.width = bw; c.height = bh;
-        const q = c.getContext('2d');
-        q.fillStyle = `rgba(${city.blk}, ${0.6 + b.z * 0.4})`; q.fillRect(0, 0, bw, bh);
-        q.fillStyle = `rgba(${city.win},.35)`;
-        const sx = Math.round(rand(0, 40));
-        for (let yy = 6; yy < bh - 6; yy += 9) for (let xx = 4; xx < bw - 4; xx += 8) if (((xx + sx) * 7 + yy * 13) % 5 < 1) q.fillRect(xx, yy, 3, 4);
-        return c;
-      });
-    }
-    blocks.forEach((b, i) => {
-      const x = ((b.x - t * 0.05 * b.z) % 1 + 1) % 1 * w * 1.2 - w * 0.1;
-      g.drawImage(sprites.b[i], Math.round(x), Math.round(h * (1 - b.h)));
-    });
-    // light streaks: one faded sprite per colour, stretched to length
-    g.globalCompositeOperation = 'lighter';
-    for (const L of lights) {
-      const x = ((L.x - t * 0.25 * L.z) % 1 + 1) % 1 * w;
-      const len = 30 * L.z * speed;
-      g.drawImage(streak(L.c), x, L.y * h, len, L.w * L.z);
-    }
-    g.globalCompositeOperation = 'source-over';
-    // trackside posts whipping past, close to the glass
-    g.fillStyle = 'rgba(12,14,20,.9)';
-    for (let i = 0; i < 3; i++) {
-      const x = ((i / 3 - t * 1.6) % 1 + 1) % 1 * w * 1.4 - w * 0.2;
-      g.fillRect(x, 0, Math.max(6, w * 0.02), h);
-    }
+  function reset() {
+    clearLater(); seq.cancel();
+    Object.entries(STG).forEach(([k, S]) => { S.s.classList.toggle('off', k !== 'pl'); S.s.classList.remove('top'); });
+    view = 'pl'; chorus = false; plN = 0; caN = 0; arriving = false; lastPlace = '';
+    tr.classList.add('away'); trainHere = false; tdr.classList.remove('open'); cdr.classList.remove('open', 'st'); winMode = 'city';
+    dressStation();
+    shoot(P, R.board, { pad: 1.8, ms: 0 });
   }
 
   return {
-    meta: 'light',
-    onLine(l) { said = -1; return onLine(l); },
-    onWord({ index }) {
-      said = index;
-      if (view === 'platform') { for (let i = 0; i <= index; i++) wordCells[i]?.forEach((c) => c.e.classList.add('sung')); tvmLyr?.light(index); }
-      else { lyr?.light(index); if (progress) progress.style.width = Math.min(100, ((index + 1) / nWords) * 100) + '%'; }
+    meta: 'none',
+    onTrack(t) { cover = t?.artUrl || ''; freshStops(); reset(); },
+    onLine,
+    onWord({ index }) { lyr?.light?.(index); },
+    onBeat() {
+      pulse = 1;
+      if (view === 'ca' && chorus && !reduce.matches && chance(0.35)) { C.s.classList.add('flick'); later(() => C.s.classList.remove('flick'), 70); }
     },
-    onBeat(b) {
-      lamp.classList.toggle('on', b.bar === 0 || b.level > 0.85);
-      if (line?.isChorus && b.bar === 0) { car.classList.add('flick'); after(0.07, () => car.classList.remove('flick')); }
-      if (b.bar === 0) bump = 1;
-    },
-    onTick({ dt, pos }) {
-      const sec = Math.max(0, Math.floor((pos || 0) / 1000));
-      if (sec !== lastSec) { lastSec = sec; bclk.textContent = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`; }
-      if (!dt) return;
-      stepFlaps(dt);
-      if (tq.length) { const due = tq.filter((q) => q.t <= flipClock); if (due.length) { tq = tq.filter((q) => q.t > flipClock); due.forEach((q) => { try { q.fn(); } catch (e) { console.error(e); } }); } }
-      if (view === 'platform') { drawCrowd(dt); return; }
-      const prev = speed;
-      speed += (target - speed) * Math.min(1, dt * (inStation ? 0.7 : 0.9));
-      const accel = (speed - prev) / dt;
-      t += dt * speed;
-      bump *= Math.pow(0.02, dt);
-      sway += dt;
-      // the platform slides in and stops; when we leave it slides away
-      if (inStation) stationX += (0 - stationX) * Math.min(1, dt * 0.9);
-      else if (stationX < 1.4) stationX -= dt * 1.2 * Math.max(0.2, speed);
-      station.style.opacity = stationX > -1.4 && stationX < 1.4 ? '1' : '0';
-      station.style.transform = `translateX(${(stationX * 100).toFixed(1)}%)`;
-      if (!still) {
-        const rock = Math.sin(sway * 2.1) * 0.12 * speed + Math.sin(sway * 5.3) * 0.05 * speed;
-        // a sideways sway reads as the same rocking, and unlike a rotation it moves the carriage without resampling it
-        car.style.transform = `translate3d(${(rock * 2).toFixed(3)}%, 0, 0) translateY(${(bump * 0.25 + Math.abs(Math.sin(sway * 9)) * 0.08 * speed).toFixed(3)}%)`;
-        // straps swing against the acceleration, and with the rocking
-        for (const s of straps) {
-          const force = -accel * 9 + Math.sin(sway * 2.1 + s.i * 0.4) * 3 * speed + bump * (s.i % 2 ? 2 : -2);
-          s.v += (force - s.a * 14 * s.k) * dt * 6;
-          s.v *= Math.pow(0.2, dt);
-          s.a += s.v * dt;
-          s.s.style.transform = `rotate(${s.a.toFixed(2)}deg)`;
-        }
-      }
-      draw();
-    },
-    onPause(p) {
-      if (p) root.getAnimations({ subtree: true }).forEach((a) => { if (a.playState === 'running') { a.pause(); held.add(a); } });
-      else { held.forEach((a) => { try { a.play(); } catch {} }); held.clear(); }
-    },
-    onTrack() { seq.next(); pics.track(); si = 0; stopsFor = null; freshStops(); setCity(0); markMap(); toPlatform(); history.length = 0; renderTimes(); flaps((ctx.track?.name || '').split(/\s+/), false, 400, true); },
-    onReset() { txt.textContent = ''; refl.textContent = ''; lyr = null; },
-    destroy() { seq.cancel(); ro.disconnect(); cv.destroy(); crowd.destroy(); active.clear(); trnAnim?.cancel(); tq = []; held.clear(); },
+    onTick() {},
+    onPause(p) { paused = p; root.getAnimations({ subtree: true }).forEach((a) => { try { if (p && a.playState === 'running') a.pause(); else if (!p && a.playState === 'paused') a.play(); } catch {} }); },
+    onReset() { reset(); },
+    destroy() { dead = true; clearLater(); clearInterval(clk); cancelAnimationFrame(raf); ro.disconnect(); win.destroy?.(); tun.destroy?.(); },
   };
 }
