@@ -119,22 +119,23 @@ const CSS = `
 .kk-fx .split { inset: 0; mix-blend-mode: screen; opacity: 0;
   background: linear-gradient(90deg, rgba(255,0,60,.22), transparent 20%, transparent 80%, rgba(0,200,255,.22)); }
 
-/* the word itself, in scenes built on lyric() */
+/* the word itself, in scenes built on lyric(). Growth stays small: words sit .28em apart,
+   so a bigger pop runs a word into its neighbours (wide faces like the train's dot font) */
 .kk-lyric .lw.kw:not(.wait) { display: inline-block; }
 .kk-lyric .lw.kw-cry:not(.wait) { animation: kw-cry 1.6s ease-out both; }
 @keyframes kw-cry { 0% { transform: translateY(-.15em); filter: blur(2px); } 40% { transform: none; filter: none; } 70% { transform: translateY(.06em) scaleY(1.06); filter: drop-shadow(0 .15em .1em rgba(120,170,255,.6)); } 100% { transform: none; filter: drop-shadow(0 .05em .05em rgba(120,170,255,.35)); } }
 .kk-lyric .lw.kw-fire:not(.wait) { animation: kw-fire .9s steps(6) 3 both; }
 @keyframes kw-fire { 0%, 100% { text-shadow: 0 0 .1em #ffcf6a, 0 -.1em .3em #ff7a1a; transform: none; } 33% { text-shadow: 0 0 .15em #ffe08a, 0 -.2em .45em #ff5a00; transform: translateY(-.02em) skewX(-2deg); } 66% { text-shadow: 0 0 .08em #ffb347, 0 -.12em .35em #ff6a10; transform: skewX(2deg); } }
 .kk-lyric .lw.kw-love:not(.wait) { animation: kw-love 1.1s cubic-bezier(.2,.8,.2,1) both; }
-@keyframes kw-love { 0% { transform: scale(.7); } 30% { transform: scale(1.22); } 45% { transform: scale(1.04); } 60% { transform: scale(1.14); } 100% { transform: scale(1); text-shadow: 0 0 .25em rgba(255,90,140,.45); } }
+@keyframes kw-love { 0% { transform: scale(.8); } 30% { transform: scale(1.12); } 45% { transform: scale(1.02); } 60% { transform: scale(1.07); } 100% { transform: scale(1); text-shadow: 0 0 .25em rgba(255,90,140,.45); } }
 .kk-lyric .lw.kw-cold:not(.wait) { animation: kw-cold 1.4s ease-out both; }
-@keyframes kw-cold { 0% { filter: blur(3px) brightness(1.6); transform: scale(1.08); } 100% { filter: drop-shadow(0 0 .12em rgba(170,215,255,.9)); transform: none; } }
+@keyframes kw-cold { 0% { filter: blur(3px) brightness(1.6); transform: scale(1.05); } 100% { filter: drop-shadow(0 0 .12em rgba(170,215,255,.9)); transform: none; } }
 .kk-lyric .lw.kw-money:not(.wait), .kk-lyric .lw.kw-light:not(.wait) { animation: kw-shine 1.2s ease-out both; }
-@keyframes kw-shine { 0% { filter: brightness(2.2) drop-shadow(0 0 .4em rgba(255,230,140,.9)); transform: scale(1.12); } 100% { filter: drop-shadow(0 0 .15em rgba(255,220,120,.55)); transform: none; } }
+@keyframes kw-shine { 0% { filter: brightness(2.2) drop-shadow(0 0 .4em rgba(255,230,140,.9)); transform: scale(1.06); } 100% { filter: drop-shadow(0 0 .15em rgba(255,220,120,.55)); transform: none; } }
 .kk-lyric .lw.kw-dark:not(.wait) { animation: kw-dark 1.4s ease-out both; }
 @keyframes kw-dark { 0% { opacity: 0; filter: blur(4px); } 100% { opacity: .82; filter: none; } }
 .kk-lyric .lw.kw-shake:not(.wait) { animation: kw-shake .5s linear both; }
-@keyframes kw-shake { 0%, 100% { transform: none; } 10% { transform: translate(-.06em, .02em) rotate(-3deg) scale(1.15); } 30% { transform: translate(.06em, -.03em) rotate(3deg) scale(1.15); } 50% { transform: translate(-.05em, .02em) rotate(-2deg) scale(1.1); } 70% { transform: translate(.04em, 0) rotate(1deg) scale(1.05); } }
+@keyframes kw-shake { 0%, 100% { transform: none; } 10% { transform: translate(-.06em, .02em) rotate(-3deg) scale(1.08); } 30% { transform: translate(.06em, -.03em) rotate(3deg) scale(1.08); } 50% { transform: translate(-.05em, .02em) rotate(-2deg) scale(1.05); } 70% { transform: translate(.04em, 0) rotate(1deg) scale(1.05); } }
 .kk-lyric .lw.kw-break:not(.wait) { animation: kw-break .7s steps(1) both; }
 @keyframes kw-break { 0% { transform: skewX(-12deg) translateX(-.05em); text-shadow: -.06em 0 rgba(255,0,60,.7), .06em 0 rgba(0,210,255,.7); } 25% { transform: skewX(8deg) translateX(.04em); } 50% { transform: translateY(.04em); clip-path: polygon(0 0, 100% 0, 100% 45%, 0 60%); } 75% { transform: none; clip-path: none; text-shadow: -.02em 0 rgba(255,0,60,.5), .02em 0 rgba(0,210,255,.5); } 100% { transform: none; text-shadow: none; } }
 .kk-lyric .lw.kw-up:not(.wait) { animation: kw-up 1.2s cubic-bezier(.2,.8,.2,1) both; }
