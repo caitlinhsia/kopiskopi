@@ -10,7 +10,7 @@
 // split-screen interview, tomorrow's front page spinning in, the website
 // with a cursor clicking through to the story, and the posts reacting.
 // The chorus fires the BREAKING NEWS sting; gaps go to the weather map.
-import { el, css, anim, rand, randi, pick, chance, shuffle, sequencer, fontReady, clamp, lyric, useFonts, tornPath, cutPath, tape } from './lib.js';
+import { el, css, anim, rand, randi, pick, chance, shuffle, sequencer, fontReady, clamp, lyric, useFonts, tornPath, cutPath, tape, heroRect, emerge } from './lib.js';
 import { artCycler, artFrame } from './art.js';
 
 const HEAD = "'Schibsted Grotesk', 'Inter Tight', sans-serif";
@@ -555,23 +555,24 @@ export default function ticker(root, ctx) {
   // the studio set stops drawing while a full-screen shot covers it (its TV wall and lights cost every frame)
   let setHide = 0;
   const showSet = (on) => { clearTimeout(setHide); if (on) set.style.visibility = ''; else setHide = setTimeout(() => { if (seg) set.style.visibility = 'hidden'; }, 520); };
-  function dropSeg() {
+  function dropSeg(hold = 0) {
     if (!seg) return;
-    showSet(true);
+    if (!hold) showSet(true);
     const o = seg; seg = null; likes = null;
-    anim(o, [{ opacity: 1 }, { opacity: 0 }], 300).finished.then(() => o.remove(), () => o.remove());
+    anim(o, [{ opacity: 1 }, { opacity: 0 }], { duration: 300, delay: hold }).finished.then(() => o.remove(), () => o.remove());
   }
   function newSeg(kind) {
-    dropSeg();
+    // the next story comes out of this one: it opens out of the card, screen or headline the line was on
+    // (or one of the studio's screens), over the old shot, which goes once it's covered
+    let src = still ? null : heroRect(root);
+    if (!src && !seg && !still) { const cells = [...wall.children].filter((c) => c.getBoundingClientRect().width > 10); const c = cells.length ? pick(cells) : ots; src = c.getBoundingClientRect(); }
+    const ms = 700;
+    const covered = !!seg;
+    dropSeg(still ? 0 : ms);
     const e = el('div', 'seg ' + kind, cam);
-    if (!still) anim(e, pick([
-      [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }],
-      [{ clipPath: 'circle(0% at 50% 50%)' }, { clipPath: 'circle(80% at 50% 50%)' }],
-      [{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0 0)' }],
-      [{ transform: 'scale(1.15)', opacity: 0 }, { transform: 'none', opacity: 1 }],
-    ]), { duration: 480, easing: 'cubic-bezier(.6,0,.2,1)' });
+    if (!still) emerge(e, src, { ms, radius: 10, easing: 'cubic-bezier(.7,0,.2,1)' });
     seg = e; segKind = kind;
-    showSet(false);
+    if (covered || still) showSet(false); else setTimeout(() => { if (seg === e) showSet(false); }, ms);
     return e;
   }
 
