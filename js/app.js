@@ -212,7 +212,10 @@ async function poll() {
       setStatus('Nothing’s playing. Put a song on in Spotify, on any device.', { stay: true });
       delay = 5000;
     } else {
-      state.clock = { baseMs: now.progressMs, at: now.fetchedAt, playing: now.isPlaying };
+      // only re-sync when we've drifted, play/pause changed or the song changed, so the words don't jitter
+      const est = state.clock.baseMs + (state.clock.playing ? now.fetchedAt - state.clock.at : 0);
+      if (now.id !== state.track?.id || now.isPlaying !== state.clock.playing || Math.abs(est - now.progressMs) > 350)
+        state.clock = { baseMs: now.progressMs, at: now.fetchedAt, playing: now.isPlaying };
       if (now.id !== state.track?.id) await loadTrack(now);
       else if (/^Nothing/.test($('status').textContent)) setStatus('');
       const remaining = now.durationMs - now.progressMs;

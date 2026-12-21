@@ -132,7 +132,10 @@ export function createEngine(root, ctx) {
       safe(inst.onPause, !playing);
       moods.pause(!playing);
     }
-    const idx = lines.length ? findIdx(pos) : -1;
+    let idx = lines.length ? findIdx(pos) : -1;
+    // a re-sync with the player can pull the clock back a moment: if that crosses back
+    // over the start of the line we're on, stay on it (stepping back and forth replays the line)
+    if (lastIdx >= 0 && idx === lastIdx - 1 && lines[lastIdx].time - pos < 1500) idx = lastIdx;
     if (idx !== lastIdx) {
       const jump = lastIdx !== -2 && idx !== lastIdx + 1;
       lastIdx = idx;
