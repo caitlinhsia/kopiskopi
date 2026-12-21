@@ -727,7 +727,9 @@ export default function typewriter(root, ctx) {
   const L = el('div', 'pg l', spread);
   const R = el('div', 'pg r', spread);
   el('div', 'bm', book);
-  let dcur = null, slots = [], day = new Date(), covers = [], dtall = false;
+  // one date for the whole desk: the calendar's page, which the diary dates its entries by too
+  let calDay = new Date(), calN = 0;
+  let dcur = null, slots = [], covers = [], dtall = false;
 
   const pages = () => (dtall ? [R] : [L, R]);
 
@@ -736,8 +738,7 @@ export default function typewriter(root, ctx) {
     pendingSpread = false;
     [L, R].forEach((p) => { p.textContent = ''; });
     const first = pages()[0];
-    el('div', 'date', first, `${pick(['Dear diary,', 'dear diary', 'ok so', 'Diary -', 'today:', '3am.'])} ${MONTHS[day.getMonth()]} ${day.getDate()}`);
-    day = new Date(day.getTime() + 86400000);
+    el('div', 'date', first, `${pick(['Dear diary,', 'dear diary', 'ok so', 'Diary -', 'today:', '3am.'])} ${MONTHS[calDay.getMonth()]} ${calDay.getDate()}`); // the same day as the calendar on the desk
     slots = [];
     for (const p of pages()) {
       const top = p === first ? 13 : 6;
@@ -894,7 +895,7 @@ export default function typewriter(root, ctx) {
   addLetter('letter'); addLetter('card'); addLetter('letter');
 
   function postmark(parent) {
-    const d = new Date(day.getTime() - 86400000);
+    const d = new Date(calDay.getTime() - 86400000); // posted the day before
     const svg = document.createElementNS(SVGNS, 'svg');
     svg.setAttribute('class', 'pm');
     svg.setAttribute('viewBox', '0 0 160 70');
@@ -1000,9 +1001,10 @@ export default function typewriter(root, ctx) {
   });
   const cal = el('div', 'cal', wL);
   el('div', 'rings', cal);
-  let calDay = new Date(), wallCur = null, feat = null, olds = [];
+  let wallCur = null, feat = null, olds = [];
   const WEEK = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
   function calPage(pre) {
+    if (calN++) calDay = new Date(calDay.getTime() + 86400000); // tearing off a page moves the desk to the next day
     const pg = el('div', 'page' + (calDay.getDay() === 0 ? ' red' : ''), cal);
     cal.insertBefore(pg, cal.querySelector('.page') || cal.querySelector('.rings'));
     el('div', 'mo', pg, `${MONTHS[calDay.getMonth()].toUpperCase()} ${calDay.getFullYear()}`);
@@ -1011,7 +1013,6 @@ export default function typewriter(root, ctx) {
     const memo = el('div', 'memo', pg);
     memo.style.setProperty('--ink', pick(['#1d2a6b', '#c2347c', '#2b2b2b', '#1f6f8b']));
     if (pre) el('div', 'pre', memo, pre);
-    calDay = new Date(calDay.getTime() + 86400000);
     return { pg, memo };
   }
   calPage(pick(MEMOS));
