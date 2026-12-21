@@ -182,3 +182,10 @@ Breaking News runs and one Night Train run at 500×900 when the browser crashed 
 | Fridge: magnets start jumbled and slide into the line as it's sung; chorus = magnets → door opens on a tidy fridge, the drawer slides out with the line on an angled note → drawer shuts, the line on eggs that turn round word by word. Drawing, menu, freezer tub, leftovers and floating food cut | Fridge: rearranging magnets, then open up: drawer, then eggs |
 
 Audit (Hi-Fi, At Home, Back in '99 × songs 2 and 4 × 1440×900 and 500×900): 19 failing samples of about 200 (10%), no console errors. At Home is down from 17% to 11%; the rest are mid-cut frames and the group chat's bubble fade-in.
+
+## Round 4
+
+- The last made-up lines (contact notes, playlists, calendar, weather place, '99 monitor note, mixtape, forum posts, banner ads, chat rooms, Nokia texts, corkboard tags, map labels, ticket venue) now come from the song.
+- Breaking News on phones: the camera fills a tall screen with a full-height vertical slice of the TV, and every graphic is laid out inside it. Words are several times bigger; wide screens unchanged.
+- Writing desk: closer on the page; the margin pen adds ♡ or !! and never rewrites a word of the lyric.
+- Still open: a typed line counts as "missing" for the moment before its first letter is struck; Hi-Fi's group chat bubble is briefly faint while it fades in.
