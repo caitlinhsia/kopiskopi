@@ -241,7 +241,7 @@ css('ticker-seg', `
 
 /* the posts */
 .sc-ticker .social { background: #0b0f17; }
-.sc-ticker .social .bgpic { position: absolute; left: -10%; top: -10%; width: 12%; height: 12%; transform: scale(10); transform-origin: 0 0; filter: blur(3px) brightness(.45) saturate(1.3); will-change: transform; } /* blurred small and scaled up: the same soft wash for a hundredth of the work */
+.sc-ticker .social .bgpic { position: absolute; left: -10%; top: -10%; width: 12%; height: 12%; transform: scale(10); transform-origin: 0 0; opacity: .3; will-change: transform; } /* blurred small and scaled up: the same soft wash for a hundredth of the work */
 .sc-ticker .social .feed { position: absolute; left: 50%; top: 10%; bottom: 24%; width: min(58%, 86vh); translate: -50% 0; display: flex; flex-direction: column; gap: 1.2vmin; }
 .sc-ticker.tall .social .feed { width: 90%; top: 12%; bottom: 26%; }
 .sc-ticker .social .post { position: relative; flex: none; display: grid; grid-template-columns: auto 1fr; gap: .2em .8em; padding: 1.4vmin 1.8vmin; border-radius: 1.4vmin; background: rgba(255,255,255,.96); color: #10141c; box-shadow: 0 1.2vmin 3vmin rgba(0,0,0,.4); font: 400 clamp(12px, 2vmin, 19px) / 1.3 ${HEAD}; }
