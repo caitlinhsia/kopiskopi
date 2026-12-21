@@ -313,9 +313,10 @@ css('magnets-tidy', `
 .sc-magnets .stock .jar { border-radius: 10% 10% 14% 14%; background: linear-gradient(90deg, rgba(255,255,255,.35), rgba(255,255,255,.1) 50%, rgba(255,255,255,.3)), var(--in, #b8282e); }
 .sc-magnets .stock .jar::before { content: ''; position: absolute; left: -4%; right: -4%; top: -12%; height: 16%; border-radius: 3px; background: linear-gradient(#e7e9ea, #9aa1a5); }
 .sc-magnets .stock .jar.pickle { --in: #6f8f2a; }
-.sc-magnets .stock .box { border-radius: 5px; background: linear-gradient(rgba(255,255,255,.75), rgba(220,232,238,.65)); border-top: 5px solid #c9d3d8; }
-.sc-magnets .stock .box.blue { border-top-color: #3a7bd5; }
-.sc-magnets .stock .box.green { border-top-color: #2f9a4a; }
+.sc-magnets .stock .box { border-radius: 5px; background: linear-gradient(rgba(255,255,255,.75), rgba(220,232,238,.65)); }
+.sc-magnets .stock .box::before { content: ''; position: absolute; left: -2%; right: -2%; top: -6%; height: 14%; border-radius: 4px; background: var(--lid, #c9d3d8); } /* the lid: its own piece, not a border */
+.sc-magnets .stock .box.blue { --lid: #3a7bd5; }
+.sc-magnets .stock .box.green { --lid: #2f9a4a; }
 .sc-magnets .eggbox { position: absolute; bottom: 38.4%; transform-style: preserve-3d; perspective: 700px; }
 .sc-magnets .eggbox .cups { position: absolute; left: 0; right: 0; bottom: 0; height: 32%; z-index: 3; border-radius: 4px 4px 8px 8px; background: repeating-linear-gradient(90deg, #cfc6b4 0 8%, #bdb39f 8% 9%), #cfc6b4; box-shadow: inset 0 3px 0 rgba(255,255,255,.4), 0 8px 12px -6px rgba(40,40,30,.4); }
 .sc-magnets .egg { position: absolute; perspective: 500px; }
