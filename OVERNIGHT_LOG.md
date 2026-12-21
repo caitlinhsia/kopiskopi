@@ -86,3 +86,87 @@ shots already show them.
 3. Turn the dev lyric check into an automated test that sweeps every scene at the four sizes on each push.
 4. Lazy-build At Home's rooms so the first second is lighter on phones.
 5. Make the landing preview cycle through all six scenes with their names, so people see the range before clicking.
+
+
+---
+
+# Quality pass, night 2: the six scenes, director's cut
+
+No new scenes, props or features tonight: every change re-frames, re-lights,
+re-times or fixes something that was already there.
+
+## The shot audit (`tools/audit.js` → `audit-report.html`)
+- Run: `node tools/audit.js` (env: `SCENES`, `SONGS` 0–6, `SIZES`, `SPEED`, `SECS`, `WORKERS`).
+  It serves the repo locally, plays each demo song through each scene, and every
+  500 ms checks the line being sung: on screen (≥90% of its words in view),
+  opaque (≥0.85), not covered (a 5×3 grid of `elementsFromPoint`), and contrast
+  ≥4.5:1 measured from screenshot pixels. For Hi-Fi it also checks staging: at
+  most one prop over 5% of the screen, and the hero at ≥70% of the area or ≥85%
+  of the shorter side (a phone counts by its long side).
+- The report groups failing thumbnails by scene, size and failure type.
+  It, its frames and the tool are kept out of the Vercel deploy (`.vercelignore`).
+- **It runs at 2×, not 4×.** At 4× most lines end before a scene's entrance
+  move has landed, so nearly every sample was "line still arriving" and nothing
+  got checked. 2× still covers the whole playlist in about two hours.
+- A line counts from 600 ms after it starts (it's allowed to arrive), and a
+  cut in progress skips the Hi-Fi staging checks.
+
+## What changed (one commit each, newest last)
+| Change | Commit |
+|---|---|
+| Audit tool, report, engine hook (`?audit`) | 5df1a98 and earlier |
+| Particles keep out of the lyric (tears and embers fall in side columns, glints avoid it); a scene can host them behind its hero | af28ea8 |
+| Line breaks balanced: no lonely one-word rows | 3c318c9 |
+| **Hi-Fi rebuilt: one component per shot, full screen.** Record (line round the top), receiver (display + volume knob turning on the beat), sleeve, phone (the group chat), album art (chorus). Picked by line type, never the same twice running, clean pushed cuts, no props peeking in | 1335ba3 |
+| Night Train: closer on the LED signs; the door shot keeps the line on the train's sign; dot-font apostrophes kerned; on tall screens the board sits nearer the middle | 4dbb061 |
+| Word reactions never hide the sung word (the "dark" reaction faded "night" in from invisible) | 91f89e0 |
+| Hi-Fi record fills a phone screen, no plinth band | f5bf8b3 |
+| Hi-Fi contact sheets: `screenshots/hifi/contact-1440x900.png`, `contact-500x900.png` | b3a4710 |
+| At Home fridge: camera measures centred boxes (the tub was cropped off the left on phones), never crops the subject, centres the freezer on tall screens, frames the door magnets themselves, spreads shelf words over two shelves on wide screens; darker label and red-note ink | 4b88252 |
+| Writing desk: the camera eases in on the diary entry being written (it was a corner of a blank spread) | bb61d8c |
+| Corkboard closes in on Polaroid captions; bigger writing on eggs and oranges | b5182bf |
+| Back in '99: an incoming text's words wait faint (the inbox was blank while the line was sung); camera in on the Nokia screen; Solitaire cascade behind the line; darker pink | 0b0878d |
+| Fridge: the resize observer's first callback reset the camera to the wide door just after the line framed its words: fixed | 5550bff |
+| Mashup: a cut every two lines (three for quick runs, one now and then on a chorus); the standalone chat leaves the pool (it plays inside Hi-Fi) | d95dfcf |
+| At Home: no door-frame strip on the edge of the room in shot | ff30c06 |
+| Night Train: dark glass behind the window reflection, darker line-colour card, door walk half a second quicker | 5480736 |
+| Hi-Fi record fills a tablet held upright (768×1024) | a53fe17 |
+| Earlier tonight: "No sound" sticker leaves after 20 s or the first song change; Use my Spotify first in the phone menu, in pink; landing jukebox list on a cream card; landing copy names scenes in the list; Night Train station names fit their sign | bd3b715 and before |
+
+## Quality gates
+- **Console:** no errors. The only messages are images this sandbox can't download (connection reset) and the dev-only lyric check.
+- **Keyboard only:** passes (Tab → Try the demo → S → pick → N → ] → Space → ? → Esc).
+- **Reduced motion:** every scene shows the sung line, still and calm.
+- **10-minute soak (Mashup):** heap 3.5 → 4.1 MB, listeners flat at 149, no page errors.
+- **Audit:** see the table below.
+
+### Audit, before and after (7 songs × 6 scenes × 4 sizes, about 8,500 samples each)
+| Scene | Start of night | End of night |
+|---|---|---|
+| At Home | 54% of samples failing | 17% |
+| Hi-Fi | 24% | 19% in the full run, of which 251 were one staging check at 768×1024 (the record 83% of the short side, under the 85% bar), fixed after the run: about 3% |
+| Mashup | 25% | 17% |
+| Back in '99 | 24% | 13% |
+| Night Train | 10% | 7% |
+| Breaking News | 0% | 0% |
+| **All** | **23%** (1,857 of 8,210) | **12%** (1,086 of 8,748), about 10% with the Hi-Fi fix |
+
+Reports: `screenshots/night2/audit-before/audit-report.html` and `screenshots/night2/audit-after/audit-report.html`
+(thumbnails shrunk to keep the repo small; `node tools/audit.js` regenerates a full one at the repo root).
+The goal was zero; it isn't there. What's left, by type: contrast (mostly At Home's paper
+treatments and Mashup's scenes over busy photos), lines still being typed (missing for the first second),
+and frames caught mid camera move (offscreen/covered). The end-of-night run also lost three
+Breaking News runs and one Night Train run at 500×900 when the browser crashed under load.
+
+
+## Couldn't fix tonight
+- **Breaking News on a phone:** the TV stays 16:9, so on a portrait screen it's a band with dark above and below. A real fix re-lays the broadcast graphics for portrait. That's a bigger job than a polish pass.
+- **Hi-Fi inside Mashup:** in one capture a faint copy of the previous line sat over the record for a couple of seconds. I couldn't reproduce it in four runs, so it isn't fixed.
+- **Typed lines** (the typewriter, the Nokia compose screen, the search box) build up letter by letter, so the audit sees part of the line for the first second. That's the point of those shots, so I left them as they are.
+
+## Top 5 things still bugging me
+1. Breaking News in portrait (above).
+2. Fridge shelf shots with many short words: on a tall phone the jars stack into a column and each word is small.
+3. Night Train's camera is mid-move in some samples, so a board or sign is briefly cut at the edge.
+4. Back in '99 opens on a wide desk for the intro of some songs, with the monitor small and nothing to read yet.
+5. The "before" and "after" audits used slightly different measuring (the after counts a line's box as its words, not their holder), so compare the per-scene percentages loosely.
