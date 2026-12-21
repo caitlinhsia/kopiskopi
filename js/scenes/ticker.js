@@ -487,9 +487,13 @@ export default function ticker(root, ctx) {
     belt.textContent = '';
     // the crawl carries the rest of the night's news: the lyric only ever lives in one place
     const who = ctx.track?.artists || 'The band', song = ctx.track?.name || 'the single';
+    // a few of the night's stories come from the song itself: "Heartbreak expected after midnight"
+    const sw = (ctx.song?.words || []).filter((w) => w.length > 3);
+    const SW = (k) => sw[k % Math.max(1, sw.length)];
+    const fromSong = sw.length >= 2 ? [`${SW(0)} expected after midnight, forecasters warn`, `Crowds gather on ${SW(1)} Road`, `${SW(2)} levels at an all-time high`, `Officials refuse to comment on ${SW(3).toLowerCase()}`, `Local woman reports sudden ${SW(4).toLowerCase()}`] : [];
     const heads = [`${who} fans queue round the block`, `“${song}” climbs the charts again`, 'Kopi prices steady for a third week', 'Last train running on time, officials say', 'Rain expected after midnight', 'Uncle’s Corner stays open late', `Encore confirmed for ${who}`, 'Harbour Road lanterns switched on early', 'Night bazaar breaks attendance record'];
     // two copies back to back, so the belt loops without a gap and is never empty
-    const six = heads.sort(() => Math.random() - 0.5).slice(0, 6);
+    const six = [...fromSong.sort(() => Math.random() - 0.5).slice(0, 2), ...heads.sort(() => Math.random() - 0.5).slice(0, fromSong.length ? 4 : 6)].sort(() => Math.random() - 0.5);
     for (let k = 0; k < 2; k++) six.forEach((t) => el('span', '', belt, t));
     beltAnim?.cancel();
     const w = belt.scrollWidth / 2;

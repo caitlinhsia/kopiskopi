@@ -330,6 +330,21 @@ css('kk-room', `
  * put the object in (a centred grid with perspective).
  *   opts: { wall, light: [x%, y%], lightColor, floor (css background | false), floorHeight, grain, vignette }
  */
+/* ---------- names from the song ---------- */
+/** Place names made from the song's own words ("Heartbreak", "Internet Square", the title), with the scene's
+ *  stock names as filler. `kind` picks the suffixes: 'stop' (stations), 'street', 'station' (radio), or none. */
+export function songPlaces(ctx, fallback = [], kind = '') {
+  const words = ctx?.song?.words || [];
+  const SUF = { stop: ['', '', ' Square', ' Junction', ' Park', ' Road', ' Central', ' Gate'], street: [' St', ' Road', ' Lane', ' Ave', ''], station: [' FM', ' Radio', ' 101', ' AM'] }[kind] || [''];
+  let h = 0;
+  const out = words.slice(0, 10).map((w) => (kind === 'station' ? w.toUpperCase() : w) + SUF[(h = (h * 31 + w.length * 7 + w.charCodeAt(0)) % SUF.length)]);
+  const title = (ctx?.track?.name || '').replace(/\s*[([].*$/, '').trim();
+  if (title && title.length <= 20) out.splice(Math.min(2, out.length), 0, kind === 'station' ? title.toUpperCase() + ' FM' : title.replace(/\b\w/g, (c) => c.toUpperCase()));
+  const seen = new Set(out.map((x) => x.toLowerCase()));
+  for (const f of fallback) { if (out.length >= Math.max(8, fallback.length)) break; if (!seen.has(f.toLowerCase())) out.push(f); }
+  return out.length ? out : fallback.slice();
+}
+
 /* ---------- the cover-lit stage ----------
  * The song's own cover, blurred and darkened, as the room behind everything,
  * with a soft pool of light in the middle. Each song gets its own colour

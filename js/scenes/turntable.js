@@ -13,7 +13,7 @@
 // Now and then the record is swapped for another of the artist's covers.
 // One accent colour from the cover ties it together.
 
-import { el, svg, css, useFonts, measure, lyric, rand, pick, chance, noise } from './lib.js';
+import { el, svg, css, useFonts, measure, lyric, rand, pick, chance, noise, songPlaces } from './lib.js';
 import { coversFor } from './art.js';
 import { loadScene } from './index.js';
 
@@ -378,7 +378,7 @@ export default function turntable(root, ctx) {
       const to = Math.round(rand(88.1, 107.9) * 10) / 10, from = freq;
       freq = to;
       scale.style.setProperty('--at', (((to - 88) / 20) * 100).toFixed(1) + '%');
-      fqS.textContent = pick(STATIONS);
+      fqS.textContent = pick(songPlaces(ctx, STATIONS, 'station').slice(0, 6));
       const t1 = performance.now();
       const step = () => { const k = Math.min(1, (performance.now() - t1) / 900); fqN.textContent = `FM ${(from + (to - from) * (1 - (1 - k) ** 3)).toFixed(1)}`; if (k < 1 && !dead) requestAnimationFrame(step); };
       step();

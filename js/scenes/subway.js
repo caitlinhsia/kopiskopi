@@ -13,13 +13,13 @@
 // printing out), the route map lighting up stop by stop, a passenger's phone
 // and newspaper, a tag sprayed on the carriage, the station announcement in
 // captions, and a different city out of the window at every stop.
-import { el, css, anim, rand, randi, pick, chance, sequencer, canvas, fontReady, room, lyric, useFonts, clamp, tornPath, cutPath, tape } from './lib.js';
+import { el, css, anim, rand, randi, pick, chance, sequencer, canvas, fontReady, room, lyric, songPlaces, useFonts, clamp, tornPath, cutPath, tape } from './lib.js';
 import { artCycler, artFrame } from './art.js';
 
 const FAM = "'VT323', ui-monospace, monospace";
 const GLASS = "'Inter Tight', system-ui, sans-serif";
 const ENAMEL = "'Overpass', system-ui, sans-serif";
-const STOPS = ['Kopitiam Square', 'Old Market', 'Harbour Road', 'Lantern St', 'Riverside', 'Clock Tower', 'Night Bazaar', 'Hill Park', 'Fountain Gate', 'Uncle’s Corner', 'Bay Front', 'Last Stop'];
+const STOCK_STOPS = ['Kopitiam Square', 'Old Market', 'Harbour Road', 'Lantern St', 'Riverside', 'Clock Tower', 'Night Bazaar', 'Hill Park', 'Fountain Gate', 'Uncle’s Corner', 'Bay Front', 'Last Stop'];
 const carTag = `KOPI LINE · CAR ${2 + Math.floor(Math.random() * 7)}`;
 const ADS = [['Kopi O', 'kosong, always'], ['Night Owl FM', 'all hits, no sleep'], ['Lost & Found', 'level 2, desk 9'], ['Mind the gap', 'between us'], ['Teh tarik', 'pulled fresh']];
 const DOTS = 'radial-gradient(circle, #000 58%, transparent 62%) 0 0 / var(--dot) var(--dot)';
@@ -314,6 +314,9 @@ css('subway-collage', `
 `);
 
 export default function subway(root, ctx) {
+  // the stations are named from the song: "Next station: Heartbreak" (stock names fill in)
+  let STOPS = STOCK_STOPS, stopsFor = null;
+  const freshStops = () => { if (ctx.song && stopsFor !== ctx.song) { stopsFor = ctx.song; STOPS = songPlaces(ctx, STOCK_STOPS, 'stop'); try { if (view === 'platform') pname.textContent = STOPS[si % STOPS.length]; } catch {} } };
   root.classList.add('sc-subway');
   const { stage } = room(root, { floor: false, light: false, grain: 0.1, vignette: 0.45 });
   const car = el('div', 'car', stage);
@@ -544,6 +547,7 @@ export default function subway(root, ctx) {
   const N_MAP = 7;
   for (let i = 0; i < N_MAP; i++) el('i', '', map);
   const markMap = () => [...map.children].forEach((d, i) => { const at = si % N_MAP; d.className = i === at ? 'here' : i < at ? 'gone' : ''; });
+  freshStops();
   markMap();
   // the ad cards start with the cover in both
   adFrames.forEach((a, i) => { if (ctx.track?.artUrl) { a.f(ctx.track.artUrl, { filter: i ? 'grayscale(1) contrast(1.1)' : 'none', rotate: 0, scale: 1.05, x: 50, y: 50, flip: false }); const [h, s] = ADS[i]; a.b.textContent = h; el('small', '', a.b, s); } });
@@ -869,6 +873,7 @@ export default function subway(root, ctx) {
   let signNext = false;
   let mashFirst = !!ctx.mashup; // in a mashup the first line goes straight on the big sign in the carriage
   async function onLine(l) {
+    freshStops();
     const alive = seq.next();
     if (mashFirst && !l.isGap) { mashFirst = false; signNext = true; if (view === 'platform') boarding = true; }
     if (view === 'platform') {
@@ -1094,7 +1099,7 @@ export default function subway(root, ctx) {
       if (p) root.getAnimations({ subtree: true }).forEach((a) => { if (a.playState === 'running') { a.pause(); held.add(a); } });
       else { held.forEach((a) => { try { a.play(); } catch {} }); held.clear(); }
     },
-    onTrack() { seq.next(); pics.track(); si = 0; setCity(0); markMap(); toPlatform(); history.length = 0; renderTimes(); flaps((ctx.track?.name || '').split(/\s+/), false, 400, true); },
+    onTrack() { seq.next(); pics.track(); si = 0; stopsFor = null; freshStops(); setCity(0); markMap(); toPlatform(); history.length = 0; renderTimes(); flaps((ctx.track?.name || '').split(/\s+/), false, 400, true); },
     onReset() { txt.textContent = ''; refl.textContent = ''; lyr = null; },
     destroy() { seq.cancel(); ro.disconnect(); cv.destroy(); crowd.destroy(); active.clear(); trnAnim?.cancel(); tq = []; held.clear(); },
   };

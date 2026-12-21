@@ -66,7 +66,33 @@ export function readSong(lines) {
     party: (counts.dance || 0) + (counts.fast || 0) * 0.5 + (counts.up || 0) * 0.3,
   };
   const top = Object.entries(group).sort((a, b) => b[1] - a[1])[0];
-  return { mood: top && top[1] >= 2.5 ? top[0] : null, counts };
+  const mood = top && top[1] >= 2.5 ? top[0] : null;
+  return { mood, counts, words: songWords(lines, mood) };
+}
+
+// Words that make poor place names: function words, pronouns, fillers.
+const DULL = new Set(('about above after again against all also always and another any anymore anything are around back been before being below between both but call came can cause cos could did does doing done dont down each else even ever every feel felt from gave get gets getting give goes going gone gonna gotta had has have having her here hers him his how into its just keep kept know knew let lets like little look looking made make many maybe more most much must need never next nothing now off once one only onto other our ours out over own put really right said same say says see seen she should show some something still such sure take tell than that thats the their them then there these they thing things think this those though thought through till told too took try trying under until upon very wait wanna want was way well went were what whatever when where which while who whole why will with without wont would yeah yes you your youre yours come comes coming might used again leave leaving stay staying stop talk talking walk walking turn turned hear heard guess hope wish mean means seem seems start started kind sort ever even lose lost play played left start help ooh oh ohh woah whoa yeah hey baby babe gonna ive ill im id dont didnt cant wasnt isnt aint ya yo uh na la da').split(' '));
+const MOOD_PLACES = {
+  sad: ['Heartbreak', 'Lonely Street', 'Last Call', 'Tears End'],
+  love: ['Lovers Lane', 'Sweetheart', 'First Kiss', 'Butterflies'],
+  heat: ['Afterburn', 'Wildfire', 'Hot Streak'],
+  party: ['Dancefloor', 'Afterparty', 'Last Song'],
+};
+/** The song's own words that could name a place: most-sung first, then a few for its mood. */
+function songWords(lines, mood) {
+  const n = {};
+  for (const l of lines) {
+    if (l.isGap) continue;
+    for (const w of l.words) {
+      if (/'/.test(clean(w))) continue; // life's, he'll: not a place
+      const c = clean(w);
+      if (c.length < 4 || DULL.has(c) || /in$/.test(clean(w)) && c.length < 6) continue;
+      // longer words and loaded words (tears, fire, heaven) make better names than short verbs
+      n[c] = (n[c] || 0) + (l.isChorus ? 1.4 : 1) * (c.length >= 6 ? 1.6 : 1) * (kindOf(w) ? 2 : 1);
+    }
+  }
+  const top = Object.entries(n).sort((a, b) => b[1] - a[1]).slice(0, 14).map(([w]) => w[0].toUpperCase() + w.slice(1));
+  return [...new Set([...top, ...(MOOD_PLACES[mood] || ['Heartbreak', 'Midnight'])])];
 }
 
 /* ---------- the effects layer ---------- */
