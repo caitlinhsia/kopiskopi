@@ -137,13 +137,21 @@
     <button type="button" data-action="menu" id="menu-btn" class="rm-btn round" aria-label="More controls" aria-expanded="false" aria-controls="menu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" stroke="none"><circle cx="5.5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18.5" cy="12" r="1.6"/></svg></button>
 
     <div id="menu" class="rm-menu hidden">
-      <div class="sync" role="group" aria-labelledby="sync-title">
+      <div class="sync" id="sync" role="group" aria-labelledby="sync-title">
         <span id="sync-title" class="sync-title">Sync the words</span>
         <p class="sync-hint">Words ahead of the singer? Press Later. Behind? Earlier.</p>
         <div class="sync-row">
           <button type="button" data-action="offset-down" aria-label="Show words earlier (left arrow)">Earlier</button>
           <output id="offset-label" aria-live="polite">on time</output>
           <button type="button" data-action="offset-up" aria-label="Show words later (right arrow)">Later</button>
+        </div>
+      </div>
+      <div class="sync speed hidden" id="speed" role="group" aria-labelledby="speed-title">
+        <span id="speed-title" class="sync-title">Speed</span>
+        <div class="sync-row">
+          <button type="button" data-action="speed" data-speed="0.75" aria-pressed="false">0.75×</button>
+          <button type="button" data-action="speed" data-speed="1" aria-pressed="true">1×</button>
+          <button type="button" data-action="speed" data-speed="1.25" aria-pressed="false">1.25×</button>
         </div>
       </div>
       <button type="button" data-action="spotify" id="use-spotify-item" class="menu-item phone-only hidden"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M7.5 9.5c3-1 6.5-.7 9 .8M8 12.6c2.4-.7 5.2-.5 7.2.7M8.6 15.5c1.9-.5 3.9-.3 5.5.6"/></svg><span>Use my Spotify</span></button>
@@ -161,10 +169,12 @@
       <dt><kbd>N</kbd> <kbd>P</kbd></dt><dd>Next / previous scene</dd>
       <dt><kbd>Space</kbd></dt><dd>Pause / play (demo)</dd>
       <dt><kbd>[</kbd> <kbd>]</kbd></dt><dd>Previous / next song (demo)</dd>
+      <dt><kbd>M</kbd></dt><dd>Mashup: every scene, a line or two each</dd>
       <dt><kbd>R</kbd></dt><dd>Shuffle: a new scene every song</dd>
-      <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Words earlier / later</dd>
+      <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Words earlier / later (with Spotify)</dd>
       <dt><kbd>F</kbd></dt><dd>Fullscreen</dd>
       <dt><kbd>?</kbd></dt><dd>This list</dd>
+      <dt><kbd>Esc</kbd></dt><dd>Close the jukebox, menu or this list</dd>
     </dl>
     <form method="dialog"><button class="help-close">Got it</button></form>
   </dialog>

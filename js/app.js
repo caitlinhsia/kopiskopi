@@ -302,7 +302,23 @@ const actions = {
     setStatus(state.shuffle ? 'Shuffle on: a new scene every song' : 'Shuffle off');
   },
   menu: () => openMenu(),
-  help: () => { closeMenu(); $('help').showModal(); },
+  mashup: () => setScene('mashup'),
+  speed: (btn) => {
+    const v = Number(btn?.dataset.speed || 1);
+    // keep the song where it is: restart the clock from here at the new rate
+    if (state.clock) state.clock = { baseMs: positionMs(), at: performance.now(), playing: state.clock.playing };
+    ctx.speed = v;
+    document.querySelectorAll('[data-action="speed"]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.speed) === v)));
+    setStatus(v === 1 ? 'Normal speed' : `Speed ${v}×`);
+  },
+  help: () => {
+    closeMenu();
+    // the demo waits while the shortcuts are up, and carries on when they close
+    const wasPlaying = state.mode === 'demo' && state.clock?.playing;
+    if (wasPlaying) actions.playpause();
+    $('help').addEventListener('close', () => { if (wasPlaying && state.mode === 'demo' && !state.clock.playing) actions.playpause(); }, { once: true });
+    $('help').showModal();
+  },
   'offset-up': () => { state.offsetMs += 250; updateOffset(true); },
   'offset-down': () => { state.offsetMs -= 250; updateOffset(true); },
   fullscreen: () => { closeMenu(); toggleFullscreen(); },
@@ -405,8 +421,9 @@ function bindControls() {
   document.addEventListener('click', (e) => {
     if (swallow) { swallow = false; if (e.target.closest('#controls')) { e.preventDefault(); e.stopPropagation(); return; } }
     if (!e.target.closest('#controls')) closeMenu();
-    const a = e.target.closest('[data-action]')?.dataset.action;
-    if (a) actions[a]();
+    const btn = e.target.closest('[data-action]');
+    const a = btn?.dataset.action;
+    if (a) actions[a](btn);
   }, true);
 
   document.addEventListener('keydown', (e) => {
@@ -418,7 +435,7 @@ function bindControls() {
       return;
     }
     if (e.key === 'Escape') return closeMenu();
-    const map = { s: 'picker', n: 'next', p: 'prev', r: 'shuffle', f: 'fullscreen', '?': 'help', ArrowLeft: 'offset-down', ArrowRight: 'offset-up', ']': 'song-next', '[': 'song-prev', ' ': 'playpause', k: 'playpause' };
+    const map = { s: 'picker', n: 'next', p: 'prev', m: 'mashup', r: 'shuffle', f: 'fullscreen', '?': 'help', ArrowLeft: 'offset-down', ArrowRight: 'offset-up', ']': 'song-next', '[': 'song-prev', ' ': 'playpause', k: 'playpause' };
     if (e.key === ' ' && e.target.closest?.('button, summary, a')) return; // space on a focused button presses that button
     if (map[e.key]) { e.preventDefault(); actions[map[e.key]](); }
   });
@@ -427,7 +444,7 @@ function bindControls() {
   const wake = () => {
     document.body.classList.remove('idle');
     clearTimeout(idle);
-    idle = setTimeout(() => document.body.classList.add('idle'), 3500);
+    idle = setTimeout(() => document.body.classList.add('idle'), 2500);
   };
   ['pointermove', 'pointerdown', 'keydown'].forEach((ev) => document.addEventListener(ev, wake, { passive: true }));
   wake();
@@ -450,6 +467,9 @@ async function showStage(mode) {
   $('use-spotify').classList.toggle('hidden', mode !== 'demo' || !!NATIVE);
   $('use-spotify-item').classList.toggle('hidden', mode !== 'demo' || !!NATIVE);
   $('songs').classList.toggle('hidden', mode !== 'demo');
+  // with no audio in the demo there's nothing to line the words up with: a speed control instead
+  $('sync').classList.toggle('hidden', mode === 'demo');
+  $('speed').classList.toggle('hidden', mode !== 'demo');
   resetLogout();
   updateOffset();
   await loadSceneFonts();

@@ -85,7 +85,7 @@ export function lyricProblem(root, line) {
 export function createLyricCheck(grace = 900) {
   let since = 0, lineKey = null, told = '', shown = false, from = 0;
   return (root, line, pos, now) => {
-    if (!root || !line || line.isGap || !line.text) { since = 0; return; }
+    if (!root || !line || line.isGap || !line.text || document.querySelector('dialog[open]')) { since = 0; return; }
     const key = line.time;
     // a line joined partway (the page just opened, or a seek) is timed from when we first saw it
     if (key !== lineKey) { lineKey = key; since = 0; told = ''; shown = false; from = pos - line.time > 600 ? pos : line.time; }
