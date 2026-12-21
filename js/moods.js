@@ -198,6 +198,19 @@ export function createMoods() {
     // once faded out the wash is taken away: left in place, a blended full-screen layer costs every frame even when invisible
     a.finished.then(() => { if (veil.getAnimations().every((x) => x === a || x.playState === 'finished')) { veil.style.display = 'none'; veil.style.mixBlendMode = 'normal'; } }, () => {});
   };
+  // where the line being sung is, in % of the screen (null if none is showing)
+  const lyricBox = () => {
+    let best = null, area = 0;
+    for (const e of document.querySelectorAll('.kk-lyric')) {
+      const r = e.getBoundingClientRect();
+      const w = Math.min(r.right, innerWidth) - Math.max(r.left, 0), h = Math.min(r.bottom, innerHeight) - Math.max(r.top, 0);
+      if (w <= 0 || h <= 0 || getComputedStyle(e).visibility === 'hidden') continue;
+      if (w * h > area) { area = w * h; best = r; }
+    }
+    if (!best) return null;
+    const pad = 2;
+    return { l: Math.max(0, best.left / innerWidth * 100 - pad), r: Math.min(100, best.right / innerWidth * 100 + pad), t: best.top / innerHeight * 100, b: Math.min(100, best.bottom / innerHeight * 100) };
+  };
   const nudge = (frames, opts) => { if (root && !still.matches) play(root, frames, typeof opts === 'number' ? { duration: opts } : opts); };
 
   const FX = {
@@ -220,15 +233,23 @@ export function createMoods() {
       tint('radial-gradient(ellipse at 50% 50%, transparent 30%, rgba(255,60,120,.5))', 1, 3200, 'screen');
       // one big heart beats behind everything, then a rush of hearts floats up, swaying
       const big = div('heart big', layer);
-      big.style.setProperty('--c', 'rgba(255,70,130,.28)');
+      big.style.setProperty('--c', 'rgba(255,70,130,.14)');
       play(big, [{ transform: 'scale(.4)', opacity: 0 }, { transform: 'scale(1.1)', opacity: 1, offset: 0.18 }, { transform: 'scale(.95)', offset: 0.3 }, { transform: 'scale(1.08)', offset: 0.42 }, { transform: 'scale(1.6)', opacity: 0 }], { duration: 1800, easing: 'ease-out' })
         .finished.then(() => big.remove(), () => big.remove());
       const cols = ['#ff3d7f', '#ff6fa3', '#e8335f', '#ffc1d6', '#ff1f5a', '#ffd1dc'];
-      spray('heart', chorus ? 46 : 30, (p, i) => {
+      // hearts keep clear of the line being sung: they rise in the columns either side of it,
+      // and any that start under it stop and fade below it
+      const safe = lyricBox();
+      spray('heart', chorus ? 40 : 26, (p, i) => {
         p.style.setProperty('--c', cols[i % cols.length]);
-        p.style.setProperty('--s', rnd(1.8, 7.5) + 'vmin');
-        p.style.left = rnd(2, 98) + '%'; p.style.bottom = '-8vh';
-        const sw = rnd(3, 9) * (Math.random() < 0.5 ? -1 : 1), up = rnd(60, 115);
+        p.style.setProperty('--s', rnd(1.8, 6) + 'vmin');
+        let x = rnd(2, 98), up = rnd(60, 115), sw = rnd(3, 9) * (Math.random() < 0.5 ? -1 : 1);
+        if (safe) {
+          const side = [[2, safe.l - 4], [safe.r + 4, 98]].filter(([a, b]) => b - a > 3);
+          if (side.length && Math.random() < 0.85) { const [a, b] = side[i % side.length]; x = rnd(a, b); sw = Math.min(Math.abs(sw), (b - a) / 3) * (Math.random() < 0.5 ? -1 : 1); }
+          else up = Math.max(8, Math.min(up, 100 - safe.b - 6) + 8);
+        }
+        p.style.left = x + '%'; p.style.bottom = '-8vh';
         return play(p, [
           { transform: 'translate(0,0) rotate(0deg) scale(.6)', opacity: 0 },
           { transform: `translate(${sw}vw, -${up * 0.33}vh) rotate(${sw * 2}deg) scale(1)`, opacity: 1, offset: 0.3 },
