@@ -319,6 +319,13 @@ css('kk-room', `
 .kk-lyric[data-in='stretch'] .lw.wait { transform: scaleY(.7); transform-origin: 50% 100%; }
 .kk-lyric[data-in='tilt'] .lw.wait { transform: rotate(4deg) translateY(.1em); transform-origin: 0 100%; }
 /* one word per line carries the line: a touch bigger, brighter and heavier */
+/* a held word: the bar under it runs the length of the note */
+.kk-lyric .lw.held { position: relative; animation: kk-swell var(--hold) cubic-bezier(.3,0,.5,1) both; }
+.kk-lyric .lw.held::after { content: ''; position: absolute; left: 0; right: .12em; bottom: -.02em; height: max(2px, .055em); border-radius: 1em; background: currentColor; opacity: .7;
+  transform-origin: 0 50%; animation: kk-hold var(--hold) linear both; pointer-events: none; }
+@keyframes kk-hold { 0% { transform: scaleX(0); } 92% { transform: scaleX(1); opacity: .7; } 100% { transform: scaleX(1); opacity: 0; } }
+@keyframes kk-swell { 0% { scale: 1; } 70% { scale: 1.045; } 100% { scale: 1.02; } }
+@media (prefers-reduced-motion: reduce) { .kk-lyric .lw.held { animation: none; } .kk-lyric .lw.held::after { animation: none; transform: none; opacity: .5; } }
 .kk-lyric .lw.hero { transform-origin: 50% 80%; transition: opacity .16s ease-out, filter .24s ease-out, transform .24s cubic-bezier(.2,.8,.2,1), color .2s, scale .5s cubic-bezier(.2,1.4,.4,1); }
 .kk-lyric .lw.hero:not(.wait) { color: var(--hero, inherit); } /* emphasis by colour only: a scaled or re-weighted word would push into its neighbours after the line was laid out */
 @media (prefers-reduced-motion: reduce) { .kk-lyric[data-in] .lw.wait { transform: none; filter: none; } }
@@ -583,7 +590,19 @@ export function lyric(box, line, opts = {}) {
   let lit = -1;
   return {
     spans, size,
-    light(i) { for (let k = lit + 1; k <= i && k < spans.length; k++) spans[k].classList.remove('wait'); lit = Math.max(lit, i); },
+    light(i) {
+      for (let k = lit + 1; k <= i && k < spans.length; k++) {
+        spans[k].classList.remove('wait');
+        // a word the singer holds shows it: a bar sweeps under it for as long as it's held, and it swells a touch
+        const wt = line?.wordTimes;
+        if (k === i && wt?.length === spans.length && opts.hold !== false) {
+          const end = wt[k + 1] ?? line.time + line.duration * 0.98;
+          const d = end - wt[k];
+          if (d > 650) { spans[k].style.setProperty('--hold', Math.round(Math.min(d, 6000)) + 'ms'); spans[k].classList.add('held'); }
+        }
+      }
+      lit = Math.max(lit, i);
+    },
     get lit() { return lit; },
   };
 }

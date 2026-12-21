@@ -14,6 +14,17 @@ export function syllables(word) {
   return Math.max(1, groups ? groups.length : 1);
 }
 
+/** Extra time (in syllables) for a word that's drawn out when sung. */
+export function held(word, last) {
+  const w = word.toLowerCase();
+  let x = 0;
+  if (/([a-z])\1\1/.test(w)) x += 2;                       // a letter three times: "sooo", "nooo"
+  if (/[~…]/.test(w) || /-[aeiouy]/.test(w)) x += 1;         // "baby~", "yeah-eah", "oh-oh"
+  if (/^(?:o+h+|a+h+|o+o+h*|whoa+|yea+h*|mm+|na+|la+|hey+)[,.!?]*$/.test(w)) x += 1; // the sung-out syllables
+  if (last && /[aeiouy]h?[,.!?]*$/.test(w.replace(/[^a-z,.!?]/g, ''))) x += 0.5; // a line ending on an open vowel is held
+  return x;
+}
+
 /** How well onsets line up with a grid of `period` ms. Returns [strength 0..1, phase ms]. */
 function fitGrid(onsets, period, weights) {
   let x = 0, y = 0, wsum = 0;
@@ -68,7 +79,8 @@ export function analyzeBeat(lines) {
     const n = l.words.length;
     l.wordTimes = [];
     if (!n) return;
-    const syl = l.words.map(syllables);
+    // a word written stretched out is sung stretched out: "sooo", "ooh", "baby~", "yeah-eah" take longer
+    const syl = l.words.map((w, k) => syllables(w) + held(w, k === n - 1));
     const total = syl.reduce((a, b) => a + b, 0);
     const span = Math.min(l.duration * 0.88, total * (period / 2), l.duration - quarter);
     let acc = 0, prev = -Infinity;
