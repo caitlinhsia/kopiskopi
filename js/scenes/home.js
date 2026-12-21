@@ -14,6 +14,7 @@ css('home', `
 /* the door frame between two rooms: only seen as the camera passes it */
 .sc-home .jamb { position: absolute; top: -2%; bottom: -2%; width: clamp(18px, 3.4vmin, 34px); translate: -50% 0; z-index: 5; pointer-events: none;
   background: linear-gradient(90deg, #4a2f1b, #7a5233 30%, #8c6140 55%, #5a3a22); clip-path: var(--cut); filter: drop-shadow(4px 0 0 rgba(0,0,0,.35)); }
+.sc-home:not(.walking) .jamb { visibility: hidden; } /* half of it would sit on the edge of the room in shot */
 .sc-home .jamb::after { content: ''; position: absolute; inset: 0 30%; background: rgba(0,0,0,.18); }
 `);
 
@@ -65,7 +66,7 @@ export default function home(root, ctx) {
     return k;
   }
 
-  const setOff = () => rooms.forEach((r) => r.layer.classList.toggle('off', r.i !== active && !(panning && panning.through.includes(r.i))));
+  const setOff = () => { root.classList.toggle('walking', !!panning); rooms.forEach((r) => r.layer.classList.toggle('off', r.i !== active && !(panning && panning.through.includes(r.i)))); };
   function panTo(k, ms) {
     if (k === active) return;
     const from = active;
