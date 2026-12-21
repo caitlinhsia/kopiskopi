@@ -681,8 +681,17 @@ export default function popups(root, ctx) {
     const s = Math.min(Math.min(W / w, H / h) * push, 2.4);
     const cx = x + w / 2, cy = y + h / 2;
     world.style.setProperty('--camT', (reduce ? 0 : ms) + 'ms');
+    // while the camera glides, the desk moves as one finished picture instead of being
+    // redrawn at every zoom step (that redraw stalled the glide and read as a flicker);
+    // once it lands it's drawn crisp again at the new size
+    if (ms && !reduce) {
+      world.style.willChange = 'transform';
+      clearTimeout(camSettle);
+      camSettle = setTimeout(() => { world.style.willChange = ''; }, ms + 120);
+    }
     world.style.transform = `translate(${W / 2}px, ${H / 2}px) rotate(${reduce ? 0 : tilt}deg) scale(${s}) translate(${-cx}px, ${-cy}px)`;
   }
+  let camSettle = 0;
   size();
   const ro = new ResizeObserver(size);
   ro.observe(root);
