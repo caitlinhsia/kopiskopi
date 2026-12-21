@@ -159,6 +159,16 @@ css('sc-hifi', `
 .sc-hifi .chatbox.sc-chat { position: absolute; inset: 0; overflow: visible; background: transparent !important; }
 .sc-hifi .sc-chat .ground, .sc-hifi .sc-chat .scraps, .sc-hifi .sc-chat .echo, .sc-hifi .sc-chat .mount, .sc-hifi .sc-chat .kk-tape { display: none !important; }
 /* the shadow is a plain blurred box under the phone, not a filter (a filter is redrawn every frame the camera moves) */
+.sc-hifi .fly { position: absolute; z-index: 6; pointer-events: none; overflow: hidden; will-change: left, top, width, height; }
+.sc-hifi .fly > i { position: absolute; inset: 0; border-radius: inherit; }
+.sc-hifi .fly .disc { background: repeating-radial-gradient(circle, #121214 0 1.1px, #0a0a0b 1.1px 2.3px); box-shadow: inset 0 0 0 6px #070708, 0 20px 50px rgba(0,0,0,.5); }
+.sc-hifi .fly .disc::after { content: ''; position: absolute; left: 31%; top: 31%; width: 38%; height: 38%; border-radius: 50%; background: var(--ac) var(--cv, none) center / cover no-repeat; }
+.sc-hifi .fly .card { background: var(--ac) var(--cv, none) center / cover no-repeat; box-shadow: 0 24px 60px rgba(0,0,0,.5); }
+.sc-hifi .fly .glass { background: radial-gradient(120% 90% at 50% 60%, color-mix(in srgb, var(--ac) 22%, #050607), #040506); box-shadow: inset 0 0 0 1px rgba(255,255,255,.06), 0 0 40px color-mix(in srgb, var(--ac) 25%, transparent);
+  display: grid; place-items: center; color: var(--ac); font: 800 64px/1 ${F}; text-shadow: 0 0 .2em color-mix(in srgb, var(--ac) 60%, transparent); white-space: nowrap; }
+.sc-hifi .gear.hold .scr .panes, .sc-hifi .gear.hold .ring, .sc-hifi .gear.hold .chatbox { opacity: 0; }
+.sc-hifi .scr .panes, .sc-hifi .ring, .sc-hifi .chatbox { transition: opacity .3s ease; }
+.sc-hifi .sleeve.under { z-index: 7; }
 .sc-hifi .phone::before { content: ''; position: absolute; left: 9%; right: 9%; top: 6%; bottom: 2%; border-radius: 40px; box-shadow: 0 30px 70px rgba(0,0,0,.55); }
 `);
 
@@ -293,19 +303,16 @@ export default function turntable(root, ctx) {
     return { x, y, w: Math.max(...gs.map((g) => g.x + g.w)) - x, h: Math.max(...gs.map((g) => g.y + g.h)) - y };
   };
   const WIDE = union(...Object.values(GEAR));
-  function shoot(w) {
+  function shoot(w, ms) {
     const g = GEAR[w === 'ring' ? 'tt' : w === 'vfd' ? 'rx' : w];
-    if (w === 'phone') return frame(g, { fill: 0.98, hfill: 0.97, at: 0.5, push: 1.015 });
+    if (w === 'phone') return frame(g, { fill: 0.98, hfill: 0.97, at: 0.5, push: 1.015, ms });
     if (portrait()) {
       // on a phone, go in close: just the record, just the display's glass
-      if (w === 'ring') return frame({ x: GEAR.tt.x + 25, y: GEAR.tt.y + 25, w: 450, h: 450 }, { fill: 0.98 });
-      if (w === 'vfd') return frame({ x: GEAR.rx.x + 10, y: GEAR.rx.y + 10, w: 570, h: 210 }, { fill: 1 });
-      return frame(g, { fill: 0.92 });
+      if (w === 'ring') return frame({ x: GEAR.tt.x + 25, y: GEAR.tt.y + 25, w: 450, h: 450 }, { fill: 0.98, ms });
+      if (w === 'vfd') return frame({ x: GEAR.rx.x + 10, y: GEAR.rx.y + 10, w: 570, h: 210 }, { fill: 1, ms });
+      return frame(g, { fill: 0.92, ms });
     }
-    // on a wide screen the display and the sleeve sometimes share the shot with a neighbour
-    if (w === 'vfd' && chance(0.35)) return frame(union(GEAR.rx, GEAR.sleeve), { fill: 0.9 });
-    if (w === 'sleeve' && chance(0.3)) return frame(union(GEAR.sleeve, GEAR.phone), { fill: 0.9 });
-    frame(g, { fill: w === 'ring' ? 0.86 : 0.8 });
+    frame(g, { fill: w === 'ring' ? 0.86 : 0.8, ms });
   }
 
   // ---- ring ----
@@ -502,6 +509,50 @@ export default function turntable(root, ctx) {
     swapping = false;
   }
 
+  // ---- things come out of each other: when the line moves on, a piece flies out of the one it was on and
+  // becomes the next (the record slides into the sleeve, the sleeve's record lands on the platter, the
+  // display's glass stretches into the phone screen) and the camera follows it there ----
+  const SPOT = {
+    ring: { x: GEAR.tt.x + 35, y: GEAR.tt.y + 35, w: 430, h: 430, r: '50%', look: 'disc' },
+    sleeve: { ...GEAR.sleeve, r: '3px', look: 'card' },
+    vfd: { x: GEAR.rx.x + 26, y: GEAR.rx.y + 26, w: 540, h: 178, r: '8px', look: 'glass' },
+    phone: { x: GEAR.phone.x + 27, y: GEAR.phone.y + 36, w: 246, h: 552, r: '38px', look: 'glass' },
+  };
+  const gearOf = { ring: tt, vfd: rx, sleeve, phone: phoneEl };
+  let flying = null;
+  function fly(from, to, l) {
+    if (reduce.matches || !SPOT[from] || !SPOT[to]) return 0;
+    flying?.cancel?.();
+    const A = SPOT[from], B = SPOT[to];
+    const f = el('div', 'fly', drift);
+    if (cover) f.style.setProperty('--cv', `url("${cover}")`);
+    const a = el('i', A.look, f), b = el('i', B.look, f);
+    // into the sleeve: the record stays a record and slides in behind it; out of it, it slides out from behind
+    const sleeveMove = (from === 'ring' && to === 'sleeve') || (from === 'sleeve' && to === 'ring');
+    const S = { x: GEAR.sleeve.x + 20, y: GEAR.sleeve.y + 20, w: 380, h: 380, r: '50%' };
+    let k0 = A, k1 = B, aOut = 1, bIn = 1;
+    if (sleeveMove) {
+      b.className = a.className = 'disc';
+      if (from === 'ring') k1 = S; else k0 = S;
+      sleeve.classList.add('under');
+    }
+    const box = (r) => ({ left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px', borderRadius: r.r });
+    // a gentle arc: the piece lifts towards the camera half way
+    const mid = { x: (k0.x + k1.x) / 2 - 20, y: Math.min(k0.y, k1.y) - 60, w: (k0.w + k1.w) / 2 * 1.08, h: (k0.h + k1.h) / 2 * 1.08, r: k1.r };
+    const ms = sleeveMove ? 950 : 820;
+    const ease = 'cubic-bezier(.6,0,.25,1)';
+    const tgt = gearOf[to];
+    tgt.classList.add('hold');
+    flying = f.animate([box(k0), { ...box(mid), offset: 0.5 }, box(k1)], { duration: ms, easing: ease, fill: 'forwards' });
+    a.animate([{ opacity: 1 }, { opacity: 1, offset: 0.35 }, { opacity: sleeveMove ? 1 : 0 }], { duration: ms, fill: 'forwards' });
+    b.animate([{ opacity: 0 }, { opacity: 0, offset: 0.35 }, { opacity: 1 }], { duration: ms, fill: 'forwards' });
+    const done = () => { tgt.classList.remove('hold'); sleeve.classList.remove('under'); f.remove(); if (flying && f.isConnected === false) flying = null; };
+    // the piece lands and hands over to what it became
+    flying.finished.then(() => f.animate([{ opacity: 1 }, { opacity: 0 }], { duration: sleeveMove ? 260 : 200, fill: 'forwards' }).finished, () => {}).then(done, done);
+    setTimeout(() => tgt.classList.remove('hold'), ms - 120);
+    return ms;
+  }
+
   // ---- where each line goes ----
   function choose(l) {
     const timed = !!l.wordTimes?.length;
@@ -532,13 +583,16 @@ export default function turntable(root, ctx) {
     sinceSwap += 1;
     if (w !== 'ring' && ((turned && chance(0.5)) || sinceSwap > 14)) swapRecord();
     stayed = w === lastWhere ? stayed + 1 : 0;
+    const where0 = where;
     if (where && where !== w) clearers[where]();
     where = lastWhere = w;
     if (w === 'ring') setRing(l);
     else if (w === 'vfd') setVfd(l);
     else if (w === 'sleeve') setSleeve(l);
     else { C('onLine', l); }
-    shoot(w);
+    const prev = where0;
+    if (prev && prev !== w) fly(prev, w, l);
+    shoot(w, prev && prev !== w ? 950 : undefined);
     past.push(l.text); past.lastChorus = !!l.isChorus;
     if (past.length > 40) past.splice(0, past.length - 40);
   }
