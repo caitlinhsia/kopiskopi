@@ -262,7 +262,7 @@ export default function turntable(root, ctx) {
     const [VW, VH] = view();
     const wide = VW / VH > 1.15, tall = VH / VW > 1.15;
     // the record: on a wide screen so big its edge runs off top and bottom; the arm stays in on the right
-    const D = wide ? Math.max(VH * 1.06, VW * 0.56) : tall ? Math.min(VW * 1.06, VH * 0.62) : Math.min(VW, VH) * 0.98;
+    const D = wide ? Math.max(VH * 1.06, VW * 0.56) : tall ? Math.min(VW * 1.06, VH * 0.7) : Math.min(VW, VH) * 0.98;
     // on a tall screen the deck's plinth would be a thin band across the middle: drop it, the record sits on the dark
     root.classList.toggle('tallrec', tall);
     const sR = D / 450;
