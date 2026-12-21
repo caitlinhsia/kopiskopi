@@ -99,6 +99,7 @@ function songWords(lines, mood) {
 
 const CSS = `
 .kk-fx { position: fixed; inset: 0; z-index: 5; pointer-events: none; overflow: hidden; }
+.kk-fx.kk-fx-host { position: absolute; z-index: 1; }
 .kk-fx > * { position: absolute; pointer-events: none; }
 .kk-fx .grade { inset: 0; opacity: 0; transition: opacity 2.5s, background 2.5s; }
 .kk-fx .veil { inset: 0; opacity: 0; }
@@ -184,9 +185,12 @@ export function createMoods() {
     if (!playing) a.pause();
     return a;
   };
+  // a scene can offer a layer behind the piece in shot (.kk-fx-host): particles go there, never over it
+  const host = () => [...document.querySelectorAll('.kk-fx-host')].find((h) => getComputedStyle(h).visibility === 'visible') || layer;
   const spray = (cls, n, make) => {
+    const into = host();
     for (let i = 0; i < n; i++) {
-      const p = div(cls, layer);
+      const p = div(cls, into);
       const a = make(p, i);
       a.finished.then(() => p.remove(), () => p.remove());
     }
@@ -201,39 +205,54 @@ export function createMoods() {
   };
   // where the line being sung is, in % of the screen (null if none is showing)
   const lyricBox = () => {
-    let best = null, area = 0;
-    for (const e of document.querySelectorAll('.kk-lyric')) {
+    let u = null;
+    for (const e of document.querySelectorAll('.kk-lyric, .kk-zone')) {
       const r = e.getBoundingClientRect();
       const w = Math.min(r.right, innerWidth) - Math.max(r.left, 0), h = Math.min(r.bottom, innerHeight) - Math.max(r.top, 0);
-      if (w <= 0 || h <= 0 || getComputedStyle(e).visibility === 'hidden') continue;
-      if (w * h > area) { area = w * h; best = r; }
+      if (w <= 0 || h <= 0 || !e.textContent.trim()) continue;
+      let o = 1;
+      for (let n = e; n && n.nodeType === 1 && o > 0.2; n = n.parentElement) { const cs = getComputedStyle(n); if (cs.visibility === 'hidden' || cs.display === 'none') o = 0; else o *= +cs.opacity; }
+      if (o <= 0.2) continue;
+      u = u ? { left: Math.min(u.left, r.left), top: Math.min(u.top, r.top), right: Math.max(u.right, r.right), bottom: Math.max(u.bottom, r.bottom) } : { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
     }
-    if (!best) return null;
-    const pad = 2;
-    return { l: Math.max(0, best.left / innerWidth * 100 - pad), r: Math.min(100, best.right / innerWidth * 100 + pad), t: best.top / innerHeight * 100, b: Math.min(100, best.bottom / innerHeight * 100) };
+    if (!u) return null;
+    const px = 24; // the no-go zone: the line's box and 24px round it
+    return { l: Math.max(0, (u.left - px) / innerWidth * 100), r: Math.min(100, (u.right + px) / innerWidth * 100), t: Math.max(0, (u.top - px) / innerHeight * 100), b: Math.min(100, (u.bottom + px) / innerHeight * 100) };
   };
+  const sides = (z) => (z ? [[2, z.l - 2], [z.r + 2, 98]].filter(([a, b]) => b - a > 3) : [[2, 98]]);
+  const colX = (z, i) => { const sd = sides(z); if (!sd.length) return null; const [a, b] = sd[i % sd.length]; return { x: rnd(a, b), w: b - a }; };
+  const spot = (z, x0, x1, y0, y1) => { for (let k = 0; k < 12; k++) { const x = rnd(x0, x1), y = rnd(y0, y1); if (!z || x < z.l || x > z.r || y < z.t || y > z.b) return [x, y]; } return null; };
   const nudge = (frames, opts) => { if (root && !still.matches) play(root, frames, typeof opts === 'number' ? { duration: opts } : opts); };
 
   const FX = {
     cry() {
       tint('radial-gradient(ellipse at 50% 40%, rgba(10,20,50,.25), rgba(0,4,20,.75))', 0.85, 3200);
+      const z = lyricBox();
       spray('tear', 14, (p, i) => {
-        p.style.left = rnd(4, 96) + '%';
-        return play(p, [{ transform: 'translateY(0)', opacity: 0 }, { opacity: 1, offset: 0.1 }, { transform: 'translateY(125vh)', opacity: 0.6 }], { duration: rnd(1400, 2200), delay: i * 110 + rnd(0, 200), easing: 'cubic-bezier(.5,0,.9,.6)', fill: 'backwards' });
+        const c = colX(z, i);
+        p.style.left = (c ? c.x : rnd(4, 96)) + '%';
+        const fall = c || !z ? 125 : Math.max(4, z.t - 2 + 12);
+        return play(p, [{ transform: 'translateY(0)', opacity: 0 }, { opacity: 1, offset: 0.1 }, { transform: `translateY(${fall}vh)`, opacity: c || !z ? 0.6 : 0 }], { duration: rnd(1400, 2200), delay: i * 110 + rnd(0, 200), easing: 'cubic-bezier(.5,0,.9,.6)', fill: 'backwards' });
       });
     },
     fire() {
       tint('radial-gradient(ellipse at 50% 110%, rgba(255,120,30,.55), rgba(120,20,0,.1) 60%, transparent)', 1, 2600, 'screen');
       play(veil, [{ filter: 'brightness(1)' }, { filter: 'brightness(1.5)' }, { filter: 'brightness(.8)' }, { filter: 'brightness(1.3)' }, { filter: 'brightness(1)' }], { duration: 700, iterations: 3 });
-      spray('ember', 26, (p) => {
-        p.style.left = rnd(10, 90) + '%'; p.style.bottom = '-2vh';
-        return play(p, [{ transform: 'translate(0,0)', opacity: 1 }, { transform: `translate(${rnd(-8, 8)}vw, -${rnd(45, 90)}vh)`, opacity: 0 }], { duration: rnd(1600, 2800), delay: rnd(0, 700), easing: 'ease-out', fill: 'backwards' });
+      const z = lyricBox();
+      spray('ember', 26, (p, i) => {
+        const c = colX(z, i);
+        p.style.left = (c ? c.x : rnd(10, 90)) + '%'; p.style.bottom = '-2vh';
+        const up = c || !z ? rnd(45, 90) : Math.max(5, 100 - z.b - 2);
+        const sw = c ? Math.min(8, c.w / 3) : 8;
+        return play(p, [{ transform: 'translate(0,0)', opacity: 1 }, { transform: `translate(${rnd(-sw, sw)}vw, -${up}vh)`, opacity: 0 }], { duration: rnd(1600, 2800), delay: rnd(0, 700), easing: 'ease-out', fill: 'backwards' });
       });
     },
     love(chorus) {
-      tint('radial-gradient(ellipse at 50% 50%, transparent 30%, rgba(255,60,120,.5))', 1, 3200, 'screen');
+      tint('radial-gradient(ellipse at 50% 50%, transparent 40%, rgba(255,60,120,.4))', 0.6, 1800, 'screen');
       // one big heart beats behind everything, then a rush of hearts floats up, swaying
-      const big = div('heart big', layer);
+      // (only where it can sit behind the piece in shot; on top it veils the line)
+      const bh = host();
+      const big = div('heart big', bh === layer ? document.createElement('div') : bh);
       big.style.setProperty('--c', 'rgba(255,70,130,.14)');
       play(big, [{ transform: 'scale(.4)', opacity: 0 }, { transform: 'scale(1.1)', opacity: 1, offset: 0.18 }, { transform: 'scale(.95)', offset: 0.3 }, { transform: 'scale(1.08)', offset: 0.42 }, { transform: 'scale(1.6)', opacity: 0 }], { duration: 1800, easing: 'ease-out' })
         .finished.then(() => big.remove(), () => big.remove());
@@ -262,22 +281,30 @@ export function createMoods() {
     },
     cold() {
       tint('radial-gradient(ellipse at 50% 50%, transparent 40%, rgba(170,215,255,.6))', 1, 3400, 'screen');
-      spray('flake', 30, (p) => {
-        p.style.left = rnd(0, 100) + '%'; p.style.top = '-3vh';
-        return play(p, [{ transform: 'translate(0,0)', opacity: 0 }, { opacity: 1, offset: 0.1 }, { transform: `translate(${rnd(-10, 10)}vw, 106vh)`, opacity: 0.4 }], { duration: rnd(2600, 4200), delay: rnd(0, 900), easing: 'linear', fill: 'backwards' });
+      const z = lyricBox();
+      spray('flake', 30, (p, i) => {
+        const c = colX(z, i);
+        p.style.left = (c ? c.x : rnd(0, 100)) + '%'; p.style.top = '-3vh';
+        const sw = c ? Math.min(10, c.w / 3) : 10;
+        const fall = c || !z ? 106 : Math.max(4, z.t);
+        return play(p, [{ transform: 'translate(0,0)', opacity: 0 }, { opacity: 1, offset: 0.1 }, { transform: `translate(${rnd(-sw, sw)}vw, ${fall}vh)`, opacity: c || !z ? 0.4 : 0 }], { duration: rnd(2600, 4200), delay: rnd(0, 900), easing: 'linear', fill: 'backwards' });
       });
     },
     money() {
       tint('radial-gradient(ellipse at 50% 50%, rgba(255,215,90,.25), transparent 70%)', 1, 1800, 'screen');
+      const z = lyricBox();
       spray('glint', 12, (p) => {
-        p.style.left = rnd(6, 94) + '%'; p.style.top = rnd(6, 90) + '%';
+        const at = spot(z, 6, 94, 6, 90) || [rnd(2, 6), rnd(6, 90)];
+        p.style.left = at[0] + '%'; p.style.top = at[1] + '%';
         return play(p, [{ transform: 'scale(0) rotate(0)', opacity: 1 }, { transform: 'scale(1.2) rotate(45deg)', opacity: 1, offset: 0.5 }, { transform: 'scale(0) rotate(90deg)', opacity: 0 }], { duration: 800, delay: rnd(0, 900), fill: 'backwards' });
       });
     },
     light() {
       tint('radial-gradient(ellipse at 50% 35%, rgba(255,250,225,.65), transparent 65%)', 1, 1800, 'screen');
+      const z = lyricBox();
       spray('mote', 16, (p) => {
-        p.style.left = rnd(10, 90) + '%'; p.style.top = rnd(20, 80) + '%';
+        const at = spot(z, 10, 90, 20, 80) || [rnd(2, 8), rnd(20, 80)];
+        p.style.left = at[0] + '%'; p.style.top = at[1] + '%';
         return play(p, [{ transform: 'scale(0)', opacity: 0 }, { transform: 'scale(1.4)', opacity: 1, offset: 0.4 }, { transform: `translateY(-${rnd(5, 15)}vh) scale(0)`, opacity: 0 }], { duration: rnd(1400, 2200), delay: rnd(0, 500), fill: 'backwards' });
       });
     },
