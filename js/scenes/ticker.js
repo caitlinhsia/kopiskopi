@@ -9,7 +9,7 @@
 import { el, css, randi, pick, chance, clamp, lyric, songPlaces, useFonts } from './lib.js';
 import { coversFor } from './art.js';
 
-const WW = 1600, WH = 1400;
+const WW = 1600, WH = 1800; // tall enough that a narrow phone can frame a whole graphic
 const SX = 240, SY = 360, SW = 1120, SH = 630; // the TV picture, in room coordinates
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 const COND = "'Barlow Condensed', 'Oswald', sans-serif";
@@ -31,11 +31,11 @@ css('ticker', `
 .sc-tv .lamp { left: 1400px; top: 640px; width: 520px; height: 520px; translate: -50% -50%; background: radial-gradient(closest-side, rgba(255,196,120,.32), transparent); }
 .sc-tv .shade { left: 1360px; top: 790px; width: 84px; height: 70px; border-radius: 8px 8px 2px 2px; clip-path: polygon(14% 0, 86% 0, 100% 100%, 0 100%); background: linear-gradient(#f7dcae, #d9b17a); box-shadow: 0 0 40px rgba(255,200,130,.5); }
 .sc-tv .stem { left: 1398px; top: 860px; width: 8px; height: 90px; background: linear-gradient(90deg, #5a4a36, #a88d65, #5a4a36); }
-.sc-tv .floor { left: 0; top: 1060px; width: ${WW}px; height: 340px; background: linear-gradient(#26211c, #15120f); }
+.sc-tv .floor { left: 0; top: 1060px; width: ${WW}px; height: 740px; background: linear-gradient(#26211c, #15120f); }
 .sc-tv .cons { left: 180px; top: 950px; width: 1240px; height: 120px; border-radius: 6px; background: linear-gradient(#3b3129, #2a221c 50%, #1d1814); box-shadow: inset 0 2px 0 rgba(255,255,255,.08), 0 20px 30px rgba(0,0,0,.5); }
 .sc-tv .cons::before { content: ''; position: absolute; left: 20px; right: 20px; top: 34px; height: 2px; background: rgba(0,0,0,.35); box-shadow: 0 50px 0 rgba(0,0,0,.35); }
 .sc-tv .books { left: 300px; top: 900px; width: 120px; height: 50px; background: linear-gradient(90deg, #6e2d2a 0 22%, #c9b48a 22% 40%, #2d4a5e 40% 64%, #8a7a5a 64% 82%, #3c3c3c 82%); border-radius: 2px; }
-.sc-tv .sofa { left: -60px; top: 1210px; width: 1720px; height: 260px; border-radius: 90px 90px 0 0; background: linear-gradient(#2a2c31, #141518); box-shadow: inset 0 10px 20px rgba(255,255,255,.04); }
+.sc-tv .sofa { left: -60px; top: 1210px; width: 1720px; height: 600px; border-radius: 90px 90px 0 0; background: linear-gradient(#2a2c31, #141518); box-shadow: inset 0 10px 20px rgba(255,255,255,.04); }
 /* the TV */
 .sc-tv .tv { left: ${SX - 18}px; top: ${SY - 18}px; width: ${SW + 36}px; height: ${SH + 36}px; border-radius: 10px; background: linear-gradient(#1b1c1f, #0b0b0c); box-shadow: 0 0 0 1px #2c2d31, 0 30px 60px rgba(0,0,0,.6); }
 .sc-tv .stand { left: ${SX + SW / 2 - 110}px; top: ${SY + SH + 18}px; width: 220px; height: 22px; border-radius: 0 0 6px 6px; background: linear-gradient(#2a2b2f, #111); }
@@ -181,7 +181,7 @@ export default function ticker(root, ctx) {
   }
   // what the camera looks at for each segment: the whole TV on a wide screen, the words up close on a phone
   const aim = (s) => {
-    if (!tall()) return shoot(R.tv, { pad: chance(0.3) ? 1.04 : 1.2 });
+    if (!tall()) return shoot(R.tv, { pad: root.clientWidth < root.clientHeight * 1.35 ? 1.02 : chance(0.3) ? 1.04 : 1.2 });
     if (s === 'qt') return shoot(R.qt, { pad: 1.04 });
     if (s === 'fs' || s === 'post') return shoot(R.left, { pad: 1.04 });
     return shoot(R.l3, { pad: 1.04 });
