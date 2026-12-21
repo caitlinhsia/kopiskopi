@@ -330,6 +330,29 @@ css('kk-room', `
  * put the object in (a centred grid with perspective).
  *   opts: { wall, light: [x%, y%], lightColor, floor (css background | false), floorHeight, grain, vignette }
  */
+/* ---------- things come out of each other ---------- */
+/** The box holding the line inside `scope` (the card, page or screen the words sit on), in client px: what the
+ *  next view can grow out of. Falls back to a box in the middle. */
+export function heroRect(scope) {
+  const S = scope.getBoundingClientRect(), area = S.width * S.height || 1;
+  const ls = [...scope.querySelectorAll('.kk-lyric')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 4 && r.height > 4 && r.right > S.left && r.left < S.right && r.bottom > S.top && r.top < S.bottom; });
+  let e = ls[ls.length - 1];
+  while (e && e !== scope) {
+    const r = e.getBoundingClientRect();
+    if (r.width * r.height >= area * 0.05) return r.width * r.height > area * 0.85 ? null : r;
+    e = e.parentElement;
+  }
+  return e ? null : { left: S.left + S.width * 0.35, top: S.top + S.height * 0.35, width: S.width * 0.3, height: S.height * 0.3 };
+}
+/** Grows `elm` out of `rect` (client px): it starts clipped to that box and opens to fill itself. */
+export function emerge(elm, rect, { ms = 800, radius = 14, easing = 'cubic-bezier(.65,0,.25,1)' } = {}) {
+  const B = elm.getBoundingClientRect();
+  const R = rect || { left: B.left + B.width * 0.4, top: B.top + B.height * 0.4, width: B.width * 0.2, height: B.height * 0.2 };
+  const t = Math.max(0, R.top - B.top), l = Math.max(0, R.left - B.left);
+  const r = Math.max(0, B.right - (R.left + R.width)), b = Math.max(0, B.bottom - (R.top + R.height));
+  return elm.animate([{ clipPath: `inset(${t}px ${r}px ${b}px ${l}px round ${radius}px)` }, { clipPath: 'inset(0px 0px 0px 0px round 0px)' }], { duration: ms, easing });
+}
+
 /* ---------- names from the song ---------- */
 /** Place names made from the song's own words ("Heartbreak", "Internet Square", the title), with the scene's
  *  stock names as filler. `kind` picks the suffixes: 'stop' (stations), 'street', 'station' (radio), or none. */
