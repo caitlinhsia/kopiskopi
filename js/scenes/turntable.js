@@ -117,7 +117,7 @@ css('sc-hifi', `
 .sc-hifi .rx .w.in { animation: hf-in .22s cubic-bezier(.2,.9,.3,1.2); }
 .sc-hifi .rx .w.idle { color: color-mix(in srgb, var(--ac) 45%, #222); text-shadow: none; font-weight: 600; letter-spacing: .3em; }
 @keyframes hf-in { from { opacity: 0; transform: translateY(.12em) scale(.94); } }
-.sc-hifi .rx .sub { font-weight: 500; font-size: 15px; letter-spacing: .04em; color: rgba(255,255,255,.22); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.sc-hifi .rx .sub { font-weight: 500; font-size: 20px; line-height: 1.15; letter-spacing: .02em; color: rgba(255,255,255,.62); text-align: center; max-width: 100%; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .sc-hifi .rx .sub .lit { color: rgba(255,255,255,.75); }
 .sc-hifi .rx .bars { display: flex; gap: 3px; height: 22px; align-items: flex-end; margin-top: 6px; }
 .sc-hifi .rx .bars i { width: 9px; height: 100%; background: color-mix(in srgb, var(--ac) 70%, transparent); transform-origin: 50% 100%; transform: scaleY(.1); border-radius: 1px; opacity: .55; }
@@ -178,6 +178,7 @@ css('sc-hifi', `
 
 export default function turntable(root, ctx) {
   root.classList.add('sc-hifi');
+  let arrive = 0, holdT = 0;
   useFonts('Inter:wght@500;600;700;800', 'Instrument+Serif:ital@0;1', 'Anton');
 
   const amb = el('div', 'amb', root);
@@ -254,7 +255,7 @@ export default function turntable(root, ctx) {
   const sleepClk = el('span', null, sleepEl), sleepDay = el('small', null, sleepEl);
   const sleepNow = () => { const d = new Date(); sleepClk.textContent = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).replace(/\s?[AP]M$/i, ''); sleepDay.textContent = d.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' }); };
   let sleepT = 0;
-  const setAsleep = (on) => { clearTimeout(sleepT); if (on) { sleepNow(); sleepT = setTimeout(() => phoneEl.classList.add('asleep'), 450); } else phoneEl.classList.remove('asleep'); };
+  const setAsleep = (on) => { clearTimeout(sleepT); if (on) { sleepNow(); sleepT = setTimeout(() => phoneEl.classList.add('asleep'), 1000); } else phoneEl.classList.remove('asleep'); };
   let chat = null, dead = false;
   const C = (fn, ...a) => { try { return chat?.[fn]?.(...a); } catch (e) { console.error('[hifi chat]', e); } };
   loadScene('chat').then((f) => { if (!dead) chat = f(chatBox, ctx); });
@@ -331,8 +332,8 @@ export default function turntable(root, ctx) {
   const ringFits = (text) => ringSize(text + ' · ') >= 5.6;
   function setRing(l) {
     ringPath.textContent = ''; ringSpans = [];
-    const copies = ringSize(`${l.text} · ${l.text} · `) >= 6.4 ? 2 : 1;
-    ringText.setAttribute('font-size', Math.min(8.5, ringSize(Array(copies).fill(l.text + ' · ').join(''))).toFixed(2));
+    const copies = 1;
+    ringText.setAttribute('font-size', Math.min(11, ringSize(l.text + ' · ')).toFixed(2));
     for (let c = 0; c < copies; c++) {
       l.words.forEach((w, i) => {
         const t = document.createElementNS(NS, 'tspan');
@@ -425,7 +426,6 @@ export default function turntable(root, ctx) {
 
   // ---- sleeve ----
   function setSleeve(l) {
-    if (past.length >= 2 && chance(0.35)) return setSleeveBack(l);
     const old = jacket;
     sleeveNo = (sleeveNo + 1 + randi0(SLEEVES.length - 1)) % SLEEVES.length;
     const [bg, ink, fam, wt, up, st] = SLEEVES[sleeveNo];
@@ -439,7 +439,7 @@ export default function turntable(root, ctx) {
     if (cover) s.style.backgroundImage = `url("${cover}")`;
     lyrNow = lyric(t, l, { family: fam, weight: wt, upper: up, lineHeight: fam.includes('Anton') ? 1.02 : 1.06, mix: false, entrance: 'rise', fill: 1, cap: 96, maxSize: 96, gap: 0.24 });
     t.style.textAlign = 'left';
-    jacket.animate([{ transform: 'translate(38%, -4%) rotate(5deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 650, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    jacket.animate([{ transform: 'translate(38%, -4%) rotate(5deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 650, delay: arrive, fill: 'backwards', easing: 'cubic-bezier(.2,.8,.2,1)' });
     old.animate([{ transform: 'none', opacity: 1 }, { transform: 'translate(-16%, 10%) rotate(-6deg)', opacity: 0 }], { duration: 520, easing: 'ease-in', fill: 'forwards' })
       .finished.then(() => old.remove(), () => old.remove());
   }
@@ -533,6 +533,8 @@ export default function turntable(root, ctx) {
   function fly(from, to, l) {
     if (reduce.matches || !SPOT[from] || !SPOT[to]) return 0;
     flying?.cancel?.();
+    const sleeveMove0 = (from === 'ring' && to === 'sleeve') || (from === 'sleeve' && to === 'ring');
+    if (!sleeveMove0) return 0;
     const A = SPOT[from], B = SPOT[to];
     const f = el('div', 'fly', drift);
     if (cover) f.style.setProperty('--cv', `url("${cover}")`);
@@ -559,7 +561,6 @@ export default function turntable(root, ctx) {
     const done = () => { tgt.classList.remove('hold'); sleeve.classList.remove('under'); f.remove(); if (flying && f.isConnected === false) flying = null; };
     // the piece lands and hands over to what it became
     flying.finished.then(() => f.animate([{ opacity: 1 }, { opacity: 0 }], { duration: sleeveMove ? 260 : 200, fill: 'forwards' }).finished, () => {}).then(done, done);
-    setTimeout(() => tgt.classList.remove('hold'), ms - 120);
     return ms;
   }
 
@@ -595,9 +596,12 @@ export default function turntable(root, ctx) {
     if (w !== 'ring' && ((turned && chance(0.5)) || sinceSwap > 14)) swapRecord();
     stayed = w === lastWhere ? stayed + 1 : 0;
     const where0 = where;
+    const moving = !!(where0 && where0 !== w);
+    arrive = moving && !reduce.matches ? 700 : 0;
     if (where && where !== w) clearers[where]();
     where = lastWhere = w;
     setAsleep(w !== 'phone');
+    if (moving && !reduce.matches) { const g = gearOf[w]; clearTimeout(holdT); Object.values(gearOf).forEach((x) => x.classList.remove('hold')); g.classList.add('hold'); holdT = setTimeout(() => g.classList.remove('hold'), 820); }
     if (w === 'ring') setRing(l);
     else if (w === 'vfd') setVfd(l);
     else if (w === 'sleeve') setSleeve(l);
