@@ -354,7 +354,10 @@ function closePicker(fromHistory) {
   d.close();
   document.body.classList.remove('picking');
   if (!fromHistory && history.state?.kkPicker) history.back();
-  const back = pickerOpener?.isConnected && pickerOpener !== document.body ? pickerOpener : document.querySelector('[data-action=picker]');
+  // opened with S from nowhere in particular: give focus back to nowhere, so
+  // Space goes on meaning pause rather than pressing the jukebox button
+  if (!pickerOpener || pickerOpener === document.body) { document.activeElement?.blur(); return; }
+  const back = pickerOpener.isConnected ? pickerOpener : document.querySelector('[data-action=picker]');
   back?.focus({ preventScroll: true });
 }
 function openMenu(open = $('menu').classList.contains('hidden')) {
