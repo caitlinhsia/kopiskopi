@@ -1,20 +1,12 @@
-// Fridge Magnets: a fridge in the kitchen at night, and everything stuck to
-// it. The camera moves round the fridge from line to line:
-//   the door: each word a magnet snapping on (word tiles, plastic alphabet,
-//     label-maker tape, black poetry tiles), a different patch every line
-//   the shopping list on the freezer: the line added as an item, older
-//     items ticked and crossed off
-//   a kid's crayon drawing held on with a magnet, the line written across it
-//   the takeaway menu: the line as tonight's order, circled in pen
-//   the freezer: it swings open on frost, the line on the ice-cream tub
-//   the leftovers: the fridge opens and a hand pulls out the tub with the
-//     line on its masking tape
-// A hand reaches in to pull old drawings and menus off and to open the
-// doors. When the chorus lands the main door swings open: the light flicks
-// on, cold air spills out and the food floats up off the shelves, each thing
-// with a word of the line on its label, spinning as its word is sung. When
-// the chorus is over the door thunks shut. Door moves, the camera and the
-// hand all run on the song clock, so pausing freezes them.
+// Fridge Magnets: a fridge in the kitchen at night.
+//   verses: letter magnets start as a jumble on the door and slide into the line
+//     word by word as it's sung (tiles, poetry words, label tape, toy letters, cut-outs),
+//     or the line goes on the shopping list on the freezer
+//   chorus, in order: magnets on the door; then the door opens on a tidy, stocked fridge
+//     and the crisper drawer slides out with the line on a note lying in it at an angle;
+//     then the drawer shuts and the line is on eggs in the carton, each egg turning round
+//     as its word is sung; drawer and eggs take turns until the chorus is over.
+// Door moves and the camera run on the song clock, so pausing freezes them.
 import { el, css, anim, rand, randi, pick, sequencer, fontReady, useFonts, measure, clamp, lyric, chance, cutPath } from './lib.js';
 import { artCycler, applyLook } from './art.js';
 import { treatOpts, dress, tear } from './papertext.js';
@@ -29,24 +21,7 @@ const TOYS = ['#e63a2e', '#f5b400', '#1f7ae0', '#22a356', '#9b3fd1', '#ff7a1a'];
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 
 // what's in the fridge: real groceries (carton, jar, can, bottle), each lit like glass, foil or card, with its own label face
-const FOOD = {
-  milk:   { fam: "'Bebas Neue', sans-serif", w: 1.25, h: 2.2, min: 3, max: 5 },
-  juice:  { fam: "'Bebas Neue', sans-serif", w: 1.25, h: 2.1, min: 3, max: 5 },
-  jar:    { fam: "'Caveat', cursive", w: 1.15, h: 1.5, min: 2 },
-  can:    { fam: "'Archivo Black', 'Inter Tight', sans-serif", w: 1.0, h: 1.75, min: 1, max: 4 },
-  bottle: { fam: "'Playfair Display', serif", w: 0.95, h: 2.4, min: 2, max: 4 },
-  // new things on the shelves, so every chorus doesn't pull out the same cans
-  egg:     { fam: "'Gochi Hand', cursive", w: 1.25, h: 1.75, max: 5, s: 1.1 },
-  yogurt:  { fam: "'Fredoka', sans-serif", w: 1.3, h: 1.35, max: 6 },
-  takeout: { fam: "'Alfa Slab One', serif", w: 1.35, h: 1.6, min: 3, s: 0.86 },
-  orange:  { fam: "'Oswald', sans-serif", w: 1.55, h: 1.55, max: 5, s: 1 },
-  butter:  { fam: "'Playfair Display', serif", w: 1.6, h: 0.95, min: 3 },
-};
 // each chorus takes one shelf's worth of things, never the same set twice running
-const SHELF_SETS = [['milk', 'juice', 'can', 'jar', 'bottle'], ['egg', 'orange', 'egg'], ['yogurt', 'butter', 'jar'], ['takeout', 'bottle', 'can'], ['egg', 'yogurt', 'orange', 'butter'], ['takeout', 'milk', 'orange']];
-const SHOPS = [['GOLDEN WOK', '6123 8888'], ['LUCKY STAR', '6789 2020'], ['NONNA’S PIZZA', '6222 1010'], ['MR. KATSU', '6550 7171']];
-const DISHES = ['Hor Fun', 'Char Siew Rice', 'Mee Goreng', 'Spring Rolls (4)', 'Laksa', 'Sweet & Sour Pork', 'Fried Rice', 'Wonton Soup', 'Kung Pao Chicken', 'Chilli Crab', 'Egg Tart (2)'];
-const TUBS = [['#ffd6e0', '#c2185b', 'STRAWBERRY'], ['#d9f2e6', '#1b7a4c', 'MINT CHOC CHIP'], ['#fff1c9', '#7a5200', 'VANILLA BEAN'], ['#e3dcff', '#5b3fc4', 'UBE SWIRL'], ['#f6e0cf', '#7a3b12', 'COOKIE DOUGH']];
 
 const HAND = `<svg viewBox="0 0 100 190" aria-hidden="true">
   <g fill="#c58c6a"><rect x="14" y="4" width="15" height="62" rx="7.5"/><rect x="31" y="0" width="15" height="66" rx="7.5"/><rect x="48" y="2" width="15" height="64" rx="7.5"/><rect x="65" y="10" width="14" height="56" rx="7"/>
@@ -314,20 +289,6 @@ css('magnets-paper', `
 `);
 
 // a kid's crayon picture: a sun, a house, a rainbow or people, a flower
-function crayonArt() {
-  const c = () => pick(['#e63a2e', '#f5b400', '#1f7ae0', '#22a356', '#9b3fd1', '#ff7a1a', '#ff5fa2']);
-  const sw = 'stroke-linecap="round" stroke-linejoin="round" fill="none"';
-  const bits = [`<path d="M0 92 Q25 86 50 91 T100 89" stroke="#22a356" stroke-width="3.5" ${sw}/>`];
-  const sx = rand(10, 22), sy = rand(62, 70);
-  bits.push(`<circle cx="${sx}" cy="${sy}" r="7" stroke="#f5b400" stroke-width="2.5" ${sw}/>` + Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * 6.28; return `<path d="M${sx + Math.cos(a) * 10} ${sy + Math.sin(a) * 10} L${sx + Math.cos(a) * 14} ${sy + Math.sin(a) * 14}" stroke="#f5b400" stroke-width="2" ${sw}/>`; }).join(''));
-  const kind = pick(['house', 'rainbow', 'people', 'cat']);
-  if (kind === 'house') bits.push(`<path d="M52 90 V72 H76 V90 M49 74 L64 60 L79 74" stroke="${c()}" stroke-width="2.6" ${sw}/><path d="M60 90 V81 H66 V90" stroke="${c()}" stroke-width="2.2" ${sw}/>`);
-  if (kind === 'rainbow') ['#e63a2e', '#f5b400', '#22a356', '#1f7ae0'].forEach((col, i) => bits.push(`<path d="M${44 + i * 3} 90 A${22 - i * 3} ${20 - i * 3} 0 0 1 ${88 - i * 3} 90" stroke="${col}" stroke-width="2.4" ${sw}/>`));
-  if (kind === 'people') [52, 66, 80].forEach((x, i) => bits.push(`<circle cx="${x}" cy="${70 + (i === 1 ? 3 : 0)}" r="3.5" stroke="${c()}" stroke-width="2" ${sw}/><path d="M${x} ${74 + (i === 1 ? 3 : 0)} V84 M${x - 4} 78 H${x + 4} M${x} 84 L${x - 3} 90 M${x} 84 L${x + 3} 90" stroke="${c()}" stroke-width="2" ${sw}/>`));
-  if (kind === 'cat') bits.push(`<path d="M56 90 Q54 76 64 74 Q74 76 72 90 Z M58 76 L57 68 L62 73 M70 76 L71 68 L66 73 M72 86 Q84 84 80 74" stroke="${c()}" stroke-width="2.4" ${sw}/>`);
-  bits.push(`<path d="M86 90 V80 M86 78 m-3 0 a3 3 0 1 0 6 0 a3 3 0 1 0 -6 0" stroke="${c()}" stroke-width="2" ${sw}/>`);
-  return `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${bits.join('')}</svg>`;
-}
 
 
 // a paper treatment adds borders, padding and scraps the first fit didn't
@@ -338,6 +299,49 @@ function refit(box) {
   for (let i = 0; i < 18 && (box.scrollHeight > box.clientHeight + 1 || box.scrollWidth > box.clientWidth + 1) && s > 9; i++) { s *= 0.92; box.style.fontSize = s + 'px'; }
   box.classList.remove('kk-fitting');
 }
+
+css('magnets-tidy', `
+.sc-magnets .crisper { display: none; }
+.sc-magnets .stock { position: absolute; inset: 0; pointer-events: none; }
+.sc-magnets .stock i { position: absolute; box-shadow: 0 6px 10px -4px rgba(30,50,60,.35); }
+.sc-magnets .stock .carton { clip-path: polygon(0 16%, 50% 0, 100% 16%, 100% 100%, 0 100%); background: linear-gradient(90deg, #d9dee1, #fbfcfc 40%, #e6eaec); }
+.sc-magnets .stock .carton::after { content: ''; position: absolute; left: 0; right: 0; top: 46%; height: 26%; background: #2f6fb8; }
+.sc-magnets .stock .carton.oat::after { background: #c9a46a; }
+.sc-magnets .stock .carton.oj::after { background: #f08a1c; }
+.sc-magnets .stock .bottle { border-radius: 40% 40% 10% 10% / 22% 22% 4% 4%; background: linear-gradient(90deg, rgba(60,120,80,.7), rgba(170,220,180,.55) 40%, rgba(50,110,70,.75)); }
+.sc-magnets .stock .bottle.amber { background: linear-gradient(90deg, rgba(150,80,20,.75), rgba(240,180,100,.6) 40%, rgba(140,70,15,.8)); }
+.sc-magnets .stock .jar { border-radius: 10% 10% 14% 14%; background: linear-gradient(90deg, rgba(255,255,255,.35), rgba(255,255,255,.1) 50%, rgba(255,255,255,.3)), var(--in, #b8282e); }
+.sc-magnets .stock .jar::before { content: ''; position: absolute; left: -4%; right: -4%; top: -12%; height: 16%; border-radius: 3px; background: linear-gradient(#e7e9ea, #9aa1a5); }
+.sc-magnets .stock .jar.pickle { --in: #6f8f2a; }
+.sc-magnets .stock .box { border-radius: 5px; background: linear-gradient(rgba(255,255,255,.75), rgba(220,232,238,.65)); border-top: 5px solid #c9d3d8; }
+.sc-magnets .stock .box.blue { border-top-color: #3a7bd5; }
+.sc-magnets .stock .box.green { border-top-color: #2f9a4a; }
+.sc-magnets .eggbox { position: absolute; bottom: 38.4%; transform-style: preserve-3d; perspective: 700px; }
+.sc-magnets .eggbox .cups { position: absolute; left: 0; right: 0; bottom: 0; height: 32%; z-index: 3; border-radius: 4px 4px 8px 8px; background: repeating-linear-gradient(90deg, #cfc6b4 0 8%, #bdb39f 8% 9%), #cfc6b4; box-shadow: inset 0 3px 0 rgba(255,255,255,.4), 0 8px 12px -6px rgba(40,40,30,.4); }
+.sc-magnets .egg { position: absolute; perspective: 500px; }
+.sc-magnets .egg .eg { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .6s cubic-bezier(.3,1.25,.5,1); }
+.sc-magnets .egg:not(.wait) .eg { transform: rotateY(180deg); }
+.sc-magnets .egg .f, .sc-magnets .egg .b { position: absolute; inset: 0; border-radius: 50% 50% 47% 47% / 58% 58% 42% 42%; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  background: radial-gradient(ellipse 45% 35% at 38% 30%, rgba(255,255,255,.85), transparent 70%), radial-gradient(ellipse at 50% 60%, #f6ecdc, #e3cfb1 75%, #cdb58f); box-shadow: inset -4px -6px 10px rgba(120,90,50,.25); }
+.sc-magnets .egg .b { transform: rotateY(180deg); display: grid; place-items: center; }
+.sc-magnets .egg .b .lw { font-family: 'Permanent Marker', cursive; color: #1f2430; line-height: 1; white-space: nowrap; }
+.sc-magnets .egg .b .lw.kw { color: #b3121a; }
+.sc-magnets .drawer { position: absolute; left: 7.2%; width: 85.6%; top: 85.3%; height: 10.2%; z-index: 0; transform-origin: 50% 100%; transition: transform .7s cubic-bezier(.3,1.08,.4,1); }
+.sc-magnets .drawer.open { transform: translateY(42%) scale(1.22); z-index: 6; }
+.sc-magnets .drawer .dfront { position: absolute; inset: 0; border-radius: 4px; background: linear-gradient(rgba(225,242,250,.7), rgba(185,215,228,.85)); box-shadow: inset 0 2px 0 rgba(255,255,255,.9), 0 6px 14px rgba(30,50,60,.25); }
+.sc-magnets .drawer .dfront::after { content: ''; position: absolute; left: 36%; right: 36%; top: 12%; height: 12%; border-radius: 99px; background: rgba(255,255,255,.8); }
+.sc-magnets .drawer .dtray { position: absolute; left: 2%; right: 2%; bottom: 60%; height: 300%; overflow: hidden; border-radius: 6px 6px 0 0; background: linear-gradient(#cfe3d6, #e9f3ec); transform: scaleY(0); transform-origin: 50% 100%; transition: transform .7s cubic-bezier(.3,1.08,.4,1); }
+.sc-magnets .drawer.open .dtray { transform: none; } /* scaled, not resized: the note is laid out full size from the start, so its words fit */
+.sc-magnets .drawer .leaf { position: absolute; width: 34%; height: 70%; left: -6%; bottom: -20%; border-radius: 50% 50% 40% 60%; background: radial-gradient(circle at 40% 40%, #9bd36a, #4f9a35 70%); opacity: .9; }
+.sc-magnets .drawer .leaf.b { left: 70%; bottom: -10%; background: radial-gradient(circle at 40% 40%, #c7e58a, #6aa83a 70%); }
+.sc-magnets .drawer .leaf.c { left: 40%; bottom: -40%; width: 26%; background: radial-gradient(circle at 40% 40%, #ff8a5c, #c63c1c 70%); border-radius: 50%; }
+.sc-magnets .dnote { position: absolute; left: 14%; right: 14%; top: 10%; bottom: 12%; transform: perspective(500px) rotateX(24deg) rotate(-6deg); background: #fbf8ef; box-shadow: 0 8px 14px rgba(30,40,30,.3); padding: 5% 6%; color: #1d2433; --hero: #b3121a; }
+.sc-magnets .dnote .t { position: relative; width: 100%; height: 100%; }
+@media (prefers-reduced-motion: reduce) { .sc-magnets .drawer, .sc-magnets .drawer .dtray, .sc-magnets .egg .eg { transition: none; } }
+.sc-magnets .txt.jumble .lw.wait { opacity: .85; transform: translate(var(--jx, 0), var(--jy, 0)) rotate(var(--jr, 0deg)); }
+.sc-magnets .txt.jumble .lw { transition: opacity .2s, transform .55s cubic-bezier(.3,1.3,.5,1) !important; }
+@media (prefers-reduced-motion: reduce) { .sc-magnets .txt.jumble .lw.wait { transform: rotate(var(--r, 0deg)); opacity: .4; } }
+`);
 
 export default function magnets(root, ctx) {
   root.classList.add('sc-magnets');
@@ -360,6 +364,60 @@ export default function magnets(root, ctx) {
   [0.33, 0.62].forEach((y) => { el('div', 'shelf', inside).style.top = y * 100 + '%'; });
   el('div', 'crisper', inside);
   const float = el('div', 'float', inside);
+  // a tidy fridge: things in rows on the shelves, the line only ever on the drawer's note or the eggs
+  const stock = el('div', 'stock', inside);
+  const put = (cls, l, w, h, b) => { const e = el('i', cls, stock); Object.assign(e.style, { left: l + '%', width: w + '%', height: h + '%', bottom: b + '%' }); return e; };
+  put('carton milk', 8, 12, 21, 67.4); put('carton milk oat', 22, 12, 21, 67.4); put('carton oj', 36, 12, 21, 67.4);
+  put('bottle', 54, 8, 24, 67.4); put('bottle amber', 64, 8, 24, 67.4); put('bottle', 74, 8, 24, 67.4); put('bottle amber', 84, 8, 24, 67.4);
+  const jars = [put('jar jam', 66, 12, 13, 38.4), put('jar pickle', 81, 12, 15, 38.4)];
+  put('box blue', 7, 25, 12, 18.6); put('box', 37, 25, 12, 18.6); put('box green', 67, 25, 12, 18.6);
+  const carton = el('div', 'eggbox', inside);
+  // the drawer sits in the fridge (not clipped by the shelves) so it can slide out toward you
+  const drawer = el('div', 'drawer', fridge);
+  const tray = el('div', 'dtray', drawer);
+  el('i', 'leaf', tray); el('i', 'leaf b', tray); el('i', 'leaf c', tray);
+  const note = el('div', 'dnote', tray);
+  const noteT = el('div', 't', note);
+  el('div', 'dfront', drawer);
+  let eggs = [], drawerOpen = false, cStep = 0;
+  function setDrawer(open) {
+    if (open === drawerOpen) return;
+    drawerOpen = open;
+    drawer.classList.toggle('open', open);
+    if (!open && !still.matches) later(0.5, () => !drawerOpen && anim(fridge, [{ transform: 'none' }, { transform: 'translateY(0.25%)' }, { transform: 'none' }], { duration: 180, fill: 'none' }));
+  }
+  // eggs in the carton, one word each, written on the back: each turns round as its word is sung
+  function setEggs(l) {
+    carton.replaceChildren(); eggs = [];
+    const words = l ? l.words : ['', '', '', '', '', ''];
+    const n = words.length, rows = n > 6 ? 2 : 1, per = Math.ceil(n / rows);
+    const IW = inside.clientWidth, IH = inside.clientHeight;
+    const longest = Math.max(3, ...words.map((w) => w.length));
+    // as wide as the shelf allows for long words; the jars step aside when the carton needs the room
+    let ew = Math.min((IW * 0.86) / per, (IH * 0.25) / (1.3 * (rows === 2 ? 1.8 : 1)));
+    const cw = Math.min(IW * 0.9, ew * per * 1.06 + ew * 0.2);
+    jars.forEach((j) => { j.style.visibility = cw > IW * 0.56 ? 'hidden' : ''; });
+    Object.assign(carton.style, { width: cw + 'px', left: (cw > IW * 0.56 ? (IW - cw) / 2 : IW * 0.06) + 'px', height: ew * 1.3 * (rows === 2 ? 1.8 : 1) + ew * 0.35 + 'px' });
+    carton.classList.toggle('two', rows === 2);
+    const fs = Math.min(ew * 0.34, (ew * 1.55) / longest);
+    words.forEach((w, k) => {
+      const r = rows === 2 ? (k < per ? 0 : 1) : 0, c = rows === 2 ? (k < per ? k : k - per) : k;
+      const inRow = rows === 2 ? (r === 0 ? per : n - per) : n;
+      const e = el('div', 'egg wait', carton);
+      const x0 = (cw - inRow * ew * 1.06) / 2;
+      Object.assign(e.style, { width: ew + 'px', height: ew * 1.3 + 'px', left: x0 + c * ew * 1.06 + 'px', bottom: ew * 0.18 + (rows === 2 && r === 0 ? ew * 1.05 : 0) + 'px', zIndex: r === 0 ? 1 : 2 });
+      const eg = el('div', 'eg', e);
+      el('div', 'f', eg);
+      const b = el('div', 'b', eg);
+      const kw = l?.kw?.[k];
+      const sp = el('span', 'lw' + (kw ? ` kw kw-${kw}` : ''), b, w);
+      sp.style.fontSize = fs + 'px';
+      eggs.push({ e, sp });
+    });
+    carton.classList.toggle('kk-lyric', !!l);
+    el('div', 'cups', carton).style.height = ew * 0.5 + 'px'; // the cups hold the eggs' bottoms, never their words
+  }
+  function eggLight(index) { eggs.forEach((g, k) => { if (k <= index && g.e.classList.contains('wait')) { g.e.classList.remove('wait'); g.sp.classList.remove('wait'); } }); }
   const fin = el('div', 'fin', fridge);
   el('div', 'tray', fin); el('div', 'peas', fin);
   const freezer = el('div', 'freezer', fridge);
@@ -369,11 +427,6 @@ export default function magnets(root, ctx) {
   const face = el('div', 'face', door);
   // the doors are cut from coloured card: a scissor-cut edge with the white core showing
   tear(fface, 'trbl', 0.5); tear(face, 'trbl', 0.5);
-  // tape and a torn photocopy of a recipe holding up the cover and the list
-  const recipe = el('div', 'recipe', face);
-  tear(recipe, 'trbl', 2);
-  el('b', null, recipe, pick(['NAN’S CURRY', 'KAYA TOAST', 'LAKSA', 'PANCAKES']));
-  for (let i = 0; i < 3; i++) el('i', null, recipe);
   const back = el('div', 'back', door);
   el('div', 'handle', face);
   [0.08, 0.38, 0.68].forEach((y, r) => {
@@ -416,7 +469,6 @@ export default function magnets(root, ctx) {
   let txt = null, lyr = null, items = [], drawing = null, take = null, tub = null, leftover = null, listItems = [];
   const seq = sequencer();
   let said = -1, t = 0, W = 1, H = 1, fw = 1, fh = 1, fx = 0, fy = 0, lastStyle = '', lastMode = '', chorusMode = '', lastIdx = -9;
-  let untilPeek = randi(6, 9);
   // the doors and the camera spring toward where they're wanted, on the song clock
   const doorS = { a: 0, v: 0, to: 0 }, frzS = { a: 0, v: 0, to: 0 };
   const camS = { s: 1, x: 0, y: 0, ts: 1, tx: 0, ty: 0 };
@@ -581,6 +633,12 @@ export default function magnets(root, ctx) {
         [...word].forEach((ch) => { const b = el('b', null, s, ch); b.style.setProperty('--c', pick(TOYS)); b.style.setProperty('--lr', rand(-9, 9).toFixed(1) + 'deg'); });
       }
     });
+    if (!pt && lyr.spans.length > 1) {
+      // the letters start as a jumble on the door and slide into the line word by word, like someone rearranging them
+      txt.classList.add('jumble');
+      const tw = txt.clientWidth, th = txt.clientHeight;
+      lyr.spans.forEach((sp) => { sp.style.setProperty('--jx', (rand(-0.3, 0.3) * tw).toFixed(0) + 'px'); sp.style.setProperty('--jy', (rand(-0.5, 0.5) * th).toFixed(0) + 'px'); sp.style.setProperty('--jr', rand(-28, 28).toFixed(0) + 'deg'); });
+    }
     if (said >= 0) lyr.light(said);
     // right up on the words themselves (their own box, not the space set aside for them)
     {
@@ -611,182 +669,9 @@ export default function magnets(root, ctx) {
     look(rectOf(pad), 0.08, 3.4);
   }
 
-  /* ---------- a kid's drawing ---------- */
-  async function onDrawing(l, alive) {
-    const fam = pick(CRAYON);
-    await fontIn(fam.split(',')[0].replace(/'/g, ''), 400);
-    if (!alive()) return;
-    // the old drawing gets pulled off while the new one goes up, so the door is never empty
-    if (drawing) { const old = drawing; drawing = null; reach(rectOf(old), { drag: old }); }
-    const p = el('div', 'paper drawing', face);
-    const w = rand(54, 66), h = rand(36, 44);
-    Object.assign(p.style, { width: w + '%', height: h + '%', left: rand(6, 94 - w - 8) + '%', top: rand(12, 92 - h - 4) + '%', rotate: rand(-6, 6).toFixed(1) + 'deg' });
-    p.innerHTML = crayonArt();
-    el('i', 'pin ' + pick(['', 'red', 'blue']), p);
-    const lbl = el('div', 'lbl crayon', p);
-    el('div', 'sig', p, pick(['by Mia, 6', 'Ethan', 'love Zoe xx', 'by Lila', 'Jun Jie']));
-    drawing = p;
-    lyr = lyric(lbl, l, { entrance: 'pop', family: fam, weight: 400, lineHeight: 1.1, maxSize: 110, gap: 0.28, fill: 0.94 });
-    lyr.spans.forEach((s) => s.style.setProperty('--c', pick(['#d42a1f', '#1f5fc4', '#178244', '#7f2fb3', '#c4410a'])));
-    if (said >= 0) lyr.light(said);
-    if (!still.matches) anim(p, [{ transform: 'translateZ(40px) scale(1.12)', opacity: 0 }, { transform: 'translateZ(2px) scale(1)', opacity: 1, offset: 0.6 }, { transform: 'translateZ(2px) scale(1.02)' }, { transform: 'translateZ(2px) scale(1)' }], { duration: 420, easing: 'cubic-bezier(.3,1.4,.5,1)', fill: 'none' });
-    look(rectOf(p), 0.16, 2.2);
-  }
-
-  /* ---------- the takeaway menu ---------- */
-  async function onTake(l, alive) {
-    await Promise.all([fontIn('Alfa Slab One', 400), fontIn('Oswald', 500)]);
-    if (!alive()) return;
-    if (take) { const old = take; take = null; reach(rectOf(old), { drag: old }); }
-    const p = el('div', 'paper take', face);
-    const w = rand(62, 74), h = rand(48, 56);
-    Object.assign(p.style, { width: w + '%', height: h + '%', left: rand(5, 95 - w - 6) + '%', top: rand(8, 92 - h - 4) + '%', rotate: rand(-4, 4).toFixed(1) + 'deg' });
-    const [shop, tel] = pick(SHOPS);
-    const hd = el('header', null, p, shop);
-    el('small', null, hd, `FREE DELIVERY · ${tel}`);
-    const rows = el('div', 'rows', p);
-    [...DISHES].sort(() => Math.random() - 0.5).slice(0, 3).forEach((d, i) => { const r = el('div', null, rows, `${randi(10, 40)}. ${d}`); el('b', null, r, '$' + (rand(4.5, 14).toFixed(2))); r.style.order = i; });
-    const order = el('div', 'order', p);
-    el('em', null, order, `NO. ${randi(41, 88)} · TONIGHT`);
-    const ring = el('div', null, order);
-    ring.innerHTML = '<svg class="ring" viewBox="0 0 100 40" preserveAspectRatio="none"><path pathLength="400" d="M8 20 C6 6 40 2 60 4 C86 6 98 12 96 22 C94 34 60 39 36 37 C14 35 4 28 10 14"/></svg>';
-    const box = el('div', null, order);
-    Object.assign(box.style, { position: 'absolute', inset: '0 3%', display: 'flex', flexWrap: 'wrap', alignContent: 'center' });
-    take = p;
-    lyr = lyric(box, l, { entrance: 'slide', family: pick(["'Alfa Slab One', serif", "'Oswald', sans-serif"]), weight: 500, lineHeight: 1.15, maxSize: 90, gap: 0.34, fill: 0.86, upper: chance(0.4) });
-    if (said >= 0) lyr.light(said);
-    const path = ring.querySelector('path');
-    if (still.matches) path.style.strokeDashoffset = 0;
-    else anim(path, [{ strokeDashoffset: 400 }, { strokeDashoffset: 0 }], { duration: 900, delay: 500, easing: 'ease-in-out' });
-    look(rectOf(p), 0.12, 2.2);
-  }
-
-  /* ---------- the freezer ---------- */
-  async function onFreezer(l, alive) {
-    const fam = pick(["'Pacifico', cursive", "'Fredoka', sans-serif", "'Gloria Hallelujah', cursive"]);
-    await fontIn(fam.split(',')[0].replace(/'/g, ''), fam.includes('Fredoka') ? 700 : 400);
-    if (!alive()) return;
-    look(rectOf(freezer), 0.06, 2.2);
-    // the door swings open at once: the line can't wait for a hand to find the handle
-    setFreezer(true);
-    tub?.remove();
-    const [bg, ink, flavour] = pick(TUBS);
-    tub = el('div', 'tub', fin);
-    tub.style.setProperty('--tub', bg); tub.style.setProperty('--tubink', ink);
-    el('small', null, tub, flavour);
-    const lbl = el('div', 'lbl', tub);
-    lyr = lyric(lbl, l, { entrance: 'rise', family: fam, weight: fam.includes('Fredoka') ? 700 : 400, lineHeight: 1.18, maxSize: 70, gap: 0.24, fill: 0.95, hero: false });
-    if (said >= 0) lyr.light(said);
-    // then close in on the tub itself: the freezer alone is too wide to read the label from
-    look(rectOf(tub), 0.14, 2.8);
-  }
-
-  /* ---------- the leftovers ---------- */
-  async function onLeftovers(l, alive) {
-    await fontIn('Permanent Marker', 400);
-    if (!alive()) return;
-    look(rectOf(inside), 0.04, 1.6);
-    if (!isOpen()) setOpen(true);
-    leftover?.remove();
-    const tb = el('div', 'left', inside);
-    tb.style.top = pick([12, 41]) + '%';
-    tb.style.setProperty('--lid', pick(['#e84a4a', '#3a7bd5', '#2f9a4a', '#f5b400']));
-    tb.style.setProperty('--food', pick(['#d88a3a', '#c4422a', '#e8c25a', '#7aa84a']));
-    const tape = el('div', 'tape', tb);
-    leftover = tb;
-    lyr = lyric(tape, l, { entrance: false, family: "'Permanent Marker', cursive", weight: 400, lineHeight: 1.22, maxSize: 70, gap: 0.24, fill: 0.92, upper: chance(0.5), hero: false });
-    if (said >= 0) lyr.light(said);
-    // then in close on the tub with the line on its tape, not the whole empty shelf
-    look(rectOf(tb), 0.16, 2.6);
-    if (!still.matches) {
-      // the hand pulls the tub forward off the shelf
-      later(0.5, () => leftover === tb && alive() && reach(rectOf(tb), { hold: 0.2, onGrab: () => anim(tb, [{ scale: '1' }, { scale: '1.22' }], { duration: 500, easing: 'cubic-bezier(.3,1.3,.5,1)' }) }));
-    }
-  }
-
-  /* ---------- chorus: things floating in the fridge ---------- */
-  let shelfSet = SHELF_SETS[0], setIdx = -1;
-  function kindFor(word) {
-    const n = word.length;
-    const fits = (k) => { const f = FOOD[k]; return (f.min ? n >= f.min : true) && (f.max ? n <= f.max : true); };
-    const ok = shelfSet.filter(fits);
-    return pick(ok.length ? ok : Object.keys(FOOD).filter(fits));
-  }
   function drop(it) {
     const e = it.e;
     anim(e, [{ opacity: 1 }, { opacity: 0, transform: `${e.style.transform} translateY(40%) scale(.8)` }], { duration: 150, easing: 'ease-in' }).finished.then(() => e.remove(), () => e.remove());
-  }
-
-  async function chorus(l, alive) {
-    const words = l.words;
-    const fams = [...new Set(Object.values(FOOD).map((f) => f.fam))];
-    await Promise.all(fams.map((f) => fontIn(f, 700)));
-    if (!alive()) return;
-    leftover?.remove(); leftover = null;
-    items.forEach((it) => drop(it));
-    items = [];
-    const IW = inside.clientWidth, IH = inside.clientHeight;
-    const kinds = words.map(kindFor);
-    const tallIn = IH > IW * 1.2;
-    const shelves = tallIn ? [0.27, 0.5, 0.73, 0.96] : [0.33, 0.62, 0.95];
-    const maxRows = shelves.length;
-    const dims = (i, fs) => {
-      const f = FOOD[kinds[i]];
-      // some things carry small writing (an egg, an orange's sticker): the thing keeps its shape round the word
-      const k = f.s || 1, lw = measure(words[i], `700 ${fs * k}px ${f.fam}`) + fs * k * 0.9;
-      const iw = Math.max(lw * (f.s ? 1.25 : 1), fs * 1.7 * f.w);
-      return { iw, ih: f.s ? iw * (f.h / f.w) : fs * f.h * 1.05 }; // an egg stays taller than wide, an orange round
-    };
-    let fs = IH * 0.13, rows;
-    // a wide screen frames two shelves best, a tall one all of them
-    const perRow = Math.max(2, Math.ceil(words.length / (W > H * 1.15 ? 2 : maxRows)));
-    for (let tries = 0; tries < 40; tries++) {
-      rows = [[]]; let x = 0;
-      const pd = fs * 0.62; // room for each item to bob and pop without touching its neighbour
-      words.forEach((w, i) => {
-        const { iw } = dims(i, fs);
-        // spread over the shelves rather than one long row of tiny jars the camera can't get close to
-        const cur = rows[rows.length - 1];
-        if ((x + iw > IW * 0.94 || cur.length >= perRow) && cur.length) { rows.push([]); x = 0; }
-        rows[rows.length - 1].push({ i, iw });
-        x += iw + pd;
-      });
-      const tallest = Math.max(...words.map((w, i) => dims(i, fs).ih));
-      if (rows.length <= maxRows && tallest < IH * (tallIn ? 0.19 : 0.24)) break; // room above each item for its lid and its bob
-      fs *= 0.94;
-    }
-    const pd = fs * 0.62; // room for each item to bob and pop without touching its neighbour
-    rows.forEach((row, r) => {
-      const total = row.reduce((a, b) => a + b.iw, 0) + pd * (row.length - 1);
-      let x = (IW - total) / 2;
-      const base = shelves[r];
-      row.forEach(({ i, iw }) => {
-        const k = kinds[i], f = FOOD[k];
-        const { ih } = dims(i, fs);
-        const e = el('div', 'item wait ' + k, float);
-        e.style.width = iw + 'px';
-        e.style.height = ih + 'px';
-        e.style.left = x + 'px';
-        e.style.top = base * IH - ih - IH * 0.012 + 'px';
-        el('div', 'sh', e);
-        const bd = el('div', 'bd', e);
-        const kw = l.kw?.[i];
-        const lab = el('span', 'lw' + (kw ? ` kw kw-${kw}` : ''), bd, words[i]);
-        lab.style.font = `700 ${fs * (f.s || 1)}px/1 ${f.fam}`;
-        items.push({ e, i, x, phase: rand(0, 6.28), spin: 0, lift: 0, lit: false, born: t });
-        x += iw + pd;
-      });
-    });
-    float.classList.add('kk-lyric');
-    // frame the words themselves, not the whole fridge: an empty shelf is no use on screen
-    if (items.length) {
-      const rs = items.map((it) => rectOf(it.e));
-      const x0 = Math.min(...rs.map((r) => r.x)), y0 = Math.min(...rs.map((r) => r.y));
-      const x1 = Math.max(...rs.map((r) => r.x + r.w)), y1 = Math.max(...rs.map((r) => r.y + r.h));
-      look({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 }, 0.1, 2.4);
-    }
-    if (said >= 0) for (let k = 0; k <= said; k++) light(k);
-    if (!l.wordTimes?.length) words.forEach((_, k) => light(k));
   }
 
   function light(index) {
@@ -802,71 +687,65 @@ export default function magnets(root, ctx) {
   let mashFirst = !!ctx.mashup; // in a mashup the first line goes big on the door
   function pickMode(l) {
     if (mashFirst) { mashFirst = false; return 'door'; }
-    if (untilPeek <= 0) { untilPeek = randi(6, 9); return 'leftovers'; }
     const long = l.text.length > 46;
-    if (lastMode === 'list' && !long && chance(0.4)) return 'list';
-    const w = long ? { door: 3, take: 1.5, drawing: 1.2 } : { door: 3, list: 2, drawing: 2, take: 1.4, freezer: 1.3 };
-    delete w[lastMode];
-    const total = Object.values(w).reduce((a, b) => a + b, 0);
-    let r = Math.random() * total;
-    for (const [k, v] of Object.entries(w)) { r -= v; if (r <= 0) return k; }
-    return 'door';
+    if (lastMode === 'list' && !long && chance(0.35)) return 'list';
+    return !long && lastMode !== 'list' && chance(0.3) ? 'list' : 'door';
+  }
+
+  /* ---------- chorus: open up ---------- */
+  async function onDrawer(l, alive) {
+    await fontIn('Permanent Marker', 400);
+    if (!alive()) return;
+    clearTxt();
+    if (!isOpen()) setOpen(true);
+    setEggs(null);
+    setDrawer(true);
+    lyr = lyric(noteT, l, { entrance: false, family: "'Permanent Marker', cursive", weight: 400, lineHeight: 1.18, maxSize: 90, gap: 0.24, fill: 0.92, upper: chance(0.4) });
+    if (said >= 0) lyr.light(said);
+    // in on the drawer as it comes out: frame where it ends up, not where it starts
+    const r = rectOf(drawer), grow = 1.22;
+    look({ x: r.x - r.w * 0.11, y: r.y - r.h * 2.6, w: r.w * grow, h: r.h * 3.6 }, 0.06, 2.6);
+  }
+  async function onEggs(l, alive) {
+    await fontIn('Permanent Marker', 400);
+    if (!alive()) return;
+    clearTxt();
+    if (!isOpen()) setOpen(true);
+    setDrawer(false);
+    setEggs(l);
+    lyr = null;
+    if (said >= 0) eggLight(said);
+    if (!l.wordTimes?.length) eggLight(99);
+    look(rectOf(carton), 0.1, 3.2);
   }
 
   async function onLine(l) {
     const alive = seq.next();
     if (l.isGap) {
-      setOpen(false); setFreezer(false);
+      setDrawer(false); setOpen(false); setFreezer(false);
       look(null);
-      if (!still.matches) anim(fridge, [{ transform: 'none' }, { transform: 'translateX(-.3%)' }, { transform: 'translateX(.3%)' }, { transform: 'none' }], { duration: 240, iterations: 2, fill: 'none' });
       return;
     }
-    untilPeek -= 1;
     lyr = null;
-    // a new chorus picks how it plays: the food floating off the shelves (a different shelf each time),
-    // big magnets across the door, the freezer's frost, or the leftovers tub
     // a new chorus: the last line here wasn't a chorus, or lines were skipped (At Home sends only choruses here)
     const freshChorus = l.isChorus && (!String(lastMode).startsWith('c') || l.index !== lastIdx + 1);
     lastIdx = l.index;
-    if (freshChorus) {
-      const opts = ['float', 'float', 'door', 'freezer', 'leftovers'].filter((m) => m !== chorusMode);
-      chorusMode = pick(opts);
-      if (chorusMode === 'float') { let k; do k = randi(0, SHELF_SETS.length - 1); while (k === setIdx && SHELF_SETS.length > 1); setIdx = k; shelfSet = SHELF_SETS[k]; }
-    }
-    if (l.isChorus && chorusMode !== 'float') {
-      if (items.length) { items.forEach((it) => drop(it)); items = []; }
-      lastMode = 'c-' + chorusMode;
-      if (chorusMode !== 'leftovers') setOpen(false);
-      if (chorusMode !== 'freezer') setFreezer(false);
-      if (chorusMode !== 'door') clearTxt();
-      if (chorusMode === 'door') await onDoor(l, alive);
-      else if (chorusMode === 'freezer') await onFreezer(l, alive);
-      else await onLeftovers(l, alive);
-      return;
-    }
     if (l.isChorus) {
-      setFreezer(false);
-      clearTxt();
-      // close in on the shelves so the floating words read big
-      look(rectOf(inside), 0.03, 2.2);
-      if (!isOpen()) { setOpen(true); lamp.style.opacity = 1; }
-      lastMode = 'chorus';
-      await chorus(l, alive);
+      cStep = freshChorus ? 0 : cStep + 1;
+      // magnets on the door first, then the door opens: the drawer slides out, shuts, the eggs turn round
+      const step = cStep === 0 ? 'door' : cStep % 2 === 1 || l.words.length > 12 ? 'drawer' : 'eggs';
+      lastMode = 'c-' + step;
+      if (step === 'door') { setDrawer(false); setOpen(false); await onDoor(l, alive); }
+      else if (step === 'drawer') await onDrawer(l, alive);
+      else await onEggs(l, alive);
       return;
     }
     const mode = pickMode(l);
     lastMode = mode;
-    if (mode !== 'leftovers') setOpen(false);
-    // the chorus's floating food goes back on the shelf: nothing from the last line is left under this one
-    if (items.length) { items.forEach((it) => drop(it)); items = []; }
-    if (mode !== 'freezer') setFreezer(false);
+    setDrawer(false); setOpen(false); setFreezer(false);
     if (mode !== 'door') clearTxt();
     if (mode === 'door') await onDoor(l, alive);
-    else if (mode === 'list') await onList(l, alive);
-    else if (mode === 'drawing') await onDrawing(l, alive);
-    else if (mode === 'take') await onTake(l, alive);
-    else if (mode === 'freezer') await onFreezer(l, alive);
-    else await onLeftovers(l, alive);
+    else await onList(l, alive);
   }
 
   function tickClock() {
@@ -879,7 +758,7 @@ export default function magnets(root, ctx) {
   return {
     meta: 'dark',
     onLine(l) { said = -1; pics.line(l); return onLine(l); },
-    onWord({ index }) { said = index; lyr?.light(index); if (isOpen()) for (let k = 0; k <= index; k++) light(k); },
+    onWord({ index }) { said = index; lyr?.light(index); if (eggs.length && String(lastMode) === 'c-eggs') eggLight(index); },
     onBeat(b) {
       if (!isOpen() || still.matches) return;
       items.forEach((it) => { if (it.lit) it.kick = b.bar === 0 ? 1 : 0.5; });
@@ -932,7 +811,7 @@ export default function magnets(root, ctx) {
       drawing?.remove(); take?.remove(); tub?.remove(); leftover?.remove(); drawing = take = tub = leftover = null;
       listItems.forEach((x) => x.remove()); listItems = [];
       timers = []; handJob = null;
-      setOpen(false); setFreezer(false); look(null);
+      setDrawer(false); setEggs(null); setOpen(false); setFreezer(false); look(null);
     },
     destroy() { seq.cancel(); ro.disconnect(); timers = []; handJob?.done(); handJob = null; },
   };
