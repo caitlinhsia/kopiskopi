@@ -13,7 +13,13 @@ css('mashup', `
 // loud, wide scenes that suit a chorus
 const BIG = new Set(['subway', 'turntable', 'ticker', 'magnets']);
 const AHEAD = 2; // scenes of each kind loaded ahead, so a switch every line or two never waits
-const stayFor = () => (Math.random() < 0.5 ? 1 : 2); // lines each scene gets before the next one takes over
+// lines each scene gets before the next one takes over: two, a phrase, as a rule; a quick run of short lines
+// gets three, and now and then a chorus line gets one on its own for a jolt
+const stayFor = (l) => {
+  if (l?.isChorus && Math.random() < 0.3) return 1;
+  if (l && (l.duration || 3000) < 1800) return 3;
+  return 2;
+};
 // scenes whose first line is a set-up shot (the departure board, the title on the board) always get two
 const TWO = new Set(['subway', 'chat']);
 
@@ -34,12 +40,13 @@ const TRANSITIONS = [
 export default function mashup(root, ctx) {
   root.classList.add('sc-mashup');
   // At Home's rooms come in one at a time (the whole house at once is too heavy for a cut every line or two)
-  const pool = [...READY_SCENES.map((s) => s.id).filter((id) => id !== 'mashup' && id !== 'home'), ...PARTS];
+  // the group chat is left out: it plays inside Hi-Fi's phone, and on its own it's a small phone on a big desk
+  const pool = [...READY_SCENES.map((s) => s.id).filter((id) => id !== 'mashup' && id !== 'home'), ...PARTS.filter((id) => id !== 'chat')];
   const used = new Set();
   let cur = null;      // { id, inst, layer }
   let leaving = [];    // scenes still playing out their exit
   let since = 0;       // lines shown in the current scene
-  let stay = 1;        // how many lines this scene gets (1 or 2)
+  let stay = 2;        // how many lines this scene gets (see stayFor)
   let lastChorus = null;
   const ready = { big: [], small: [] }; // preloaded factories, queued per kind
   let dead = false;
@@ -111,7 +118,7 @@ export default function mashup(root, ctx) {
     const old = cur;
     cur = next;
     since = 0;
-    stay = TWO.has(next.id) ? 2 : stayFor();
+    stay = TWO.has(next.id) ? Math.max(2, stayFor(next.line)) : stayFor(next.line);
     if (!old) return;
     // quick switches: never more than one old scene still playing out underneath
     leaving.slice().forEach(drop);
