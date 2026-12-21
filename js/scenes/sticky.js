@@ -730,8 +730,11 @@ export default function sticky(root, ctx) {
     const chorus = cur?.under ? 1 : 0;
     want.zoom = wide ? 0.42 : burst > 0 ? (W < H ? 0.9 : 0.62) : chorus ? 1.06 : 1;
     let s = baseScale() * want.zoom;
+    // a Polaroid's line is its caption: closer, on the lower part, with the photo running off the top
+    const pol = focus && !wide && burst <= 0 && focus.el.classList.contains('pol');
+    if (pol) { s *= 1.3; want.y = focus.y + (focus.h || N) * 0.3; }
     // the clue being sung always fits the screen, however wide it is (a poster on a phone)
-    if (focus && !wide && burst <= 0) s = Math.min(s, (W * 0.9) / (focus.w || N), (H * 0.78) / (focus.h || N));
+    if (focus && !wide && burst <= 0) s = Math.min(s, (W * 0.9) / (focus.w || N), (H * 0.78) / ((focus.h || N) * (pol ? 0.55 : 1)));
     const wob = still.matches ? 0 : 1;
     const target = { x: want.x + noise(t * 0.15, 2) * 18 * wob, y: want.y + noise(t * 0.13, 5) * 14 * wob, s, r: want.r * wob };
     if (kick > 0 && dt) { kick = Math.max(0, kick - dt); target.x += rand(-1, 1) * kick * 40; target.y += rand(-1, 1) * kick * 30; }

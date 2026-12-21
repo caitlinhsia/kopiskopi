@@ -36,10 +36,10 @@ const FOOD = {
   can:    { fam: "'Archivo Black', 'Inter Tight', sans-serif", w: 1.0, h: 1.75, min: 1, max: 4 },
   bottle: { fam: "'Playfair Display', serif", w: 0.95, h: 2.4, min: 2, max: 4 },
   // new things on the shelves, so every chorus doesn't pull out the same cans
-  egg:     { fam: "'Gochi Hand', cursive", w: 1.25, h: 1.75, max: 5, s: 0.9 },
+  egg:     { fam: "'Gochi Hand', cursive", w: 1.25, h: 1.75, max: 5, s: 1.1 },
   yogurt:  { fam: "'Fredoka', sans-serif", w: 1.3, h: 1.35, max: 6 },
   takeout: { fam: "'Alfa Slab One', serif", w: 1.35, h: 1.6, min: 3, s: 0.86 },
-  orange:  { fam: "'Oswald', sans-serif", w: 1.55, h: 1.55, max: 5, s: 0.82 },
+  orange:  { fam: "'Oswald', sans-serif", w: 1.55, h: 1.55, max: 5, s: 1 },
   butter:  { fam: "'Playfair Display', serif", w: 1.6, h: 0.95, min: 3 },
 };
 // each chorus takes one shelf's worth of things, never the same set twice running
