@@ -128,6 +128,9 @@ css('subway', `
 .sc-train .ca .fr { top: 252px; height: 360px; border-radius: 18px; box-shadow: inset 0 0 0 10px #3a3e43, inset 0 0 0 13px #6b7076, inset 0 14px 30px rgba(0,0,0,.45); pointer-events: none; }
 .sc-train .ca .fr::after { content: ''; position: absolute; inset: 13px; border-radius: 8px; background: linear-gradient(110deg, rgba(255,255,255,.1) 0 10%, transparent 10% 40%, rgba(255,255,255,.05) 40% 43%, transparent 43%); }
 .sc-train .ca .refl { left: 1100px; top: 286px; width: 380px; height: 230px; }
+/* the glass is dark behind the reflection even when a lit platform slides past outside */
+.sc-train .ca .refl { z-index: 0; } /* its own layer, so the dark glass sits under the words */
+.sc-train .ca .refl::before { content: ''; position: absolute; z-index: -1; inset: -8% -6%; background: radial-gradient(closest-side, rgba(8,10,16,.72), rgba(8,10,16,.5) 70%, transparent); pointer-events: none; }
 .sc-train .ca .refl .kk-lyric { color: rgba(255,255,255,.92); text-shadow: 0 0 18px rgba(255,255,255,.25); }
 .sc-train .ca .refl .kk-lyric .lw.wait { opacity: .42; }
 .sc-train .ca .seat { top: 540px; height: 190px; border-radius: 22px 22px 6px 6px;
@@ -152,7 +155,7 @@ css('subway', `
 .sc-train .ca .card .kk-lyric { color: #18181a; }
 .sc-train .ca .card small { position: absolute; left: 14px; right: 14px; bottom: 6px; font: 600 10px/1 ${UI}; letter-spacing: .14em; text-transform: uppercase; color: #8a8478; display: flex; justify-content: space-between; }
 .sc-train .ca .card.ink { background: linear-gradient(#18191c, #0e0e10); } .sc-train .ca .card.ink .kk-lyric { color: #f2eee4; }
-.sc-train .ca .card.col { background: var(--ln); } .sc-train .ca .card.col .kk-lyric, .sc-train .ca .card.col small { color: #fff; }
+.sc-train .ca .card.col { background: color-mix(in srgb, var(--ln) 78%, #000); } /* white type holds on any line colour */ .sc-train .ca .card.col .kk-lyric, .sc-train .ca .card.col small { color: #fff; }
 .sc-train .ca .map { left: 1070px; top: 124px; width: 450px; height: 108px; border-radius: 4px; padding: 14px 20px; position: absolute;
   background: linear-gradient(#fbfaf6, #eeebe2); box-shadow: inset 0 0 0 3px #8e9296, 0 4px 8px rgba(0,0,0,.15); }
 .sc-train .ca .map .hd { font: 700 12px/1 ${UI}; letter-spacing: .14em; text-transform: uppercase; color: #6b6f75; display: flex; justify-content: space-between; }
@@ -625,7 +628,7 @@ export default function subway(root, ctx) {
     tdr.classList.add('open');
     // the line goes up on the door sign first, so the shot through the doors still carries it
     if (dotOk) { tledBox.textContent = ''; LY(tledBox, l, { family: DOT, weight: 900, upper: true, maxSize: 38, minSize: 20, lineHeight: 1.05, fill: 0.86, entrance: false, hero: false, mix: false }); }
-    shoot(P, R.tdsign, { pad: 1.08, ms: 700, drift: 0 });
+    shoot(P, R.tdsign, { pad: 1.08, ms: 480, drift: 0 });
     later(() => {
       const rr = tdr.getBoundingClientRect();
       shoot(C, R.cdoor, { pad: 1.05, ms: 0, drift: 0 });
@@ -636,12 +639,12 @@ export default function subway(root, ctx) {
       caN = 0; caMax = randi(4, 6); arriving = false;
       later(() => { if (view === 'ca') { trainHere = false; tr.classList.add('away'); } }, 950);
       carLine(l, true);
-    }, reduce.matches ? 0 : 640);
+    }, reduce.matches ? 0 : 460);
   }
   function alight(l) {
     // the doors open on the platform and we step out; the train pulls away behind us
     cdr.classList.add('open');
-    shoot(C, R.cdoor, { pad: 1.1, ms: 600, drift: 0 });
+    shoot(C, R.cdoor, { pad: 1.1, ms: 420, drift: 0 });
     later(() => {
       const rr = cdr.getBoundingClientRect();
       stopI = (stopI + 1) % STOPS.length;
@@ -651,8 +654,8 @@ export default function subway(root, ctx) {
       go('pl', { left: rr.left, top: rr.top, width: rr.width, height: rr.height });
       cdr.classList.remove('open', 'st'); winMode = 'city';
       plN = 1;
-      later(() => { boardLine(l); trainOut(); }, reduce.matches ? 0 : 700);
-    }, reduce.matches ? 0 : 560);
+      later(() => { boardLine(l); trainOut(); }, reduce.matches ? 0 : 260);
+    }, reduce.matches ? 0 : 420);
   }
   function intoTunnel() {
     const node = view === 'ca' ? winA : mouth;
