@@ -307,7 +307,10 @@ css('ticker-seg', `
 .sc-ticker.tall .stadium .crowd { height: 24%; }
 .sc-ticker .stadium::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 11%; z-index: 2; background: #020206; }
 .sc-ticker .stadium .crowd .bd { fill: #020206; }
-.sc-ticker .stadium .crowd .rim { fill: none; stroke: color-mix(in srgb, var(--accent, #9aa8ff) 60%, #fff); stroke-width: 2.2; stroke-linecap: round; opacity: .5; }
+.sc-ticker .stadium .crowd .bd.r0 { fill: #141629; }
+.sc-ticker .stadium .crowd .bd.r1 { fill: #08081a; }
+.sc-ticker .stadium .screen { background-size: cover; background-position: center; }
+.sc-ticker .stadium .crowd .rim { fill: none; stroke: color-mix(in srgb, var(--accent, #9aa8ff) 60%, #fff); stroke-width: 1.6; stroke-linecap: round; opacity: .32; }
 .sc-ticker .stadium .crowd .ph rect { fill: #eaf2ff; stroke: rgba(220,235,255,.28); stroke-width: 7; paint-order: stroke; }
 .sc-ticker .stadium .crowd .cg { transform-box: view-box; transform-origin: 50% 100%; }
 `);
@@ -706,29 +709,35 @@ export default function ticker(root, ctx) {
       const sv = document.createElementNS(NS, 'svg');
       sv.setAttribute('class', 'crowd'); sv.setAttribute('viewBox', '0 0 1000 220'); sv.setAttribute('preserveAspectRatio', 'xMidYMax slice');
       let body = '', rims = '', glows = '';
-      for (let row = 0; row < 2; row++) {
-        const base = row ? 220 : 196, sc = row ? 1.25 : 0.9;
-        for (let x = rand(-20, 10); x < 1030; x += rand(30, 46) * sc) {
-          const h = rand(0.9, 1.12) * sc, hy = base - 92 * h, hr = 15 * h;
-          body += `M${x - 30 * h},${base + 4}C${x - 30 * h},${hy + 40 * h} ${x - 22 * h},${hy + 26 * h} ${x},${hy + 24 * h}C${x + 22 * h},${hy + 26 * h} ${x + 30 * h},${hy + 40 * h} ${x + 30 * h},${base + 4}Z`;
-          body += `M${x - hr},${hy}a${hr},${hr * 1.1} 0 1,0 ${hr * 2},0a${hr},${hr * 1.1} 0 1,0 ${-hr * 2},0Z`;
-          rims += `M${x - hr * 0.8},${hy - hr * 0.55}a${hr},${hr} 0 0,1 ${hr * 1.6},0`;
-          if (chance(row ? 0.16 : 0.24)) {
-            // an arm up, a phone in the hand
-            const sx = x + (chance(0.5) ? 1 : -1) * 18 * h, tx = sx + rand(-14, 14) * h, ty = hy - rand(34, 58) * h;
-            body += `M${sx - 5 * h},${hy + 34 * h}L${tx - 4 * h},${ty + 8 * h}L${tx + 4 * h},${ty + 8 * h}L${sx + 5 * h},${hy + 34 * h}Z`;
-            body += `M${tx - 6 * h},${ty - 6 * h}h${12 * h}v${16 * h}h${-12 * h}Z`;
-            glows += `<rect x="${tx - 4.5 * h}" y="${ty - 4.5 * h}" width="${9 * h}" height="${12 * h}" rx="${1.5 * h}"/>`;
+      // three rows of people, smaller and hazier towards the stage, so it reads as a real crowd not a row of blobs
+      const rowsP = [], rowsR = [];
+      for (let row = 0; row < 3; row++) {
+        let body = '', rims = '';
+        const base = [168, 194, 224][row], sc = [0.5, 0.72, 1][row];
+        for (let x = rand(-20, 10); x < 1030; x += rand(19, 30) * sc) {
+          const h = rand(0.86, 1.14) * sc, hy = base - 96 * h, hr = rand(10, 12.5) * h, sw = rand(24, 33) * h;
+          body += `M${x - sw},${base + 6}C${x - sw},${hy + 44 * h} ${x - sw * 0.7},${hy + 27 * h} ${x},${hy + 24 * h}C${x + sw * 0.7},${hy + 27 * h} ${x + sw},${hy + 44 * h} ${x + sw},${base + 6}Z`;
+          body += `M${x - hr},${hy}a${hr},${hr * 1.18} 0 1,0 ${hr * 2},0a${hr},${hr * 1.18} 0 1,0 ${-hr * 2},0Z`;
+          if (row) rims += `M${x - hr * 0.7},${hy - hr * 0.7}a${hr},${hr} 0 0,1 ${hr * 1.4},0`;
+          if (chance([0.1, 0.14, 0.18][row])) {
+            const sx = x + (chance(0.5) ? 1 : -1) * 16 * h, tx = sx + rand(-12, 12) * h, ty = hy - rand(36, 60) * h;
+            body += `M${sx - 4 * h},${hy + 34 * h}L${tx - 3.5 * h},${ty + 8 * h}L${tx + 3.5 * h},${ty + 8 * h}L${sx + 4 * h},${hy + 34 * h}Z`;
+            body += `M${tx - 5 * h},${ty - 6 * h}h${10 * h}v${15 * h}h${-10 * h}Z`;
+            glows += `<rect x="${tx - 3.8 * h}" y="${ty - 4.5 * h}" width="${7.6 * h}" height="${11 * h}" rx="${1.4 * h}"/>`;
           }
         }
+        rowsP.push(`<path class="bd r${row}" d="${body}"/>`); rowsR.push(rims ? `<path class="rim" d="${rims}"/>` : '');
       }
-      sv.innerHTML = `<g class="cg"><path class="bd" d="${body}"/><path class="rim" d="${rims}"/><g class="ph">${glows}</g></g>`;
+      body = rowsP.map((p, i) => p + rowsR[i]).join('');
+      sv.innerHTML = `<g class="cg">${body}<g class="ph">${glows}</g></g>`;
       e.appendChild(sv);
       e.crowd = sv.firstChild;
       e.screen = el('div', 'screen', e);
       el('div', 'stamp', e, `● LIVE · ${pick(['THE STADIUM', 'NATIONAL STADIUM', 'OUTSIDE THE ARENA', 'BAY FRONT STAGE'])}`);
     }
     e.screen.textContent = '';
+    const u = art();
+    e.screen.style.backgroundImage = u ? `linear-gradient(rgba(2,3,10,.62), rgba(2,3,10,.78)), url("${u}")` : '';
     const st = el('div', 'st', e.screen);
     lyr = lyric(st, line, { family: STRAP, weight: 700, lineHeight: 1, maxSize: clamp(root.clientHeight * 0.13, 24, 130), gap: 0.24, fill: 0.92, upper: true });
   }
@@ -907,7 +916,7 @@ export default function ticker(root, ctx) {
     if (chorusStart) { segLeft = randi(0, 1); return 'studio'; }
     if (segLeft > 0 && !(line.isChorus && segKind === 'field')) { segLeft--; return segKind; }
     let k;
-    if (line.isChorus) k = pick(['studio', 'studio', 'stadium', 'stadium', 'social', 'split', 'paper', 'wxmap']);
+    if (line.isChorus) k = pick(['studio', 'studio', 'stadium', 'social', 'split', 'paper', 'wxmap']);
     else {
       if (!segDeck.length) segDeck = shuffle([...SEGS, 'studio', 'studio']);
       k = segDeck.pop();
