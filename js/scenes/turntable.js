@@ -124,6 +124,20 @@ css('sc-hifi', `
 .sc-hifi .sc-chat .ground, .sc-hifi .sc-chat .scraps, .sc-hifi .sc-chat .echo, .sc-hifi .sc-chat .mount, .sc-hifi .sc-chat .kk-tape { display: none !important; }
 .sc-hifi .phone::before { content: ''; position: absolute; left: 9%; right: 9%; top: 6%; bottom: 2%; border-radius: 40px; box-shadow: 0 30px 70px rgba(0,0,0,.55); }
 
+/* ---- the phone's map: walking directions, the line in a card over the dot ---- */
+.sc-hifi .hmap { position: absolute; inset: 0; z-index: 30; background: #141b28; opacity: 0; visibility: hidden; transition: opacity .35s ease, visibility 0s .35s; overflow: hidden; border-radius: inherit; }
+.sc-hifi .hmap.on { opacity: 1; visibility: visible; transition: opacity .35s ease; }
+.sc-hifi .hmap svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sc-hifi .hmap .sb { position: absolute; left: 0; right: 0; top: 0; height: 9%; display: flex; align-items: center; justify-content: space-between; padding: 0 10% 0 11%; font: 600 13px/1 'Inter', system-ui, sans-serif; color: #fff; z-index: 3; }
+.sc-hifi .hmap .sb i { width: 22px; height: 10px; border-radius: 3px; border: 1.5px solid rgba(255,255,255,.8); }
+.sc-hifi .hmap .card { position: absolute; left: 7%; right: 7%; z-index: 3; padding: 12px 14px; border-radius: 16px; background: rgba(22,26,34,.86); box-shadow: 0 10px 30px rgba(0,0,0,.45); color: #fff; --ghost: .38; --hero: #8ec5ff; }
+.sc-hifi .hmap .card::after { content: ''; position: absolute; left: 50%; bottom: -7px; width: 14px; height: 14px; margin-left: -7px; background: rgba(22,26,34,.86); transform: rotate(45deg); }
+.sc-hifi .hmap .card .t { position: relative; height: 92px; }
+.sc-hifi .hmap .sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; padding: 12px 18px 20px; background: #1f2633; border-radius: 18px 18px 0 0; color: #fff; font: 600 12px/1.3 'Inter', system-ui, sans-serif; }
+.sc-hifi .hmap .sheet b { display: block; font: 800 22px/1.1 'Inter', system-ui, sans-serif; color: #5ee08a; }
+.sc-hifi .hmap .sheet span { color: rgba(255,255,255,.62); }
+.sc-hifi .hmap .sheet::before { content: ''; position: absolute; left: 50%; top: 5px; width: 34px; height: 4px; margin-left: -17px; border-radius: 2px; background: rgba(255,255,255,.25); }
+
 /* ---- the cover, full bleed ---- */
 .sc-hifi .s-art .im { position: absolute; inset: -4%; background: var(--ac) center / cover no-repeat; transform-origin: 50% 50%; }
 .sc-hifi .s-art .scrim { position: absolute; inset: 0; z-index: 2; background: radial-gradient(ellipse 80% 70% at 50% 50%, rgba(0,0,0,.68), rgba(0,0,0,.5)); } /* dark enough for white type over the palest cover */
@@ -216,6 +230,108 @@ export default function turntable(root, ctx) {
   const C = (fn, ...a) => { try { return chat?.[fn]?.(...a); } catch (e) { console.error('[hifi chat]', e); } };
   loadScene('chat').then((f) => { if (!dead) chat = f(chatBox, ctx); });
 
+  // ---- the phone's other app: Maps, walking somewhere the song names ----
+  const hmap = el('div', 'hmap');
+  const MS = 'http://www.w3.org/2000/svg';
+  const mapSvg = svg('svg', {}, hmap);
+  const mapG = svg('g', {}, mapSvg);
+  const sb = el('div', 'sb', hmap); const sbT = el('span', null, sb); el('i', null, sb);
+  const mCard = el('div', 'card', hmap); const mText = el('div', 't', mCard);
+  const sheet = el('div', 'sheet', hmap); const shEta = el('b', null, sheet); const shTo = el('span', null, sheet);
+  let mapOn = false, mapSong = null, route = [], cum = [], walked = 0, camX = 0, camY = 0, camR = 0, mapW = 300, mapH = 600, dotG = null, aheadP = null;
+  function mapScreen() {
+    const sc = chatBox.querySelector('.screen');
+    if (sc && hmap.parentNode !== sc) sc.appendChild(hmap);
+    return sc;
+  }
+  // a grid of streets with a little wobble, blocks of buildings and the odd park, all made once per song
+  function buildMap() {
+    mapSong = ctx.song;
+    mapG.replaceChildren();
+    const rnd = (() => { let h = songBits(ctx).hash || 1; return () => ((h = (h * 1103515245 + 12345) >>> 0) / 4294967296); })();
+    const X = [], Y = [];
+    for (let i = 0; i < 16; i++) X.push(i * 130 + (rnd() - 0.5) * 30);
+    for (let j = 0; j < 22; j++) Y.push(j * 112 + (rnd() - 0.5) * 24);
+    const g = (tag, at, parent = mapG) => svg(tag, at, parent);
+    g('rect', { x: -200, y: -200, width: 2500, height: 2900, fill: '#141b28' });
+    for (let i = 0; i < X.length - 1; i++) for (let j = 0; j < Y.length - 1; j++) {
+      const wide = (k) => (k % 4 === 0 ? 11 : 7);
+      const x0 = X[i] + wide(i), x1 = X[i + 1] - wide(i + 1), y0 = Y[j] + wide(j), y1 = Y[j + 1] - wide(j + 1);
+      const r = rnd();
+      if (r < 0.07) { g('rect', { x: x0, y: y0, width: x1 - x0, height: y1 - y0, rx: 6, fill: '#183a33' }); continue; }
+      if (r < 0.1) { g('rect', { x: x0, y: y0, width: x1 - x0, height: y1 - y0, rx: 6, fill: '#173250' }); continue; }
+      // two or three buildings to a block
+      const n = 1 + Math.floor(rnd() * 3), cut = (x1 - x0) / n;
+      for (let k = 0; k < n; k++) g('rect', { x: x0 + k * cut + (k ? 2.5 : 0), y: y0, width: cut - (k < n - 1 ? 2.5 : 0) - (k ? 2.5 : 0), height: y1 - y0, rx: 4, fill: rnd() < 0.5 ? '#222c3d' : '#273246' });
+    }
+    // street names come from the song
+    const names = songPlaces(ctx, [songBits(ctx).title], 'street');
+    let ni = 0;
+    for (let j = 1; j < Y.length - 1; j += 2) { const t = g('text', { x: X[(j * 3) % 12 + 1] + 16, y: Y[j] + 4, fill: '#7d8799', 'font-size': 13, 'font-family': 'Inter, sans-serif', 'font-weight': 600 }); t.textContent = names[ni++ % names.length]; }
+    for (let i = 1; i < X.length - 1; i += 2) { const yy = Y[(i * 5) % 16 + 2]; const t = g('text', { x: X[i] + 4, y: yy, fill: '#7d8799', 'font-size': 13, 'font-family': 'Inter, sans-serif', 'font-weight': 600, transform: `rotate(90 ${X[i] + 4} ${yy})` }); t.textContent = names[ni++ % names.length]; }
+    // the walk: mostly onward, turning at corners now and then
+    let i = 7, j = 19, dir = [0, -1];
+    route = [[X[i], Y[j]]];
+    for (let k = 0; k < 60; k++) {
+      const len = 1 + Math.floor(rnd() * 3);
+      for (let m = 0; m < len; m++) {
+        const ni2 = i + dir[0], nj = j + dir[1];
+        if (ni2 < 1 || ni2 > X.length - 2 || nj < 1 || nj > Y.length - 2) { dir = dir[1] ? [i < X.length / 2 ? 1 : -1, 0] : [0, j < Y.length / 2 ? 1 : -1]; break; }
+        i = ni2; j = nj;
+      }
+      route.push([X[i], Y[j]]);
+      dir = dir[1] ? [rnd() < 0.5 ? 1 : -1, 0] : [0, rnd() < 0.75 ? -1 : 1];
+    }
+    cum = [0];
+    for (let k = 1; k < route.length; k++) cum.push(cum[k - 1] + Math.hypot(route[k][0] - route[k - 1][0], route[k][1] - route[k - 1][1]));
+    const d = 'M' + route.map((p) => p.map((v) => v.toFixed(1)).join(' ')).join(' L');
+    g('path', { d, fill: 'none', stroke: '#1b4d9e', 'stroke-width': 15, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+    aheadP = g('path', { d, fill: 'none', stroke: '#3d8bff', 'stroke-width': 9, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'stroke-dasharray': `0 ${cum[cum.length - 1]}` });
+    dotG = g('g', {});
+    g('circle', { r: 26, fill: 'rgba(61,139,255,.22)', class: 'halo' }, dotG);
+    g('circle', { r: 11, fill: '#3d8bff', stroke: '#fff', 'stroke-width': 4 }, dotG);
+    walked = 0;
+    const p0 = route[0]; camX = p0[0]; camY = p0[1]; camR = 0;
+    const b = songBits(ctx);
+    shTo.textContent = `Walking to ${b.title}`;
+  }
+  const at = (dist) => {
+    let k = 1; while (k < cum.length - 1 && cum[k] < dist) k++;
+    const a = route[k - 1], b = route[k], f = Math.min(1, (dist - cum[k - 1]) / ((cum[k] - cum[k - 1]) || 1));
+    return { x: a[0] + (b[0] - a[0]) * f, y: a[1] + (b[1] - a[1]) * f, ang: Math.atan2(b[1] - a[1], b[0] - a[0]) };
+  };
+  function drawMap(dt) {
+    if (!dotG) return;
+    if (!paused) walked = (walked + dt * 46) % (cum[cum.length - 1] - 10);
+    const p = at(walked);
+    // the camera keeps the dot low in the screen, heading up, easing round each corner
+    const want = (-90 - (p.ang * 180) / Math.PI);
+    let dr = ((want - camR + 540) % 360) - 180;
+    const e = reduce.matches ? 1 : Math.min(1, dt * 2.2);
+    camR += dr * e; camX += (p.x - camX) * Math.min(1, dt * 6); camY += (p.y - camY) * Math.min(1, dt * 6);
+    const z = mapW / 360;
+    mapG.setAttribute('transform', `translate(${(mapW / 2).toFixed(1)} ${(mapH * 0.66).toFixed(1)}) rotate(${camR.toFixed(2)}) scale(${z.toFixed(3)}) translate(${(-camX).toFixed(1)} ${(-camY).toFixed(1)})`);
+    dotG.setAttribute('transform', `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`);
+    const total = cum[cum.length - 1];
+    aheadP.setAttribute('stroke-dasharray', `0 ${walked.toFixed(1)} ${total} 0`);
+    const left = Math.max(1, Math.round((total - walked) / 46 / 60));
+    shEta.textContent = `${left} min`;
+  }
+  function showMap(l) {
+    const sc = mapScreen();
+    if (!sc) return false;
+    if (mapSong !== ctx.song) buildMap();
+    mapW = sc.clientWidth || 260; mapH = sc.clientHeight || 560;
+    mapSvg.setAttribute('viewBox', `0 0 ${mapW} ${mapH}`);
+    mCard.style.bottom = (mapH * 0.34 + 30) + 'px';
+    sbT.textContent = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).replace(/\s?[AP]M/i, '');
+    hmap.classList.add('on'); mapOn = true;
+    lyrNow = lyric(mText, l, { family: F, weight: 700, lineHeight: 1.12, mix: false, entrance: 'rise', fill: 0.98, cap: 34, maxSize: 34, gap: 0.24 });
+    drawMap(0);
+    return true;
+  }
+  const hideMap = () => { hmap.classList.remove('on'); mapOn = false; };
+
   // ---- the cover ----
   const sArt = mkSet('art');
   const artIm = el('div', 'im', sArt);
@@ -276,7 +392,53 @@ export default function turntable(root, ctx) {
     place(phHold, sP, (VW - 300 * sP) / 2, (VH - 600 * sP) / 2);
   }
 
-  // ---- the cut: the next piece fades up over the last with a small push-in ----
+  // ---- the cut: things turn into each other ----
+  // Each pair of pieces shares a shape. The volume knob grows into the record; the record's label (the
+  // cover) opens out into the full cover or shrinks into the little cover on the sleeve; the receiver's
+  // display, the sleeve, the phone and the cover are all rectangles and hand over to one another. The
+  // incoming piece starts exactly where and as the outgoing shape was, then grows to fill the screen,
+  // while the old piece zooms on through that shape and fades. Pairs with no shared shape crossfade.
+  const sleeveCover = () => jacket.querySelector('.ft s');
+  const ANCH = {
+    ring: { vfd: () => platter, art: () => label, sleeve: () => label },
+    vfd: { ring: () => knob, sleeve: () => scr, phone: () => scr, art: () => scr },
+    sleeve: { ring: sleeveCover, vfd: () => sleeve, phone: () => sleeve, art: sleeveCover },
+    phone: { vfd: () => phoneEl, sleeve: () => phoneEl, art: () => phoneEl },
+    art: { ring: () => artIm, vfd: () => artIm, sleeve: () => artIm, phone: () => artIm },
+  };
+  const MORPH = 760, EASE = 'cubic-bezier(.65,0,.2,1)';
+  function morph(from, to, inc, out) {
+    const ao = ANCH[from]?.[to]?.(), ai = ANCH[to]?.[from]?.();
+    if (!ao || !ai) return false;
+    const R = root.getBoundingClientRect();
+    const rel = (e) => { const r = e.getBoundingClientRect(); return { x: r.left - R.left, y: r.top - R.top, w: r.width, h: r.height }; };
+    const a = rel(ao), b = rel(ai);
+    if (a.w < 4 || b.w < 4) return false;
+    const radius = (e, r) => { const v = getComputedStyle(e).borderTopLeftRadius; return v.endsWith('%') ? (Math.min(r.w, r.h) * parseFloat(v)) / 100 : (parseFloat(v) || 0) * (r.w / (e.offsetWidth || r.w)); };
+    const cx = (r) => r.x + r.w / 2, cy = (r) => r.y + r.h / 2;
+    // incoming: its anchor laid over the outgoing one (same centre, same area)
+    const si = Math.sqrt((a.w * a.h) / (b.w * b.h));
+    const tx = cx(a) - si * cx(b), ty = cy(a) - si * cy(b);
+    // ...clipped to the outgoing shape, in its own (untransformed) coordinates
+    const W = R.width, H = R.height, ra = radius(ao, a), rb = radius(ai, b);
+    const c = { x: (a.x - tx) / si, y: (a.y - ty) / si, w: a.w / si, h: a.h / si };
+    const clip0 = `inset(${c.y.toFixed(1)}px ${(W - c.x - c.w).toFixed(1)}px ${(H - c.y - c.h).toFixed(1)}px ${c.x.toFixed(1)}px round ${(ra / si).toFixed(1)}px)`;
+    const clip1 = `inset(0px 0px 0px 0px round 0px)`;
+    inc.style.transformOrigin = out.style.transformOrigin = '0 0';
+    inc.animate([
+      { transform: `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(${si.toFixed(4)})`, clipPath: clip0 },
+      { transform: 'none', clipPath: clip1 },
+    ], { duration: MORPH, easing: EASE });
+    // outgoing: zooms on through its shape, so it seems to become the new piece
+    const so = 1 / si;
+    out.animate([
+      { transform: 'none', opacity: 1 },
+      { opacity: 1, offset: 0.55 },
+      { transform: `translate(${(cx(b) - so * cx(a)).toFixed(1)}px, ${(cy(b) - so * cy(a)).toFixed(1)}px) scale(${so.toFixed(4)})`, opacity: 0 },
+    ], { duration: MORPH, easing: EASE });
+    void rb;
+    return true;
+  }
   let goingT = 0;
   function cut(to) {
     const from = where;
@@ -286,15 +448,19 @@ export default function turntable(root, ctx) {
     if (from === to) return;
     const inc = SETS[to], out = from && SETS[from];
     clearTimeout(goingT);
-    Object.values(SETS).forEach((s) => { if (s !== inc && s !== out) s.classList.remove('on', 'going'); });
+    Object.values(SETS).forEach((s) => { if (s !== inc && s !== out) s.classList.remove('on', 'going'); s.getAnimations().forEach((x) => x.cancel()); });
     if (out) { out.classList.remove('on'); out.classList.add('going'); root.dataset.cutting = '1'; }
     inc.classList.remove('going'); inc.classList.add('on');
+    let ms = CUT;
     if (!reduce.matches && out) {
-      inc.animate([{ opacity: 0 }, { opacity: 1 }], { duration: CUT, easing: 'cubic-bezier(.3,0,.2,1)' });
-      const h = inc.querySelector('.hold, .rx, .im');
-      h?.animate([{ scale: 1.06 }, { scale: 1 }], { duration: CUT + 180, easing: 'cubic-bezier(.2,.8,.2,1)' });
+      if (morph(from, to, inc, out)) ms = MORPH;
+      else {
+        inc.animate([{ opacity: 0 }, { opacity: 1 }], { duration: CUT, easing: 'cubic-bezier(.3,0,.2,1)' });
+        const h = inc.querySelector('.hold, .rx, .im');
+        h?.animate([{ scale: 1.06 }, { scale: 1 }], { duration: CUT + 180, easing: 'cubic-bezier(.2,.8,.2,1)' });
+      }
     }
-    goingT = setTimeout(() => { out?.classList.remove('going'); delete root.dataset.cutting; if (from && from !== where) leave(from); }, reduce.matches ? 0 : CUT + 40);
+    goingT = setTimeout(() => { out?.classList.remove('going'); delete root.dataset.cutting; if (from && from !== where) leave(from); }, reduce.matches ? 0 : ms + 40);
   }
   // a piece out of shot is emptied, so coming back it never shows an old line
   function leave(w) {
@@ -423,7 +589,7 @@ export default function turntable(root, ctx) {
     else if (w === 'vfd') setVfd(l);
     else if (w === 'sleeve') setSleeve(l);
     else if (w === 'art') setArt(l);
-    else C('onLine', l);
+    else if (!(!TALK.test(l.text) && chance(0.75) && showMap(l))) { hideMap(); C('onLine', l); }
     cut(w);
     where = lastWhere = w;
     prevText = l.text; prevDur = l.duration || 9999; prevChorus = !!l.isChorus;
@@ -451,7 +617,7 @@ export default function turntable(root, ctx) {
     onWord(wd) {
       const { index } = wd;
       if (where === 'ring' && ringSpans.length) ringWord(index);
-      else if (where === 'phone') C('onWord', wd);
+      else if (where === 'phone' && !mapOn) C('onWord', wd);
       else lyrNow?.light(index);
     },
     onBeat(b) {
@@ -470,6 +636,7 @@ export default function turntable(root, ctx) {
       if (!playing && !paused) { playing = true; root.classList.add('playing'); }
       t0 += d;
       if (reduce.matches) return;
+      if (where === 'phone' && mapOn) drawMap(d);
       if (where === 'ring') { recDeg = (recDeg + d * 198) % 360; rec.style.transform = `rotate(${recDeg.toFixed(2)}deg)`; } // 33⅓ rpm
       if (where === 'vfd') {
         const e = playing ? (beat?.energy ?? 0.5) : 0;
