@@ -170,3 +170,15 @@ Breaking News runs and one Night Train run at 500×900 when the browser crashed 
 3. Night Train's camera is mid-move in some samples, so a board or sign is briefly cut at the edge.
 4. Back in '99 opens on a wide desk for the intro of some songs, with the monitor small and nothing to read yet.
 5. The "before" and "after" audits used slightly different measuring (the after counts a line's box as its words, not their holder), so compare the per-scene percentages loosely.
+
+## Round 3: intentional text, held words, morphs, map, fridge
+
+| Change | Commit |
+|---|---|
+| Held words: drawn-out words get more time; while held, the word swells a little and a bar fills under it for exactly as long as it's sung | Held words show how long they're sung |
+| Every name and message comes from the song (title, artist, album, words, lines): chat contacts and messages, '99 screen names, windows and emails, news headlines and handles, train posters and line, corkboard clippings, desk memos, radio stations. Rude words and ad-libs never become names; the playlist's album name wins over the store's guess | Every name and message comes from the song |
+| Back in '99: pager cut; windows come off a shuffled deck so none repeats until every kind has had a turn; the error pile only on the first chorus line | Back in '99: cut the pager, stop repeating itself |
+| Hi-Fi: shape-morph cuts (knob → record, label ↔ cover, label → sleeve's little cover, rectangle ↔ rectangle) and a walking map on the phone (song-named streets, walking to the title) | Hi-Fi: pieces turn into each other, and the phone walks a map |
+| Fridge: magnets start jumbled and slide into the line as it's sung; chorus = magnets → door opens on a tidy fridge, the drawer slides out with the line on an angled note → drawer shuts, the line on eggs that turn round word by word. Drawing, menu, freezer tub, leftovers and floating food cut | Fridge: rearranging magnets, then open up: drawer, then eggs |
+
+Audit (Hi-Fi, At Home, Back in '99 × songs 2 and 4 × 1440×900 and 500×900): 19 failing samples of about 200 (10%), no console errors. At Home is down from 17% to 11%; the rest are mid-cut frames and the group chat's bubble fade-in.
