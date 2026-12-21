@@ -153,7 +153,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .to-connect::after { content: ''; display: inline-block; width: .5em; height: .5em; margin-left: .45em; border-right: 2.5px solid currentColor; border-bottom: 2.5px solid currentColor; rotate: 45deg; translate: 0 -.2em; }
 
 /* what's in the jukebox: names on a counter-ramp */
-.teaser { position: absolute; right: 3%; bottom: 3%; z-index: 5; width: min(400px, 27%); rotate: 2deg; text-align: right; }
+.teaser { position: absolute; right: 3%; bottom: 3%; z-index: 5; width: min(400px, 27%); rotate: 2deg; text-align: right;
+  background: var(--paper); padding: 14px 16px 12px; border-radius: 4px; box-shadow: 0 2px 0 rgba(0,0,0,.06), 0 10px 24px rgba(0,0,0,.14); } /* a pasted card, so the list reads off the pink stripe */
 .teaser h2 { margin: 0; font: 800 22px/1 var(--display); text-transform: uppercase; letter-spacing: .03em; }
 .teaser-count { margin: 4px 0 8px; font: 500 12px var(--mono); color: var(--ink-2); }
 .teaser-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px 14px; }
@@ -414,6 +415,10 @@ body.idle:not(.preview):not(.wall) .remote:not(:where(#scene *)):not(.hidden):no
 .menu-item:hover { background: var(--paper-2); }
 .menu-item.confirm { background: var(--mag); color: var(--ink); }
 .menu-item.phone-only { display: none; }
+/* on a phone the toolbar has no room for Use my Spotify: it heads the menu, in the accent */
+.menu-item.menu-cta { background: var(--mag); color: #fff; font-weight: 700; border-radius: 10px; margin-bottom: 6px; }
+.menu-item.menu-cta .ic { stroke: #fff; }
+.menu-item.menu-cta:hover, .menu-item.menu-cta:focus-visible { background: var(--mag-ink); color: #fff; }
 .rm-menu kbd { background: var(--paper-2); color: var(--ink-2); box-shadow: none; }
 kbd {
   display: inline-block; min-width: 22px; padding: 1px 6px; text-align: center;
