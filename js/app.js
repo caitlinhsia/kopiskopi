@@ -225,7 +225,9 @@ function nowPlayingGo() {
   };
   npTimer = requestAnimationFrame(tick);
 }
+let npCount = 0;
 function nowPlaying(track) {
+  if (npCount++) document.dispatchEvent(new Event('kk-song')); // a change of song (not the first one)
   const c = $('np-card');
   c.querySelector('b').textContent = track.name;
   c.querySelector('span').textContent = track.artists;
@@ -853,6 +855,9 @@ function demoHelpers() {
     // give people a few seconds to read it before a stray move or key takes it away
     setTimeout(() => ['keydown', 'pointerdown'].forEach((ev) => addEventListener(ev, first, true)), 2500);
     st.querySelector('.sticker-x').addEventListener('click', gone);
+    // and it never sits over the scene for long: gone after 20s, or at the first change of song
+    setTimeout(gone, 20000);
+    document.addEventListener('kk-song', gone, { once: true });
   }
 
   // first visit only: the keys, for five seconds
