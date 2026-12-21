@@ -217,7 +217,7 @@ function nowPlayingGo() {
   let shown = 0, last = 0;
   const tick = (now) => {
     if (!c.classList.contains('in')) c.classList.add('in');
-    if (last) shown += Math.min(50, now - last);
+    if (last) shown += Math.min(250, now - last); // a slow frame still counts, just not a frozen one
     last = now;
     if (shown < 1500) return void (npTimer = requestAnimationFrame(tick));
     c.classList.add('leaving');
