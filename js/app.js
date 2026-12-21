@@ -175,6 +175,7 @@ async function loadTrack(track, lrcOverride, found) {
   watchChip();
   document.title = `${track.name} · ${track.artists}`;
   if (track.artUrl) { $('meta-art').crossOrigin = 'anonymous'; $('meta-art').src = track.artUrl; }
+  if (state.mode === 'demo' && !PREVIEW) nowPlaying(track);
 
   if (state.shuffle && state.mode) await setScene(randomScene());
 
@@ -202,6 +203,39 @@ async function loadTrack(track, lrcOverride, found) {
   setNote(notes[lyr.kind] || '');
   engine.setLyrics(prepareLines(lines, track.durationMs));
   buildScrub(lines, track.durationMs);
+  nowPlayingGo();
+}
+
+/* ---------- demo: every song opens with a pasted "now playing" card, and the chip flips over ---------- */
+let npTimer, npWait = false;
+// the card comes in once the scene is built and running (building it can hold the page up a moment), stays a beat, then peels off
+function nowPlayingGo() {
+  if (!npWait) return;
+  npWait = false;
+  const c = $('np-card');
+  // timed in frames actually drawn, so a page still busy building doesn't eat the card's moment
+  let shown = 0, last = 0;
+  const tick = (now) => {
+    if (!c.classList.contains('in')) c.classList.add('in');
+    if (last) shown += Math.min(50, now - last);
+    last = now;
+    if (shown < 1500) return void (npTimer = requestAnimationFrame(tick));
+    c.classList.add('leaving');
+    npTimer = setTimeout(() => c.classList.add('hidden'), 600);
+  };
+  npTimer = requestAnimationFrame(tick);
+}
+function nowPlaying(track) {
+  const c = $('np-card');
+  c.querySelector('b').textContent = track.name;
+  c.querySelector('span').textContent = track.artists;
+  const img = c.querySelector('img');
+  if (track.artUrl) img.src = track.artUrl; else img.removeAttribute('src');
+  c.classList.remove('hidden', 'leaving', 'in');
+  clearTimeout(npTimer); cancelAnimationFrame(npTimer);
+  npWait = true;
+  const m = $('meta');
+  m.classList.remove('flip'); void m.offsetWidth; m.classList.add('flip');
 }
 
 /* ---------- demo scrubber: where we are in the song, a tick per line, click to jump ---------- */
