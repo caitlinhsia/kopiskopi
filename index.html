@@ -117,9 +117,19 @@
     <div><b id="track-name"></b><span id="track-artist"></span><span id="track-note" class="note"></span></div>
   </div>
   <div id="status" class="status hidden" role="status" aria-live="polite"></div>
+  <!-- demo only: no audio here, and how to get it -->
+  <aside id="demo-sticker" class="demo-sticker hidden" aria-label="About the demo">
+    <b>No sound in the demo</b>
+    <p>Play this song in Spotify, then press <em>Use my Spotify</em>.</p>
+    <button type="button" class="sticker-x" aria-label="Dismiss">×</button>
+  </aside>
+  <div id="key-hint" class="key-hint hidden" aria-hidden="true"><span><kbd>S</kbd> scenes</span><span><kbd>N</kbd><kbd>P</kbd> next / prev</span><span><kbd>Space</kbd> pause</span><span><kbd>M</kbd> mashup</span></div>
 
   <!-- Remote: a little jukebox selector. Tap the card for the jukebox, arrows step through scenes. -->
   <div id="controls" class="remote hidden" role="toolbar" aria-label="Scene controls">
+    <div id="scrub" class="scrub hidden" role="slider" tabindex="0" aria-label="Song position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="0:00">
+      <div class="scrub-marks"></div><div class="scrub-fill"></div>
+    </div>
     <div class="selector">
       <button type="button" data-action="prev" class="sel-arrow" aria-label="Previous scene (P)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6"/></svg></button>
       <button type="button" data-action="picker" class="sel-card" aria-haspopup="dialog" aria-label="Choose a scene (S)">

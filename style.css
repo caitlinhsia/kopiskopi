@@ -530,3 +530,43 @@ body.preview { cursor: default; }
 body.wall .remote:not(:where(#scene *)), body.wall .status.soft { display: none !important; }
 body.wall .meta { pointer-events: none; }
 .rm-menu .speed .sync-row button[aria-pressed='true'] { background: var(--mag); color: var(--ink); }
+
+/* ---------- demo scrubber: the remote's teal edge becomes the song, a tick per line ---------- */
+.scrub { position: absolute; left: 0; right: 0; top: -4px; height: 4px; z-index: 1; cursor: pointer; touch-action: none; background: rgba(20, 163, 160, .38); }
+.scrub::before { content: ''; position: absolute; left: 0; right: 0; top: -9px; bottom: -6px; } /* a fatter target than it looks */
+.scrub-fill { position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--p, 0) * 100%); background: var(--teal); }
+.scrub-fill::after { content: ''; position: absolute; right: -5px; top: 50%; width: 10px; height: 10px; translate: 0 -50%; border-radius: 50%; background: var(--paper); box-shadow: 0 0 0 2px var(--teal); opacity: 0; transition: opacity .15s; }
+.scrub:hover .scrub-fill::after, .scrub:focus-visible .scrub-fill::after { opacity: 1; }
+.scrub-marks i { position: absolute; top: 0; bottom: 0; width: 1px; background: rgba(17, 16, 20, .55); }
+.scrub:hover { height: 6px; top: -6px; }
+.scrub:focus-visible { outline: 2px solid var(--mag); outline-offset: 3px; }
+.remote:not(:where(#scene *)):has(.scrub:not(.hidden))::before { opacity: 0; }
+
+/* ---------- demo sticker: pasted in the corner until the first tap or key ---------- */
+.demo-sticker {
+  position: fixed; right: 18px; top: 18px; z-index: 8; max-width: 250px; padding: 14px 34px 13px 16px; rotate: 2deg;
+  background: var(--paper); color: var(--ink); font: 500 13.5px/1.35 var(--text);
+  box-shadow: 0 16px 30px -16px rgba(0, 0, 0, .8);
+  animation: sticker-in .5s cubic-bezier(.16, 1, .3, 1) both .6s;
+}
+.demo-sticker::before { content: ''; position: absolute; left: 50%; top: -9px; width: 64px; height: 18px; translate: -50% 0; rotate: -4deg; background: rgba(232, 51, 124, .82); }
+.demo-sticker b { display: block; font: 800 20px/1 var(--display); text-transform: uppercase; letter-spacing: .01em; margin-bottom: 5px; }
+.demo-sticker p { margin: 0; }
+.demo-sticker em { font-style: normal; font-weight: 700; color: var(--mag-ink); }
+.sticker-x { position: absolute; right: 2px; top: 2px; width: 32px; height: 32px; border: 0; background: none; color: var(--ink); font: 400 22px/1 var(--text); cursor: pointer; }
+.sticker-x:hover { color: var(--mag-ink); }
+.sticker-x:focus-visible { outline: 2px solid var(--mag); outline-offset: -4px; }
+.demo-sticker.leaving { animation: sticker-out .35s ease-in both; }
+@keyframes sticker-in { from { opacity: 0; translate: 0 -14px; rotate: 6deg; } }
+@keyframes sticker-out { to { opacity: 0; translate: 0 -10px; } }
+
+/* ---------- first-visit keys ---------- */
+.key-hint {
+  position: fixed; left: 50%; bottom: calc(var(--remote-h, 52px) + 30px); z-index: 7; translate: -50% 0; rotate: -1deg;
+  display: flex; gap: 16px; padding: 9px 16px; background: var(--ink); color: var(--paper); font: 500 13px/1 var(--text); white-space: nowrap;
+  box-shadow: 0 14px 26px -14px rgba(0, 0, 0, .8); animation: sticker-in .45s cubic-bezier(.16, 1, .3, 1) both 1.2s;
+}
+.key-hint kbd { display: inline-block; min-width: 1.6em; padding: 3px 5px; margin-right: 4px; border-radius: 3px; background: var(--paper); color: var(--ink); font: 700 11px/1 var(--mono); text-align: center; }
+.key-hint.leaving { animation: sticker-out .5s ease-in both; }
+@media (max-width: 640px) { .demo-sticker { right: 10px; top: 10px; max-width: 210px; font-size: 12.5px; } }
+@media (prefers-reduced-motion: reduce) { .demo-sticker, .key-hint, .demo-sticker.leaving, .key-hint.leaving { animation-duration: .01s; } }

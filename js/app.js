@@ -89,6 +89,7 @@ function loop() {
     else playSong(demo.i + 1);
   }
   engine.frame(pos - state.offsetMs, playing);
+  if (state.mode === 'demo') drawScrub(pos);
 }
 
 /* ---------- ui bits ---------- */
@@ -200,6 +201,36 @@ async function loadTrack(track, lrcOverride, found) {
   setStatus(lyr.kind === 'none' ? 'Couldn’t find lyrics for this song.' : lyr.kind === 'instrumental' ? 'This one’s instrumental.' : '');
   setNote(notes[lyr.kind] || '');
   engine.setLyrics(prepareLines(lines, track.durationMs));
+  buildScrub(lines, track.durationMs);
+}
+
+/* ---------- demo scrubber: where we are in the song, a tick per line, click to jump ---------- */
+const fmtTime = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+function buildScrub(lines, dur) {
+  const sc = $('scrub');
+  sc.classList.toggle('hidden', state.mode !== 'demo' || !dur);
+  if (state.mode !== 'demo' || !dur) return;
+  const marks = sc.querySelector('.scrub-marks');
+  marks.textContent = '';
+  for (const l of lines) {
+    if (!l.text?.trim()) continue;
+    const i = document.createElement('i');
+    i.style.left = `${(100 * l.time) / dur}%`;
+    marks.append(i);
+  }
+}
+function seekTo(ms) {
+  if (state.mode !== 'demo' || !state.track) return;
+  const dur = state.track.durationMs;
+  state.clock = { baseMs: Math.max(0, Math.min(dur - 500, ms)), at: performance.now(), playing: state.clock.playing };
+}
+function drawScrub(pos) {
+  const sc = $('scrub');
+  if (sc.classList.contains('hidden')) return;
+  const dur = state.track.durationMs, f = Math.max(0, Math.min(1, pos / dur));
+  sc.style.setProperty('--p', f.toFixed(4));
+  const pct = Math.round(f * 100);
+  if (sc.getAttribute('aria-valuenow') !== String(pct)) { sc.setAttribute('aria-valuenow', String(pct)); sc.setAttribute('aria-valuetext', `${fmtTime(pos)} of ${fmtTime(dur)}`); }
 }
 
 async function poll() {
@@ -711,15 +742,62 @@ async function playSong(i, startMs) {
   loadSong(demo.i + 1); // warm the next one up
 }
 
+function demoHelpers() {
+  // the scrubber: click or drag along it, or arrow keys when it has focus
+  const sc = $('scrub');
+  const at = (e) => { const r = sc.getBoundingClientRect(); return ((e.clientX - r.left) / r.width) * state.track.durationMs; };
+  sc.addEventListener('pointerdown', (e) => {
+    if (!state.track) return;
+    e.preventDefault(); e.stopPropagation();
+    sc.setPointerCapture(e.pointerId);
+    seekTo(at(e));
+    const move = (ev) => seekTo(at(ev));
+    sc.addEventListener('pointermove', move);
+    sc.addEventListener('pointerup', () => sc.removeEventListener('pointermove', move), { once: true });
+  });
+  sc.addEventListener('keydown', (e) => {
+    const step = { ArrowLeft: -5000, ArrowRight: 5000, ArrowDown: -5000, ArrowUp: 5000, PageDown: -15000, PageUp: 15000 }[e.key];
+    if (e.key === 'Home') seekTo(0); else if (e.key === 'End') seekTo(state.track.durationMs);
+    else if (step) seekTo(positionMs() + step); else return;
+    e.preventDefault(); e.stopPropagation();
+  });
+
+  // the no-sound sticker stays until the first interaction (or ×)
+  const st = $('demo-sticker');
+  let seen = false;
+  try { seen = !!sessionStorage.getItem('kk_sticker_gone'); } catch {}
+  if (!seen) {
+    st.classList.remove('hidden');
+    const gone = () => {
+      if (st.classList.contains('hidden')) return;
+      st.classList.add('leaving');
+      setTimeout(() => st.classList.add('hidden'), 350);
+      try { sessionStorage.setItem('kk_sticker_gone', '1'); } catch {}
+      ['keydown', 'pointerdown'].forEach((ev) => removeEventListener(ev, first, true));
+    };
+    const first = (e) => { if (e.target.closest?.('#demo-sticker') && !e.target.closest('.sticker-x')) return; setTimeout(gone, 0); };
+    // give people a few seconds to read it before a stray move or key takes it away
+    setTimeout(() => ['keydown', 'pointerdown'].forEach((ev) => addEventListener(ev, first, true)), 2500);
+    st.querySelector('.sticker-x').addEventListener('click', gone);
+  }
+
+  // first visit only: the keys, for five seconds
+  let hinted = true;
+  try { hinted = !!localStorage.getItem('kk_hint'); localStorage.setItem('kk_hint', '1'); } catch {}
+  if (!hinted && matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    const h = $('key-hint');
+    h.classList.remove('hidden');
+    setTimeout(() => h.classList.add('leaving'), 5000);
+    setTimeout(() => h.classList.add('hidden'), 5600);
+  }
+}
+
 async function startDemo(sceneId) {
   if (sceneById(sceneId)?.ready) state.sceneId = sceneId;
   await showStage('demo');
   const song = params.has('song') ? Number(params.get('song')) : PREVIEW ? Math.floor(Math.random() * PLAYLIST.length) : 0;
   await playSong(song, params.has('t') && !PREVIEW ? Number(params.get('t')) * 1000 : undefined);
-  if (!PREVIEW && !sessionStorage.getItem('kk_demo_told')) {
-    sessionStorage.setItem('kk_demo_told', '1');
-    setStatus('The demo plays without sound. Put the song on yourself, or use your Spotify.');
-  }
+  if (!PREVIEW) demoHelpers();
   if (PREVIEW) {
     addEventListener('message', (e) => { if (e.origin === location.origin && 'kkSleep' in (e.data || {})) sleeping = e.data.kkSleep; });
     let i = 0;
