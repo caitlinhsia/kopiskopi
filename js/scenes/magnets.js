@@ -587,7 +587,7 @@ export default function magnets(root, ctx) {
     it.style.height = (listItems.length ? 56 : 72) + '%';
     listItems.push(it);
     it.style.color = pick(['#23306a', '#1a1a1a', '#6a1d6e', '#1d5a2e']);
-    lyr = lyric(tx, l, { entrance: 'blur', family: fam, weight: 400, lineHeight: 1.05, maxSize: 90, gap: 0.24, fill: 0.96, hero: false });
+    lyr = lyric(tx, l, { entrance: 'blur', family: fam, weight: 400, lineHeight: 1.15, maxSize: 90, gap: 0.24, fill: 0.96, hero: false });
     if (said >= 0) lyr.light(said);
     look(rectOf(pad), 0.08, 3.4);
   }
@@ -634,7 +634,7 @@ export default function magnets(root, ctx) {
     const box = el('div', null, order);
     Object.assign(box.style, { position: 'absolute', inset: '0 3%', display: 'flex', flexWrap: 'wrap', alignContent: 'center' });
     take = p;
-    lyr = lyric(box, l, { entrance: 'slide', family: pick(["'Alfa Slab One', serif", "'Oswald', sans-serif"]), weight: 500, lineHeight: 1.05, maxSize: 90, gap: 0.34, fill: 0.86, upper: chance(0.4) });
+    lyr = lyric(box, l, { entrance: 'slide', family: pick(["'Alfa Slab One', serif", "'Oswald', sans-serif"]), weight: 500, lineHeight: 1.15, maxSize: 90, gap: 0.34, fill: 0.86, upper: chance(0.4) });
     if (said >= 0) lyr.light(said);
     const path = ring.querySelector('path');
     if (still.matches) path.style.strokeDashoffset = 0;
@@ -656,7 +656,7 @@ export default function magnets(root, ctx) {
     tub.style.setProperty('--tub', bg); tub.style.setProperty('--tubink', ink);
     el('small', null, tub, flavour);
     const lbl = el('div', 'lbl', tub);
-    lyr = lyric(lbl, l, { entrance: 'rise', family: fam, weight: fam.includes('Fredoka') ? 700 : 400, lineHeight: 1.05, maxSize: 70, gap: 0.24, fill: 0.95, hero: false });
+    lyr = lyric(lbl, l, { entrance: 'rise', family: fam, weight: fam.includes('Fredoka') ? 700 : 400, lineHeight: 1.18, maxSize: 70, gap: 0.24, fill: 0.95, hero: false });
     if (said >= 0) lyr.light(said);
     // then close in on the tub itself: the freezer alone is too wide to read the label from
     look(rectOf(tub), 0.14, 2.8);
@@ -675,7 +675,7 @@ export default function magnets(root, ctx) {
     tb.style.setProperty('--food', pick(['#d88a3a', '#c4422a', '#e8c25a', '#7aa84a']));
     const tape = el('div', 'tape', tb);
     leftover = tb;
-    lyr = lyric(tape, l, { entrance: false, family: "'Permanent Marker', cursive", weight: 400, lineHeight: 1.05, maxSize: 70, gap: 0.24, fill: 0.92, upper: chance(0.5), hero: false });
+    lyr = lyric(tape, l, { entrance: false, family: "'Permanent Marker', cursive", weight: 400, lineHeight: 1.22, maxSize: 70, gap: 0.24, fill: 0.92, upper: chance(0.5), hero: false });
     if (said >= 0) lyr.light(said);
     if (!still.matches) {
       // the hand pulls the tub forward off the shelf

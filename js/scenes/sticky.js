@@ -691,7 +691,7 @@ export default function sticky(root, ctx) {
     // the board is drawn scaled; the screen-size cap on lyrics is about what you see, so it's set in board units
     const { W: vw, H: vh } = view();
     const boardCap = (Math.min(vw, vh) * 0.075) / Math.max(0.2, baseScale());
-    const base = { family: it.hand.fam, weight: it.hand.w, lineHeight: it.hand.lh, upper: !!it.hand.upper, maxSize: it.lensy ? 120 : 150, fill: rand(0.84, 0.94), cap: boardCap };
+    const base = { family: it.hand.fam, weight: it.hand.w, lineHeight: Math.max(it.hand.lh || 1, 1.14), upper: !!it.hand.upper, maxSize: it.lensy ? 120 : 150, fill: rand(0.84, 0.94), cap: boardCap };
     // the line goes on the card at once; when its font arrives the line is set again in it (never a blank card waiting for a font)
     const fam = tr ? treatOpts(tr).family : it.hand.fam, wgt = tr ? treatOpts(tr).weight : it.hand.w;
     const build = () => {

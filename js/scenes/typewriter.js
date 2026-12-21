@@ -47,7 +47,7 @@ css('typewriter', `
 .sc-typewriter .paper .holes { position: absolute; left: 14px; top: 0; bottom: 0; width: 18px; background: radial-gradient(circle 7px at 9px 50%, #2e1d12 6px, transparent 7.5px) 0 0 / 18px 160px repeat-y; opacity: .9; }
 .sc-typewriter .paper .ring { position: absolute; width: 150px; height: 150px; border-radius: 50%; border: 9px solid rgba(120,70,30,.13); border-left-color: rgba(120,70,30,.05); filter: blur(.6px); }
 .sc-typewriter .row { height: var(--lh); white-space: pre; font: var(--fw) var(--fs)/var(--lh) var(--ff); position: relative; }
-.sc-typewriter .row { transition: opacity .5s; } .sc-typewriter .row.past { opacity: .38; }
+.sc-typewriter .row { transition: opacity .5s; } .sc-typewriter .row.past { opacity: .2; }
 .sc-typewriter .hdr { white-space: pre; font: var(--fw) calc(var(--fs) * .78)/1 var(--ff); color: #6b6258; letter-spacing: .08em; text-transform: uppercase; margin-bottom: calc(var(--lh) * .9); padding-bottom: 10px; border-bottom: 2px solid rgba(0,0,0,.18); width: calc(var(--cw) * 22); }
 .sc-typewriter .ch { display: inline-block; width: var(--cw); text-align: center; position: relative; }
 .sc-typewriter .ch.red { color: #b3201c; }
