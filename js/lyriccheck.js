@@ -42,13 +42,13 @@ export function coveredBy(e, x, y) {
 export function lyricEls(root, line) {
   const want = letters(line.text);
   if (want.length < 2) return [];
-  const els = [...root.querySelectorAll('.kk-lyric')].filter((e) => {
+  const els = [...root.querySelectorAll('.kk-lyric, .kk-say')].filter((e) => {
     const t = letters(e.textContent).replace(/_/g, '');
     return t.length >= 2 && (want.includes(t.slice(0, 12)) || t.includes(want.slice(0, 12)));
   });
-  // some scenes set the words in other ways (text on a path, split-flap cells): find the
-  // smallest elements that hold the start of the line
-  if (!els.length) {
+  // some scenes set the words in other ways (text on a path, split-flap cells, chat bubbles): also find the
+  // smallest elements that hold the start of the line (a hidden copy elsewhere mustn't hide a shown one)
+  {
     const key = want.slice(0, Math.min(12, want.length));
     const hold = (e) => letters(e.textContent).includes(key);
     if (hold(root)) {
@@ -58,7 +58,7 @@ export function lyricEls(root, line) {
         if (!next.length) break;
         layer = next;
       }
-      els.push(...layer.filter((e) => e !== root));
+      for (const e of layer) if (e !== root && !els.includes(e)) els.push(e);
     }
   }
   return els;

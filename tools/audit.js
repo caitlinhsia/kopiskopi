@@ -69,15 +69,18 @@ async function sample() {
   const VW = innerWidth, VH = innerHeight;
   const area = (r) => Math.max(0, Math.min(r.right, VW) - Math.max(r.left, 0)) * Math.max(0, Math.min(r.bottom, VH) - Math.max(r.top, 0));
   const shotEl = root.querySelector('[data-shot]');
-  const out = { pos: A.pos, idx: A.idx, text: A.text, time: A.time, duration: A.duration, gap: A.isGap || !A.text, shot: shotEl?.dataset.shot || '' };
+  const out = { pos: A.pos, idx: A.idx, text: A.text, time: A.time, duration: A.duration, gap: A.isGap || !A.text, shot: shotEl?.dataset.shot || '', cutting: !!root.querySelector('[data-cutting], .set.going') };
   // props (Hi-Fi marks its components with data-prop)
   const props = [...root.querySelectorAll('[data-prop]')].map((e) => {
     const r = e.getBoundingClientRect();
     const vis = m.opacityChain(e) > 0.05;
     const w = Math.max(0, Math.min(r.right, VW) - Math.max(r.left, 0)), h = Math.max(0, Math.min(r.bottom, VH) - Math.max(r.top, 0));
-    return { name: e.dataset.prop, frac: vis ? area(r) / (VW * VH) : 0, short: vis ? Math.min(w, h) / Math.min(VW, VH) : 0, hero: e.hasAttribute('data-hero') };
+    // short: how much of the screen's shorter side the prop spans (its height on a wide screen)
+    // short: how much of the screen's shorter side the prop spans; long: the most it spans either way (a phone fills the height)
+    return { name: e.dataset.prop, frac: vis ? area(r) / (VW * VH) : 0, short: vis ? (VW >= VH ? h / VH : w / VW) : 0, long: vis ? Math.max(w / VW, h / VH) : 0, hero: e.hasAttribute('data-hero') };
   }).filter((p) => p.frac > 0);
   out.props = props;
+  out.sets = [...root.querySelectorAll('.set')].map((x) => x.className.replace(/^set s-/, '') + ':' + getComputedStyle(x).visibility[0]).join(' ');
   if (out.gap) return out;
   const els = m.lyricEls(root, A);
   if (!els.length) { out.best = null; return out; }
@@ -129,7 +132,18 @@ async function contrastOf(helper, jpg, box, color) {
       const dist = Math.hypot(d[i] - tc[0], d[i + 1] - tc[1], d[i + 2] - tc[2]);
       if (dist < 48) inkN++; else if (dist > 90) bg.push(lum(d[i], d[i + 1], d[i + 2]));
     }
-    if (!bg.length || inkN / n > 0.6) return { ratio: 1.2, ink: inkN / n };
+    // big bold type fills its own box: then the background is read from a band just outside it
+    if (bg.length < n * 0.15) {
+      const pad = 14, bx0 = Math.max(0, x0 - pad), by0 = Math.max(0, y0 - pad), bx1 = Math.min(img.width, x1 + pad), by1 = Math.min(img.height, y1 + pad);
+      const dd = g.getImageData(bx0, by0, bx1 - bx0, by1 - by0).data;
+      for (let yy = 0; yy < by1 - by0; yy += 2) for (let xx = 0; xx < bx1 - bx0; xx += 2) {
+        const X = bx0 + xx, Y = by0 + yy;
+        if (X >= x0 && X < x1 && Y >= y0 && Y < y1) continue;
+        const i = (yy * (bx1 - bx0) + xx) * 4;
+        bg.push(lum(dd[i], dd[i + 1], dd[i + 2]));
+      }
+    }
+    if (!bg.length) return { ratio: 1.2, ink: inkN / n };
     bg.sort((a, b) => a - b);
     const Lb = bg[Math.floor(bg.length / 2)];
     const ratio = (Math.max(Lt, Lb) + 0.05) / (Math.min(Lt, Lb) + 0.05);
@@ -168,11 +182,11 @@ async function run(browser, base, job, sink) {
     if (s.idx !== lineIdx) { lineIdx = s.idx; lineSince = Date.now(); }
     const fails = [];
     let detail = '';
-    if (job.scene === 'turntable' && s.props.length) {
+    if (job.scene === 'turntable' && s.props.length && !s.cutting) {
       const big = s.props.filter((p) => p.frac > 0.05);
-      if (big.length > 1) { fails.push('crowded'); detail += big.map((p) => `${p.name} ${Math.round(p.frac * 100)}%`).join(', ') + '. '; }
+      if (big.length > 1) { fails.push('crowded'); detail += big.map((p) => `${p.name} ${Math.round(p.frac * 100)}%`).join(', ') + '. ' + (process.env.DEBUG ? s.sets : ''); }
       const hero = s.props.find((p) => p.hero) || s.props.slice().sort((a, b) => b.frac - a.frac)[0];
-      if (hero && hero.frac < 0.7 && hero.short < 0.85) { fails.push('small'); detail += `hero ${hero.name} ${Math.round(hero.frac * 100)}% of screen, ${Math.round(hero.short * 100)}% of short side. `; }
+      if (hero && hero.frac < 0.7 && hero.short < 0.85 && !(hero.name === 'phone' && hero.long >= 0.9)) { fails.push('small'); detail += `hero ${hero.name} ${Math.round(hero.frac * 100)}% of screen, ${Math.round(hero.short * 100)}% of short side. `; }
     }
     const remaining = (s.time + s.duration - s.pos) / SPEED;
     const settled = Date.now() - lineSince >= GRACE && remaining > 250;
