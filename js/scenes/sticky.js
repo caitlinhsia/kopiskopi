@@ -380,9 +380,9 @@ export default function sticky(root, ctx) {
     anim(milk, [{ opacity: 1 }, { opacity: 0.55, offset: 0.3 }, { opacity: 0 }], { duration: still.matches ? 1 : ms, easing: 'ease-out', fill: 'forwards' });
   }
 
-  function popFlash(k = 0.85) {
+  function popFlash(k = 0.4) {
     if (still.matches) return;
-    anim(flash, [{ opacity: k }, { opacity: 0 }], { duration: 420, easing: 'ease-out' });
+    anim(flash, [{ opacity: k }, { opacity: 0 }], { duration: 300, easing: 'ease-out' });
   }
 
   /** A burst of shots pinned round a clue at once, each strung to it. */
@@ -653,7 +653,7 @@ export default function sticky(root, ctx) {
     else { const wt = el('div', 'washi', node); wt.style.setProperty('--wr', rand(-6, 6) + 'deg'); it.pin.y = it.y - h / 2; }
     it.txt = txt;
     it.hand = big ? HANDS[0] : pick([...HANDS, { fam: "'Gloria Hallelujah', cursive", w: 400, lh: 1.2 }]);
-    popFlash(big ? 0.95 : 0.6);
+    popFlash(big ? 0.5 : 0.32); // a flash, not a whiteout: the line stays readable through it
     return it;
   }
 
