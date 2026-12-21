@@ -109,6 +109,29 @@ css('ticker', `
 .sc-tv .sting { inset: 0; z-index: 6; visibility: hidden; background: #b0121c; display: grid; place-content: center; text-align: center; color: #fff; }
 .sc-tv .sting b { font: 800 120px/0.9 ${COND}; letter-spacing: .02em; }
 .sc-tv .sting span { font: 700 26px/1 ${COND}; letter-spacing: .4em; margin-top: 12px; }
+/* ---- a tall screen: the broadcast's vertical cut. The camera fills the phone with a slice of the TV and
+   every graphic is laid out inside that slice (--cl: its left edge, --cw: its width), like news made for vertical */
+.sc-tv.vert .studio .scrn, .sc-tv.vert .qt .mk, .sc-tv.vert .post .side { display: none; }
+.sc-tv.vert .bug { left: calc(var(--cl) + 16px); top: 24px; }
+.sc-tv.vert .crawl { left: var(--cl); right: auto; width: var(--cw); }
+.sc-tv.vert .crawl .tm { display: none; }
+.sc-tv.vert .field .loc { left: calc(var(--cl) + 16px); top: 76px; }
+.sc-tv.vert .fs .im { left: 0; width: 100%; clip-path: none; opacity: .2; }
+.sc-tv.vert .fs .kick { left: calc(var(--cl) + 22px); top: 86px; }
+.sc-tv.vert .fs .hl { left: calc(var(--cl) + 22px); width: calc(var(--cw) - 44px); top: 136px; height: 380px; }
+.sc-tv.vert .fs .rule { left: calc(var(--cl) + 22px); top: 530px; }
+.sc-tv.vert .l3 { left: calc(var(--cl) + 12px); width: calc(var(--cw) - 24px); bottom: 54px; }
+.sc-tv.vert .l3 .mn { height: 210px; }
+.sc-tv.vert .qt .hd { left: calc(var(--cl) + 22px); top: 74px; }
+.sc-tv.vert .qt .ph { left: calc(var(--cl) + 22px); top: 108px; width: 96px; height: 96px; box-shadow: 0 0 0 5px #fff, 0 8px 20px rgba(0,0,0,.2); }
+.sc-tv.vert .qt .who { left: calc(var(--cl) + 132px); top: 146px; }
+.sc-tv.vert .qt .tx { left: calc(var(--cl) + 22px); width: calc(var(--cw) - 44px); top: 236px; height: 320px; }
+.sc-tv.vert .post .hd { left: calc(var(--cl) + 18px); top: 76px; }
+.sc-tv.vert .post .card { left: calc(var(--cl) + 12px); width: calc(var(--cw) - 24px); top: 114px; height: 440px; }
+.sc-tv.vert .post .tx { width: auto; right: 22px; height: 290px; }
+.sc-tv.vert .slate span { font-size: 44px; padding: 0 12px; }
+.sc-tv.vert .sting b { font-size: 70px; }
+.sc-tv.vert .sting span { font-size: 16px; letter-spacing: .2em; }
 `);
 
 export default function ticker(root, ctx) {
@@ -167,6 +190,18 @@ export default function ticker(root, ctx) {
     wd.style.transform = `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(${k.toFixed(4)})`;
   }
   const tall = () => root.clientWidth < root.clientHeight * 0.9;
+  // the vertical slice of the picture a tall screen shows: as wide as the phone's shape allows at full picture height
+  let col = null;
+  function setVert() {
+    const VW = root.clientWidth || 1, VH = root.clientHeight || 1, t = tall();
+    root.classList.toggle('vert', t);
+    if (!t) { col = null; return; }
+    const cw = Math.min(SW, SH * (VW / VH) * 0.98);
+    root.style.setProperty('--cw', cw.toFixed(0) + 'px');
+    root.style.setProperty('--cl', ((SW - cw) / 2).toFixed(0) + 'px');
+    col = { x: SX + (SW - cw) / 2, y: SY, w: cw, h: SH };
+  }
+  setVert();
   function shoot(r, { pad = 1.06, ms = 1000, drift = 7000 } = {}) {
     const tok = ++camTok; shot = { r, pad };
     const f = frame(r, pad);
@@ -181,11 +216,9 @@ export default function ticker(root, ctx) {
   // what the camera looks at for each segment: the whole TV on a wide screen, the words up close on a phone
   const aim = (s) => {
     if (!tall()) return shoot(R.tv, { pad: root.clientWidth < root.clientHeight * 1.35 ? 1.02 : chance(0.3) ? 1.04 : 1.2 });
-    if (s === 'qt') return shoot(R.qt, { pad: 1.04 });
-    if (s === 'fs' || s === 'post') return shoot(R.left, { pad: 1.04 });
-    return shoot(R.l3, { pad: 1.04 });
+    return shoot(col || R.tv, { pad: 1.0 });
   };
-  const ro = new ResizeObserver(() => { const f = frame(shot.r, shot.pad); place(f.tx, f.ty, f.k, 0); });
+  const ro = new ResizeObserver(() => { const was = col; setVert(); if (was && shot.r === was && col) shot.r = col; const f = frame(shot.r, shot.pad); place(f.tx, f.ty, f.k, 0); });
   ro.observe(root);
 
   // ---------- broadcast furniture ----------
@@ -288,7 +321,7 @@ export default function ticker(root, ctx) {
     const a = sting.animate([{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)', offset: 0.3 }, { clipPath: 'inset(0 0 0 0)', offset: 0.7 }, { clipPath: 'inset(0 0 0 100%)' }], { duration: 1100, easing: 'cubic-bezier(.6,0,.3,1)' });
     later(then, 520);
     a.finished.then(() => { sting.style.visibility = 'hidden'; }, () => {});
-    shoot(R.tv, { pad: tall() ? 1.0 : 1.02, ms: 500 });
+    shoot(col || R.tv, { pad: tall() ? 1.0 : 1.02, ms: 500 });
   }
 
   function onLine(l) {
@@ -325,7 +358,7 @@ export default function ticker(root, ctx) {
   fillBelt();
   clock();
   const clk = setInterval(clock, 15000);
-  shoot(R.tv, { pad: 1.06, ms: 0 });
+  shoot(col || R.tv, { pad: 1.06, ms: 0 });
 
   return {
     lead: 250, // ms early to get each line: graphics cut straight in
@@ -334,14 +367,14 @@ export default function ticker(root, ctx) {
       clearLater(); chorusOn = false; covers = []; stay = 0;
       setCover(t?.artUrl); fillBelt();
       clearAll(); cut('studio', () => {}, { wipeIt: false });
-      shoot(R.tv, { pad: 1.06, ms: 0 });
+      shoot(col || R.tv, { pad: 1.06, ms: 0 });
     },
     onLine,
     onWord({ index }) { lyr?.light?.(index); },
     onBeat() {},
     onTick() {},
     onPause(p) { root.getAnimations({ subtree: true }).forEach((a) => { try { if (p && a.playState === 'running') a.pause(); else if (!p && a.playState === 'paused') a.play(); } catch {} }); },
-    onReset() { clearLater(); chorusOn = false; clearAll(); cut('studio', () => {}, { wipeIt: false }); shoot(R.tv, { pad: 1.06, ms: 0 }); },
+    onReset() { clearLater(); chorusOn = false; clearAll(); cut('studio', () => {}, { wipeIt: false }); shoot(col || R.tv, { pad: 1.06, ms: 0 }); },
     destroy() { dead = true; clearLater(); clearInterval(clk); ro.disconnect(); beltAnim?.cancel(); },
   };
 }
