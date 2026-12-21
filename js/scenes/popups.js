@@ -607,7 +607,7 @@ export default function popups(root, ctx) {
   const dock = el('div', 'dock', world);
 
   // ---- the pager on the desk
-  const pgr = el('div', 'pgr', world);
+  const pgr = el('div', 'pgr', world); pgr.style.display = 'none'; // cut: kept so old references stay harmless
   el('div', 'pool', pgr).style.setProperty('--torn', tornPath('trbl', 5, 7));
   const dev = el('div', 'dev', pgr);
   el('div', 'clip', dev);
@@ -690,7 +690,7 @@ export default function popups(root, ctx) {
     if (where === 'mon') return tall ? [mw * 0.035, mh * 0.03, mw * 0.93, mh * 0.92] : [mw * 0.02, mh * 0.005, mw * 0.96, mh * 0.965];
     if (where === 'phone') return [phoneX - pw * 0.06, phoneY + ph * 0.02, pw * 1.12, ph * 0.5]; // in on the screen, the top keys just showing
     if (where === 'pager') return [pagerX - dw * 0.1, pagerY - dh * 0.45, dw * 1.2, dh * 1.85];
-    const x1 = pagerX + dw * 1.08, y1 = Math.max(pagerY + dh * 1.3, deskY + mh * 0.12);
+    const x1 = phoneX + pw * 1.25, y1 = Math.max(phoneY + ph * 1.02, deskY + mh * 0.12);
     return [-mw * 0.04, -mh * 0.06, x1 + mw * 0.04, y1 + mh * 0.06];
   }
   // things come out of each other: when the line moves between the computer, the phone and the pager, the
@@ -1862,8 +1862,15 @@ export default function popups(root, ctx) {
   }
   // ---- which thing on the desk says this line
   let devRun = 0, monRun = 0, lastDev = '';
+  const bagOf = (list) => { let b = []; return () => {
+    if (!b.length) { b = list.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } }
+    let k = b.pop(); if (k === lastApp && b.length) { b.unshift(k); k = b.pop(); }
+    return k; }; };
+  const verseBag = bagOf(['web', 'web', 'web', 'error', 'pad', 'ask', 'im', 'amp', 'dl', 'burn', 'files', 'dial', 'copy']);
+  const chorusBag = bagOf(['error', 'im', 'sol', 'amp', 'web']);
   // the whole line has to fit the pager's two rows (it's read at a glance, not paged through)
-  const pagerFits = (l) => wrapCols(l.isChorus ? '*' + l.text + '*' : l.text, Math.max(7, cols)).length <= 2;
+  // the pager is cut: the phone already does that job, two gadgets doing it looked like padding
+  const pagerFits = () => false;
   function route(l) {
     const n = l.text.length;
     let w;
@@ -1960,9 +1967,8 @@ export default function popups(root, ctx) {
     focus('none');
     camMon(l);
     if (bsod) { bsod.remove(); bsod = null; }
-    if (l.isChorus && !reduce) pile(2);
-    let kind = l.isChorus ? pick(['error', 'error', 'im', 'sol', 'sol', 'amp']) : chance(0.45) ? 'web' : pick(['error', 'pad', 'copy', 'ask', 'im', 'amp', 'amp', 'dl', 'dl', 'burn', 'files', 'files', 'dial']);
-    if (kind === lastApp && kind !== 'web') kind = l.isChorus ? (kind === 'error' ? 'sol' : 'error') : 'web'; // no window twice running
+    // windows come off a shuffled deck: every kind gets its turn before any comes back, never twice running
+    let kind = (l.isChorus ? chorusBag : verseBag)();
     lastApp = kind;
     // now and then, a little housekeeping first: a new wallpaper, or a file dragged to the bin
     if (kind === 'web') return browse(l, alive);
