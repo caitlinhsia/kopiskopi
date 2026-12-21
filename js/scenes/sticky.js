@@ -14,7 +14,7 @@
 // stamp slammed on the last clue when the chorus hits, an overhead lamp
 // that clicks on and off on its pull cord, and in the gaps the desk drawer
 // slides open on the case files, one tab for every line so far.
-import { el, css, anim, rand, pick, chance, clamp, sequencer, fontReady, lyric, useFonts, noise, songBits } from './lib.js';
+import { el, css, anim, rand, pick, chance, clamp, sequencer, fontReady, lyric, useFonts, noise, songBits, songPlaces } from './lib.js';
 import { coversFor, look, applyLook } from './art.js';
 import { nextTreat, treatOpts, dress, tear } from './papertext.js';
 
@@ -369,7 +369,7 @@ export default function sticky(root, ctx) {
     develop(box, rand(1600, 3200));
     // some prints are photocopies: halftone, one ink on the paper
     if (chance(0.5)) { node.classList.add('duo'); box.style.setProperty('--duo', pick(['#ff2e88', '#14a3a0', '#1d3f8f', '#a3121a', '#e0a400'])); }
-    if (chance(0.5)) el('div', 'cap', node, pick(['who?', 'last seen', '?!', 'again', 'here', 'why', ctx.track?.artists || '']).slice(0, 18));
+    if (chance(0.5)) el('div', 'cap', node, pick(['who?', '?!', ...bits().words.slice(0, 4).map((w) => w.toLowerCase() + '?'), bits().artist]).slice(0, 18));
     const pos = near || spot(w, h);
     const it = mount(node, w, h, { ...pos, rot: rand(-8, 8) });
     if (chance(0.5)) pinEl(node); else { const wt = el('div', 'washi', node); wt.style.setProperty('--wr', rand(-6, 6) + 'deg'); it.pin.y = it.y - h / 2; }
@@ -430,7 +430,7 @@ export default function sticky(root, ctx) {
       <ellipse cx="${rand(30, 70)}" cy="${rand(18, 50)}" rx="11" ry="8" fill="none" stroke="#c4161c" stroke-width="1.4" stroke-dasharray="3 1.4" />`;
     node.appendChild(sv);
     for (let i = 0; i < 4; i++) { const mp = el('div', 'mp', node); mp.style.setProperty('--pc', pick(PINS)); Object.assign(mp.style, { left: rand(12, 88) + '%', top: rand(14, 80) + '%' }); }
-    el('div', 'mt', node, pick(['SECTOR 7', 'LAST KNOWN', 'DOWNTOWN', 'ROUTE 9', 'THE PIER']));
+    el('div', 'mt', node, pick(songPlaces(ctx, [bits().title], 'street').slice(0, 6)).toUpperCase());
     const it = mount(node, N * 1.7, N * 1.15, { ...at, rot: rand(-3, 3), lift: false });
     pinEl(node, '#1f6fe2');
     return it;
@@ -566,7 +566,7 @@ export default function sticky(root, ctx) {
     const foot = el('div', 'foot', node);
     el('span', null, foot, pick(['Live', 'One night only', 'Sold out', 'Tonight']));
     el('span', null, foot, new Date(Date.now() + rand(2, 40) * 864e5).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }));
-    el('span', null, foot, pick(['The Kopi Hall', 'Lantern St', 'Bay Front', 'Basement']));
+    el('span', null, foot, pick(songPlaces(ctx, [bits().title], 'stop').slice(0, 5)));
     const w = N * 1.15, h = N * 1.6;
     const it = mount(node, w, h, { ...spot(w, h), rot: rand(-4, 4) });
     tape(node, 18, 0, rand(-20, -8)); tape(node, 82, 0, rand(8, 20)); it.pin.y = it.y - h / 2;

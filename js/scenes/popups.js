@@ -556,7 +556,9 @@ export default function popups(root, ctx) {
   // ---- the computer
   const mon = el('div', 'mon kk-obj', world);
   el('div', 'pled', mon);
-  el('div', 'note', mon, pick(['call jess!!', 'pw: kopi99', 'tape the radio fri', 'dont forget ♡', 'ICQ 4417092'])).style.setProperty('--torn', tornPath('b', 6, 8));
+  // the sticky note on the monitor: about this song, written once its name is known
+  const monNote = el('div', 'note', mon, '♡'); monNote.style.setProperty('--torn', tornPath('b', 6, 8));
+  const noteFor = () => { const b = songBits(ctx); monNote.textContent = pick([`tape ${b.title} off the radio!!`, `${b.artist} ♡`]); };
   tape(mon, { x: 4, y: 3, rot: -35, w: 'calc(var(--mw) * .1)' });
   tape(mon, { x: 96, y: 96, rot: -30, w: 'calc(var(--mw) * .09)' });
   const crt = el('div', 'crt', mon);
@@ -901,7 +903,7 @@ export default function popups(root, ctx) {
         const bar = el('i', null, el('div', 'meter', w));
         anim(bar, [{ width: '0%' }, { width: '100%' }], { duration: Math.max(1500, l.duration), easing: 'steps(14)', fill: 'forwards' });
       }
-      if (kind === 'input') el('div', 'input', w, pick(['why?', 'how long', 'again', 'yes']));
+      if (kind === 'input') el('div', 'input', w, pick(PH.length ? PH : [song()]).split(' ').slice(0, 3).join(' '));
       const btns = el('div', 'btns', w);
       (l.isChorus ? ['Retry', 'Ignore', 'Abort'] : kind === 'ask' ? ['Yes', 'No'] : kind === 'copy' ? ['Cancel'] : ['OK', 'Cancel']).forEach((t) => el('b', null, btns, t));
     }
@@ -1037,7 +1039,7 @@ export default function popups(root, ctx) {
       el('b', null, pr, 'Track'); const p1 = el('i', null, el('span', null, pr));
       el('b', null, pr, 'Buffer'); const p2 = el('i', null, el('span', null, pr));
       const lab = el('div', 'bn-lab', ab);
-      el('small', null, lab, `Disc label · ${pick(['mix for you ♡', 'summer 99', 'DO NOT LOSE', 'car tunes', 'late nite mix'])}`);
+      el('small', null, lab, `Disc label · ${pick([`${artist() || song()} mix ♡`, `${song()} on repeat`, `“${pick(PH)}”`])}`);
       const txt = el('div', 'lb', lab);
       const bt = el('div', 'bn-bt', ab);
       const go = el('b', 'bt', bt, 'Burn!'); el('b', 'bt', bt, 'Cancel');
@@ -1459,18 +1461,18 @@ export default function popups(root, ctx) {
       el('span', null, u, pick(['Member', 'Moderator', 'Newbie', 'Lurker']));
       el('span', null, u, `Posts: ${Math.floor(rand(12, 4000)).toLocaleString()}`);
       const m = el('div', 'x-msg', post);
-      el('div', 'x-ph', m, `Posted: ${pick(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'])} Dec 08, 1999 ${Math.floor(rand(1, 12))}:${String(Math.floor(rand(0, 59))).padStart(2, '0')} am · Subject: ${pick(['this line tho', `${song()} lyric`, 'help me understand', 'ok but THIS part'])}`);
+      el('div', 'x-ph', m, `Posted: ${pick(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'])} Dec 08, 1999 ${Math.floor(rand(1, 12))}:${String(Math.floor(rand(0, 59))).padStart(2, '0')} am · Subject: ${pick([`“${pick(PH)}”`, `${song()} lyric`, 'help me understand', 'ok but THIS part'])}`);
       const q = el('div', 'x-q', m);
       q.style.setProperty('--qt', rand(15, 20) + '%'); q.style.setProperty('--qh', rand(56, 62) + '%');
       const lb = el('div', 'x-lb', q);
-      el('div', 'x-re', m, pick(['what does this line even mean?? :(', 'this part gets me every time', 'anyone else cry at this part', 'i put this in my away message lol', 'ok but THIS LINE', 'can someone explain this']));
+      el('div', 'x-re', m, pick([`“${pick(PH)}” gets me every time`, `“${pick(PH)}” is in my away message lol`, `what does “${pick(PH)}” even mean?? :(`]));
       const bt = el('div', 'x-btns', pg);
       const links = ['Reply', 'Quote', 'Next thread »'].map((x) => A(bt, x));
       return { lb, links, face: pick([[WEB, 400, 1.12], [WEB, 600, 1.1], [COURIER, 400, 1.12], [FAM, 600, 1.08]]), color: '#222', hero: '#c00', title: 'kopiboards :: View topic', url: `kopiboards.com/viewtopic.php?t=${Math.floor(rand(1000, 99999))}` };
     },
     lyrics(pg, l) {
       pg.classList.add('lyr');
-      const ad = el('div', 'x-ad', pg, pick(['CONGRATULATIONS!!! You are our 1,000,000th visitor! CLICK HERE', 'You have (1) new message! Click to claim', 'FREE ringtones for your phone! Click!', 'Punch the kopi cup and WIN!!']));
+      const ad = el('div', 'x-ad', pg, pick([`FREE “${song()}” ringtone for your phone! Click!`, `WIN ${artist() || song()} tickets!!! You are our 1,000,000th visitor!`, `${song()} MIDI download!! CLICK HERE`]));
       if (!reduce) anim(ad, [{ background: '#d00', color: '#fff', offset: 0 }, { background: '#d00', color: '#fff', offset: 0.5 }, { background: '#ffe600', color: '#d00', offset: 0.5 }, { background: '#ffe600', color: '#d00', offset: 1 }], { duration: 800, iterations: Infinity });
       const tt = el('div', 'x-tt', pg, `${song()} lyrics`);
       el('small', null, tt, `by ${artist() || 'unknown'} · ${pick(['album version', 'submitted by ' + pick(SN), 'correct these lyrics'])}`);
@@ -1511,7 +1513,7 @@ export default function popups(root, ctx) {
       return { lb, links, face: pick([[FAM, 400, 1.12], [COURIER, 400, 1.12], [WEB, 400, 1.12], [TAHOMA, 400, 1.1]]), color: '#111', hero: '#0a246a', title: 'KopiMail - Inbox', url: `mail.kopimail.com/inbox?msg=${Math.floor(rand(1000, 99999))}` };
     },
     chat(pg, l) {
-      const rm = pick(['#lyrics', '#sadsongs', '#kopi', '#latenight']);
+      const rm = pick([`#${slug(artist())}`, `#${slug(song())}`, `#${slug(pick(PH))}`]);
       el('div', 'x-ch', pg, `kopichat :: ${rm} (${Math.floor(rand(5, 40))} users)`);
       const tr = el('div', 'x-tr', pg);
       const NC = ['#c00', '#00a', '#080', '#a0a', '#c60'];
@@ -1730,8 +1732,8 @@ export default function popups(root, ctx) {
       if (!incoming) {
         // a real compose screen: who it's going to, and what they last said (never a lyric)
         const to = el('div', 'pto', msgs);
-        el('b', null, to, 'To: ' + pick(['Jess', 'Mum', 'Kev', 'Bubbletea99', 'Ah Boy', 'Mei Mei', 'Darren']));
-        el('span', null, to, pick(['> u coming 2nite?', '> wat time u reach', '> call me ok', '> lol ok', '> where r u', '> miss u :(', '> ur turn to buy']));
+        el('b', null, to, 'To: ' + pick(CONTACTS));
+        el('span', null, to, '> ' + pick(PH));
       }
       const m = el('div', 'msg' + (incoming ? ' in' : '') + face + align, msgs);
       if (!reduce) {
@@ -2014,7 +2016,7 @@ export default function popups(root, ctx) {
   return {
     lead: 1500, // ms early to get each line: the cursor clicks through to where the line goes first
     meta: 'light',
-    onLine(l) { if (dressed !== ctx.song) { dressed = ctx.song; dressFromSong(ctx); } said = -1; return onLine(l); },
+    onLine(l) { if (dressed !== ctx.song) { dressed = ctx.song; dressFromSong(ctx); noteFor(); } said = -1; return onLine(l); },
     onWord({ index, line: wl }) {
       said = index; lyr?.light(index); pagerDraw?.(); webTyping?.(index);
       if (LOUD.has(wl?.kw?.[index]) && !reduce) {

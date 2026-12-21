@@ -1144,7 +1144,7 @@ export default function chat(root, ctx) {
     const nm = el('div', 'cd-name', app);
     let spans = [], target = nm;
     if (field === 'name') { spans = words(nm, line, wt(line)); c.name = line.text; c.lyric = true; } else nm.textContent = c.name;
-    el('div', 'cd-sub', app, pick(['mobile', 'best friend', 'sister', 'work', '👀', 'do not pick up', 'from the gig']));
+    el('div', 'cd-sub', app, pick(['mobile', 'iPhone', `“${pick(ASIDES.slice(0, 6))}”`]));
     const acts = el('div', 'cd-acts', app);
     [['message', 'msg'], ['call', 'phone'], ['video', 'video'], ['mail', 'mail']].forEach(([t, k]) => { const a = el('div', null, acts); icon(a, '', PATHS[k]); el('span', null, a, t); });
     const fieldRow = (label, isLyric, text) => {
@@ -1219,7 +1219,7 @@ export default function chat(root, ctx) {
     const art = el('div', 'pl-art', hd);
     for (let i = 0; i < 4; i++) paint(el('i', null, art), imgs);
     const tx = el('div', null, hd);
-    el('h4', null, tx, pick(['songs that remind me of u', 'sat night 🎤', 'for the drive', 'ur playlist', 'crying in the car', 'summer 26', 'do not skip']));
+    el('h4', null, tx, pick(GROUPS));
     el('small', null, tx, `${c.name} · ${Math.floor(rand(12, 60))} songs, ${Math.floor(rand(1, 4))} hr ${Math.floor(rand(1, 59))} min`);
     const ctl = el('div', 'pl-ctl', app); el('span', null, ctl, '♡   ⤓   ⋯'); el('b', null, ctl, '▶');
     const past = history.slice(0, -1).slice(-5);
@@ -1333,7 +1333,7 @@ export default function chat(root, ctx) {
             const strip = el('div', 'strip', f2);
             for (let j = 0; j < 4; j++) { const t = el('i', null, strip); t.style.backgroundImage = `url("${shots[j % shots.length]}")`; t.style.backgroundPosition = `${[50, 20, 80, 35][j]}% ${[50, 30, 70, 60][j]}%`; t.style.backgroundSize = `${[100, 180, 220, 150][j]}%`; }
           }
-          const f3 = el('div', 'cd-f', card); el('small', null, f3, 'notes'); el('div', null, f3, pick(['met at the gig', 'owes me $12', 'DO NOT text after 2am', 'karaoke partner', 'from uni', 'the one with the car']));
+          const f3 = el('div', 'cd-f', card); el('small', null, f3, 'notes'); el('div', null, f3, pick(ASIDES.slice(0, 8)));
           if (!reduce) A(card, [{ transform: 'translateX(100%)' }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)' });
           camera({ x: 0.5, y: 0.34, zoom: 1.35, zoomTall: 1.06 });
           // and the message button gets tapped, so the next line opens their thread
@@ -1368,14 +1368,14 @@ export default function chat(root, ctx) {
       const w = el('div', `wg ${k}${lyr ? ' lyr' : ''}${k === 'music' || lyr ? ' wide' : ''}`, wrow); // the widget holding the line spans the row, so it isn't one word per row
       if (lyr) focus = w;
       if (k === 'weather') {
-        const city = el('small', null, w); if (lyr) { city.className = 'big'; city.style.textTransform = 'none'; spans = words(city, line, wt(line)); } else city.textContent = pick(['Singapore', 'Taipei', 'Kuala Lumpur', 'Brooklyn', 'London']);
+        const city = el('small', null, w); if (lyr) { city.className = 'big'; city.style.textTransform = 'none'; spans = words(city, line, wt(line)); } else city.textContent = pick(PEOPLE.slice(3, 8).length ? PEOPLE.slice(3, 8) : PEOPLE);
         el('b', null, w, Math.floor(rand(18, 33)) + '°');
         el('span', null, w, pick(['Thunderstorms', 'Mostly Cloudy', 'Clear', 'Showers', 'Haze']));
       } else if (k === 'cal') {
         el('small', null, w, d.toLocaleDateString([], { weekday: 'long' }));
         el('div', 'd', w, String(d.getDate()));
         const ev = el('div', 'ev', w);
-        if (lyr) { ev.classList.add('big'); spans = words(ev, line, wt(line)); } else ev.textContent = pick(['karaoke 9pm', 'dinner w Mei', 'gym', 'no plans']);
+        if (lyr) { ev.classList.add('big'); spans = words(ev, line, wt(line)); } else ev.textContent = pick(SCRAP_WORDS.slice(0, 2).map((x) => x + ' 9pm').concat(GROUPS.slice(0, 2)));
       } else if (k === 'notes') {
         el('small', null, w, 'Notes');
         const nt = el('div', 'nt', w);
