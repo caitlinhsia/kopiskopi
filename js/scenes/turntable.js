@@ -159,6 +159,10 @@ css('sc-hifi', `
 .sc-hifi .chatbox.sc-chat { position: absolute; inset: 0; overflow: visible; background: transparent !important; }
 .sc-hifi .sc-chat .ground, .sc-hifi .sc-chat .scraps, .sc-hifi .sc-chat .echo, .sc-hifi .sc-chat .mount, .sc-hifi .sc-chat .kk-tape { display: none !important; }
 /* the shadow is a plain blurred box under the phone, not a filter (a filter is redrawn every frame the camera moves) */
+.sc-hifi .sleep { position: absolute; left: 27px; top: 36px; width: 246px; height: 552px; border-radius: 38px; z-index: 5; pointer-events: none; opacity: 0; transition: opacity .45s ease;
+  background: linear-gradient(155deg, rgba(255,255,255,.07), transparent 38%), #050506; display: grid; justify-items: center; align-content: start; padding-top: 92px; color: rgba(255,255,255,.2); font: 300 64px/1 ${F}; letter-spacing: -.02em; }
+.sc-hifi .sleep small { font: 500 15px/1.6 ${F}; letter-spacing: .02em; }
+.sc-hifi .phone.asleep .sleep { opacity: 1; transition-duration: .7s; }
 .sc-hifi .fly { position: absolute; z-index: 6; pointer-events: none; overflow: hidden; will-change: left, top, width, height; }
 .sc-hifi .fly > i { position: absolute; inset: 0; border-radius: inherit; }
 .sc-hifi .fly .disc { background: repeating-radial-gradient(circle, #121214 0 1.1px, #0a0a0b 1.1px 2.3px); box-shadow: inset 0 0 0 6px #070708, 0 20px 50px rgba(0,0,0,.5); }
@@ -245,6 +249,12 @@ export default function turntable(root, ctx) {
   // ---- phone: the whole Group Chat scene runs on it ----
   const phoneEl = place('phone', GEAR.phone);
   const chatBox = el('div', 'chatbox', phoneEl);
+  // the phone's screen goes to sleep when the line is somewhere else, so it never shows an old line
+  const sleepEl = el('div', 'sleep', phoneEl);
+  const sleepClk = el('span', null, sleepEl), sleepDay = el('small', null, sleepEl);
+  const sleepNow = () => { const d = new Date(); sleepClk.textContent = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).replace(/\s?[AP]M$/i, ''); sleepDay.textContent = d.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' }); };
+  let sleepT = 0;
+  const setAsleep = (on) => { clearTimeout(sleepT); if (on) { sleepNow(); sleepT = setTimeout(() => phoneEl.classList.add('asleep'), 450); } else phoneEl.classList.remove('asleep'); };
   let chat = null, dead = false;
   const C = (fn, ...a) => { try { return chat?.[fn]?.(...a); } catch (e) { console.error('[hifi chat]', e); } };
   loadScene('chat').then((f) => { if (!dead) chat = f(chatBox, ctx); });
@@ -573,6 +583,7 @@ export default function turntable(root, ctx) {
     line = l; said = -1; lyrNow = null;
     if (l.isGap || !l.text.trim()) {
       if (where) clearers[where]();
+      if (where === 'phone') setAsleep(true);
       where = null;
       frame(WIDE, { fill: 0.94, push: 1.02 });
       return;
@@ -586,6 +597,7 @@ export default function turntable(root, ctx) {
     const where0 = where;
     if (where && where !== w) clearers[where]();
     where = lastWhere = w;
+    setAsleep(w !== 'phone');
     if (w === 'ring') setRing(l);
     else if (w === 'vfd') setVfd(l);
     else if (w === 'sleeve') setSleeve(l);

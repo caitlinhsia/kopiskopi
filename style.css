@@ -474,7 +474,6 @@ body.picking .remote:not(:where(#scene *)), body.picking .meta { opacity: 0; poi
 .strip:not(:where(#scene *)).current i { color: var(--mag); }
 .strip:not(:where(#scene *)).current::after { content: ''; position: absolute; top: 5px; right: 6px; width: 6px; height: 6px; border-radius: 50%; background: var(--mag); }
 .strip:not(:where(#scene *))[aria-disabled='true'] { opacity: .35; cursor: default; }
-.strip:not(:where(#scene *)).surprise i svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; translate: 0 2px; }
 .picker-shuffle-note { flex: none; margin: 0; max-width: 16em; font: 500 12px/1.3 var(--text); color: var(--mag-ink); }
 .picker-close {
   width: 40px; height: 40px; flex: none; display: grid; place-items: center; border: 0; border-radius: 50%;

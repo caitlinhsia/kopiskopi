@@ -354,15 +354,8 @@ function buildPicker() {
     });
     return b;
   };
-  // one bar: the lucky dip, the Mashup, then every scene in jukebox order
-  const sur = document.createElement('button');
-  sur.type = 'button';
-  sur.className = 'strip surprise';
-  sur.innerHTML = '<i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1.2"/><circle cx="15" cy="15" r="1.2"/><circle cx="15" cy="9" r="1.2"/><circle cx="9" cy="15" r="1.2"/></svg></i><span><b>Surprise me</b><em></em></span>';
-  sur.addEventListener('click', () => { setScene(randomScene()); closePicker(); });
-  grid.appendChild(sur);
-  const order = [...SCENES.filter((s) => s.id === 'mashup'), ...SCENES.filter((s) => s.id !== 'mashup')];
-  order.forEach((s, i) => { const b = strip(s); b.querySelector('i').textContent = String(i + 1).padStart(2, '0'); grid.appendChild(b); });
+  // one bar: the Mashup, then every scene in jukebox order (numbered to match the scene's own label)
+  SCENES.forEach((s) => grid.appendChild(strip(s)));
   $('picker-count').textContent = `${READY_SCENES.length - 1} scenes + Mashup`;
   $('picker').addEventListener('cancel', (e) => { e.preventDefault(); closePicker(); });
   // the bar sits over the scene: a click anywhere above it puts it away
@@ -649,7 +642,6 @@ function wireWelcome() {
     $('teaser-list').appendChild(li);
   };
   for (const sc of pickN) chip(sc.code, sc.name, sc.blurb, () => startDemo(sc.id));
-  chip('?', 'Surprise me', 'Start the demo in a random scene', () => startDemo(READY_SCENES[Math.floor(Math.random() * READY_SCENES.length)].id));
 }
 
 welcome.vw = 720;
