@@ -46,7 +46,7 @@ const FOOD = {
 const SHELF_SETS = [['milk', 'juice', 'can', 'jar', 'bottle'], ['egg', 'orange', 'egg'], ['yogurt', 'butter', 'jar'], ['takeout', 'bottle', 'can'], ['egg', 'yogurt', 'orange', 'butter'], ['takeout', 'milk', 'orange']];
 const SHOPS = [['GOLDEN WOK', '6123 8888'], ['LUCKY STAR', '6789 2020'], ['NONNA’S PIZZA', '6222 1010'], ['MR. KATSU', '6550 7171']];
 const DISHES = ['Hor Fun', 'Char Siew Rice', 'Mee Goreng', 'Spring Rolls (4)', 'Laksa', 'Sweet & Sour Pork', 'Fried Rice', 'Wonton Soup', 'Kung Pao Chicken', 'Chilli Crab', 'Egg Tart (2)'];
-const TUBS = [['#ffd6e0', '#c2185b', 'STRAWBERRY'], ['#d9f2e6', '#1b7a4c', 'MINT CHOC CHIP'], ['#fff1c9', '#9a6a00', 'VANILLA BEAN'], ['#e3dcff', '#5b3fc4', 'UBE SWIRL'], ['#f6e0cf', '#7a3b12', 'COOKIE DOUGH']];
+const TUBS = [['#ffd6e0', '#c2185b', 'STRAWBERRY'], ['#d9f2e6', '#1b7a4c', 'MINT CHOC CHIP'], ['#fff1c9', '#7a5200', 'VANILLA BEAN'], ['#e3dcff', '#5b3fc4', 'UBE SWIRL'], ['#f6e0cf', '#7a3b12', 'COOKIE DOUGH']];
 
 const HAND = `<svg viewBox="0 0 100 190" aria-hidden="true">
   <g fill="#c58c6a"><rect x="14" y="4" width="15" height="62" rx="7.5"/><rect x="31" y="0" width="15" height="66" rx="7.5"/><rect x="48" y="2" width="15" height="64" rx="7.5"/><rect x="65" y="10" width="14" height="56" rx="7"/>
@@ -451,6 +451,8 @@ export default function magnets(root, ctx) {
   function rectOf(e) {
     let x = 0, y = 0, n = e;
     while (n && n !== cam) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; }
+    // a box centred with translate: -50% sits half its width left of where its layout says
+    if (getComputedStyle(e).translate.startsWith('-50%')) x -= e.offsetWidth / 2;
     return { x, y, w: e.offsetWidth, h: e.offsetHeight };
   }
   function look(r, pad = 0.2, max = 2.4) {
@@ -459,9 +461,11 @@ export default function magnets(root, ctx) {
     const s = clamp(Math.min(W / (r.w * (1 + pad * 2)), H / (r.h * (1 + pad * 2))), 1, max);
     camS.ts = s;
     // a little room past the edges, so a thing at the top of the fridge can still sit mid-shot
-    const mx = W * 0.12, my = H * 0.22;
-    camS.tx = clamp(W / 2 - s * (r.x + r.w / 2), W - s * W - mx, mx);
-    camS.ty = clamp(H / 2 - s * (r.y + r.h / 2), H - s * H - my, my);
+    const mx = W * 0.12, my = H * (H > W * 1.2 ? 0.4 : 0.22); // a tall phone screen centres the freezer rather than leave half a white door below it
+    // ...and the subject always wins: the edges may give way further rather than crop the thing carrying the line
+    const g = 10;
+    camS.tx = clamp(W / 2 - s * (r.x + r.w / 2), Math.min(W - s * W - mx, W - g - s * (r.x + r.w)), Math.max(mx, g - s * r.x));
+    camS.ty = clamp(H / 2 - s * (r.y + r.h / 2), Math.min(H - s * H - my, H - g - s * (r.y + r.h)), Math.max(my, g - s * r.y));
   }
 
   /* ---------- the hand ---------- */
@@ -572,8 +576,13 @@ export default function magnets(root, ctx) {
       }
     });
     if (said >= 0) lyr.light(said);
-    // sometimes the wide kitchen, sometimes right up on the words
-    look(chance(0.55) ? rectOf(txt) : null, 0.18, 1.8);
+    // right up on the words themselves (their own box, not the space set aside for them)
+    {
+      const rs = lyr.spans.map((sp) => rectOf(sp));
+      const x0 = Math.min(...rs.map((r) => r.x)), y0 = Math.min(...rs.map((r) => r.y));
+      const x1 = Math.max(...rs.map((r) => r.x + r.w)), y1 = Math.max(...rs.map((r) => r.y + r.h));
+      look(rs.length ? { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } : rectOf(txt), 0.16, 2.8);
+    }
   }
 
   /* ---------- the shopping list ---------- */
@@ -723,12 +732,16 @@ export default function magnets(root, ctx) {
       return { iw, ih: f.s ? iw * (f.h / f.w) : fs * f.h * 1.05 }; // an egg stays taller than wide, an orange round
     };
     let fs = IH * 0.13, rows;
+    // a wide screen frames two shelves best, a tall one all of them
+    const perRow = Math.max(2, Math.ceil(words.length / (W > H * 1.15 ? 2 : maxRows)));
     for (let tries = 0; tries < 40; tries++) {
       rows = [[]]; let x = 0;
       const pd = fs * 0.62; // room for each item to bob and pop without touching its neighbour
       words.forEach((w, i) => {
         const { iw } = dims(i, fs);
-        if (x + iw > IW * 0.94 && rows[rows.length - 1].length) { rows.push([]); x = 0; }
+        // spread over the shelves rather than one long row of tiny jars the camera can't get close to
+        const cur = rows[rows.length - 1];
+        if ((x + iw > IW * 0.94 || cur.length >= perRow) && cur.length) { rows.push([]); x = 0; }
         rows[rows.length - 1].push({ i, iw });
         x += iw + pd;
       });

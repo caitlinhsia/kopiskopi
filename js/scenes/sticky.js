@@ -89,7 +89,7 @@ css('sticky', `
 .sc-sticky .item.far { filter: brightness(.82); }
 .sc-sticky .item.farther { filter: brightness(.7); opacity: .9; }
 .sc-sticky .item .kk-lyric { transition: opacity .7s; } .sc-sticky .item:not(.top) .kk-lyric { opacity: .26; } /* old cards stay pinned, but only the newest one's line reads */
-.sc-sticky .note .txt { --hero: #c4161c; }
+.sc-sticky .note .txt { --hero: #a3121a; }
 /* the highlighted word grows (bigger and bolder) after the fit: keep a clear space either side of it */
 .sc-sticky .kk-lyric .lw.hero { padding: 0 .16em; }
 .sc-sticky .strings path { fill: none; stroke-linecap: round; }
@@ -366,7 +366,7 @@ export default function sticky(root, ctx) {
     applyLook(img, look({ mood: ctx.song?.mood, tilt: 2 }), { ms: 0 });
     develop(box, rand(1600, 3200));
     // some prints are photocopies: halftone, one ink on the paper
-    if (chance(0.5)) { node.classList.add('duo'); box.style.setProperty('--duo', pick(['#ff2e88', '#14a3a0', '#1d3f8f', '#c4161c', '#e0a400'])); }
+    if (chance(0.5)) { node.classList.add('duo'); box.style.setProperty('--duo', pick(['#ff2e88', '#14a3a0', '#1d3f8f', '#a3121a', '#e0a400'])); }
     if (chance(0.5)) el('div', 'cap', node, pick(['who?', 'last seen', '?!', 'again', 'here', 'why', ctx.track?.artists || '']).slice(0, 18));
     const pos = near || spot(w, h);
     const it = mount(node, w, h, { ...pos, rot: rand(-8, 8) });
@@ -636,7 +636,7 @@ export default function sticky(root, ctx) {
     const fr = big ? { cls: '', ink: '#b3122e' } : pick([{ cls: '', ink: '#1b2340' }, { cls: '', ink: '#7a1f2b' }, { cls: 'f-cream', ink: '#3a2a12' }, { cls: 'f-black', ink: '#f2efe6' }]);
     const node = el('div', `item note pol ${fr.cls}`, board);
     node.style.setProperty('--ink', fr.ink);
-    node.style.setProperty('--hero', fr.cls === 'f-black' ? '#ffd166' : '#c4161c');
+    node.style.setProperty('--hero', fr.cls === 'f-black' ? '#ffd166' : '#a3121a');
     el('div', 'face', node);
     const box = el('div', 'img', node);
     if (covers.length) {
