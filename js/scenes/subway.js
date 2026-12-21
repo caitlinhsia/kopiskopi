@@ -108,7 +108,7 @@ css('subway', `
 .sc-train .pl .tr .dr.open .lf.l { transform: translateX(-100%); } .sc-train .pl .tr .dr.open .lf.r { transform: translateX(100%); }
 .sc-train .led { border-radius: 8px; background: linear-gradient(#0d0d0e, #050505); box-shadow: inset 0 0 0 3px #2b2e33, 0 2px 0 rgba(255,255,255,.2); }
 .sc-train .led .kk-lyric { color: #ffab2e; text-shadow: 0 0 10px rgba(255,150,30,.55); }
-.sc-train .led .kk-lyric .lw.wait { opacity: .18; }
+.sc-train .led .kk-lyric .lw.wait { opacity: .42; }
 .sc-train .led.amb .kk-lyric { color: var(--ac); text-shadow: 0 0 12px var(--ac); }
 .sc-train .led > div { position: absolute; inset: 8px 16px; }
 .sc-train .led .idle { display: grid; place-items: center; height: 100%; font: 900 30px/1 ${DOT}; color: #ffab2e; text-transform: uppercase; align-self: center; text-align: center; text-shadow: 0 0 10px rgba(255,150,30,.5); opacity: .9; }
@@ -126,7 +126,7 @@ css('subway', `
 .sc-train .ca .fr::after { content: ''; position: absolute; inset: 13px; border-radius: 8px; background: linear-gradient(110deg, rgba(255,255,255,.1) 0 10%, transparent 10% 40%, rgba(255,255,255,.05) 40% 43%, transparent 43%); }
 .sc-train .ca .refl { left: 1100px; top: 286px; width: 380px; height: 230px; }
 .sc-train .ca .refl .kk-lyric { color: rgba(255,255,255,.92); text-shadow: 0 0 18px rgba(255,255,255,.25); }
-.sc-train .ca .refl .kk-lyric .lw.wait { opacity: .15; }
+.sc-train .ca .refl .kk-lyric .lw.wait { opacity: .42; }
 .sc-train .ca .seat { top: 540px; height: 190px; border-radius: 22px 22px 6px 6px;
   background: radial-gradient(circle at 25% 25%, rgba(255,255,255,.12) 0 12%, transparent 14%) 0 0 / 26px 26px, radial-gradient(circle at 75% 75%, rgba(0,0,0,.18) 0 10%, transparent 12%) 0 0 / 26px 26px, linear-gradient(color-mix(in srgb, var(--ln) 70%, #222), color-mix(in srgb, var(--ln) 45%, #111));
   box-shadow: inset 0 6px 0 rgba(255,255,255,.12), 0 14px 24px rgba(0,0,0,.3); }

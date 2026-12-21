@@ -327,6 +327,7 @@ export default function ticker(root, ctx) {
   shoot(R.tv, { pad: 1.06, ms: 0 });
 
   return {
+    lead: 250, // ms early to get each line: graphics cut straight in
     meta: 'none',
     onTrack(t) {
       clearLater(); chorusOn = false; covers = []; stay = 0;

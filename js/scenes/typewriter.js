@@ -106,7 +106,7 @@ css('typewriter', `
 .sc-typewriter .dy .bm { position: absolute; left: 51%; top: -14px; width: 16px; height: 110%; background: linear-gradient(90deg, #a0215a, #d6407e, #a0215a); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 96%, 0 100%); z-index: 4; opacity: .9; transform: translateZ(2px); }
 .sc-typewriter .dy .date { position: absolute; left: 12%; top: 3%; font: 700 calc(var(--rule) * 1.1) / 1 'Caveat', cursive; color: #c2347c; white-space: nowrap; }
 .sc-typewriter .dy .entry { position: absolute; display: flex; transform-origin: 0 50%; }
-.sc-typewriter .dy .entry .txt { flex: 1; min-height: 0; position: relative; --ljust: flex-start; --lalign: left; --ghost: .1; --gblur: 1px; color: var(--pen); }
+.sc-typewriter .dy .entry .txt { flex: 1; min-height: 0; position: relative; --ljust: flex-start; --lalign: left; --ghost: .42; --gblur: 1px; color: var(--pen); }
 .sc-typewriter .dy .entry .txt .lw:not(.wait) { animation: kk-dy .32s ease-out; }
 @keyframes kk-dy { from { clip-path: inset(-20% 100% -20% 0); } to { clip-path: inset(-20% -6% -20% 0); } }
 .sc-typewriter .dy .entry.chorus .txt .lw:not(.wait) { background: linear-gradient(transparent 40%, var(--hl) 40%, var(--hl) 86%, transparent 86%); }
@@ -150,7 +150,7 @@ css('typewriter', `
 .sc-typewriter .ph .note .hd i { width: 1.5em; height: 1.5em; border-radius: .4em; background: linear-gradient(#5df07a, #20c447); }
 .sc-typewriter .ph .note .hd em { margin-left: auto; font-style: normal; letter-spacing: 0; }
 .sc-typewriter .ph .note .who { display: block; margin: .55em 0 .2em; font: 700 calc(var(--pw) * .062) / 1.1 'Schibsted Grotesk', sans-serif; }
-.sc-typewriter .ph .note .msg { position: relative; height: calc(var(--pw) * .5); --ljust: flex-start; --lalign: left; --ghost: .28; }
+.sc-typewriter .ph .note .msg { position: relative; height: calc(var(--pw) * .5); --ljust: flex-start; --lalign: left; --ghost: .42; }
 /* the wall above the desk: a cork board, a tear-off calendar, fairy lights */
 .sc-typewriter .wall { position: absolute; left: 0; top: -100%; width: 100%; height: 100%; background:
   radial-gradient(ellipse 38% 55% at 25% 100%, rgba(255,214,150,.24), transparent 70%),
@@ -169,7 +169,7 @@ css('typewriter', `
 .sc-typewriter .wall .note { position: absolute; left: 50%; top: 50%; translate: -50% -50%; display: flex; padding: 5% 6%; z-index: 2; box-shadow: 0 14px 24px -8px rgba(0,0,0,.55);
   transition: left .9s cubic-bezier(.5,0,.2,1), top .9s cubic-bezier(.5,0,.2,1), scale .9s cubic-bezier(.5,0,.2,1), rotate .9s, opacity .6s; }
 .sc-typewriter .wall .note.old { z-index: 1; }
-.sc-typewriter .wall .note .txt { flex: 1; min-height: 0; position: relative; color: var(--ink); --ljust: center; --lalign: center; --ghost: .14; }
+.sc-typewriter .wall .note .txt { flex: 1; min-height: 0; position: relative; color: var(--ink); --ljust: center; --lalign: center; --ghost: .42; }
 .sc-typewriter .wall .note.sticky { background: linear-gradient(170deg, var(--bg), color-mix(in srgb, var(--bg), #000 8%)); aspect-ratio: 1; }
 .sc-typewriter .wall .note.index { background: #fbfaf4 linear-gradient(transparent 21%, rgba(220,60,60,.5) 21% 22%, transparent 22%), #fbfaf4; aspect-ratio: 1.6; padding-top: 15%; }
 .sc-typewriter .wall .note.index .txt { background: repeating-linear-gradient(transparent 0 calc(25% - 1px), rgba(80,130,200,.3) calc(25% - 1px) 25%); }
@@ -192,7 +192,7 @@ css('typewriter', `
 .sc-typewriter .cal .num { font: 900 calc(var(--calw) * .3)/1 'Playfair Display', serif; text-align: center; color: #222; margin-top: 3%; }
 .sc-typewriter .cal .page.red .num { color: #c8312b; }
 .sc-typewriter .cal .wd { font: 400 calc(var(--calw) * .075)/1 'Bebas Neue', sans-serif; letter-spacing: .32em; text-align: center; color: #c8312b; margin: 1% 0 2%; }
-.sc-typewriter .cal .memo { flex: 1; min-height: 0; position: relative; margin: 0 9% 7%; color: var(--ink); --ljust: center; --lalign: center; --ghost: .14;
+.sc-typewriter .cal .memo { flex: 1; min-height: 0; position: relative; margin: 0 9% 7%; color: var(--ink); --ljust: center; --lalign: center; --ghost: .42;
   background: repeating-linear-gradient(transparent 0 calc(var(--calw) * .1 - 1px), rgba(0,0,0,.1) calc(var(--calw) * .1 - 1px) calc(var(--calw) * .1)); }
 .sc-typewriter .cal .memo .pre { position: absolute; left: 0; right: 0; top: 30%; text-align: center; font: 400 calc(var(--calw) * .09)/1 'Reenie Beanie', 'Caveat', cursive; color: #555; }
 
@@ -218,7 +218,7 @@ css('typewriter', `
 .sc-typewriter .dy .post .back { transform: rotateY(180deg); background: #fbf6ea; display: grid; grid-template-columns: 58% 42%; }
 .sc-typewriter .dy .post.tall .back { grid-template-columns: 1fr; grid-template-rows: 62% 38%; }
 .sc-typewriter .dy .post .m { position: relative; padding: 9% 6% 9% 8%; display: flex; }
-.sc-typewriter .dy .post .m .txt, .sc-typewriter .dy .post .to .txt { flex: 1; min-height: 0; position: relative; color: var(--ink); --ljust: flex-start; --lalign: left; --ghost: .14; }
+.sc-typewriter .dy .post .m .txt, .sc-typewriter .dy .post .to .txt { flex: 1; min-height: 0; position: relative; color: var(--ink); --ljust: flex-start; --lalign: left; --ghost: .42; }
 .sc-typewriter .dy .post .a { position: relative; border-left: 2px solid rgba(0,0,0,.25); margin: 8% 0; padding: 0 7%; }
 .sc-typewriter .dy .post.tall .a { border-left: 0; border-top: 2px solid rgba(0,0,0,.25); margin: 0 8%; padding: 6% 0; }
 .sc-typewriter .dy .post .a .ln { position: absolute; left: 7%; right: 7%; height: 1.5px; background: rgba(0,0,0,.35); }
@@ -267,9 +267,9 @@ css('typewriter-collage', `
 .sc-typewriter .dy .entry.clip .txt .lw:nth-child(4n+2) { background-color: #d6336c; color: #fff6ea; rotate: 3deg; font-family: 'Abril Fatface', serif; }
 .sc-typewriter .dy .entry.clip .txt .lw:nth-child(4n+3) { background-color: #1f8a86; color: #fff6ea; rotate: -3.5deg; font-family: 'Special Elite', monospace; }
 .sc-typewriter .dy .entry.clip .txt .lw:nth-child(4n) { background-color: #f2c94c; rotate: 1.5deg; font-family: 'Shrikhand', serif; }
-.sc-typewriter .dy .entry.clip .txt .lw.wait { opacity: .18; }
+.sc-typewriter .dy .entry.clip .txt .lw.wait { opacity: .42; }
 .sc-typewriter .dy .entry.dymo .txt .lw { display: inline-block; padding: .14em .3em .06em; margin: .06em .02em; color: #fff8ee; background: var(--dymo, #c8302a); letter-spacing: .08em; text-shadow: 0 1px 0 rgba(0,0,0,.25); border-radius: 2px; }
-.sc-typewriter .dy .entry.dymo .txt .lw.wait { opacity: .2; }
+.sc-typewriter .dy .entry.dymo .txt .lw.wait { opacity: .42; }
 `);
 
 const ROWS = ['1234567890', 'QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM,.'];

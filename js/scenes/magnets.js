@@ -171,7 +171,7 @@ css('magnets', `
 .sc-magnets .txt.toy .lw { padding: 0 .05em; letter-spacing: .02em; }
 .sc-magnets .txt.toy .lw b { display: inline-block; font-weight: 700; color: var(--c); rotate: var(--lr, 0deg);
   text-shadow: 0 .045em 0 color-mix(in srgb, var(--c) 55%, #000), 0 .12em .14em rgba(0,0,0,.3); }
-.sc-magnets .crayon { --ghost: .3; }
+.sc-magnets .crayon { --ghost: .42; }
 .sc-magnets .crayon .lw { color: var(--c, #2b2b2b); --hero: var(--c, #2b2b2b); }
 .sc-magnets .crayon .lw.hero:not(.wait) { text-decoration: underline wavy .06em; text-underline-offset: .12em; }
 /* the chorus: food floating in the open fridge */
@@ -182,7 +182,7 @@ css('magnets', `
 .sc-magnets .item .bd { position: absolute; inset: 0; display: grid; place-items: center; }
 .sc-magnets .item .lw { position: relative; z-index: 2; white-space: nowrap; transition: transform .25s, filter .25s, opacity .2s; }
 .sc-magnets .item.wait { filter: saturate(.6) brightness(.92); }
-.sc-magnets .item.wait .lw { opacity: .14; } /* the jar is there before its word is sung; the label isn't readable yet */
+.sc-magnets .item.wait .lw { opacity: .42; } /* the jar is there before its word is sung; the label isn't readable yet */
 .sc-magnets .item.lit .lw { opacity: 1; }
 .sc-magnets .milk .bd, .sc-magnets .juice .bd { top: 18%; background: linear-gradient(90deg, #dfe6ea, #fff 40%, #e6ecef); border-radius: 2px; box-shadow: inset -8px 0 14px rgba(0,0,0,.1); }
 .sc-magnets .milk .bd::before, .sc-magnets .juice .bd::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 22%; background: inherit; clip-path: polygon(0 100%, 12% 0, 88% 0, 100% 100%); filter: brightness(.95); }

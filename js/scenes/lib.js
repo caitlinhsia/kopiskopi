@@ -307,11 +307,11 @@ css('kk-room', `
 .kk-obj { position: relative; transform-style: preserve-3d; transition: transform .6s cubic-bezier(.2,.8,.2,1); }
 .kk-lyric { overflow: hidden; min-height: 0; display: flex; flex-wrap: wrap; align-content: center; justify-content: var(--ljust, center); text-align: var(--lalign, center); }
 .kk-lyric .lw { display: inline-block; white-space: pre; flex-shrink: 0; /* a word never squeezes narrower than its letters (it would clip them) */ transition: opacity .16s ease-out, filter .24s ease-out, transform .24s cubic-bezier(.2,.8,.2,1), color .2s; }
-.kk-lyric .lw.wait { opacity: var(--ghost, .2); filter: blur(var(--gblur, 0px)); transform: translateY(var(--gy, 0)); }
+.kk-lyric .lw.wait { opacity: var(--ghost, .42); filter: blur(var(--gblur, 0px)); transform: translateY(var(--gy, 0)); }
 .kk-lyric.chorus .lw:not(.wait) { color: var(--chorus, inherit); }
 /* each line comes in its own way: the words wait differently, then settle */
 .kk-lyric[data-in='rise'] .lw.wait { transform: translateY(.18em); }
-.kk-lyric[data-in='blur'] .lw.wait { filter: blur(6px); }
+.kk-lyric[data-in='blur'] .lw.wait { filter: blur(2px); }
 .kk-lyric[data-in='pop'] .lw.wait { transform: scale(.55); }
 .kk-lyric[data-in='slide'] .lw.wait { transform: translateX(.3em); }
 .kk-lyric[data-in='drop'] .lw.wait { transform: translateY(-.18em) rotate(-3deg); }

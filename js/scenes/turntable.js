@@ -134,7 +134,7 @@ css('sc-hifi', `
 .sc-hifi .jk { position: absolute; inset: 0; border-radius: 3px; overflow: hidden; padding: 34px; box-sizing: border-box;
   box-shadow: inset 0 0 0 1px rgba(0,0,0,.08), 0 10px 20px rgba(0,0,0,.4), 0 36px 80px rgba(0,0,0,.5); }
 .sc-hifi .jk.art { background: center / cover no-repeat; }
-.sc-hifi .jk .t { position: absolute; left: 34px; right: 34px; top: 40px; bottom: 76px; display: flex; flex-wrap: wrap; align-content: flex-start; --ghost: .16; }
+.sc-hifi .jk .t { position: absolute; left: 34px; right: 34px; top: 40px; bottom: 76px; display: flex; flex-wrap: wrap; align-content: flex-start; --ghost: .42; }
 .sc-hifi .jk .t .hero { color: var(--ac); }
 .sc-hifi .jk.acc .t .hero, .sc-hifi .jk.acc-ink .t .hero { color: inherit; }
 .sc-hifi .jk .ft { position: absolute; left: 34px; right: 34px; bottom: 28px; display: flex; justify-content: space-between; align-items: end;
@@ -625,6 +625,7 @@ export default function turntable(root, ctx) {
   ro.observe(root);
 
   return {
+    lead: 900, // ms early to get each line: the camera glides to the next piece of kit first
     onTrack(track) {
       setAccent();
       setCover(track?.artUrl);
