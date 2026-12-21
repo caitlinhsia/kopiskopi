@@ -330,6 +330,38 @@ css('kk-room', `
  * put the object in (a centred grid with perspective).
  *   opts: { wall, light: [x%, y%], lightColor, floor (css background | false), floorHeight, grain, vignette }
  */
+/* ---------- the cover-lit stage ----------
+ * The song's own cover, blurred and darkened, as the room behind everything,
+ * with a soft pool of light in the middle. Each song gets its own colour
+ * without a single extra object. coverAmbient(parent) puts it at the back of
+ * parent and returns set(url), which crossfades to a new cover. */
+css('kk-amb', `
+.kk-amb { position: absolute; inset: -12%; pointer-events: none; z-index: 0; background: #0c0c0e; }
+.kk-amb i { position: absolute; inset: 0; background: center / cover no-repeat; filter: blur(70px) saturate(1.25) brightness(var(--amb-b, .42)); opacity: 0; transition: opacity 1.6s ease; }
+.kk-amb i.on { opacity: 1; }
+.kk-amb b { position: absolute; inset: 0; background: radial-gradient(ellipse 50% 45% at 50% 46%, rgba(255,255,255,.05), transparent 60%), radial-gradient(ellipse 75% 70% at 50% 50%, transparent 40%, rgba(0,0,0,.62) 100%); }
+`);
+export function coverAmbient(parent) {
+  const amb = document.createElement('div');
+  amb.className = 'kk-amb';
+  parent.prepend(amb);
+  const layers = [el('i', null, amb), el('i', null, amb)];
+  el('b', null, amb);
+  let top = 0, want = '';
+  return (url) => {
+    if (!url || url === want) { if (!url) layers.forEach((l) => l.classList.remove('on')); return; }
+    want = url;
+    const im = new Image();
+    im.onload = () => {
+      if (want !== url) return;
+      const next = layers[1 - top];
+      next.style.backgroundImage = `url("${url}")`;
+      next.classList.add('on'); layers[top].classList.remove('on'); top = 1 - top;
+    };
+    im.src = url;
+  };
+}
+
 export function room(root, opts = {}) {
   const r = el('div', 'kk-room', root);
   const set = (k, v) => v != null && r.style.setProperty(k, v);

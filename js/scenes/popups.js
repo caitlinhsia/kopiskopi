@@ -21,7 +21,7 @@
 //    wallpaper gets changed or a file gets dragged to the Recycle Bin.
 //  - Gaps hang the computer ("Not Responding") and you play snake, or the
 //    screensaver comes on (starfield, pipes, a marquee of the last line).
-import { el, css, anim, rand, pick, chance, sequencer, fontReady, room, lyric, useFonts, fitRows, clamp, svg, tornPath, cutPath, tape } from './lib.js';
+import { el, css, anim, rand, pick, chance, sequencer, fontReady, room, lyric, useFonts, fitRows, clamp, svg, tornPath, cutPath, tape, coverAmbient } from './lib.js';
 import { coversFor } from './art.js';
 
 // period faces only: what a 1999 PC had (with metric-matched web clones as fallbacks)
@@ -161,6 +161,8 @@ css('popups', `
 .sc-popups .web .dym { font: 400 var(--u) / 1.2 ${WEB}; color: #c00; } .sc-popups .web .dym i { color: #00c; font-weight: 700; text-decoration: underline; }
 .sc-popups .web .feat { flex: none; border: 1px solid #b7b7b7; background: #fffbe8; padding: 2% 3%; }
 .sc-popups .web .feat small { display: block; font: 400 calc(var(--u) * .9) / 1.2 ${ARIAL}; color: #666; margin-bottom: .4em; }
+.sc-popups .web .feat.gone { visibility: hidden; }
+.sc-popups .fx-left > svg { display: none; }
 .sc-popups .web .ans { height: var(--ah); --ljust: flex-start; --lalign: left; --ghost: .25; color: #111; }
 .sc-popups .web .ans .lw:not(.wait) { background: linear-gradient(transparent 62%, var(--hl, #ffe66b) 62%); }
 .sc-popups .web .hit { font: 400 var(--u) / 1.3 ${WEB}; }
@@ -509,6 +511,10 @@ const PGRAIN = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http:/
 const PSH = '0 .4vmin .8vmin rgba(10,6,2,.42), 0 1.6vmin 3vmin rgba(10,6,2,.28)';
 css('popups-collage', `
 .sc-popups .wallart, .sc-popups .mon > .note { display: none; } /* decluttered: the device on screen is the show */
+.sc-popups .lampglow, .sc-popups .mpad { display: none; }
+.sc-popups .slab { background: linear-gradient(180deg, #232326 0%, #18181a 30%, #111113 100%) !important; clip-path: none !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.08) !important; }
+.sc-popups .slab::before, .sc-popups .slab::after { display: none !important; }
 .sc-popups .pp-ground { display: none; } /* the paper-shape backdrop is gone: the room behind the desk is lit, not cut out */
 .sc-popups .world > .kk-tape { z-index: 6; }
 .sc-popups .scrib { position: absolute; z-index: 1; font: 400 calc(var(--mw) * .03) / 1.05 'Permanent Marker', cursive; color: #efe6d2; rotate: -4deg; white-space: nowrap; opacity: .85; pointer-events: none; }
@@ -518,10 +524,11 @@ css('popups-collage', `
 export default function popups(root, ctx) {
   root.classList.add('sc-popups');
   useFonts('Arimo:wght@400;700', 'Tinos:ital,wght@0,400;0,700;1,400', 'Cousine:wght@400;700', 'Gelasio:ital,wght@0,400;0,700;1,400', 'Anton', 'Comic+Neue:wght@700', 'Pixelify+Sans:wght@400..700', 'Silkscreen', 'VT323');
-  const { stage } = room(root, { wall: '#141922', light: ['30%', '-25%'], lightColor: 'rgba(150, 190, 230, .2)', floor: false, vignette: 0.6 });
-  // the wall behind it: dark card with torn scraps of old posters
-  const ground = el('div', 'pp-ground');
-  stage.insertBefore(ground, stage.firstChild);
+  const { stage } = room(root, { wall: 'transparent', light: ['30%', '-25%'], lightColor: 'rgba(150, 190, 230, .12)', floor: false, vignette: 0.35 });
+  // the room behind the desk is the song's cover, blurred and dark
+  const setAmb = coverAmbient(stage);
+  setAmb(ctx.track?.artUrl);
+  const ground = el('div', 'pp-ground'); // (no torn poster scraps any more: kept detached so old code paths still work)
   ['#2f4fa8', '#d6336c', '#e8b73a', '#1f8a86', '#efe6d2'].forEach((c, i) => {
     const g = el('i', chance(0.4) ? 'dots' : '', ground);
     g.style.cssText = `--c:${c};left:${i * 21 + rand(-6, 6)}%;top:${rand(-8, 40)}%;width:${rand(12, 26)}%;height:${rand(16, 34)}%;rotate:${rand(-10, 10).toFixed(1)}deg;clip-path:${tornPath('trbl', 3, 6)};opacity:.5`;
@@ -774,10 +781,18 @@ export default function popups(root, ctx) {
     lifted = w;
     if (w) w.style.zIndex = 29;
   }
+  // the browser left open behind a new window lets go of its old line, so the line is only ever in one place
+  function quietBrowser() {
+    const w = br?.w; if (!w) return;
+    w.querySelectorAll('.feat .ans').forEach((a) => a.replaceChildren());
+    w.querySelectorAll('.feat').forEach((f) => f.classList.add('gone'));
+  }
   function ding() { tray.classList.remove('ding'); void tray.offsetWidth; tray.classList.add('ding'); }
 
   function makeWin(kind, l) {
-    while (wins.length > 3) closeWin(wins.find((w) => w !== br?.w) || wins[0]);
+    // one line on screen at a time: every other window closes (the browser may stay behind)
+    for (const w of wins.filter((x) => x !== br?.w)) closeWin(w);
+    if (kind !== 'web') quietBrowser();
     const buddy = pick(SN);
     const title = kind === 'web' ? 'kopisearch - Navigator' : kind === 'pad' ? 'lyrics.txt - Jotter' : kind === 'copy' ? 'Copying…' : kind === 'im' ? `${buddy} - Instant Message` : pick(TITLES);
     const wpct = tall ? rand(90, 95) : kind === 'web' ? rand(76, 86) : kind === 'pad' ? rand(68, 80) : kind === 'im' ? rand(52, 64) : rand(60, 76);
@@ -859,7 +874,7 @@ export default function popups(root, ctx) {
     const ww = tall ? 62 : 34, hh = tall ? 16 : 22;
     let x = rand(2, 98 - ww - n * 2.5), y = rand(2, 90 - 7.5 - hh - n * 3.5);
     for (let i = 0; i < n; i++) {
-      if (minis.length >= 9) minis.shift().remove();
+      if (minis.length >= 3) minis.shift().remove();
       const m = el('div', 'win mini', desk);
       Object.assign(m.style, { width: ww + '%', height: hh + '%', left: x + '%', top: y + '%', zIndex: 20 + minis.length });
       const ttl = el('div', 'ttl', m);
@@ -881,7 +896,9 @@ export default function popups(root, ctx) {
 
   // ---- desktop apps: a media player, file sharing, a CD burner, Explorer, dial-up, solitaire
   function frame(kind, title, icon) {
-    while (wins.length > 3) closeWin(wins.find((w) => w !== br?.w) || wins[0]);
+    // one line on screen at a time: every other window closes (the browser may stay behind)
+    for (const w of wins.filter((x) => x !== br?.w)) closeWin(w);
+    quietBrowser();
     const big = kind === 'sol' || kind === 'files' || kind === 'dl';
     const wpct = tall ? rand(91, 95) : big ? rand(70, 82) : rand(60, 72);
     const hpct = tall ? (big ? rand(66, 74) : rand(58, 66)) : big ? rand(70, 80) : rand(64, 74);
@@ -1344,7 +1361,7 @@ export default function popups(root, ctx) {
     let k = 0, target = 0, stepping = false, searched = false;
     const search = () => { if (searched || !alive()) return; searched = true; webTyping = null; webResults(web, l, typed, alive); };
     const step = () => {
-      if (!alive()) { webTyping = null; return; }
+      if (!alive() || searched) { stepping = false; return; } // once the results are up the box keeps its short query
       if (k >= target) { stepping = false; if (target >= chars.length) later(search, 320); return; }
       k++;
       web.q.textContent = chars.slice(0, k).join('');
@@ -1830,7 +1847,7 @@ export default function popups(root, ctx) {
       return;
     }
     camera('desk', { ms: 500, tilt: rand(-1, 1) });
-    if (!reduce) pile(Math.round(rand(3, 4)));
+    if (!reduce) pile(2);
     if (!pagerFits(l)) {
       camDev('phone'); // straight to the phone: its message is the only place the line is
       pbuzz(true);
@@ -1851,6 +1868,7 @@ export default function popups(root, ctx) {
     // a repeated line moves to its new place: any older copy still up on a window, the phone or the pager goes blank
     const norm = (t) => t.replace(/\s+/g, ' ').trim().toLowerCase();
     if (!l.isGap) root.querySelectorAll('.kk-lyric, .msg').forEach((o) => { if (norm(o.textContent).replace(/^[^:]*:\s*/, '') === norm(l.text) || norm(o.textContent) === norm(l.text)) o.textContent = ''; });
+    quietBrowser();
     if (sav) { saverStop(); if (!reduce) anim(cursor, [{ translate: '0 0' }, { translate: '6px -4px' }, { translate: '0 0' }], 200); }
     if (!l.isChorus && minis.length) clearMinis();
     clock.textContent = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
@@ -1898,7 +1916,7 @@ export default function popups(root, ctx) {
     focus('none');
     camMon(l);
     if (bsod) { bsod.remove(); bsod = null; }
-    if (l.isChorus && !reduce) pile(Math.round(rand(3, 5)));
+    if (l.isChorus && !reduce) pile(2);
     let kind = l.isChorus ? pick(['error', 'error', 'im', 'sol', 'sol', 'amp']) : chance(0.45) ? 'web' : pick(['error', 'pad', 'copy', 'ask', 'im', 'amp', 'amp', 'dl', 'dl', 'burn', 'files', 'files', 'dial']);
     if (kind === lastApp && kind !== 'web') kind = l.isChorus ? (kind === 'error' ? 'sol' : 'error') : 'web'; // no window twice running
     lastApp = kind;
@@ -1951,7 +1969,7 @@ export default function popups(root, ctx) {
       if (LOUD.has(wl?.kw?.[index]) && !reduce) {
         if (camWhere === 'pager') pbuzz(true);
         else if (camWhere === 'phone') jiggle(phone, 400);
-        else if (!bsod) pile(Math.round(rand(2, 4)));
+        else if (!bsod) pile(1);
       }
     },
     onTick({ dt }) {
@@ -1965,6 +1983,7 @@ export default function popups(root, ctx) {
     onTrack(t) {
       covers = []; coversFor(t).then((c) => { covers = c; }).catch(() => {});
       if (t?.artUrl) wallart.style.backgroundImage = `url("${t.artUrl}")`;
+      setAmb(t?.artUrl);
       tq.q.length = 0; stopSnake(); msgs.textContent = ''; pcard?.remove(); pcard = null; pages = 0;
       pshow(['', 'NO NEW MSG']); focus('none');
       batBars.forEach((b, i) => (b.style.opacity = i < pick([3, 4, 4]) ? 1 : 0.15));
