@@ -326,7 +326,7 @@ css('popups', `
 .sc-popups .msg .who { display: block; font-size: .62em; letter-spacing: .06em; opacity: .85; }
 .sc-popups .msg.old { opacity: .4; font-size: .8em; }
 .sc-popups .msg.in { padding: .05em .25em; background: #17220f; color: #b6dc7a; border-radius: 2px; }
-.sc-popups .msg .pw { opacity: .1; transition: opacity .12s steps(2); } .sc-popups .msg .pw.on { opacity: 1; }
+.sc-popups .msg .pw { opacity: .42; transition: opacity .12s steps(2); } /* the rest of the message waits faint, never an empty screen */ .sc-popups .msg .pw.on { opacity: 1; }
 .sc-popups .msg.old.in { background: none; color: inherit; border-left: 3px solid #17220f; }
 .sc-popups .msg.f-px { font-family: 'Silkscreen', monospace; font-size: .78em; line-height: 1.2; letter-spacing: .02em; }
 .sc-popups .msg.f-big { font-size: 1.35em; line-height: .95; }
@@ -474,8 +474,8 @@ css('popups', `
 .sc-popups .sol-top i { border-radius: 6%; border: 1px solid #004d00; font: 700 1.1em/1 ${TIMES}; font-style: normal; }
 .sc-popups .sol-top i.c { background: #fff; border-color: #000; padding: 6%; } .sc-popups .sol-top i.r { color: #d00; }
 .sc-popups .sol-top i.back { background: repeating-linear-gradient(45deg, #1d3fb0 0 4px, #3c63e0 4px 8px); border: 2px solid #fff; }
-.sc-popups .sol-cv { position: absolute; inset: 0; width: 100%; height: 100%; }
-.sc-popups .win.sol .lb { left: 5%; right: 5%; top: 30%; bottom: 8%; --ljust: center; --lalign: center; z-index: 2; background: radial-gradient(ellipse closest-side, rgba(0,70,0,.8), rgba(0,70,0,.55) 70%, rgba(0,70,0,0)); text-shadow: 3px 3px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000; }
+.sc-popups .sol-cv { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; } /* the cascade stays behind the line */
+.sc-popups .win.sol .lb { left: 5%; right: 5%; top: 30%; bottom: 8%; --ljust: center; --lalign: center; z-index: 3; background: radial-gradient(ellipse closest-side, rgba(0,70,0,.8), rgba(0,70,0,.55) 70%, rgba(0,70,0,0)); text-shadow: 3px 3px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000; }
 /* right-click menus, dragged icons, screensavers */
 .sc-popups .ctx { position: absolute; z-index: 34; padding: 2px; background: #c3c3c3; font: 400 var(--u)/1.65 ${UI}; box-shadow: inset -1px -1px #000, inset 1px 1px #dfdfdf, inset -2px -2px #808080, inset 2px 2px #fff, 3px 4px 6px rgba(0,0,0,.3); }
 .sc-popups .ctx div { padding: 0 1.8em 0 1.4em; white-space: nowrap; } .sc-popups .ctx div.hi { background: #000080; color: #fff; }
@@ -603,7 +603,7 @@ export default function popups(root, ctx) {
   const plcd = el('div', 'plcd', el('div', 'pwin', dev));
   const ptop = el('div', 'ptop', plcd);
   const pl = el('span', '', ptop), pm = el('span', '', ptop), pr = el('span', '', ptop);
-  const prows = el('div', 'prows', plcd);
+  const prows = el('div', 'prows kk-say', plcd);
   const pbot = el('div', 'pbot', plcd);
   const pbl = el('span', '', pbot), pbr = el('span', '', pbot);
   const pbtns = [38, 52].map((x) => { const b = el('div', 'pbtn', dev); b.style.left = x + '%'; return b; });
@@ -677,7 +677,7 @@ export default function popups(root, ctx) {
   function rectFor(where) {
     const { mw, mh, deskY, pw, ph, phoneX, phoneY, dw, dh, pagerX, pagerY } = L;
     if (where === 'mon') return tall ? [mw * 0.035, mh * 0.03, mw * 0.93, mh * 0.92] : [mw * 0.02, mh * 0.005, mw * 0.96, mh * 0.965];
-    if (where === 'phone') return [phoneX - pw * 0.2, phoneY - pw * 0.12, pw * 1.4, ph * 0.7];
+    if (where === 'phone') return [phoneX - pw * 0.06, phoneY + ph * 0.02, pw * 1.12, ph * 0.5]; // in on the screen, the top keys just showing
     if (where === 'pager') return [pagerX - dw * 0.1, pagerY - dh * 0.45, dw * 1.2, dh * 1.85];
     const x1 = pagerX + dw * 1.08, y1 = Math.max(pagerY + dh * 1.3, deskY + mh * 0.12);
     return [-mw * 0.04, -mh * 0.06, x1 + mw * 0.04, y1 + mh * 0.06];
@@ -718,7 +718,7 @@ export default function popups(root, ctx) {
     if (!L.W) return;
     const { W, H } = L;
     const [x, y, w, h] = rectFor(where);
-    const s = Math.min(Math.min(W / w, H / h) * push, 2.4);
+    const s = Math.min(Math.min(W / w, H / h) * push, where === 'phone' ? 3.4 : 2.4);
     const cx = x + w / 2, cy = y + h / 2;
     world.style.setProperty('--camT', (reduce ? 0 : ms) + 'ms');
     // while the camera glides, the desk moves as one finished picture instead of being
@@ -851,7 +851,7 @@ export default function popups(root, ctx) {
       ['k', 'o', 'p', 'i', 's'].forEach((c) => el('b', null, logo, c));
       logo.append('earch');
       const box = el('div', 'box', home);
-      const q = el('span', 'q', box);
+      const q = el('span', 'q kk-say', box);
       el('span', 'caret', box);
       const go = el('div', 'go', home);
       el('b', null, go, 'Search'); el('b', null, go, "I'm Feeling Lucky");
@@ -1434,7 +1434,7 @@ export default function popups(root, ctx) {
       String(Math.floor(rand(1000, 99999))).padStart(6, '0').split('').forEach((d) => el('i', null, b, d));
       const nav = el('div', 'x-nav', pg);
       const links = ['« prev', 'guestbook', 'webring', 'next »'].map((x) => A(nav, x));
-      const colors = t === 't-pink' ? ['#c2187a', '#7a1f5c', '#e0218a'] : t === 't-lime' ? ['#39ff14', '#ffff00', '#ff6ef7'] : ['#fff', '#ffe600', '#ff9ade', '#8cf'];
+      const colors = t === 't-pink' ? ['#c2187a', '#7a1f5c', '#a8106a'] : t === 't-lime' ? ['#39ff14', '#ffff00', '#ff6ef7'] : ['#fff', '#ffe600', '#ff9ade', '#8cf'];
       return { lb, links, face: pick([[COMIC, 700, 1.05], [GEORGIA, 700, 1.02], [UI, 700, 1.05], [TIMES, 700, 1.05]]), color: pick(colors), hero: t === 't-pink' ? '#ff00a0' : '#ff4040', title: `~*${song()}*~`, url: pick([`geocities.com/SunsetStrip/${Math.floor(rand(1000, 9999))}/`, `angelfire.com/${pick(['ca', 'ny', 'tx'])}/${slug(song())}/`]) };
     },
     forum(pg, l) {
@@ -1738,7 +1738,7 @@ export default function popups(root, ctx) {
         ptitle.textContent = 'Inbox';
         return;
       }
-      const txt = el('span', '', m);
+      const txt = el('span', 'kk-say', m); // being typed: the lyric check reads it as the line so far
       last = { el: txt, text: l.text };
       el('span', 'pcur', m);
       const chars = [...l.text];
