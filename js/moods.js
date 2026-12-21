@@ -133,24 +133,24 @@ const CSS = `
 @keyframes kw-cold { 0% { filter: blur(3px) brightness(1.6); transform: scale(1.05); } 100% { filter: drop-shadow(0 0 .12em rgba(170,215,255,.9)); transform: none; } }
 .kk-lyric .lw.kw-money:not(.wait), .kk-lyric .lw.kw-light:not(.wait) { animation: kw-shine 1.2s ease-out both; }
 @keyframes kw-shine { 0% { filter: brightness(2.2) drop-shadow(0 0 .4em rgba(255,230,140,.9)); transform: scale(1.06); } 100% { filter: drop-shadow(0 0 .15em rgba(255,220,120,.55)); transform: none; } }
-.kk-lyric .lw.kw-dark:not(.wait) { animation: kw-dark 1.4s ease-out both; }
-@keyframes kw-dark { 0% { opacity: 0; filter: blur(4px); } 100% { opacity: .82; filter: none; } }
+.kk-lyric .lw.kw-dark:not(.wait) { animation: kw-dark .8s ease-out both; }
+@keyframes kw-dark { 0% { opacity: .45; filter: blur(2px); } 100% { opacity: 1; filter: none; } }
 .kk-lyric .lw.kw-shake:not(.wait) { animation: kw-shake .5s linear both; }
 @keyframes kw-shake { 0%, 100% { transform: none; } 10% { transform: translate(-.06em, .02em) rotate(-3deg) scale(1.08); } 30% { transform: translate(.06em, -.03em) rotate(3deg) scale(1.08); } 50% { transform: translate(-.05em, .02em) rotate(-2deg) scale(1.05); } 70% { transform: translate(.04em, 0) rotate(1deg) scale(1.05); } }
 .kk-lyric .lw.kw-break:not(.wait) { animation: kw-break .7s steps(1) both; }
 @keyframes kw-break { 0% { transform: skewX(-12deg) translateX(-.05em); text-shadow: -.06em 0 rgba(255,0,60,.7), .06em 0 rgba(0,210,255,.7); } 25% { transform: skewX(8deg) translateX(.04em); } 50% { transform: translateY(.04em); clip-path: polygon(0 0, 100% 0, 100% 45%, 0 60%); } 75% { transform: none; clip-path: none; text-shadow: -.02em 0 rgba(255,0,60,.5), .02em 0 rgba(0,210,255,.5); } 100% { transform: none; text-shadow: none; } }
 .kk-lyric .lw.kw-up:not(.wait) { animation: kw-up 1.2s cubic-bezier(.2,.8,.2,1) both; }
-@keyframes kw-up { 0% { transform: translateY(.4em); opacity: 0; } 60% { transform: translateY(-.14em); opacity: 1; } 100% { transform: translateY(-.06em); } }
+@keyframes kw-up { 0% { transform: translateY(.4em); opacity: .5; } 60% { transform: translateY(-.14em); opacity: 1; } 100% { transform: translateY(-.06em); } }
 .kk-lyric .lw.kw-down:not(.wait) { animation: kw-down 1s cubic-bezier(.5,0,.3,1.4) both; }
-@keyframes kw-down { 0% { transform: translateY(-.5em) rotate(-4deg); opacity: 0; } 100% { transform: translateY(.06em) rotate(1deg); } }
+@keyframes kw-down { 0% { transform: translateY(-.5em) rotate(-4deg); opacity: .5; } 100% { transform: translateY(.06em) rotate(1deg); } }
 .kk-lyric .lw.kw-dance:not(.wait) { animation: kw-dance .45s ease-in-out 4 alternate both; }
 @keyframes kw-dance { 0% { transform: rotate(-5deg) translateY(0); } 100% { transform: rotate(5deg) translateY(-.08em); } }
 .kk-lyric .lw.kw-rain:not(.wait) { animation: kw-rain 1.4s ease-out both; }
-@keyframes kw-rain { 0% { transform: translateY(-.3em); filter: blur(2px); opacity: 0; } 100% { transform: none; filter: drop-shadow(0 .08em .06em rgba(140,180,255,.45)); } }
+@keyframes kw-rain { 0% { transform: translateY(-.3em); filter: blur(1px); opacity: .5; } 100% { transform: none; filter: drop-shadow(0 .08em .06em rgba(140,180,255,.45)); } }
 .kk-lyric .lw.kw-fast:not(.wait) { animation: kw-fast .5s cubic-bezier(.2,.8,.2,1) both; }
-@keyframes kw-fast { 0% { transform: translateX(-.8em) skewX(-20deg); filter: blur(3px); opacity: 0; } 70% { transform: translateX(.05em) skewX(6deg); filter: none; opacity: 1; } 100% { transform: none; } }
-.kk-lyric .lw.kw-dream:not(.wait) { animation: kw-dream 2.2s ease-in-out both; }
-@keyframes kw-dream { 0% { filter: blur(6px); opacity: 0; } 50% { filter: blur(1.5px); opacity: .9; } 100% { filter: blur(.4px); opacity: .9; } }
+@keyframes kw-fast { 0% { transform: translateX(-.8em) skewX(-20deg); filter: blur(2px); opacity: .5; } 70% { transform: translateX(.05em) skewX(6deg); filter: none; opacity: 1; } 100% { transform: none; } }
+.kk-lyric .lw.kw-dream:not(.wait) { animation: kw-dream 1.2s ease-in-out both; }
+@keyframes kw-dream { 0% { filter: blur(3px); opacity: .5; } 60% { filter: blur(.6px); opacity: 1; } 100% { filter: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .kk-lyric .lw.kw:not(.wait) { animation-duration: .01s !important; animation-iteration-count: 1 !important; } }
 `;
 
