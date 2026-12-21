@@ -351,7 +351,8 @@ const TAPS = {
 };
 const BUBBLE_ICON = 'M12 3C6.5 3 2 6.7 2 11.2c0 2.6 1.5 4.9 3.8 6.4L5 21l4-2.1c.9.2 1.9.3 3 .3 5.5 0 10-3.7 10-8.2S17.5 3 12 3z';
 const TAP_TEXT = ['!!', 'HA', '?'];
-const ASIDES = ['wait this part', 'omg', 'stoppp', 'literally me', 'no bc why is this so real', 'again', 'replaying this', 'ok this hits', 'lmaooo', 'the way i screamed', 'who hurt u', 'crying', 'this one >>>', 'are u up', 'call me', 'u home yet?', 'lol', 'ok', 'see u sat', 'did u hear this one'];
+const ASIDES = ['wait this part', 'omg', 'stoppp', 'literally me', 'no bc why is this so real', 'again', 'replaying this', 'ok this hits', 'lmaooo', 'the way i screamed', 'who hurt u', 'crying', 'this one >>>', 'are u up', 'call me', 'u home yet?', 'lol', 'ok', 'see u sat', 'did u hear this one',
+  'bring the speaker', 'who has the aux', 'parking is a nightmare', 'sent u the link', 'dinner at 8?', 'u left ur jacket here', 'running 10 min late', 'happy bday!!', 'can u grab milk', 'thx for today', 'whats the wifi', 'k', 'on my way', 'that was so fun', 'flight lands at 6', 'did u eat', 'the cat is back', 'voice note pls', 'rent is due fri', 'miss u', 'haha yes', 'no way', 'photos from sat 📸', 'who is coming sunday'];
 const PEOPLE = ['Mei', 'Jun', 'Priya', 'Marcus', 'Aunty Lin', 'Dad', 'Mum ❤️', 'Sofia', 'bestie', 'Theo', 'Ah Boy', 'Nadia', 'Kai', 'Grace', 'Wen', 'Leo', 'gym bro 💪', 'Jess (work)', 'do not answer', 'Uncle Raj', 'Bea', 'Hana', 'Ollie', 'Zara', 'landlord', 'Ivy 🌿', 'little sis', 'Coach Tan'];
 const EMOJI_AV = ['🐸', '🌸', '🦋', '🍜', '🐱', '🌙', '🎧', '🍓', '🐶', '☕', '🌻', '👽'];
 const DRAFTS = ['wait', 'ok so', 'lol', 'idk how to say this', 'nvm', 'hey', 'ok i', 'not me crying', 'can i ask u smth'];
@@ -514,6 +515,18 @@ export default function chat(root, ctx) {
     .then(() => Promise.all(ECHO_FACES.map((f) => fontReady(f.fam, f.w)))).then(() => { facesReady = true; });
   const sent = new Map();
   const timeNow = () => new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  // a believable earlier time: today a little while ago, other days at any sensible hour
+  const DAYS = ['Today', 'Yesterday', 'Saturday', 'Thursday', 'Sunday'];
+  const usedDays = [];
+  const pastStamp = () => {
+    const free = DAYS.filter((x) => !usedDays.includes(x));
+    const day = pick(free.length ? free : DAYS);
+    usedDays.push(day); if (usedDays.length > 3) usedDays.shift();
+    const d = new Date();
+    if (day === 'Today') d.setMinutes(d.getMinutes() - Math.floor(rand(6, 170)));
+    else d.setHours(Math.floor(rand(8, 24)), Math.floor(rand(0, 60)));
+    return [day, d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })];
+  };
   const tick = () => {
     const d = new Date();
     clock.textContent = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).replace(/\s?[AP]M/i, '');
@@ -660,7 +673,7 @@ export default function chat(root, ctx) {
   function seedThread(c) {
     // an opened thread has a bit of history already
     if (c.list.children.length) return;
-    const s = el('div', 'stamp', c.list); s.innerHTML = `<b>${pick(['Yesterday', 'Sat', 'Thu', 'Today'])}</b> ${timeNow()}`;
+    const s = el('div', 'stamp', c.list); { const [dy, tm] = pastStamp(); s.innerHTML = `<b>${dy}</b> ${tm}`; }
     const k = Math.floor(rand(4, 7));
     const used = new Set();
     let extras = 0, side = chance(0.5) ? 'me' : 'in';
@@ -1057,6 +1070,10 @@ export default function chat(root, ctx) {
     const n = isTall() ? 12 : 13;
     const at = Math.floor(rand(5, 9));
     let starRow = null, spans = [];
+    // every row a different person, every preview different: an inbox never repeats itself like that
+    const names = shuffle(PEOPLE.filter((x) => x !== star.name)), groups = shuffle([...GROUPS]);
+    const asides = shuffle(ASIDES.slice());
+    const past0 = shuffle(history.slice(0, -2));
     for (let i = 0; i < n; i++) {
       if (i === at) {
         starRow = inboxRow(star, '', times[Math.min(i, times.length - 1)], true);
@@ -1065,10 +1082,9 @@ export default function chat(root, ctx) {
         else { starRow.pv.textContent = ''; spans = words(starRow.pv, line, !!line.wordTimes?.length); }
         continue;
       }
-      const c = face({ name: i % 5 === 3 ? pick(GROUPS) : pick(PEOPLE), col: pick(COLORS), group: false });
+      const c = face({ name: (i % 5 === 3 && groups.length ? groups.pop() : names.pop()) || pick(PEOPLE), col: pick(COLORS), group: false });
       c.ini = initials(c.name);
-      const past = history.slice(0, -2);
-      inboxRow(c, past.length && chance(0.45) ? pick(past) : pick(ASIDES), times[Math.min(i, times.length - 1)], i < 2 && chance(0.5));
+      inboxRow(c, past0.length && chance(0.45) ? past0.pop() : asides.pop() || pick(ASIDES), times[Math.min(i, times.length - 1)], i < 2 && chance(0.5));
     }
     starContact = star;
     // scroll so the star row ends up a little above the middle
@@ -1229,7 +1245,7 @@ export default function chat(root, ctx) {
     const cell = cells[Math.floor(rand(3, n - 3))];
     const view = el('div', 'ph-view', app);
     view.style.display = 'none';
-    el('div', 'ph-meta', view, `${pick(['Today', 'Yesterday', 'Saturday'])}  ${timeNow()}`);
+    el('div', 'ph-meta', view, pastStamp().join('  '));
     const img = el('div', 'ph-img', view);
     ['backgroundImage', 'filter', 'backgroundSize', 'backgroundPosition'].forEach((k) => { img.style[k] = cell.style[k]; });
     const cap = el('div', 'ph-cap', view);
