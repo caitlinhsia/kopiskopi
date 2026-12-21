@@ -305,6 +305,7 @@ css('kk-room', `
 .kk-room > .kk-vig { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(0,0,0,var(--vig, .55))); }
 .kk-room > .kk-vig::before { content: ''; position: absolute; inset: 0; background: ${GRAIN}; opacity: calc(var(--grain, .14) * .55); }
 .kk-obj { position: relative; transform-style: preserve-3d; transition: transform .6s cubic-bezier(.2,.8,.2,1); }
+.kk-lyric .kk-keep { display: inline-flex; flex-wrap: nowrap; align-items: baseline; }
 .kk-lyric { overflow: hidden; min-height: 0; display: flex; flex-wrap: wrap; align-content: center; justify-content: var(--ljust, center); text-align: var(--lalign, center); }
 .kk-lyric .lw { display: inline-block; white-space: pre; flex-shrink: 0; /* a word never squeezes narrower than its letters (it would clip them) */ transition: opacity .16s ease-out, filter .24s ease-out, transform .24s cubic-bezier(.2,.8,.2,1), color .2s; }
 .kk-lyric .lw.wait { opacity: var(--ghost, .42); filter: blur(var(--gblur, 0px)); transform: translateY(var(--gy, 0)); }
@@ -333,6 +334,23 @@ css('kk-room', `
 /* ---------- things come out of each other ---------- */
 /** The box holding the line inside `scope` (the card, page or screen the words sit on), in client px: what the
  *  next view can grow out of. Falls back to a box in the middle. */
+// lyric boxes on screen, each with how to fit itself again when a late font lands
+const liveBoxes = new Map();
+let fontsWatched = false;
+function watchFonts() {
+  if (fontsWatched || !document.fonts) return;
+  fontsWatched = true;
+  document.fonts.addEventListener('loadingdone', () => {
+    for (const [box, refit] of liveBoxes) {
+      if (!box.isConnected) { liveBoxes.delete(box); continue; }
+      if (box.clientWidth) refit();
+    }
+  });
+}
+
+// words never picked to carry a line
+const HERO_SKIP = new Set(('about above after again against always another anything around because before being below between both cause could couldn didn does doesn doing down during each else even ever every from further gonna gotta have haven having here hers herself himself into itself just know least like maybe might mine more most much must myself never nothing once only other ours ourselves over really same should shouldn since some something still such than that thats their theirs them themselves then there theres these they theyre thing things this those though through till together under until upon very want wanna were weren what whatever when where whether which while whom whose will with within without would wouldn yeah your yours yourself yourselves youre ooh oooh baby').split(' '));
+
 export function heroRect(scope) {
   const S = scope.getBoundingClientRect(), area = S.width * S.height || 1;
   const ls = [...scope.querySelectorAll('.kk-lyric')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 4 && r.height > 4 && r.right > S.left && r.left < S.right && r.bottom > S.top && r.top < S.bottom; });
@@ -460,7 +478,18 @@ export function lyric(box, line, opts = {}) {
   if (opts.hero !== false && words.length >= 3) {
     const kwi = Object.keys(line?.kw || {}).map(Number)[0];
     if (kwi != null && kwi < words.length) hero = kwi;
-    else words.forEach((w, i) => { if (w.replace(/\W/g, '').length >= 5 && (hero < 0 || w.length > words[hero].length)) hero = i; });
+    else {
+      // the word that carries the line: long, and not a filler (about, would, there, because...)
+      let best = 0;
+      words.forEach((w, i) => {
+        const k = w.toLowerCase().replace(/[^a-z']/g, '');
+        const bare = k.replace(/'.*$/, '');
+        if (bare.length < 4 || HERO_SKIP.has(k) || HERO_SKIP.has(bare)) return;
+        const score = bare.length + (/(ing|ed)$/.test(bare) ? 0.5 : 0) + i * 0.05; // later words land harder
+        if (score > best) { best = score; hero = i; }
+      });
+      if (best < 4) hero = -1; // nothing worth leaning on: no emphasis beats a random one
+    }
   }
   const spans = words.map((w, i) => {
     const kw = line?.kw?.[i];
@@ -489,6 +518,18 @@ export function lyric(box, line, opts = {}) {
     box.classList.remove('kk-fitting');
   };
   shrink();
+  // no word left alone on the last row: the last two words go down together
+  const noWidow = () => {
+    if (spans.length < 4 || box.querySelector(':scope > .kk-keep')) return;
+    const tops = spans.map((x) => x.offsetTop);
+    const last = tops[tops.length - 1];
+    if (tops[tops.length - 2] === last || new Set(tops).size < 2) return;
+    const keep = el('span', 'kk-keep');
+    box.insertBefore(keep, spans[spans.length - 2]);
+    keep.append(spans[spans.length - 2], spans[spans.length - 1]);
+    shrink();
+  };
+  noWidow();
   // shown in a stand-in font while the real one loads: size it again once it arrives
   const face = `${weight} 40px ${family}`;
   if (document.fonts && !document.fonts.check(face)) {
@@ -505,6 +546,12 @@ export function lyric(box, line, opts = {}) {
     const spec = `${mix[2]} ${mix[1]} 40px ${mix[0]}`;
     Promise.resolve(mixFonts).then(() => document.fonts.load(spec)).then(() => { if (box.isConnected) shrink(); }, () => {});
   }
+  // any font arriving later (a stylesheet still on its way when this was set) fits the line again
+  // (only ever smaller, and only if it now spills: scenes that size their own words keep them)
+  liveBoxes.set(box, () => {
+    if (box.scrollHeight > box.clientHeight + 1 || box.scrollWidth > box.clientWidth + 1) { size = parseFloat(box.style.fontSize) || size; shrink(); }
+  });
+  watchFonts();
   let lit = -1;
   return {
     spans, size,
