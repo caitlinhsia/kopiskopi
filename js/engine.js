@@ -13,6 +13,7 @@ import { lyricCheckOn, createLyricCheck } from './lyriccheck.js';
 
 // tools/audit.js reads what's being sung from here (?audit only)
 const AUDIT = (() => { try { return new URLSearchParams(location.search).has('audit'); } catch { return false; } })();
+const SHOWN = 320; // ms: a line's last word stays up at least this long before the next line is handed over
 const LEAD = 450; // ms: how early a line is handed over, unless the scene asks for more (its `lead`)
 const norm = (s) => s.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, '').replace(/\s+/g, ' ').trim();
 
@@ -140,6 +141,15 @@ export function createEngine(root, ctx) {
     // each line is handed over a moment before it's sung, so the scene's entrance (a card sliding
     // in, the camera settling) lands on the voice; the words still light up on the real clock
     let idx = lines.length ? findIdx(pos + lead()) : -1;
+    // ...but never before the line being sung has finished: on a fast song the head start would cut off
+    // its last words. The next line waits until the last word has been sung and on screen a moment.
+    const cur = lines.length ? findIdx(pos) : -1;
+    if (cur >= 0 && idx > cur && !lines[cur].isGap) {
+      const L = lines[cur], wt = L.wordTimes;
+      const lastWord = wt?.length ? wt[wt.length - 1] : L.time;
+      // the head start may take at most the last fifth of the line: slow lines keep it all, fast ones get a short one
+      if (pos < Math.max(lastWord + SHOWN, L.time + L.duration * 0.8)) idx = cur;
+    }
     // a re-sync with the player can pull the clock back a moment: if that crosses back
     // over the start of the line we're on, stay on it (stepping back and forth replays the line)
     if (lastIdx >= 0 && idx === lastIdx - 1 && lines[lastIdx].time - (pos + lead()) < 1500) idx = lastIdx;
