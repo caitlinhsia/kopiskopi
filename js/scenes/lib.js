@@ -334,6 +334,9 @@ css('kk-room', `
 /* ---------- things come out of each other ---------- */
 /** The box holding the line inside `scope` (the card, page or screen the words sit on), in client px: what the
  *  next view can grow out of. Falls back to a box in the middle. */
+const lastEntrance = new Map(); // line text -> how it came in last time
+const norm = (t) => String(t).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+
 // lyric boxes on screen, each with how to fit itself again when a late font lands
 const liveBoxes = new Map();
 let fontsWatched = false;
@@ -461,7 +464,13 @@ export function lyric(box, line, opts = {}) {
   // a different entrance each line, unless the scene pins one (entrance: 'rise' | false)
   const ins = ['rise', 'blur', 'pop', 'slide', 'drop', 'stretch', 'tilt'];
   if (opts.entrance === false) delete box.dataset.in;
-  else box.dataset.in = opts.entrance || ins[Math.floor(Math.random() * ins.length)];
+  else {
+    // a repeated line never comes in the way it did last time
+    let pickIn = ins[Math.floor(Math.random() * ins.length)];
+    if (line?.repeat && box.parentElement) { const prev = lastEntrance.get(norm(line.text)); if (prev === pickIn) pickIn = ins[(ins.indexOf(pickIn) + 1) % ins.length]; }
+    box.dataset.in = opts.entrance || pickIn;
+    if (line?.text) lastEntrance.set(norm(line.text), box.dataset.in);
+  }
   box.classList.toggle('chorus', !!line?.isChorus);
   box.textContent = '';
   const text = line?.text || '';
@@ -480,15 +489,16 @@ export function lyric(box, line, opts = {}) {
     if (kwi != null && kwi < words.length) hero = kwi;
     else {
       // the word that carries the line: long, and not a filler (about, would, there, because...)
-      let best = 0;
+      const cands = [];
       words.forEach((w, i) => {
         const k = w.toLowerCase().replace(/[^a-z']/g, '');
         const bare = k.replace(/'.*$/, '');
         if (bare.length < 4 || HERO_SKIP.has(k) || HERO_SKIP.has(bare)) return;
-        const score = bare.length + (/(ing|ed)$/.test(bare) ? 0.5 : 0) + i * 0.05; // later words land harder
-        if (score > best) { best = score; hero = i; }
+        cands.push([bare.length + (/(ing|ed)$/.test(bare) ? 0.5 : 0) + i * 0.05, i]); // later words land harder
       });
-      if (best < 4) hero = -1; // nothing worth leaning on: no emphasis beats a random one
+      cands.sort((a, b) => b[0] - a[0]);
+      // a line heard again leans on a different word each time, so a repeat never looks the same
+      if (cands.length) hero = cands[(line?.repeat || 0) % cands.length][1];
     }
   }
   const spans = words.map((w, i) => {
