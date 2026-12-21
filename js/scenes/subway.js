@@ -13,7 +13,7 @@
 // printing out), the route map lighting up stop by stop, a passenger's phone
 // and newspaper, a tag sprayed on the carriage, the station announcement in
 // captions, and a different city out of the window at every stop.
-import { el, css, anim, rand, randi, pick, chance, sequencer, canvas, fontReady, room, lyric, songPlaces, useFonts, clamp, tornPath, cutPath, tape } from './lib.js';
+import { el, css, anim, rand, randi, pick, chance, sequencer, canvas, fontReady, room, lyric, songPlaces, emerge, useFonts, clamp, tornPath, cutPath, tape } from './lib.js';
 import { artCycler, artFrame } from './art.js';
 
 const FAM = "'VT323', ui-monospace, monospace";
@@ -520,8 +520,26 @@ export default function subway(root, ctx) {
     trnAnim = anim(trn, [{ transform: 'translateX(-40%)' }, { transform: 'translateX(-260%)' }], { duration: 3200, easing: 'cubic-bezier(.6,0,.85,.6)', fill: 'forwards' });
   }
   function setView(v) {
+    const prev = view;
     view = v;
     if (v === 'car') { hideTvm(); hideChalk(); } else { clearOver(); clearCap(); }
+    // one comes out of the other: boarding, the carriage opens out of the train's lit windows; getting off,
+    // the platform opens out of the carriage window
+    const nu = v === 'car' ? car : v === 'platform' ? pv : null, old = nu === car ? pv : car;
+    if (!still && nu && prev !== v && !old.classList.contains('off')) {
+      let src;
+      if (v === 'car') {
+        const T = trn.getBoundingClientRect(), R = root.getBoundingClientRect();
+        const l = Math.max(T.left, R.left + R.width * 0.36), r = Math.min(T.right, R.left + R.width * 0.64);
+        src = r - l > 20 ? { left: l, top: T.top + T.height * 0.18, width: r - l, height: T.height * 0.4 } : null;
+      } else src = win.getBoundingClientRect();
+      nu.style.transition = 'none'; nu.style.zIndex = '4';
+      nu.classList.remove('off');
+      const a = emerge(nu, src, { ms: 950, radius: 8 });
+      const end = () => { nu.style.transition = ''; nu.style.zIndex = ''; if (view === v) old.classList.add('off'); };
+      a.finished.then(end, end);
+      return;
+    }
     pv.classList.toggle('off', v !== 'platform');
     car.classList.toggle('off', v !== 'car');
   }
