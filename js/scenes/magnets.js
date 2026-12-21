@@ -422,7 +422,13 @@ export default function magnets(root, ctx) {
   const camS = { s: 1, x: 0, y: 0, ts: 1, tx: 0, ty: 0 };
   let handJob = null, wasClosing = false;
 
+  let sized = '';
   function size() {
+    // the observer also fires once just after it starts watching: same size, nothing to redo
+    // (resetting then would throw away the close-up the first line just asked for)
+    const key = root.clientWidth + 'x' + root.clientHeight;
+    if (key === sized) return;
+    sized = key;
     W = root.clientWidth; H = root.clientHeight;
     const tall = W < H;
     fw = tall ? W * 0.9 : Math.min(W * 0.62, H * 1.15);
@@ -437,7 +443,7 @@ export default function magnets(root, ctx) {
     clock.style.left = side * 0.3 + 'px'; clock.style.top = H * 0.16 + 'px'; clock.style.width = side * 0.42 + 'px';
     Object.assign(counter.style, { left: fx + fw + side * 0.04 + 'px', width: side * 1.2 + 'px' });
     hand.style.width = fw * 0.2 + 'px'; hand.style.height = fw * 0.2 * 1.9 + 'px';
-    camS.ts = 1; camS.tx = 0; camS.ty = 0;
+    camS.ts = 1; camS.tx = 0; camS.ty = 0; // first time, or a real resize: start wide, the next line frames itself
   }
   size();
   const ro = new ResizeObserver(() => size());
