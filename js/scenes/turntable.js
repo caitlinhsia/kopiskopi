@@ -97,8 +97,8 @@ css('sc-hifi', `
 .sc-hifi .rx .scale { position: relative; height: 12px; margin: 8px 0 0; border-bottom: 1px solid rgba(255,255,255,.14);
   background: repeating-linear-gradient(90deg, rgba(255,255,255,.22) 0 1px, transparent 1px 13px) bottom / 100% 7px no-repeat; }
 .sc-hifi .rx .nd { position: absolute; top: -5px; bottom: -3px; width: 2px; left: var(--at, 30%); background: var(--ac); box-shadow: 0 0 8px var(--ac); transition: left 1s cubic-bezier(.3,.8,.2,1); }
-.sc-hifi .rx .rds { overflow: hidden; white-space: nowrap; align-self: center; text-align: center; }
-.sc-hifi .rx .rds .row { display: inline-block; font: 800 48px/1.15 ${F}; color: rgba(255,255,255,.16); transition: transform .4s cubic-bezier(.3,.8,.2,1); }
+.sc-hifi .rx .rds { overflow: hidden; align-self: center; text-align: center; text-wrap: balance; }
+.sc-hifi .rx .rds .row { display: block; font: 800 48px/1.08 ${F}; color: rgba(255,255,255,.42); transition: transform .4s cubic-bezier(.3,.8,.2,1); }
 .sc-hifi .rx .rds .row .lit { color: var(--ac); text-shadow: 0 0 .15em color-mix(in srgb, var(--ac) 55%, transparent); }
 .sc-hifi .rx .pl { justify-items: stretch; align-items: end; overflow: hidden; }
 .sc-hifi .rx .list { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
@@ -319,9 +319,9 @@ export default function turntable(root, ctx) {
     if (w === 'phone') return frame(g, { fill: 0.98, hfill: 0.97, at: 0.5, push: 1.015, ms });
     if (portrait()) {
       // on a phone, go in close: just the record, just the display's glass
-      if (w === 'ring') return frame({ x: GEAR.tt.x + 25, y: GEAR.tt.y + 25, w: 450, h: 450 }, { fill: 0.98, ms });
-      if (w === 'vfd') return frame({ x: GEAR.rx.x + 10, y: GEAR.rx.y + 10, w: 570, h: 210 }, { fill: 1, ms });
-      return frame(g, { fill: 0.92, ms });
+      if (w === 'ring') return frame({ x: GEAR.tt.x + 25, y: GEAR.tt.y + 25, w: 450, h: 450 }, { fill: 0.9, ms });
+      if (w === 'vfd') return frame({ x: GEAR.rx.x + 10, y: GEAR.rx.y + 10, w: 570, h: 210 }, { fill: 0.95, ms });
+      return frame(g, { fill: 0.84, ms });
     }
     frame(g, { fill: w === 'ring' ? 0.86 : 0.8, ms });
   }
@@ -376,7 +376,7 @@ export default function turntable(root, ctx) {
   function listWord(i) { listSpans.forEach((s, k) => s.classList.toggle('lit', k <= i)); turnKnob(i); }
   function setVfd(l) {
     const timed = !!l.wordTimes?.length;
-    const opts = (timed ? ['w', 't', 'l'] : ['t', 'l']).filter((m) => m !== vmode);
+    const opts = (timed ? ['w', 't'] : ['t']).filter((m) => m !== vmode);
     vmode = pick(opts);
     scr.dataset.m = vmode;
     // the mode that just faded out is emptied, so nothing of it lingers under the new one
@@ -389,6 +389,7 @@ export default function turntable(root, ctx) {
     }, 400);
     btns.forEach((b, k) => b.classList.toggle('on', k === ['w', 't', 'l'].indexOf(vmode)));
     if (vmode === 'w') {
+      vW.className = 'w'; vW.textContent = l.words[0] || ''; vW.style.fontSize = '64px';
       vSub.textContent = '';
       subSpans = l.words.map((w, i) => el('span', null, vSub, w + (i < l.words.length - 1 ? ' ' : '')));
     } else if (vmode === 't') {
@@ -402,6 +403,8 @@ export default function turntable(root, ctx) {
       step();
       rdsRow.textContent = ''; rdsRow.style.transition = 'none'; rdsRow.style.transform = 'none'; void rdsRow.offsetWidth; rdsRow.style.transition = '';
       rdsSpans = l.words.map((w, i) => el('span', null, rdsRow, w + (i < l.words.length - 1 ? ' ' : '')));
+      const one = measure(l.text, `800 100px ${F}`) / 100;
+      rdsRow.style.fontSize = Math.max(22, Math.min(48, one ? (480 * 1.9) / one : 48, 48)).toFixed(1) + 'px';
     } else {
       // the menu: the songs so far, scrolling up to the new one
       list.textContent = '';
