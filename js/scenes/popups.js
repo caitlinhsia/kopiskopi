@@ -714,7 +714,6 @@ export default function popups(root, ctx) {
     f.animate([{ opacity: 1 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }], { duration: d + 160, fill: 'forwards' }).finished.then(() => f.remove(), () => f.remove());
   }
   function camera(where, { ms = 1100, tilt = 0, push = 1 } = {}) {
-    if (where !== camWhere && L.W) hop(camWhere, where, ms);
     camWhere = where;
     if (!L.W) return;
     const { W, H } = L;

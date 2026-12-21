@@ -3,7 +3,7 @@
 // the desk or the board (they take turns each section), the chorus goes to the
 // fridge door. The pan starts just ahead of the line, so the words land as the
 // camera does.
-import { el, css, clamp, cutPath, heroRect, emerge } from './lib.js';
+import { el, css, clamp, cutPath } from './lib.js';
 import { loadScene } from './index.js';
 
 css('home', `
@@ -74,19 +74,14 @@ export default function home(root, ctx) {
     panning?.a?.cancel();
     const toX = `translateX(${-k * 100}%)`;
     if (reduce) { track.style.transform = toX; panning = null; setOff(); return; }
-    // the next room comes out of the last one: it grows from the page, card or magnet the line was on,
-    // laid over the old room, while the old room sinks back a little
-    const nl = rooms[k].layer, ol = rooms[from].layer;
-    const src = heroRect(ol);
-    panning = { through: [from, k] };
+    // walking through the house: the camera pans along, every room on the way stays lit
+    const lo = Math.min(from, k), hi = Math.max(from, k);
+    panning = { through: Array.from({ length: hi - lo + 1 }, (_, i) => lo + i) };
     setOff();
-    nl.style.left = from * 100 + '%';
-    nl.style.zIndex = '3';
-    const a = emerge(nl, src, { ms, radius: 10 });
-    const b = ol.animate([{ transform: 'scale(1)' }, { transform: 'scale(.94)' }], { duration: ms, easing: 'cubic-bezier(.5,0,.3,1)' });
+    const a = track.animate([{ transform: `translateX(${-from * 100}%)` }, { transform: toX }], { duration: ms, easing: 'cubic-bezier(.65,0,.3,1)' });
+    track.style.transform = toX;
     panning.a = a;
-    const land = () => { b.cancel(); nl.style.left = k * 100 + '%'; nl.style.zIndex = ''; track.style.transform = toX; if (panning?.a === a) { panning = null; setOff(); } };
-    a.finished.then(land, () => { b.cancel(); nl.style.left = k * 100 + '%'; nl.style.zIndex = ''; track.style.transform = toX; });
+    a.finished.then(() => { if (panning?.a === a) { panning = null; setOff(); } }, () => {});
   }
   const panMs = (k) => clamp((ctx.beat?.period || 500) * 2, 650, 1100) * (Math.abs(k - active) > 1 ? 1.35 : 1);
 
