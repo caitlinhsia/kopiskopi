@@ -56,7 +56,9 @@ css('subway', `
   background: linear-gradient(#26324a, #182238); box-shadow: inset 0 0 0 5px #f4f2ea, inset 0 0 0 8px #182238, 0 8px 16px rgba(0,0,0,.35);
   color: #f4f2ea; font: 800 40px/1 ${ENAMEL}; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
 .sc-train .pl .nm::before { content: ''; position: absolute; left: 22px; top: 50%; width: 30px; height: 30px; translate: 0 -50%; border-radius: 50%; border: 6px solid var(--ln); }
-.sc-train .pl .nm span { padding-left: 34px; }
+.sc-train .pl .nm { overflow: hidden; padding: 0 20px 0 58px; }
+.sc-train .pl .nm span { display: block; text-align: center; line-height: 1; max-width: 100%; }
+.sc-train .pl .nm span.two { white-space: normal; text-wrap: balance; }
 .sc-train .pl .mouth { left: 1470px; top: 250px; width: 170px; height: 400px; border-radius: 170px 0 0 0;
   background: radial-gradient(80% 60% at 70% 70%, #000, #050506 60%, #15161a); box-shadow: inset 10px 10px 30px rgba(0,0,0,.9), -6px 0 0 #8d8a80; }
 .sc-train .pl .ad { left: 1040px; top: 228px; width: 400px; height: 270px; border-radius: 6px; padding: 12px; display: grid; grid-template-columns: 38% 1fr;
@@ -287,6 +289,15 @@ export default function subway(root, ctx) {
     dressStation();
   }
   const stopName = (k = 0) => STOPS[(stopI + k) % STOPS.length];
+  // song-made names run long ("Lovestruck Square"): shrink to the plate, then two rows, never past its edge
+  function fitName() {
+    const room = 360 - 58 - 20 - 8;
+    nmT.classList.remove('two');
+    for (let px = 40; px >= 24; px -= 2) { nmT.style.fontSize = px + 'px'; if (nmT.scrollWidth <= room) return; }
+    nmT.classList.add('two');
+    for (let px = 34; px >= 18; px -= 2) { nmT.style.fontSize = px + 'px'; if (nmT.scrollHeight <= 70 && nmT.scrollWidth <= room) return; }
+  }
+  document.fonts?.ready.then(() => fitName());
   function dressStation() {
     const t = TILES[stopI % TILES.length];
     wall.style.backgroundImage = tileSvg(t);
@@ -294,6 +305,7 @@ export default function subway(root, ctx) {
     lnCol = LINES[(stopI + randi(0, 2)) % LINES.length];
     root.style.setProperty('--ln', lnCol);
     nmT.textContent = stopName();
+    fitName();
     city = stopI % CITIES.length;
     buildCity();
     idleBoard();
