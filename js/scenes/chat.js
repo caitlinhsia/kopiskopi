@@ -8,7 +8,7 @@
 // loud lines echo big beside the phone. Now and then it leaves Messages
 // for a contact card, a call ringing in, a shared playlist or the camera
 // roll, each with the line in it.
-import { el, css, anim, rand, pick, chance, shuffle, clamp, sequencer, svg, fitRows, fontReady, useFonts, paper, tape, tornPath, cutPath } from './lib.js';
+import { el, css, anim, rand, pick, chance, shuffle, clamp, sequencer, svg, fitRows, fontReady, useFonts, songBits, paper, tape, tornPath, cutPath } from './lib.js';
 import { coversFor, GRADES } from './art.js';
 
 css('chat', `
@@ -351,12 +351,24 @@ const TAPS = {
 };
 const BUBBLE_ICON = 'M12 3C6.5 3 2 6.7 2 11.2c0 2.6 1.5 4.9 3.8 6.4L5 21l4-2.1c.9.2 1.9.3 3 .3 5.5 0 10-3.7 10-8.2S17.5 3 12 3z';
 const TAP_TEXT = ['!!', 'HA', '?'];
-const ASIDES = ['wait this part', 'omg', 'stoppp', 'literally me', 'no bc why is this so real', 'again', 'replaying this', 'ok this hits', 'lmaooo', 'the way i screamed', 'who hurt u', 'crying', 'this one >>>', 'are u up', 'call me', 'u home yet?', 'lol', 'ok', 'see u sat', 'did u hear this one',
-  'bring the speaker', 'who has the aux', 'parking is a nightmare', 'sent u the link', 'dinner at 8?', 'u left ur jacket here', 'running 10 min late', 'happy bday!!', 'can u grab milk', 'thx for today', 'whats the wifi', 'k', 'on my way', 'that was so fun', 'flight lands at 6', 'did u eat', 'the cat is back', 'voice note pls', 'rent is due fri', 'miss u', 'haha yes', 'no way', 'photos from sat 📸', 'who is coming sunday'];
-const PEOPLE = ['Mei', 'Jun', 'Priya', 'Marcus', 'Aunty Lin', 'Dad', 'Mum ❤️', 'Sofia', 'bestie', 'Theo', 'Ah Boy', 'Nadia', 'Kai', 'Grace', 'Wen', 'Leo', 'gym bro 💪', 'Jess (work)', 'do not answer', 'Uncle Raj', 'Bea', 'Hana', 'Ollie', 'Zara', 'landlord', 'Ivy 🌿', 'little sis', 'Coach Tan'];
+// Everything people say, every name and every group comes from the song: its title, artist, album,
+// words and lines. dressFromSong() rebuilds these whenever the track changes.
+let ASIDES = [], PEOPLE = [], DRAFTS = [], GROUPS = [], SCRAP_WORDS = [], FILLERS = [], ABC = [];
+const cap = (w) => w.replace(/^\p{L}/u, (c) => c.toUpperCase());
+function dressFromSong(ctx) {
+  const b = songBits(ctx);
+  const ph = b.phrases.map((x) => x.toLowerCase());
+  const words = b.words.length ? b.words : b.title.split(/\s+/);
+  ASIDES = [...ph.slice(0, 10), ...ph.slice(0, 6).map((x) => `“${x}” 😭`), `${b.title.toLowerCase()} on repeat`, `the new ${b.first} 🎧`, `${b.album.toLowerCase()} >>>`, `${ph[0] || b.title.toLowerCase()} again`];
+  PEOPLE = [...new Set([b.artist, b.title, b.album, ...words.map(cap), ...ph.slice(0, 4).map(cap)])].filter((x) => x.length <= 22);
+  DRAFTS = ph.map((x) => x.split(/\s+/).slice(0, 2).join(' ')).slice(0, 8);
+  GROUPS = [`${b.title} 🎧`, `${b.first} fan club`, `${b.album} listening party`, `${cap(words[0] || b.title)} 🎤`];
+  SCRAP_WORDS = [b.title, b.first, ...words.slice(0, 8).map((w) => w.toLowerCase())];
+  FILLERS = words.slice(0, 10).map((w) => w.toLowerCase());
+  ABC = [...new Set(ph.map(cap).concat(words.map(cap)))];
+}
+dressFromSong(null);
 const EMOJI_AV = ['🐸', '🌸', '🦋', '🍜', '🐱', '🌙', '🎧', '🍓', '🐶', '☕', '🌻', '👽'];
-const DRAFTS = ['wait', 'ok so', 'lol', 'idk how to say this', 'nvm', 'hey', 'ok i', 'not me crying', 'can i ask u smth'];
-const FILLERS = ['the', 'I', 'and', 'you', 'lol', 'ok', 'so', 'it', 'me', 'we', 'omg', 'just'];
 const EMO = ['😂', '😭', '❤️', '🔥', '😍', '🥹', '✨', '🖤', '😱', '🎤', '🫶', '💀', '🙃', '😤', '🥲', '👀', '💃', '🎧', '🌙', '💔', '🤍', '🙌', '🌧️', '💅'];
 const EMO_FOR = { love: ['❤️', '😍', '🫶', '🥹'], cry: ['😭', '🥲', '💔'], fire: ['🔥', '💃'], shake: ['😱', '💀'], dream: ['✨', '🌙'], dark: ['🖤', '🌧️'], break: ['💔', '😤'] };
 const ECHO_FACES = [
@@ -383,7 +395,6 @@ const PATHS = {
   video: 'M3 7h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zm14 4 6-4v10l-6-4z',
   mail: 'M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm1 2v.4l8 5.2 8-5.2V7z',
 };
-const GROUPS = ['the group 🎤', 'karaoke sat', 'roommates 🏠', 'cousins', 'no boys allowed', 'sat night crew'];
 const COLORS = [['#ff9f0a', '#ff6b00'], ['#30d158', '#0a9f3a'], ['#64d2ff', '#14a3a0'], ['#bf5af2', '#7d2ae8'], ['#ff375f', '#c2124a'], ['#ffd60a', '#e0a800'], ['#8e8e93', '#48484a'], ['#5e5ce6', '#3634a3']];
 const SENDER_COLORS = ['#ff9f0a', '#30d158', '#64d2ff', '#bf5af2', '#ff6482'];
 const TYPOS = { a: 's', e: 'r', i: 'o', o: 'p', s: 'a', t: 'y', n: 'm', r: 't', l: 'k', u: 'i' };
@@ -407,6 +418,7 @@ function words(parent, line, wait) {
 }
 
 export default function chat(root, ctx) {
+  let dressed = null;
   root.classList.add('sc-chat');
   fontReady('Archivo Black', 400); // the echo is measured in it
   el('div', 'ground kk-paper', root);
@@ -620,7 +632,6 @@ export default function chat(root, ctx) {
   }
 
   // ---- the board around the phone: torn scraps of colour and the cover, reshuffled at seams
-  const SCRAP_WORDS = ['side A', 'no. 7', 'replay', 'sat.', 'for u', 'track 4', 'kopi', 'live', 'again', 'xx'];
   let scraps = [];
   function layScraps() {
     scrapLayer.textContent = '';
@@ -1279,7 +1290,7 @@ export default function chat(root, ctx) {
     const c = asName ? makeContact(line.text) : freshContact();
     c.lyric = asName;
     const starName = c.name;
-    const names = shuffle(PEOPLE.concat(['Alex', 'Ben', 'Chloe', 'Dani', 'Eli', 'Farah', 'Gabe', 'Iris', 'Joel', 'Kim', 'Lucas', 'Maya', 'Nina', 'Omar', 'Pia', 'Quinn', 'Rosa', 'Sam', 'Tara', 'Uma', 'Vic', 'Yuki'])).map((n) => n.replace(/[^\p{L}\s()]/gu, '').trim()).filter((n, i, a) => n && n !== starName && a.indexOf(n) === i).slice(0, 22);
+    const names = shuffle(PEOPLE.concat(ABC)).map((n) => n.replace(/[^\p{L}\s()]/gu, '').trim()).filter((n, i, a) => n && n !== starName && a.indexOf(n) === i).slice(0, 22);
     const all = names.map((n) => ({ n, star: false })).concat([{ n: starName, star: true }]);
     all.sort((a, b) => a.n.localeCompare(b.n, undefined, { sensitivity: 'base' }));
     let sec = '', starRow = null, spans = [];
@@ -1652,13 +1663,14 @@ export default function chat(root, ctx) {
       echoSpans.forEach((s, i) => i <= index && s.classList.remove('wait'));
     },
     onTrack(track) {
+      dressFromSong(ctx);
       covers = [];
       coversFor(track).then((c) => { covers = c; lkBg.style.backgroundImage = `url("${c[0] || track.artUrl}")`; });
       lkBg.style.backgroundImage = track.artUrl ? `url("${track.artUrl}")` : '';
       reset();
       tick();
     },
-    onLine(l) { saidIdx = -1; return onLine(l); },
+    onLine(l) { if (dressed !== ctx.song) { dressed = ctx.song; dressFromSong(ctx); } saidIdx = -1; return onLine(l); },
     onReset() { reset(); },
     onPause(p) {
       paused = p;

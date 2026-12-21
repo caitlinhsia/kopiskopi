@@ -39,7 +39,8 @@ export function loadSong(i) {
       const track = { id, name: song.name, artists: song.artists, album: song.album, durationMs: song.durationMs, artUrl: '' };
       const [cover, lyrics] = await Promise.all([coverFor(song).catch(() => null), findLyrics(track).catch(() => null)]);
       if (!lyrics || lyrics.kind !== 'synced' || !lyrics.lines.some((l) => l.text)) return null;
-      if (cover) Object.assign(track, cover);
+      // the playlist's own album name wins: the store search sometimes matches a different release
+      if (cover) Object.assign(track, { artUrl: cover.artUrl, album: track.album || cover.album });
       // the song ends a beat after its last line if the database's length runs short
       const last = lyrics.lines[lyrics.lines.length - 1].time;
       track.durationMs = Math.max(track.durationMs, last + 6000);

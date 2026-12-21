@@ -21,7 +21,7 @@
 //    wallpaper gets changed or a file gets dragged to the Recycle Bin.
 //  - Gaps hang the computer ("Not Responding") and you play snake, or the
 //    screensaver comes on (starfield, pipes, a marquee of the last line).
-import { el, css, anim, rand, pick, chance, sequencer, fontReady, room, lyric, useFonts, fitRows, clamp, svg, tornPath, cutPath, tape, coverAmbient, heroRect } from './lib.js';
+import { el, css, anim, rand, pick, chance, sequencer, fontReady, room, lyric, useFonts, fitRows, clamp, svg, tornPath, cutPath, tape, coverAmbient, heroRect, songBits } from './lib.js';
 import { coversFor } from './art.js';
 
 // period faces only: what a 1999 PC had (with metric-matched web clones as fallbacks)
@@ -41,11 +41,21 @@ const TAILS = [' lyrics', ' meaning', ' chords', ' song', ' live', ' acoustic', 
 const SITES = ['lyricsbox.net', 'songmeaning.org', 'chordhub.com', 'geocities.com/~kopi', 'tunewiki.fm', 'angelfire.com/music', 'kopi.fm', 'musiclore.net'];
 const TYPOS = { a: 's', e: 'w', i: 'u', o: 'i', s: 'd', t: 'r', n: 'b', r: 'e', l: 'k', u: 'y' };
 const typo = (w) => { const i = Math.floor(rand(1, w.length - 1)); const c = w[i]?.toLowerCase(); return TYPOS[c] ? w.slice(0, i) + TYPOS[c] + w.slice(i + 1) : w; };
-const MINI = ['feelings.dll is not responding.', 'Not enough memory to forget this.', 'heart.sys has stopped working.', 'Cannot delete: file is in use.', 'This program has performed an illegal operation.', 'Are you sure you want to go back?', 'kopiskopi.exe caused a page fault.', 'Low disk space on drive (H:)'];
 const LOUD = new Set(['shake', 'break', 'fire']);
-const TITLES = ['kopiskopi.exe', 'Lyrics Error', 'feelings.dll', 'Message from your heart', 'System', 'Warning', 'heart.sys', 'Explorer'];
-const SN = ['xXkopiXx', 'sk8rboi_88', 'moonlight_grl', 'tamagotchi_dad', 'frosted_tips', 'dialup_diva', 'bubbletea99', 'angelfire_kid', 'ricecooker_x', 'kopi_o_kosong', 'starry_eyed01', 'mixtape_mei'];
-const CONTACTS = ['JESS', 'MUM', 'KOPI', 'ANGEL', 'BFF', 'DAD', 'UNKNOWN', 'MEI', 'SAM', 'BOO'];
+// Every name, window title and message is made from the song (title, artist, album, words, lines).
+let MINI = [], TITLES = [], SN = [], CONTACTS = [], PH = ['this song'];
+const lo = (w) => w.toLowerCase().replace(/[^a-z0-9]/g, '');
+function dressFromSong(ctx) {
+  const b = songBits(ctx);
+  const w = (b.words.length ? b.words : b.title.split(/\s+/)).map(lo).filter(Boolean);
+  PH = b.phrases.map((x) => x.toLowerCase());
+  const t = lo(b.title) || 'song', f = lo(b.first) || 'artist';
+  SN = [`xX${w[0] || t}Xx`, `${f}_fan99`, `${w[1] || t}_grl`, `${t}4ever`, `${w[2] || f}_${w[3] || 'x'}`, `i_luv_${f}`, `${w[4] || t}kid88`, `${lo(b.album).slice(0, 12) || t}_01`];
+  CONTACTS = [b.first, b.title, ...w.slice(0, 6)].map((x) => x.toUpperCase().slice(0, 10));
+  TITLES = [`${t}.exe`, `${w[0] || t}.dll`, `${b.title}`, `${b.album}`, `${f}.sys`];
+  MINI = [`${w[0] || t}.dll is not responding.`, `Cannot delete ${t}.mp3: file is in use.`, `${b.title} has performed an illegal operation.`, `Not enough memory to forget “${PH[0] || b.title}”.`, `${f}.sys has stopped working.`, `Are you sure you want to stop “${b.title}”?`];
+}
+dressFromSong(null);
 const PAGES = ['fan', 'forum', 'lyrics', 'gb', 'mail', 'chat', 'quiz'];
 const KEYS = [['1', '.,!?\'1'], ['2', 'abc2'], ['3', 'def3'], ['4', 'ghi4'], ['5', 'jkl5'], ['6', 'mno6'], ['7', 'pqrs7'], ['8', 'tuv8'], ['9', 'wxyz9'], ['*', '+*'], ['0', ' 0'], ['#', '#']];
 const ENV = 'M4 8h40v26H4zM4 8l20 15 20-15';
@@ -524,6 +534,7 @@ css('popups-collage', `
 `);
 
 export default function popups(root, ctx) {
+  let dressed = null;
   root.classList.add('sc-popups');
   useFonts('Arimo:wght@400;700', 'Tinos:ital,wght@0,400;0,700;1,400', 'Cousine:wght@400;700', 'Gelasio:ital,wght@0,400;0,700;1,400', 'Anton', 'Comic+Neue:wght@700', 'Pixelify+Sans:wght@400..700', 'Silkscreen', 'VT323');
   const { stage } = room(root, { wall: 'transparent', light: ['30%', '-25%'], lightColor: 'rgba(150, 190, 230, .12)', floor: false, vignette: 0.35 });
@@ -1474,7 +1485,7 @@ export default function popups(root, ctx) {
     gb(pg) {
       el('div', 'x-gt', pg, pick(['~ Sign My Guestbook ~', '~*~ Guestbook ~*~', 'Leave a message!!']));
       const old = el('div', 'x-old', pg);
-      [[pick(SN), pick(['great site!! visit mine', 'the midi is so pretty', 'luv this song 4ever', 'ur site is so kewl'])], [pick(SN), pick(['first!!!', 'signing from the library lol', 'this song = my life', 'plz update soon'])]]
+      [[pick(SN), `“${pick(PH)}” = my life`], [pick(SN), `${song()} on repeat 4ever`]]
         .forEach(([n, t]) => { const d = el('div', null, old); el('b', null, d, n + ': '); d.append(t); });
       const f = el('div', 'x-form', pg);
       const fld = el('div', 'x-fld', f); fld.append('Name:'); el('span', null, fld, pick(SN));
@@ -1489,8 +1500,8 @@ export default function popups(root, ctx) {
       const fold = el('div', 'x-fold', pg);
       ['Inbox (3)', 'Sent', 'Drafts', 'Trash'].forEach((t, i) => el('div', i ? '' : 'on', fold, t));
       const list = el('div', 'x-list', pg);
-      const from = pick(SN), subj = pick([`${song()} lyrics!!`, 'u NEED to hear this', `FW: ${song()}`, 'this song is SO us']);
-      [[pick(SN), 'FW: FW: FW: send this to 10 ppl', 'Dec 7'], [from, subj, 'Dec 8'], [pick(SN), 'RE: are u going tonight', 'Dec 6'], [pick(SN), 'my new homepage!!', 'Dec 5']]
+      const from = pick(SN), subj = pick([`${song()} lyrics!!`, `FW: ${song()}`, `“${pick(PH)}”`]);
+      [[pick(SN), `FW: FW: ${pick(PH)}`, 'Dec 7'], [from, subj, 'Dec 8'], [pick(SN), `RE: ${artist() || 'u'} tix`, 'Dec 6'], [pick(SN), `my ${artist() || song()} fan page!!`, 'Dec 5']]
         .forEach(([a, b, c], i) => { const d = el('div', i === 1 ? 'sel' : i === 0 ? 'new' : '', list); el('span', null, d, a); el('span', null, d, b); el('span', null, d, c); });
       const rd = el('div', 'x-rd', pg);
       el('div', 'x-hd', rd, `From: ${from}@kopimail.com · Subject: ${subj}`);
@@ -1997,7 +2008,7 @@ export default function popups(root, ctx) {
   return {
     lead: 1500, // ms early to get each line: the cursor clicks through to where the line goes first
     meta: 'light',
-    onLine(l) { said = -1; return onLine(l); },
+    onLine(l) { if (dressed !== ctx.song) { dressed = ctx.song; dressFromSong(ctx); } said = -1; return onLine(l); },
     onWord({ index, line: wl }) {
       said = index; lyr?.light(index); pagerDraw?.(); webTyping?.(index);
       if (LOUD.has(wl?.kw?.[index]) && !reduce) {

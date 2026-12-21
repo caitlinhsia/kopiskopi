@@ -6,7 +6,7 @@
 // out on air. Segments change with a broadcast wipe; the chorus is a red
 // BREAKING NEWS stinger and full-screen headlines; in the breaks the
 // camera leans back into the room while the TV shows "coming up".
-import { el, css, randi, pick, chance, clamp, lyric, songPlaces, useFonts } from './lib.js';
+import { el, css, randi, pick, chance, clamp, lyric, songPlaces, songBits, useFonts } from './lib.js';
 import { coversFor } from './art.js';
 
 const WW = 1600, WH = 1800; // tall enough that a narrow phone can frame a whole graphic
@@ -17,8 +17,7 @@ const UI = "'Inter', system-ui, sans-serif";
 const SERIF = "'Newsreader', Georgia, serif";
 const NET = 'K24';
 const KICKERS = ['DEVELOPING STORY', 'JUST IN', 'BREAKING', 'LIVE COVERAGE', 'EXCLUSIVE'];
-const PLACES = ['City Centre', 'Harbour Road', 'Old Market', 'Riverside', 'Clock Tower'];
-const HANDLES = ['@nightowl', '@kopi_lover', '@harbourgirl', '@lasttrainhome', '@mei.on.air', '@uncles_corner'];
+const PLACES = ['City Centre'];
 
 css('ticker', `
 .sc-tv { background: #08080a; overflow: hidden; }
@@ -197,7 +196,8 @@ export default function ticker(root, ctx) {
     const S = (k) => sw[k % Math.max(1, sw.length)] || 'Midnight';
     const song = ctx.track?.name || 'the single';
     const fromSong = [`${S(0)} expected after midnight, forecasters warn`, `Crowds gather on ${S(1)} Road`, `Officials refuse to comment on ${S(2).toLowerCase()}`];
-    const heads = [`${who()} fans queue round the block`, `“${song}” climbs the charts again`, 'Kopi prices steady for a third week', 'Last train running on time, officials say', 'Night bazaar breaks attendance record', `Encore confirmed for ${who()}`];
+    const b = songBits(ctx);
+    const heads = [`${who()} fans queue round the block`, `“${song}” climbs the charts again`, `“${b.pick(b.phrases, 1)}”: ${who()} speaks out`, `${b.album} tops the album chart`, `Witnesses heard “${b.pick(b.phrases, 2)}”`, `Encore confirmed for ${who()}`];
     const six = [...fromSong.slice(0, 2), ...heads.sort(() => Math.random() - 0.5).slice(0, 4)].sort(() => Math.random() - 0.5);
     for (let k = 0; k < 2; k++) six.forEach((t) => el('span', '', belt, t));
     beltAnim?.cancel();
@@ -270,7 +270,8 @@ export default function ticker(root, ctx) {
   function viewerPost(l) {
     cut('post', () => {
       clearAll();
-      const h = pick(HANDLES);
+      const b = songBits(ctx), lo = (x) => x.toLowerCase().replace(/[^a-z0-9]/g, '');
+      const h = '@' + pick([`${lo(b.first)}_fan`, `${lo(b.title)}.on.repeat`, `${lo(b.words[0] || b.title)}_${lo(b.words[1] || 'live')}`, `${lo(b.album).slice(0, 14)}stan`]);
       pAv.style.backgroundImage = bg(art(randi(1, 5)));
       pNm.innerHTML = '';
       pNm.append(h.replace('@', '').replace(/[._]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()));

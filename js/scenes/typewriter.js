@@ -6,7 +6,7 @@
 // on the loaded words, doodles in the margins and page turns. Now and then a
 // short line arrives as a text instead: the phone buzzes on the wood and the
 // lyric sits in the notification. The chorus leans in, wherever it lands.
-import { el, css, anim, rand, chance, pick, sequencer, clamp, fontReady, useFonts, noise, lyric } from './lib.js';
+import { el, css, anim, rand, chance, pick, sequencer, clamp, fontReady, useFonts, noise, lyric, songBits } from './lib.js';
 import { coversFor } from './art.js';
 
 
@@ -309,10 +309,7 @@ const HANDS = [
 const WALL_HANDS = [HANDS[0], HANDS[7], HANDS[8], HANDS[9], { fam: "'Permanent Marker', cursive", w: 400, lh: 1.1 }, { fam: "'Rock Salt', cursive", w: 400, lh: 1.3 }, HANDS[2]];
 const NOTE_BG = ['#fff27a', '#ffd1e3', '#bfeaff', '#d4f7b8', '#ffd9a8', '#e6d4ff'];
 const PIN_C = ['#e8335f', '#2f7bd9', '#25a35a', '#f2b51d', '#8a4fd1'];
-const MEMOS = ['dentist 3pm', 'call Mum!!', 'rent', 'laundry', '♡', 'gym?', 'bday →', 'nothing :)', 'buy milk'];
-const FIXES = ['♡', 'yes!', 'this', 'so true', 'ugh', '!!', 'love', 'same', 'oof'];
 const INKS = [['#111', '#8e1712', '#1c1a1a', 'BLACK/RED'], ['#1d2f6b', '#8e1712', '#1d2f6b', 'BLUE/RED'], ['#3b2266', '#b3201c', '#3b2266', 'VIOLET'], ['#0f3d2e', '#8e1712', '#14402f', 'GREEN'], ['#4a2a12', '#8e1712', '#4a2a12', 'BROWN']];
-const PLACES = ['nowhere', 'here', 'the coast', 'the city', 'tonight', 'far away', 'home'];
 const HAND_SVG = '<svg viewBox="0 0 220 140"><path d="M0 34h96v84H0z" fill="#2b3550"/><path d="M0 34h96v10H0z" fill="#1d2440"/>' +
   '<path d="M92 48c22-12 60-12 86-4 18 6 26 16 18 26-6 8-24 8-40 6l4 14c2 12-10 18-20 12l-14-8c-12 8-26 8-34 0z" fill="#e2b48f" stroke="#a87652" stroke-width="2"/>' +
   '<path d="M128 56c14-2 30 0 40 4M126 66c12 0 24 2 32 6" stroke="#a87652" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
@@ -332,7 +329,6 @@ const STICKERS = {
 };
 const KIND_STICKER = { love: 'heart', fire: 'flame', light: 'star', dream: 'moon', cry: 'drop', rain: 'cloud', money: 'coin', shake: 'bolt', fast: 'bolt', up: 'cloud', dance: 'sparkle', cold: 'sparkle', dark: 'moon', break: 'bolt', down: 'drop' };
 // who's texting
-const CONTACTS = ['Mum', 'Jess', 'him', 'Bestie', 'Dad', 'Unknown', 'Kai', 'Nat', 'don’t answer', 'Ah Ma', 'work', 'Lou'];
 
 export default function typewriter(root, ctx) {
   root.classList.add('sc-typewriter');
@@ -559,7 +555,7 @@ export default function typewriter(root, ctx) {
     const was = w.map((c) => c.textContent).join('').toLowerCase();
     // the handwriting runs about one typed column per letter at this size
     void was;
-    const spare = FIXES.filter((x) => x.length <= space);
+    const spare = ['♡', ...songBits(ctx).words.map((x) => x.toLowerCase())].filter((x) => x.length <= space);
     if (!spare.length) return;
     const fix = pick(spare);
     const x0 = w[0].offsetLeft, x1 = w[w.length - 1].offsetLeft + w[w.length - 1].offsetWidth;
@@ -929,7 +925,7 @@ export default function typewriter(root, ctx) {
       const front = el('div', 'face front', flip);
       if (img) { const i = el('img', null, front); i.alt = ''; i.src = img; }
       const kw = (l.keywords || [])[0];
-      const place = kw ? l.text.split(/\s+/)[kw.index] : pick(PLACES);
+      const place = kw ? l.text.split(/\s+/)[kw.index] : pick(songBits(ctx).words.length ? songBits(ctx).words : [songBits(ctx).title]);
       el('div', 'gr', front, 'Greetings from').appendChild(el('b', null, null, String(place || 'here').replace(/[^\w' ]/g, '').toUpperCase()));
       const back = el('div', 'face back', flip);
       const m = el('div', 'm', back);
@@ -1015,7 +1011,7 @@ export default function typewriter(root, ctx) {
     if (pre) el('div', 'pre', memo, pre);
     return { pg, memo };
   }
-  calPage(pick(MEMOS));
+  { const b = songBits(ctx); calPage(pick([`${b.artist} ♡`, `${b.title} on repeat`, `${b.album} out!!`, `“${b.pick(b.phrases, 4)}”`])); }
 
   async function calLine(l, alive) {
     const old = [...cal.querySelectorAll('.page')].pop();
@@ -1093,7 +1089,7 @@ export default function typewriter(root, ctx) {
     el('i', null, hd);
     el('span', null, hd, 'MESSAGES');
     el('em', null, hd, 'now');
-    el('b', 'who', note, pick(CONTACTS));
+    { const b = songBits(ctx); el('b', 'who', note, pick([b.artist, b.title, ...b.words.slice(0, 4)])); }
     const msg = el('div', 'msg', note);
     const lyr = lyric(msg, l, { family: "'Schibsted Grotesk', sans-serif", weight: 500, lineHeight: 1.24, maxSize: pw * 0.12, gap: 0.26, fill: 0.98, entrance: 'rise' });
     if (said >= 0) lyr.light(said);

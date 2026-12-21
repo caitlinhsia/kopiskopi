@@ -67,7 +67,27 @@ export function readSong(lines) {
   };
   const top = Object.entries(group).sort((a, b) => b[1] - a[1])[0];
   const mood = top && top[1] >= 2.5 ? top[0] : null;
-  return { mood, counts, words: songWords(lines, mood) };
+  const own = songWords(lines, null, true);
+  return { mood, counts, words: songWords(lines, mood), own, phrases: songPhrases(lines) };
+}
+
+// Short pieces of the song itself (2-6 words), hook first: what a friend would quote back,
+// a headline, a contact name, a window title. Every bit of text a scene shows comes from here.
+function songPhrases(lines) {
+  const n = new Map();
+  for (const l of lines) {
+    if (l.isGap || !l.text) continue;
+    const parts = l.text.replace(/[()\[\]"“”]/g, '').split(/\s*[,;:!?.]+\s*|\s+-\s+/).map((x) => x.trim()).filter(Boolean);
+    for (const p of parts) {
+      const k = p.split(/\s+/).length;
+      if (k < 2 || k > 6 || p.length > 34) continue;
+      const key = p.toLowerCase();
+      const o = n.get(key) || { p, c: 0 };
+      o.c += l.isChorus ? 1.5 : 1;
+      n.set(key, o);
+    }
+  }
+  return [...n.values()].sort((a, b) => b.c - a.c).map((o) => o.p).slice(0, 24);
 }
 
 // Words that make poor place names: function words, pronouns, fillers.
@@ -79,12 +99,12 @@ const MOOD_PLACES = {
   party: ['Dancefloor', 'Afterparty', 'Last Song'],
 };
 /** The song's own words that could name a place: most-sung first, then a few for its mood. */
-function songWords(lines, mood) {
+function songWords(lines, mood, onlyOwn = false) {
   const n = {};
   for (const l of lines) {
     if (l.isGap) continue;
     for (const w of l.words) {
-      if (/'/.test(clean(w))) continue; // life's, he'll: not a place
+      if (/'/.test(clean(w)) || /[*_]/.test(w)) continue; // life's, he'll, starred words: not a name
       const c = clean(w);
       if (c.length < 4 || DULL.has(c) || /in$/.test(clean(w)) && c.length < 6) continue;
       // longer words and loaded words (tears, fire, heaven) make better names than short verbs
@@ -92,6 +112,7 @@ function songWords(lines, mood) {
     }
   }
   const top = Object.entries(n).sort((a, b) => b[1] - a[1]).slice(0, 14).map(([w]) => w[0].toUpperCase() + w.slice(1));
+  if (onlyOwn) return top;
   return [...new Set([...top, ...(MOOD_PLACES[mood] || ['Heartbreak', 'Midnight'])])];
 }
 

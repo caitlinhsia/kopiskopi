@@ -12,14 +12,13 @@
 // Between lines the record spins with the song's title round it.
 // The particles (hearts, rain...) go behind the piece in shot, never over it.
 
-import { el, svg, css, useFonts, measure, lyric, pick, chance, songPlaces } from './lib.js';
+import { el, svg, css, useFonts, measure, lyric, pick, chance, songPlaces, songBits } from './lib.js';
 import { loadScene } from './index.js';
 
 const F = "'Inter', system-ui, sans-serif";
 const NS = 'http://www.w3.org/2000/svg';
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 const CUT = 520; // ms: one move between pieces
-const STATIONS = ['KOPI FM', 'NIGHT FM', 'LATE SHOW', 'HI-FI 101', 'SLOW JAMS', 'AFTER DARK'];
 // sleeve looks: [background, ink, family, weight, upper, style]; one per section, so the type changes with the song, not every line
 const SLEEVES = [
   ['#f1ece2', '#141414', "'Inter', sans-serif", 800, true, 'normal'],
@@ -351,7 +350,7 @@ export default function turntable(root, ctx) {
   function setVfd(l) {
     const to = Math.round((88.1 + Math.random() * 19.8) * 10) / 10, from = freq;
     freq = to;
-    fqS.textContent = pick(songPlaces(ctx, STATIONS, 'station').slice(0, 6));
+    fqS.textContent = pick(songPlaces(ctx, [songBits(ctx).first.toUpperCase() + ' FM'], 'station').slice(0, 6));
     const t1 = performance.now();
     const step = () => { const k = Math.min(1, (performance.now() - t1) / 700); fqN.textContent = `FM ${(from + (to - from) * (1 - (1 - k) ** 3)).toFixed(1)}`; if (k < 1 && !dead) requestAnimationFrame(step); };
     step();

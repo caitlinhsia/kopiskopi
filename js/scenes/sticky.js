@@ -14,7 +14,7 @@
 // stamp slammed on the last clue when the chorus hits, an overhead lamp
 // that clicks on and off on its pull cord, and in the gaps the desk drawer
 // slides open on the case files, one tab for every line so far.
-import { el, css, anim, rand, pick, chance, clamp, sequencer, fontReady, lyric, useFonts, noise } from './lib.js';
+import { el, css, anim, rand, pick, chance, clamp, sequencer, fontReady, lyric, useFonts, noise, songBits } from './lib.js';
 import { coversFor, look, applyLook } from './art.js';
 import { nextTreat, treatOpts, dress, tear } from './papertext.js';
 
@@ -258,8 +258,10 @@ export default function sticky(root, ctx) {
     { fam: "'Oswald', sans-serif", w: 700, lh: 1.0, upper: true },
   ];
   const TYPED = { fam: "'Special Elite', monospace", w: 400, lh: 1.15 };
-  const PAPERS = ['THE DAILY ECHO', 'EVENING STAR', 'CITY HERALD', 'THE LATE EDITION', 'MORNING POST'];
-  const STAMPS = ['CONFIRMED', 'SEEN', 'UNSOLVED', 'MATCH', 'LIAR?', 'NO ALIBI'];
+  // mastheads, stamps and clipping copy come from the song, never stock newspaper filler
+  const bits = () => songBits(ctx);
+  const papers = () => { const b = bits(); return [`THE ${(b.words[0] || b.title).toUpperCase()} TIMES`, `${b.first.toUpperCase()} DAILY`, `THE ${b.album.toUpperCase().slice(0, 18)} POST`]; };
+  const stamps = () => { const b = bits(); return ['CONFIRMED', 'SEEN', ...b.words.slice(0, 3).map((w) => w.toUpperCase() + '?')]; };
 
   const seq = sequencer();
   let items = [], cur = null, n = 0, z = 1, last = null, lastChorusItem = null, sinceCover = 0, covers = [], t = 0;
@@ -437,7 +439,7 @@ export default function sticky(root, ctx) {
   /** The rubber stamp comes down hard on a clue. */
   function stamp(it) {
     if (!it || !it.el.isConnected || it.el.querySelector('.stamp')) return;
-    const s = el('div', 'stamp', it.el, pick(STAMPS));
+    const s = el('div', 'stamp', it.el, pick(stamps()));
     s.style.setProperty('--sr', rand(-20, -6) + 'deg');
     if (pick([0, 1])) s.style.color = '#1d3f8f';
     anim(s, [{ transform: 'scale(2.4)', opacity: 0 }, { transform: 'scale(.94)', opacity: 0.9, offset: 0.7 }, { transform: 'scale(1)', opacity: 0.82 }], { duration: still.matches ? 1 : 260, easing: 'cubic-bezier(.5,0,.8,.6)' });
@@ -596,11 +598,12 @@ export default function sticky(root, ctx) {
     const node = el('div', 'item note clip', board);
     el('div', 'face', node);
     const mast = el('div', 'mast', node);
-    el('span', null, mast, pick(PAPERS));
+    el('span', null, mast, pick(papers()));
     el('span', null, mast, new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric' }));
     const txt = el('div', 'txt', node);
     const cols = el('div', 'cols', node);
-    const COPY = ['Witnesses say the music could be heard three streets away. Neighbours were not surprised.', 'Police were called at 11pm but left after one song. No arrests were made.', 'The owner said the bar would close at eleven, as it always does. Nobody believed him.', 'A lost scarf was handed in at the counter. It has not been claimed.'].sort(() => Math.random() - 0.5);
+    const b = bits(), ph = b.phrases.slice().sort(() => Math.random() - 0.5);
+    const COPY = [`“${ph[0] || b.title},” ${b.artist} sang, to a full room.`, `Asked about ${b.title}, witnesses only repeated: “${ph[1] || b.title}.”`, `${b.album} is out now. “${ph[2] || ph[0] || b.title}.”`];
     for (let i = 0; i < 3; i++) el('p', null, cols, COPY[i]);
     const w = N * rand(1.45, 1.7), h = N * rand(1.0, 1.15);
     const it = mount(node, w, h, { ...spot(w, h), rot: rand(-5, 5) });

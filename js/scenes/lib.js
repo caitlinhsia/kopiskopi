@@ -392,8 +392,30 @@ export function songPlaces(ctx, fallback = [], kind = '') {
   const title = (ctx?.track?.name || '').replace(/\s*[([].*$/, '').trim();
   if (title && title.length <= 20) out.splice(Math.min(2, out.length), 0, kind === 'station' ? title.toUpperCase() + ' FM' : title.replace(/\b\w/g, (c) => c.toUpperCase()));
   const seen = new Set(out.map((x) => x.toLowerCase()));
-  for (const f of fallback) { if (out.length >= Math.max(8, fallback.length)) break; if (!seen.has(f.toLowerCase())) out.push(f); }
+  for (const f of fallback) { if (out.length >= 4) break; if (!seen.has(f.toLowerCase())) out.push(f); } // stock names only when the song gives almost nothing
   return out.length ? out : fallback.slice();
+}
+
+/** Everything a scene may write besides the lyric itself, taken from the song: its title, artist,
+ *  album, strong words and short phrases. pick(list, salt) is stable per song, so a name doesn't
+ *  change every time a line comes in. No made-up filler anywhere. */
+const RUDE = /[*_]|\b(f[u*]ck\w*|sh[i*]t\w*|b[i*]tch\w*|c[u*]nt\w*|dick\w*|puss\w*|ass\w*|dam(n|mit)\w*|nigg\w*|wh[o*]re\w*|sl[u*]t\w*|hoes?|fag\w*|cock\w*|tits?|twats?|pricks?|bastards?|balls?|butt\w*|naked|sex\w*|tryna)\b/i;
+const ADLIB = /^(?:(?:o+h*|a+h*|u+h*|la|na|da|mm+|yeah|hey|whoa)+)$/i;
+export function songBits(ctx) {
+  const t = ctx?.track || {};
+  const title = (t.name || '').replace(/\s*[([].*$/, '').replace(/\s+-\s+.*$/, '').trim() || 'this song';
+  // "Tyler, The Creator" is one artist; "A, B & C" is three
+  const artist = String(t.artists || '').replace(/,\s*(the\b)/i, '\u0001$1').split(/\s*(?:,|&|\bfeat\.?|\bft\.?|\bwith\b|\bx\b)\s*/i)[0].replace('\u0001', ', ').trim() || 'unknown';
+  const album = (t.album || '').replace(/\s*[([].*$/, '').replace(/\s+-\s+(single|ep)$/i, '').trim() || title;
+  // nothing rude, starred or blanked becomes a name or a headline, and no ad-libs ("ohohoh", "lalala")
+  const ok = (x) => !RUDE.test(x) && !ADLIB.test(x.replace(/[^a-z]/gi, ''));
+  const words = (ctx?.song?.own || ctx?.song?.words || []).filter(ok).slice(0, 14);
+  const phrases = (ctx?.song?.phrases || []).filter((p) => ok(p) && p.split(/\s+/).some((w) => w.length > 3 && !ADLIB.test(w)));
+  if (!phrases.length) phrases.push(title);
+  const first = artist.split(/\s+/)[0];
+  let h = 7; for (const c of title + artist) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const pick = (list, salt = 0) => list.length ? list[(h + salt * 2654435761) % list.length >>> 0] : '';
+  return { title, artist, first, album, words, phrases, pick, hash: h };
 }
 
 /* ---------- the cover-lit stage ----------

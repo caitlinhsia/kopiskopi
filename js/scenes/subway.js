@@ -10,7 +10,7 @@
 // platform as the train pulls away. In the instrumental parts we drop into
 // the tunnel and the camera swirls through the lights, then comes out at
 // the light at the end, back at a new station.
-import { el, css, rand, randi, pick, chance, clamp, sequencer, canvas, lyric, songPlaces, emerge, useFonts, fontReady } from './lib.js';
+import { el, css, rand, randi, pick, chance, clamp, sequencer, canvas, lyric, songPlaces, songBits, emerge, useFonts, fontReady } from './lib.js';
 
 const WW = 1600, WH = 1000;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
@@ -30,7 +30,6 @@ const CITIES = [
   { sky: ['#03111a', '#0d2c36'], blk: '#061820', win: ['#8ff7e0', '#ffe9a8', '#5fd0ff'], trail: ['#8ff7e0', '#5fd0ff', '#ffffff'] },
   { sky: ['#120a04', '#33200e'], blk: '#1a0f06', win: ['#ffb35c', '#ffd8a0', '#ff7b3a'], trail: ['#ffb35c', '#ff7b3a', '#fff3d6'] },
 ];
-const ADS = [['Kopi O', 'kosong, always'], ['Night Owl FM', 'all hits, no sleep'], ['Mind the gap', 'between us'], ['Teh tarik', 'pulled fresh daily'], ['Lost & Found', 'level 2, desk 9']];
 const CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 
 const tileSvg = ([a, b, g]) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='120' height='60'><defs><linearGradient id='t' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='${a}'/><stop offset='1' stop-color='${b}'/></linearGradient></defs><rect width='120' height='60' fill='${g}'/><g fill='url(#t)'><rect x='1.5' y='1.5' width='57' height='27' rx='2.5'/><rect x='61.5' y='1.5' width='57' height='27' rx='2.5'/><rect x='-28.5' y='31.5' width='57' height='27' rx='2.5'/><rect x='31.5' y='31.5' width='57' height='27' rx='2.5'/><rect x='91.5' y='31.5' width='57' height='27' rx='2.5'/></g></svg>`)}")`;
@@ -295,6 +294,12 @@ export default function subway(root, ctx) {
     stopI = 0;
     dressStation();
   }
+  // posters on the platform: the record being advertised, never made-up products
+  function ads() {
+    const b = songBits(ctx);
+    return [[b.album, `the album · ${b.artist}`], [b.title, `${b.artist} · now playing`], [b.pick(b.phrases, 3), b.artist]];
+  }
+  const lineName = () => songBits(ctx).first + ' Line';
   const stopName = (k = 0) => STOPS[(stopI + k) % STOPS.length];
   // song-made names run long ("Lovestruck Square"): shrink to the plate, then two rows, never past its edge
   function fitName() {
@@ -324,12 +329,12 @@ export default function subway(root, ctx) {
   function idleCled() { lyrClear(cledBox); cledBox.textContent = ''; el('div', 'idle', cledBox, 'Next: ' + stopName(1)); }
   function idleCard() {
     lyrClear(cardBox); cardBox.textContent = ''; card.className = 'card';
-    const c = pick(ADS); cardSm.innerHTML = `<span>${c[0]}</span><span>${c[1]}</span>`;
+    const c = pick(ads()); cardSm.innerHTML = `<span>${c[0]}</span><span>${c[1]}</span>`;
     el('div', null, cardBox, c[0]).style.cssText = `font: 700 italic 40px/1 ${SERIF}; align-self:center; text-align:center;`; cardBox.style.cssText = 'display:grid; height:100%;';
   }
   function renderMap() {
     mapHd.innerHTML = '';
-    el('span', null, mapHd, 'Kopi Line');
+    el('span', null, mapHd, lineName());
     const b = el('b', null, mapHd, 'Next: ' + stopName(1));
     mapLn.textContent = '';
     for (let k = -1; k <= 3; k++) {
@@ -340,7 +345,7 @@ export default function subway(root, ctx) {
   }
   function adDress() {
     adIm.style.backgroundImage = cover ? `url("${cover}")` : 'linear-gradient(135deg, #333, #111)';
-    const a = pick(ADS); adSm.textContent = `${a[0]} — ${a[1]}`;
+    const a = pick(ads()); adSm.textContent = `${a[0]} — ${a[1]}`;
     adBox.textContent = ''; lyrClear(adBox);
     el('div', null, adBox, a[0]).style.cssText = `font: 700 italic 44px/1.05 ${SERIF}; align-self: center; color: inherit;`;
     adBox.style.cssText = 'display:grid; place-items:center; color:#17171a;';
@@ -415,7 +420,7 @@ export default function subway(root, ctx) {
   function idleBoard() {
     flaps(`${stopName(1)} ${randi(2, 6)} MIN`);
     ftL.textContent = 'Platform 2';
-    ftR.textContent = 'Kopi Line';
+    ftR.textContent = lineName();
   }
 
   // ---------- the window: city, tunnel or station sliding by ----------
