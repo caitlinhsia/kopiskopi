@@ -21,7 +21,7 @@
 //    wallpaper gets changed or a file gets dragged to the Recycle Bin.
 //  - Gaps hang the computer ("Not Responding") and you play snake, or the
 //    screensaver comes on (starfield, pipes, a marquee of the last line).
-import { el, css, anim, rand, pick, chance, sequencer, fontReady, room, lyric, useFonts, fitRows, clamp, svg, tornPath, cutPath, tape, coverAmbient } from './lib.js';
+import { el, css, anim, rand, pick, chance, sequencer, fontReady, room, lyric, useFonts, fitRows, clamp, svg, tornPath, cutPath, tape, coverAmbient, heroRect } from './lib.js';
 import { coversFor } from './art.js';
 
 // period faces only: what a 1999 PC had (with metric-matched web clones as fallbacks)
@@ -279,6 +279,8 @@ css('popups', `
 .sc-popups .im .tx .txt { position: absolute; left: 3%; right: 3%; top: calc(var(--u) * 2.1); bottom: 5%; --ljust: flex-start; --lalign: left; --ghost: .22; }
 .sc-popups .im .ib { margin: 3px 3px 0; height: calc(var(--u) * 2.2); background: #fff; box-shadow: inset 1px 1px #808080, inset 2px 2px #000; }
 /* the desk the computer sits on, and the camera that moves around it */
+.sc-popups .hop { position: absolute; z-index: 60; pointer-events: none; border-radius: 6px; overflow: hidden; box-shadow: 0 0 30px rgba(170,230,255,.35), 0 18px 40px rgba(0,0,0,.45); }
+.sc-popups .hop > i { position: absolute; inset: 0; }
 .sc-popups .world { position: absolute; left: 0; top: 0; width: 1px; height: 1px; transform-origin: 0 0; transition: transform var(--camT, 1100ms) cubic-bezier(.65,0,.25,1); }
 .sc-popups .world > .mon { position: absolute; z-index: 1; }
 .sc-popups .slab { position: absolute; z-index: 0; left: calc(var(--mw) * -1.6); width: calc(var(--mw) * 5.2); height: calc(var(--mw) * 4);
@@ -680,7 +682,39 @@ export default function popups(root, ctx) {
     const x1 = pagerX + dw * 1.08, y1 = Math.max(pagerY + dh * 1.3, deskY + mh * 0.12);
     return [-mw * 0.04, -mh * 0.06, x1 + mw * 0.04, y1 + mh * 0.06];
   }
+  // things come out of each other: when the line moves between the computer, the phone and the pager, the
+  // glowing screen it was on lifts off and flies into the next one, and the camera follows it there
+  // on the computer it's the window the line was in (or the topmost one), never the whole desktop
+  const topWin = () => { const r = heroRect(desk); const at = r && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest?.('.win'); return at || wins[wins.length - 1] || null; };
+  const SCREEN = { mon: topWin, phone: () => lcd, pager: () => plcd };
+  function toWorld(node) {
+    const r = node.getBoundingClientRect(), S = stage.getBoundingClientRect();
+    const inv = new DOMMatrix(getComputedStyle(world).transform).inverse();
+    const a = inv.transformPoint({ x: r.left - S.left, y: r.top - S.top }), b = inv.transformPoint({ x: r.right - S.left, y: r.bottom - S.top });
+    return { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(b.x - a.x), h: Math.abs(b.y - a.y) };
+  }
+  function hop(from, to, ms) {
+    const A = SCREEN[from]?.(), B = to === 'mon' ? desk : SCREEN[to]?.();
+    if (reduce || !A || !B || !A.isConnected || !B.isConnected) return;
+    const ra = toWorld(A);
+    let rb = toWorld(B);
+    // into the computer: it lands as a window in the middle of the desktop (the new window opens there)
+    if (to === 'mon') rb = { x: rb.x + rb.w * 0.22, y: rb.y + rb.h * 0.2, w: rb.w * 0.56, h: rb.h * 0.5 };
+    if (!ra.w || !rb.w) return;
+    const V = toWorld(stage); if (ra.w * ra.h > V.w * V.h * 0.45 || rb.w * rb.h > V.w * V.h * 0.45) return; // never a flash across the whole view
+    const f = el('div', 'hop', world);
+    const ca = el('i', null, f), cb = el('i', null, f);
+    const look = (n) => { const cs = getComputedStyle(n); return cs.backgroundImage !== 'none' ? `${cs.backgroundImage}, ${cs.backgroundColor}` : cs.backgroundColor; };
+    ca.style.background = look(A); cb.style.background = to === 'mon' ? '#c0c0c0' : look(B);
+    const box = (r) => ({ left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px' });
+    const mid = { x: (ra.x + rb.x) / 2, y: Math.min(ra.y, rb.y) - Math.max(ra.h, rb.h) * 0.25, w: (ra.w + rb.w) / 2 * 1.06, h: (ra.h + rb.h) / 2 * 1.06 };
+    const d = Math.max(500, ms * 0.9);
+    f.animate([box(ra), { ...box(mid), offset: 0.5 }, box(rb)], { duration: d, easing: 'cubic-bezier(.6,0,.25,1)', fill: 'forwards' });
+    cb.animate([{ opacity: 0 }, { opacity: 0, offset: 0.3 }, { opacity: 1 }], { duration: d, fill: 'forwards' });
+    f.animate([{ opacity: 1 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }], { duration: d + 160, fill: 'forwards' }).finished.then(() => f.remove(), () => f.remove());
+  }
   function camera(where, { ms = 1100, tilt = 0, push = 1 } = {}) {
+    if (where !== camWhere && L.W) hop(camWhere, where, ms);
     camWhere = where;
     if (!L.W) return;
     const { W, H } = L;
