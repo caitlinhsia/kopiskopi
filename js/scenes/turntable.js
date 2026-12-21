@@ -51,6 +51,7 @@ css('sc-hifi', `
 .sc-hifi .tt { position: absolute; left: 0; top: 0; width: 640px; height: 500px; border-radius: 18px;
   background: linear-gradient(180deg, #2a2a2d 0%, #1c1c1f 55%, #161618 100%);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.09), inset 0 -1px 0 rgba(0,0,0,.6), 0 45px 100px rgba(0,0,0,.55); }
+.sc-hifi.tallrec .tt { background: none; box-shadow: none; }
 .sc-hifi .platter { position: absolute; width: 450px; height: 450px; left: 25px; top: 25px; border-radius: 50%;
   background: conic-gradient(from 30deg, #8d8e92, #cfd0d3, #8a8b8f, #c4c5c8, #8d8e92, #d6d7da, #8d8e92); box-shadow: 0 2px 6px rgba(0,0,0,.6); }
 .sc-hifi .rec { position: absolute; inset: 2.2%; border-radius: 50%; will-change: transform;
@@ -261,7 +262,9 @@ export default function turntable(root, ctx) {
     const [VW, VH] = view();
     const wide = VW / VH > 1.15, tall = VH / VW > 1.15;
     // the record: on a wide screen so big its edge runs off top and bottom; the arm stays in on the right
-    const D = wide ? Math.max(VH * 1.06, VW * 0.56) : tall ? VW * 0.96 : Math.min(VW, VH) * 0.98;
+    const D = wide ? Math.max(VH * 1.06, VW * 0.56) : tall ? Math.min(VW * 1.06, VH * 0.62) : Math.min(VW, VH) * 0.98;
+    // on a tall screen the deck's plinth would be a thin band across the middle: drop it, the record sits on the dark
+    root.classList.toggle('tallrec', tall);
     const sR = D / 450;
     place(ttHold, sR, VW / 2 - 250 * sR - (wide ? D * 0.07 : 0), VH / 2 - 250 * sR);
     // the receiver lays itself out to the screen: display beside the knob, or above it
