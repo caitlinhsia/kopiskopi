@@ -187,6 +187,11 @@ css('subway-x', `
 .sc-subway .tvm { position: absolute; left: 50%; top: 14%; bottom: 22%; width: min(42%, 64vh); translate: -50% 0; z-index: 7; display: flex; flex-direction: column; gap: 2%; padding: 2.2%;
   border-radius: calc(var(--u) * 1.6); background: linear-gradient(#4a5361, #262b33); box-shadow: inset 0 2px 0 rgba(255,255,255,.25), 0 3vmin 6vmin rgba(0,0,0,.6); }
 .sc-subway.tall .tvm { width: 80%; top: 14%; bottom: 24%; }
+/* one thing holds the line: when the ticket machine or the chalk sign has it, the departures board steps back (gone on phones) */
+.sc-subway .rig { transition: opacity .35s ease; }
+.sc-subway .pv.tvmode .rig, .sc-subway .pv.chalking .rig { opacity: .28; }
+.sc-subway.tall .pv.tvmode .rig, .sc-subway.tall .pv.chalking .rig { opacity: 0; }
+.sc-subway:not(.tall) .tvm { left: auto; right: 6%; translate: none; width: min(34%, 56vh); top: 18%; bottom: 16%; }
 .sc-subway .tvm .brand { display: flex; justify-content: space-between; align-items: center; color: #e8ecf2; font: 700 clamp(11px, calc(var(--u) * 1.8), 20px) ${SANS}; letter-spacing: .08em; text-transform: uppercase; }
 .sc-subway .tvm .brand i { width: 1.6em; height: 1.6em; border-radius: 50%; background: var(--line); display: grid; place-items: center; color: #fff; font-style: normal; font-size: .8em; }
 .sc-subway .tvm .scr { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 3%; padding: 3.5%; border-radius: calc(var(--u) * .8); background: linear-gradient(#123257, #0a1b31); box-shadow: inset 0 0 calc(var(--u) * 2) #000; }
