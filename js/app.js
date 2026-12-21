@@ -23,7 +23,7 @@ const state = {
   track: null,
   clock: { baseMs: 0, at: 0, playing: false },
   offsetMs: Number(localStorage.getItem('kk_offset') || 0), // speaker/Bluetooth delay is per device, so it's kept
-  sceneId: params.get('scene') || localStorage.getItem('kk_scene') || 'turntable',
+  sceneId: params.get('scene') || localStorage.getItem('kk_scene') || (params.has('demo') ? 'mashup' : 'turntable'), // the demo opens on the Mashup: every scene in a minute
   shuffle: params.has('wall') || localStorage.getItem('kk_shuffle') === '1',
   pollTimer: null,
   note: '',
@@ -278,9 +278,33 @@ function updateOffset(announce) {
 }
 
 let pickerOpener = null;
+// demo: every song on the playlist, with its cover, to jump straight to one
+let songsBuilt = false;
+function buildSongs() {
+  const row = $('picker-songs');
+  row.classList.toggle('hidden', state.mode !== 'demo');
+  if (state.mode !== 'demo') return;
+  if (!songsBuilt) {
+    songsBuilt = true;
+    PLAYLIST.forEach((song, i) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'song-chip'; b.dataset.i = String(i);
+      b.innerHTML = '<img alt="" width="34" height="34"><span><b></b><small></small></span>';
+      b.querySelector('b').textContent = song.name;
+      b.querySelector('small').textContent = song.artists;
+      b.setAttribute('aria-label', `Play ${song.name} by ${song.artists}`);
+      coverFor(song).then((c) => { if (c?.artUrl) b.querySelector('img').src = c.artUrl.replace('600x600', '100x100'); }).catch(() => {});
+      b.addEventListener('click', () => { if (!demo.busy && i !== demo.i) playSong(i); closePicker(); });
+      row.append(b);
+    });
+  }
+  row.querySelectorAll('.song-chip').forEach((b) => { const on = Number(b.dataset.i) === demo.i; b.classList.toggle('current', on); b.setAttribute('aria-current', on ? 'true' : 'false'); });
+}
+
 function openPicker() {
   const d = $('picker');
   if (d.open) return;
+  buildSongs();
   closeMenu();
   pickerOpener = document.activeElement;
   d.showModal();
@@ -470,6 +494,19 @@ function bindControls() {
     if (e.key === ' ' && e.target.closest?.('button, summary, a')) return; // space on a focused button presses that button
     if (map[e.key]) { e.preventDefault(); actions[map[e.key]](); }
   });
+
+  // touch: swipe sideways across the scene for the next or previous one
+  let sx = null, sy = 0, st0 = 0;
+  document.addEventListener('touchstart', (e) => {
+    if (e.touches.length !== 1 || e.target.closest('#controls, dialog, #demo-sticker, .welcome')) { sx = null; return; }
+    sx = e.touches[0].clientX; sy = e.touches[0].clientY; st0 = performance.now();
+  }, { passive: true });
+  document.addEventListener('touchend', (e) => {
+    if (sx === null || !state.mode) return;
+    const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+    sx = null;
+    if (Math.abs(dx) > 70 && Math.abs(dy) < Math.abs(dx) * 0.5 && performance.now() - st0 < 700) actions[dx < 0 ? 'next' : 'prev']();
+  }, { passive: true });
 
   let idle;
   const wake = () => {

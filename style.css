@@ -570,3 +570,19 @@ body.wall .meta { pointer-events: none; }
 .key-hint.leaving { animation: sticker-out .5s ease-in both; }
 @media (max-width: 640px) { .demo-sticker { right: 10px; top: 10px; max-width: 210px; font-size: 12.5px; } }
 @media (prefers-reduced-motion: reduce) { .demo-sticker, .key-hint, .demo-sticker.leaving, .key-hint.leaving { animation-duration: .01s; } }
+
+/* ---------- jukebox, demo: the songs above the scenes ---------- */
+.picker[open]:has(.picker-songs:not(.hidden)) { flex-wrap: wrap; row-gap: 6px; }
+.picker-songs { flex: 1 0 100%; order: -1; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 2px 2px 8px; border-bottom: 1px dashed rgba(17, 16, 20, .25);
+  mask: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
+.picker-songs::-webkit-scrollbar { display: none; }
+.song-chip { flex: none; display: flex; align-items: center; gap: 9px; padding: 4px 12px 4px 4px; border: 0; border-radius: 6px; background: none; color: var(--ink); text-align: left; cursor: pointer; transition: background-color .18s; }
+.song-chip img { width: 34px; height: 34px; border-radius: 3px; object-fit: cover; background: rgba(17, 16, 20, .12); }
+.song-chip img:not([src]) { visibility: visible; }
+.song-chip b { display: block; font: 600 13.5px/1.15 var(--text); white-space: nowrap; }
+.song-chip small { display: block; font: 400 12px/1.2 var(--text); color: var(--ink-2); white-space: nowrap; }
+.song-chip:hover { background: rgba(17, 16, 20, .07); }
+.song-chip:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.song-chip.current { background: var(--ink); color: var(--paper); }
+.song-chip.current small { color: rgba(243, 239, 230, .7); }
+.song-chip.current:hover, .song-chip.current:focus-visible { background: #2a282e; }
