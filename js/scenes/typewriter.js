@@ -555,7 +555,7 @@ export default function typewriter(root, ctx) {
     const was = w.map((c) => c.textContent).join('').toLowerCase();
     // the handwriting runs about one typed column per letter at this size
     void was;
-    const spare = ['♡', ...songBits(ctx).words.map((x) => x.toLowerCase())].filter((x) => x.length <= space);
+    const spare = ['♡', '!!'].filter((x) => x.length <= space);
     if (!spare.length) return;
     const fix = pick(spare);
     const x0 = w[0].offsetLeft, x1 = w[w.length - 1].offsetLeft + w[w.length - 1].offsetWidth;
@@ -692,9 +692,10 @@ export default function typewriter(root, ctx) {
       cx = target.x + cw * (3 + MAX_COLS / 2);
       top = avail * 0.6 - 535 * s;
     } else {
-      s = Math.min(W / 720, Math.max(22 / FS, (H * 0.52) / 420));
+      // in close on the page: the typed line is the star, the machine only its top edge
+      s = Math.min(W / 620, Math.max(22 / FS, (H * 0.74) / 420));
       cx = 500 + (target.x + PW / 2 - 500) * 0.3;
-      top = H * 0.52 - 520 * s;
+      top = H * 0.6 - 520 * s;
     }
     s *= 1 + push * 0.04;
     // a long sheet grows up past the top: slide down so its header stays on screen,
