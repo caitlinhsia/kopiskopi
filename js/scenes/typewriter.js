@@ -1183,6 +1183,38 @@ export default function typewriter(root, ctx) {
     return writeLine(l, alive);
   }
 
+  // on a wide screen the open diary is mostly blank paper: the camera moves in on the entry being written
+  const dcam = { s: 1, x: 0, y: 0 };
+  let dwant = { s: 1, x: 0, y: 0 }, dlook = 0;
+  function diaryCam(dt) {
+    const W = root.clientWidth || innerWidth, H = root.clientHeight || innerHeight;
+    // measuring the words forces a layout: only a few times a second
+    dlook -= dt || 1;
+    if (dlook <= 0) { dlook = 0.25; dwant = diaryWant(W, H); }
+    const want = dwant;
+    const f = dt == null ? 1 : 1 - Math.exp(-dt * 2.4);
+    dcam.s += (want.s - dcam.s) * f; dcam.x += (want.x - dcam.x) * f; dcam.y += (want.y - dcam.y) * f;
+    persp.style.transformOrigin = '0 0';
+    persp.style.transform = Math.abs(dcam.s - 1) < 0.002 && Math.abs(dcam.x) < 0.5 ? '' : `translate(${dcam.x.toFixed(1)}px, ${dcam.y.toFixed(1)}px) scale(${dcam.s.toFixed(4)})`;
+  }
+  function diaryWant(W, H) {
+    let want = { s: 1, x: 0, y: 0 };
+    const sp = mode === 'diary' && !dtall && dcur?.lyr?.spans;
+    if (sp && sp.length && !still.matches) {
+      const rs = sp.map((e) => e.getBoundingClientRect()).filter((q) => q.width > 1);
+      if (rs.length) {
+        const R0 = root.getBoundingClientRect();
+        // back out the camera already applied, to get the words' place on the unmoved desk
+        const un = (x, y) => [(x - R0.left - dcam.x) / dcam.s, (y - R0.top - dcam.y) / dcam.s];
+        const [l, t] = un(Math.min(...rs.map((q) => q.left)), Math.min(...rs.map((q) => q.top)));
+        const [r, b] = un(Math.max(...rs.map((q) => q.right)), Math.max(...rs.map((q) => q.bottom)));
+        const k = clamp(Math.min((W * 0.7) / Math.max(1, r - l), (H * 0.5) / Math.max(1, b - t)), 1, 1.7);
+        want = { s: k, x: clamp(W / 2 - ((l + r) / 2) * k, W - W * k, 0), y: clamp(H * 0.48 - ((t + b) / 2) * k, H - H * k, 0) };
+      }
+    }
+    return want;
+  }
+
   // ================= sizing =================
   function size() {
     const W = root.clientWidth || innerWidth, H = root.clientHeight || innerHeight;
@@ -1243,6 +1275,7 @@ export default function typewriter(root, ctx) {
       // the diary leans in for the chorus too
       push2 += ((mode === 'diary' && line?.isChorus ? 1 : 0) - push2) * Math.min(1, dt * 1.2);
       book.style.setProperty('--push', push2.toFixed(3));
+      diaryCam(dt);
     },
     onPause(p) {
       if (p) { held = root.getAnimations({ subtree: true }).filter((a) => a.playState === 'running'); held.forEach((a) => a.pause()); }
