@@ -111,6 +111,7 @@ css('subway', `
 .sc-train .led { border-radius: 8px; background: linear-gradient(#0d0d0e, #050505); box-shadow: inset 0 0 0 3px #2b2e33, 0 2px 0 rgba(255,255,255,.2); }
 .sc-train .led .kk-lyric { color: #ffab2e; text-shadow: 0 0 10px rgba(255,150,30,.55); }
 .sc-train .led .kk-lyric .lw.wait { opacity: .42; }
+.sc-train .kk-lyric .ap { font-style: normal; display: inline-block; margin: 0 -.28em; }
 .sc-train .led.amb .kk-lyric { color: var(--ac); text-shadow: 0 0 12px var(--ac); }
 .sc-train .led > div { position: absolute; inset: 8px 16px; }
 .sc-train .led .idle { display: grid; place-items: center; height: 100%; font: 900 30px/1 ${DOT}; color: #ffab2e; text-transform: uppercase; align-self: center; text-align: center; text-shadow: 0 0 10px rgba(255,150,30,.5); opacity: .9; }
@@ -230,7 +231,7 @@ export default function subway(root, ctx) {
   // ---------- camera: frame a box of the world, then drift in slowly ----------
   const R = {
     board: { x: 120, y: 108, w: 460, h: 252 }, ad: { x: 1040, y: 228, w: 400, h: 270 }, nm: { x: 640, y: 214, w: 360, h: 92 },
-    tled: { x: 780, y: 230, w: 440, h: 112 }, tdoor: { x: 910, y: 332, w: 180, h: 356 }, mouth: { x: 1440, y: 240, w: 160, h: 420 },
+    tled: { x: 780, y: 230, w: 440, h: 112 }, tdoor: { x: 910, y: 332, w: 180, h: 356 }, tdsign: { x: 780, y: 226, w: 440, h: 462 }, mouth: { x: 1440, y: 240, w: 160, h: 420 },
     wide: { x: 0, y: 60, w: WW, h: 900 },
     cled: { x: 580, y: 122, w: 440, h: 112 }, card: { x: 80, y: 124, w: 450, h: 108 }, refl: { x: 1080, y: 262, w: 440, h: 300 },
     cdoor: { x: 590, y: 238, w: 420, h: 502 }, cwin: { x: 80, y: 252, w: 460, h: 360 }, cwide: { x: 0, y: 100, w: WW, h: 760 },
@@ -247,7 +248,10 @@ export default function subway(root, ctx) {
     let k = r ? Math.min(VW / (r.w * pad), VH / (r.h * pad)) : cover;
     k = clamp(k, cover, cover * 2.4);
     const cx = r ? r.x + r.w / 2 : WW / 2, cy = r ? r.y + r.h / 2 : WH / 2;
-    return { k, tx: clamp(VW / 2 - cx * k, VW - WW * k, 0), ty: clamp(VH / 2 - cy * k, VH - WH * k, 0), VW, VH, cover };
+    // on a tall phone screen the world may drop a little so a sign near the ceiling sits nearer the middle
+    // (the dark above reads as more ceiling); it never lifts off the floor
+    const top = r && VH / VW > 1.25 ? VH * 0.2 : 0;
+    return { k, tx: clamp(VW / 2 - cx * k, VW - WW * k, 0), ty: clamp(VH / 2 - cy * k, VH - WH * k, top), VW, VH, cover, top };
   }
   let camTok = 0;
   function shoot(S, r, { pad = 1.7, ms = 1100, drift = 6000 } = {}) {
@@ -259,7 +263,7 @@ export default function subway(root, ctx) {
     later(() => {
       if (tok !== camTok) return;
       const z = 1.04, k = Math.min(f.k * z, f.cover * 2.5);
-      const tx = clamp(f.VW / 2 - (f.VW / 2 - f.tx) * (k / f.k), f.VW - WW * k, 0), ty = clamp(f.VH / 2 - (f.VH / 2 - f.ty) * (k / f.k), f.VH - WH * k, 0);
+      const tx = clamp(f.VW / 2 - (f.VW / 2 - f.tx) * (k / f.k), f.VW - WW * k, 0), ty = clamp(f.VH / 2 - (f.VH / 2 - f.ty) * (k / f.k), f.VH - WH * k, f.top);
       place(S, tx, ty, k, drift, 'cubic-bezier(.3,0,.4,1)');
     }, ms + 30);
   }
@@ -528,7 +532,15 @@ export default function subway(root, ctx) {
   raf = requestAnimationFrame(loop);
 
   // ---------- lyric places ----------
-  const LY = (box, l, o) => (lyr = lyric(box, l, { cap: 96, minSize: 24, gap: 0.26, fill: 0.96, lineHeight: 1.08, ...o }));
+  const LY = (box, l, o) => {
+    lyr = lyric(box, l, { cap: 96, minSize: 24, gap: 0.26, fill: 0.96, lineHeight: 1.08, ...o });
+    // the dot font gives an apostrophe a whole cell ("I 'D"): tuck it in against its letters
+    if (o?.family === DOT) for (const sp of lyr.spans || []) {
+      if (!/['’]/.test(sp.textContent)) continue;
+      sp.innerHTML = sp.textContent.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])).replace(/['’]/g, '<i class="ap">’</i>');
+    }
+    return lyr;
+  };
   function clearPlaces() {
     if (lastPlace === 'tled') { lyrClear(tledBox); tledBox.textContent = ''; el('div', 'idle', tledBox, stopName(1)); }
     if (lastPlace === 'ad') adDress();
@@ -565,7 +577,7 @@ export default function subway(root, ctx) {
     LY(tledBox, l, { family: DOT, weight: 900, upper: true, maxSize: 38, minSize: 20, lineHeight: 1.05, fill: 0.86, entrance: false, hero: false, mix: false });
     tled.classList.toggle('amb', !!l.isChorus);
     lastPlace = 'tled';
-    shoot(P, R.tled, { pad: 1.6 });
+    shoot(P, R.tled, { pad: 1.2 });
   }
   function cledLine(l) {
     if (!dotOk) return dotOk || cardLine(l);
@@ -574,7 +586,7 @@ export default function subway(root, ctx) {
     LY(cledBox, l, { family: DOT, weight: 900, upper: true, maxSize: 38, minSize: 20, lineHeight: 1.05, fill: 0.86, entrance: false, hero: false, mix: false });
     cled.classList.toggle('amb', !!l.isChorus);
     lastPlace = 'cled';
-    shoot(C, R.cled, { pad: 1.6 });
+    shoot(C, R.cled, { pad: 1.2 });
   }
   function cardLine(l) {
     card.className = 'card ' + pick(['', 'ink', 'col']);
@@ -611,7 +623,9 @@ export default function subway(root, ctx) {
   function board(l) {
     // through the train doors and into the carriage
     tdr.classList.add('open');
-    shoot(P, R.tdoor, { pad: 1.15, ms: 700, drift: 0 });
+    // the line goes up on the door sign first, so the shot through the doors still carries it
+    if (dotOk) { tledBox.textContent = ''; LY(tledBox, l, { family: DOT, weight: 900, upper: true, maxSize: 38, minSize: 20, lineHeight: 1.05, fill: 0.86, entrance: false, hero: false, mix: false }); }
+    shoot(P, R.tdsign, { pad: 1.08, ms: 700, drift: 0 });
     later(() => {
       const rr = tdr.getBoundingClientRect();
       shoot(C, R.cdoor, { pad: 1.05, ms: 0, drift: 0 });
