@@ -86,7 +86,14 @@ async function sample() {
   if (!els.length) { out.best = null; return out; }
   let best = null;
   for (const e of els) {
-    const r = e.getBoundingClientRect();
+    // the line's box is its words, not the holder they sit in (a fridge shelf, a whole page)
+    let r = e.getBoundingClientRect();
+    const ws = [...e.querySelectorAll('.lw')].map((w) => w.getBoundingClientRect()).filter((q) => q.width > 1 && q.height > 1);
+    if (ws.length) {
+      const l = Math.min(...ws.map((q) => q.left)), t = Math.min(...ws.map((q) => q.top));
+      const rr = Math.max(...ws.map((q) => q.right)), bb = Math.max(...ws.map((q) => q.bottom));
+      r = { left: l, top: t, right: rr, bottom: bb, width: rr - l, height: bb - t };
+    }
     if (r.width < 4 || r.height < 4) continue;
     const inFrac = area(r) / (r.width * r.height);
     const op = m.opacityChain(e);
