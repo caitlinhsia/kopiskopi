@@ -9,7 +9,9 @@
 import { loadScene } from './scenes/index.js';
 import { analyzeBeat, beatAt } from './beat.js';
 import { createMoods, readSong } from './moods.js';
+import { lyricCheckOn, createLyricCheck } from './lyriccheck.js';
 
+const LEAD = 450; // ms: how early a line is handed over, unless the scene asks for more (its `lead`)
 const norm = (s) => s.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, '').replace(/\s+/g, ' ').trim();
 
 /** Adds per-line info that scenes use: chorus detection, durations, gaps. */
@@ -115,6 +117,7 @@ export function createEngine(root, ctx) {
     return ans;
   }
 
+  const lead = () => (inst && Number.isFinite(inst.lead) ? inst.lead : LEAD);
   let frozen = []; // animations paused by the engine, resumed together
   function frame(pos, playing) {
     const now = performance.now();
@@ -132,10 +135,12 @@ export function createEngine(root, ctx) {
       safe(inst.onPause, !playing);
       moods.pause(!playing);
     }
-    let idx = lines.length ? findIdx(pos) : -1;
+    // each line is handed over a moment before it's sung, so the scene's entrance (a card sliding
+    // in, the camera settling) lands on the voice; the words still light up on the real clock
+    let idx = lines.length ? findIdx(pos + lead()) : -1;
     // a re-sync with the player can pull the clock back a moment: if that crosses back
     // over the start of the line we're on, stay on it (stepping back and forth replays the line)
-    if (lastIdx >= 0 && idx === lastIdx - 1 && lines[lastIdx].time - pos < 1500) idx = lastIdx;
+    if (lastIdx >= 0 && idx === lastIdx - 1 && lines[lastIdx].time - (pos + lead()) < 1500) idx = lastIdx;
     if (idx !== lastIdx) {
       const jump = lastIdx !== -2 && idx !== lastIdx + 1;
       lastIdx = idx;
@@ -175,7 +180,10 @@ export function createEngine(root, ctx) {
     moods.tick(playing ? dt : 0);
     // while paused, time stands still for the scene too (canvases stop moving)
     safe(inst.onTick, { dt: playing ? dt : 0, now, pos, p, line, word, wordP, beat, playing });
+    if (check && playing && now - lastCheck > 250) { lastCheck = now; try { check(root, line, pos, now); } catch {} }
   }
+  const check = lyricCheckOn() ? createLyricCheck() : null;
+  let lastCheck = 0;
 
   return {
     setScene,

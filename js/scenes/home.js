@@ -86,6 +86,7 @@ export default function home(root, ctx) {
   const panMs = (k) => clamp((ctx.beat?.period || 500) * 2, 650, 1100) * (Math.abs(k - active) > 1 ? 1.35 : 1);
 
   return {
+    lead: 800, // ms early to get each line: the camera pans to the next room first
     meta: 'light',
     onTrack(t) { plan.clear(); rooms.forEach((r) => safe(r.inst, 'onTrack', t)); },
     onColors(c) { rooms.forEach((r) => safe(r.inst, 'onColors', c)); },

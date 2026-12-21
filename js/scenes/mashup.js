@@ -165,6 +165,7 @@ export default function mashup(root, ctx) {
 
   let pending = null; // the scene for the very first line is still loading
   return {
+    lead: 1300, // ms early to get each line: the next scene opens through the last one first
     meta: 'light',
     onTrack(t) { drop(warm); safe(cur?.inst, 'onTrack', t); },
     onColors(c) { safe(cur?.inst, 'onColors', c); },
