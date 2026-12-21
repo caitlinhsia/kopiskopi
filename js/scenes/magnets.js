@@ -341,7 +341,9 @@ function refit(box) {
 
 export default function magnets(root, ctx) {
   root.classList.add('sc-magnets');
-  useFonts('Gochi+Hand', 'Reenie+Beanie', 'Patrick+Hand', 'Schoolbell', 'Gloria+Hallelujah', 'Alfa+Slab+One', 'Oswald:wght@500;700');
+  useFonts('Gochi+Hand', 'Reenie+Beanie', 'Patrick+Hand', 'Schoolbell', 'Gloria+Hallelujah', 'Alfa+Slab+One', 'Oswald:wght@500;700', 'Pacifico', 'Fredoka:wght@500;700')
+    // fetch the faces now, not on first use: a line drawn in a stand-in font and swapped later jumps and can spill
+    .then(() => ['400 20px Pacifico', '700 20px Fredoka', '400 20px "Gloria Hallelujah"', '400 20px "Permanent Marker"'].forEach((f) => document.fonts.load(f).catch(() => {})));
   const cam = el('div', 'cam', root);
   const clock = el('div', 'clock', cam);
   const hourH = el('i', null, clock), minH = el('i', null, clock);
@@ -679,6 +681,8 @@ export default function magnets(root, ctx) {
     leftover = tb;
     lyr = lyric(tape, l, { entrance: false, family: "'Permanent Marker', cursive", weight: 400, lineHeight: 1.22, maxSize: 70, gap: 0.24, fill: 0.92, upper: chance(0.5), hero: false });
     if (said >= 0) lyr.light(said);
+    // then in close on the tub with the line on its tape, not the whole empty shelf
+    look(rectOf(tb), 0.16, 2.6);
     if (!still.matches) {
       // the hand pulls the tub forward off the shelf
       later(0.5, () => leftover === tb && alive() && reach(rectOf(tb), { hold: 0.2, onGrab: () => anim(tb, [{ scale: '1' }, { scale: '1.22' }], { duration: 500, easing: 'cubic-bezier(.3,1.3,.5,1)' }) }));
