@@ -453,11 +453,13 @@ export default function magnets(root, ctx) {
   }
   function look(r, pad = 0.2, max = 2.4) {
     if (!r) { camS.ts = 1; camS.tx = 0; camS.ty = 0; return; }
-    // a gentle lean, never a close-up: the fridge and the kitchen stay in the shot
-    const s = clamp(Math.min(W / (r.w * (1 + pad * 2)), H / (r.h * (1 + pad * 2))), 1, Math.min(max, 1.35));
+    // the thing carrying the line is the hero of the shot: close in on it as far as the shot allows
+    const s = clamp(Math.min(W / (r.w * (1 + pad * 2)), H / (r.h * (1 + pad * 2))), 1, max);
     camS.ts = s;
-    camS.tx = clamp(W / 2 - s * (r.x + r.w / 2), W - s * W, 0);
-    camS.ty = clamp(H / 2 - s * (r.y + r.h / 2), H - s * H, 0);
+    // a little room past the edges, so a thing at the top of the fridge can still sit mid-shot
+    const mx = W * 0.12, my = H * 0.22;
+    camS.tx = clamp(W / 2 - s * (r.x + r.w / 2), W - s * W - mx, mx);
+    camS.ty = clamp(H / 2 - s * (r.y + r.h / 2), H - s * H - my, my);
   }
 
   /* ---------- the hand ---------- */
