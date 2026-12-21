@@ -23,12 +23,12 @@ const state = {
   track: null,
   clock: { baseMs: 0, at: 0, playing: false },
   offsetMs: Number(localStorage.getItem('kk_offset') || 0), // speaker/Bluetooth delay is per device, so it's kept
-  sceneId: params.get('scene') || localStorage.getItem('kk_scene') || 'chat',
+  sceneId: params.get('scene') || localStorage.getItem('kk_scene') || 'turntable',
   shuffle: params.has('wall') || localStorage.getItem('kk_shuffle') === '1',
   pollTimer: null,
   note: '',
 };
-if (!sceneById(state.sceneId)?.ready) state.sceneId = 'chat';
+if (!sceneById(state.sceneId)?.ready) state.sceneId = 'turntable';
 
 const engine = createEngine($('scene'), ctx);
 
@@ -37,7 +37,7 @@ const engine = createEngine($('scene'), ctx);
 const PREVIEW = params.has('preview');
 // Mac app: lyrics as the desktop wallpaper, behind the icons. No controls, a new scene every song.
 if (params.has('wall')) document.body.classList.add('wall');
-const PREVIEW_SCENES = ['home', 'subway', 'ticker', 'turntable', 'chat', 'popups'];
+const PREVIEW_SCENES = ['home', 'subway', 'ticker', 'turntable', 'popups'];
 if (PREVIEW) { document.body.classList.add('preview'); state.shuffle = false; }
 
 // Scene faces are only fetched once a scene is about to play, so the welcome

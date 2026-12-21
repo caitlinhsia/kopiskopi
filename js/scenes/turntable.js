@@ -2,16 +2,20 @@
 //
 // Four pieces of gear, drawn like product shots and floating on a blurred,
 // darkened copy of the cover: the turntable, the receiver with its glowing
-// display, a record sleeve leaning on the wall and a phone. Each line lands
-// on ONE of them and the camera glides over to it, so the words keep moving
-// from screen to screen:
+// display, a record sleeve leaning on the wall and a phone running the whole
+// Group Chat. Each line lands on ONE of them and the camera glides over to
+// it, so the words keep moving from screen to screen:
 //   ring    round the spinning vinyl (the chorus)
-//   vfd     the receiver's display, the sung word big, the line underneath
-//   sleeve  printed big on a fresh record sleeve that slides in
-//   phone   a notification on the lock screen, words lighting as sung
+//   vfd     the receiver's display: the sung word big, a station tuning in
+//           with the line scrolling across, or a track menu scrolling to it
+//   sleeve  printed big on a fresh sleeve, or added to the track list on its back
+//   phone   the group chat: threads, contacts, calls, photos
+// Now and then the record is swapped for another of the artist's covers.
 // One accent colour from the cover ties it together.
 
 import { el, svg, css, useFonts, measure, lyric, rand, pick, chance, noise } from './lib.js';
+import { coversFor } from './art.js';
+import { loadScene } from './index.js';
 
 const F = "'Inter', system-ui, sans-serif";
 const NS = 'http://www.w3.org/2000/svg';
@@ -20,12 +24,12 @@ const WW = 1600, WH = 1000; // the world, in design pixels
 
 // where each piece sits in the world, and the shot that frames it
 const GEAR = {
-  tt: { x: 60, y: 250, w: 640, h: 500 },
-  sleeve: { x: 770, y: 80, w: 420, h: 420 },
-  phone: { x: 1260, y: 90, w: 240, h: 470 },
-  rx: { x: 770, y: 580, w: 780, h: 230 },
+  tt: { x: 60, y: 300, w: 640, h: 500 },
+  sleeve: { x: 770, y: 110, w: 420, h: 420 },
+  phone: { x: 1250, y: 60, w: 300, h: 600 },
+  rx: { x: 770, y: 680, w: 780, h: 230 },
 };
-const SENDERS = ['mum', 'Jess', 'unknown number', 'Dani ✿', 'the group chat', 'him', 'Bea', 'little sis', 'Marcus'];
+const STATIONS = ['KOPI FM', 'NIGHT FM', 'LATE SHOW', 'HI-FI 101', 'SLOW JAMS', 'AFTER DARK'];
 // sleeve looks: [background, ink, family, weight, upper, style]
 const SLEEVES = [
   ['#f1ece2', '#141414', "'Inter', sans-serif", 800, true, 'normal'],
@@ -82,8 +86,33 @@ css('sc-hifi', `
   box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 0 10px 20px rgba(0,0,0,.45), 0 40px 90px rgba(0,0,0,.5); }
 .sc-hifi .rx .scr { position: absolute; left: 26px; top: 26px; width: 540px; height: 178px; border-radius: 8px; overflow: hidden;
   background: linear-gradient(180deg, #0c0e0f, #050606); box-shadow: inset 0 0 0 1px rgba(255,255,255,.05), inset 0 8px 20px rgba(0,0,0,.8);
-  display: grid; grid-template-rows: 1fr auto auto; justify-items: center; align-items: center; padding: 12px 22px 10px; box-sizing: border-box; }
-.sc-hifi .rx .w { font-weight: 800; color: var(--ac); white-space: nowrap; line-height: 1; filter: brightness(1.15);
+  display: grid; grid-template-rows: 1fr auto; justify-items: center; align-items: center; padding: 12px 22px 10px; box-sizing: border-box; }
+.sc-hifi .rx .panes { position: relative; width: 100%; height: 100%; }
+.sc-hifi .rx .pane { position: absolute; inset: 0; display: grid; justify-items: center; align-items: center; opacity: 0; transition: opacity .22s ease; }
+.sc-hifi .rx .scr[data-m='w'] .pw, .sc-hifi .rx .scr[data-m='t'] .pt, .sc-hifi .rx .scr[data-m='l'] .pl { opacity: 1; }
+.sc-hifi .rx .pw { grid-template-rows: 1fr auto; }
+.sc-hifi .rx .pt { grid-template-rows: auto auto 1fr; justify-items: stretch; }
+.sc-hifi .rx .fq { display: flex; justify-content: space-between; font: 700 14px/1 ${F}; letter-spacing: .22em; color: color-mix(in srgb, var(--ac) 75%, #fff); padding-top: 2px; }
+.sc-hifi .rx .fq b { font-weight: 800; letter-spacing: .08em; }
+.sc-hifi .rx .scale { position: relative; height: 12px; margin: 8px 0 0; border-bottom: 1px solid rgba(255,255,255,.14);
+  background: repeating-linear-gradient(90deg, rgba(255,255,255,.22) 0 1px, transparent 1px 13px) bottom / 100% 7px no-repeat; }
+.sc-hifi .rx .nd { position: absolute; top: -5px; bottom: -3px; width: 2px; left: var(--at, 30%); background: var(--ac); box-shadow: 0 0 8px var(--ac); transition: left 1s cubic-bezier(.3,.8,.2,1); }
+.sc-hifi .rx .rds { overflow: hidden; white-space: nowrap; align-self: center; text-align: center; }
+.sc-hifi .rx .rds .row { display: inline-block; font: 800 48px/1.15 ${F}; color: rgba(255,255,255,.16); transition: transform .4s cubic-bezier(.3,.8,.2,1); }
+.sc-hifi .rx .rds .row .lit { color: var(--ac); text-shadow: 0 0 .15em color-mix(in srgb, var(--ac) 55%, transparent); }
+.sc-hifi .rx .pl { justify-items: stretch; align-items: end; overflow: hidden; }
+.sc-hifi .rx .list { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.sc-hifi .rx .it { display: flex; gap: 12px; align-items: baseline; font: 600 14px/1.3 ${F}; color: rgba(255,255,255,.32); padding: 2px 10px; border-radius: 5px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.sc-hifi .rx .it b { font-weight: 600; color: rgba(255,255,255,.22); flex: none; width: 1.7em; }
+.sc-hifi .rx .it span { overflow: hidden; text-overflow: ellipsis; }
+.sc-hifi .rx .it.cur { white-space: normal; font-weight: 800; line-height: 1.12; color: rgba(255,255,255,.2); padding: 7px 10px;
+  background: color-mix(in srgb, var(--ac) 14%, transparent); box-shadow: inset 3px 0 0 var(--ac); }
+.sc-hifi .rx .it.cur span { overflow: visible; }
+.sc-hifi .rx .it.cur b { font-size: 14px; color: var(--ac); }
+.sc-hifi .rx .it.cur i { font-style: normal; transition: color .15s; }
+.sc-hifi .rx .it.cur i.lit { color: #fff; }
+.sc-hifi .rx .w { font-weight: 800; align-self: end; color: var(--ac); white-space: nowrap; line-height: 1; filter: brightness(1.15);
   text-shadow: 0 0 .12em color-mix(in srgb, var(--ac) 60%, transparent), 0 0 .5em color-mix(in srgb, var(--ac) 22%, transparent); }
 .sc-hifi .rx .w.in { animation: hf-in .22s cubic-bezier(.2,.9,.3,1.2); }
 .sc-hifi .rx .w.idle { color: color-mix(in srgb, var(--ac) 45%, #222); text-shadow: none; font-weight: 600; letter-spacing: .3em; }
@@ -112,25 +141,25 @@ css('sc-hifi', `
   font: 600 12px/1.2 ${F}; letter-spacing: .14em; text-transform: uppercase; opacity: .6; }
 .sc-hifi .jk .ft s { width: 40px; height: 40px; border-radius: 2px; background: center / cover no-repeat; opacity: 1; text-decoration: none; }
 
-/* ---- phone ---- */
-.sc-hifi .phone { border-radius: 38px; background: #0b0b0c; padding: 9px; box-sizing: border-box; transform: rotate(3deg);
-  box-shadow: inset 0 0 0 1.5px #3a3a3e, 0 10px 20px rgba(0,0,0,.45), 0 40px 90px rgba(0,0,0,.55); }
-.sc-hifi .phone .scrn { position: absolute; inset: 9px; border-radius: 30px; overflow: hidden; background: #111 center / cover no-repeat; }
-.sc-hifi .phone .scrn::before { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.25), rgba(0,0,0,.55)); }
-.sc-hifi .phone .isl { position: absolute; left: 50%; top: 10px; width: 70px; height: 20px; margin-left: -35px; border-radius: 12px; background: #000; z-index: 2; }
-.sc-hifi .phone .clk { position: absolute; left: 0; right: 0; top: 44px; text-align: center; font: 700 64px/1 ${F}; letter-spacing: -.02em; color: rgba(255,255,255,.92); }
-.sc-hifi .phone .day { position: absolute; left: 0; right: 0; top: 30px; text-align: center; font: 600 12px/1 ${F}; color: rgba(255,255,255,.75); }
-.sc-hifi .phone .ns { position: absolute; left: 10px; right: 10px; top: 140px; bottom: 20px; }
-.sc-hifi .nt { position: absolute; left: 0; right: 0; top: 0; border-radius: 16px; padding: 10px 12px 12px; box-sizing: border-box;
-  background: rgba(40,40,44,.72); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-  transition: transform .5s cubic-bezier(.3,.8,.2,1), opacity .4s ease; }
-.sc-hifi .nt .hd { display: flex; align-items: center; gap: 7px; font: 600 11px/1 ${F}; color: rgba(255,255,255,.6); margin-bottom: 6px; }
-.sc-hifi .nt .hd i { width: 18px; height: 18px; border-radius: 5px; background: var(--ac); }
-.sc-hifi .nt .hd b { color: #fff; font-weight: 700; flex: 1; }
-.sc-hifi .nt .bd { height: 92px; display: flex; flex-wrap: wrap; align-content: flex-start; color: #fff; --ghost: .25; }
-.sc-hifi .nt.old .bd { height: auto; max-height: 2.6em; overflow: hidden; font-size: 13px !important; line-height: 1.3 !important; color: rgba(255,255,255,.7); }
-.sc-hifi.buzz .phone { animation: hf-buzz .42s linear; }
-@keyframes hf-buzz { 0%,100% { transform: rotate(3deg); } 20% { transform: rotate(3deg) translateX(-4px); } 40% { transform: rotate(3deg) translateX(4px); } 60% { transform: rotate(3deg) translateX(-3px); } 80% { transform: rotate(3deg) translateX(2px); } }
+/* ---- sleeve, back ---- */
+.sc-hifi .jk.back { padding: 30px 32px; display: flex; flex-direction: column; gap: 10px; }
+.sc-hifi .jk.back h5 { margin: 0; display: flex; justify-content: space-between; font: 800 13px/1 ${F}; letter-spacing: .22em; text-transform: uppercase; opacity: .55; }
+.sc-hifi .jk.back ol { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; font: 500 15px/1.25 ${F}; }
+.sc-hifi .jk.back ol li { display: flex; gap: 12px; opacity: .45; white-space: nowrap; overflow: hidden; }
+.sc-hifi .jk.back ol li b { flex: none; width: 1.6em; font-weight: 700; }
+.sc-hifi .jk.back ol li span { overflow: hidden; text-overflow: ellipsis; }
+.sc-hifi .jk.back .cur { flex: 1; display: flex; gap: 12px; min-height: 0; }
+.sc-hifi .jk.back .cur > b { flex: none; width: 1.6em; font: 800 15px/1.6 ${F}; color: var(--ac); }
+.sc-hifi .jk.back .cur .t { position: relative; inset: auto; flex: 1; height: 100%; }
+.sc-hifi .jk.back .bc { display: flex; justify-content: space-between; align-items: end; font: 600 10px/1.3 ${F}; letter-spacing: .14em; text-transform: uppercase; opacity: .55; }
+.sc-hifi .jk.back .bc i { width: 92px; height: 34px; background: repeating-linear-gradient(90deg, currentColor 0 2px, transparent 2px 3px, currentColor 3px 4px, transparent 4px 7px, currentColor 7px 10px, transparent 10px 11px); opacity: .8; }
+
+/* ---- phone: the group chat lives here ---- */
+.sc-hifi .chatbox { position: absolute; inset: 0; }
+.sc-hifi .chatbox.sc-chat { position: absolute; inset: 0; overflow: visible; background: transparent !important; }
+.sc-hifi .sc-chat .ground, .sc-hifi .sc-chat .scraps, .sc-hifi .sc-chat .echo, .sc-hifi .sc-chat .mount, .sc-hifi .sc-chat .kk-tape { display: none !important; }
+/* the shadow is a plain blurred box under the phone, not a filter (a filter is redrawn every frame the camera moves) */
+.sc-hifi .phone::before { content: ''; position: absolute; left: 9%; right: 9%; top: 6%; bottom: 2%; border-radius: 40px; box-shadow: 0 30px 70px rgba(0,0,0,.55); }
 `);
 
 export default function turntable(root, ctx) {
@@ -174,8 +203,22 @@ export default function turntable(root, ctx) {
   // ---- receiver ----
   const rx = place('rx', GEAR.rx);
   const scr = el('div', 'scr', rx);
-  const vW = el('div', 'w idle', scr, 'HI-FI');
-  const vSub = el('div', 'sub', scr);
+  scr.dataset.m = 'w';
+  const panes = el('div', 'panes', scr);
+  const pw = el('div', 'pane pw', panes);
+  const vW = el('div', 'w idle', pw, 'HI-FI');
+  const vSub = el('div', 'sub', pw);
+  const pt = el('div', 'pane pt', panes);
+  const fq = el('div', 'fq', pt);
+  const fqN = el('span', null, fq, 'FM 98.7');
+  const fqS = el('b', null, fq, 'KOPI FM');
+  const scale = el('div', 'scale', pt);
+  el('i', 'nd', scale);
+  const rds = el('div', 'rds', pt);
+  const rdsRow = el('div', 'row', rds);
+  const pl = el('div', 'pane pl', panes);
+  const list = el('div', 'list', pl);
+  let vmode = 'w', freq = 98.7, rdsSpans = [], listSpans = [];
   const barsEl = el('div', 'bars', scr);
   const bars = Array.from({ length: 36 }, () => el('i', null, barsEl));
   const knob = el('div', 'knob', rx);
@@ -189,24 +232,18 @@ export default function turntable(root, ctx) {
   let jacket = el('div', 'jk art', sleeve);
   let sleeveNo = randi0(SLEEVES.length);
 
-  // ---- phone ----
-  const phone = place('phone', GEAR.phone);
-  const scrn = el('div', 'scrn', phone);
-  el('div', 'isl', phone);
-  const day = el('div', 'day', scrn);
-  const clk = el('div', 'clk', scrn);
-  const ns = el('div', 'ns', scrn);
-  const stamp = () => {
-    const d = new Date();
-    clk.textContent = `${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}`;
-    day.textContent = d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
-  };
-  stamp();
-  let notes = [];
+  // ---- phone: the whole Group Chat scene runs on it ----
+  const phoneEl = place('phone', GEAR.phone);
+  const chatBox = el('div', 'chatbox', phoneEl);
+  let chat = null, dead = false;
+  const C = (fn, ...a) => { try { return chat?.[fn]?.(...a); } catch (e) { console.error('[hifi chat]', e); } };
+  loadScene('chat').then((f) => { if (!dead) chat = f(chatBox, ctx); });
 
   // ---- state ----
   let line = null, said = -1, playing = false, paused = false, where = null, lastWhere = null, stayed = 0;
   let lyrNow = null; // the lyric() handle of whatever is showing the line
+  const past = []; // lines already sung, for the track lists
+  let swapping = false, sinceSwap = 0, covers = [];
   let recDeg = rand(360), ringDeg = 0, cover = '', t0 = 0;
 
   function randi0(n) { return Math.floor(Math.random() * n); }
@@ -223,7 +260,6 @@ export default function turntable(root, ctx) {
   function setCover(url) {
     cover = url || '';
     label.style.backgroundImage = url ? `url("${url}")` : '';
-    scrn.style.backgroundImage = url ? `url("${url}")` : '';
     if (jacket.classList.contains('art')) jacket.style.backgroundImage = url ? `url("${url}")` : '';
     if (!url) { ambs.forEach((a) => a.classList.remove('on')); return; }
     const im = new Image();
@@ -237,11 +273,11 @@ export default function turntable(root, ctx) {
 
   // ---- camera ----
   const portrait = () => innerHeight > innerWidth * 1.05;
-  function frame(rect, { fill = 0.84, push = 1.035, ms } = {}) {
+  function frame(rect, { fill = 0.84, hfill, at = 0.46, push = 1.035, ms } = {}) {
     const VW = root.clientWidth || innerWidth, VH = root.clientHeight || innerHeight;
-    const s = Math.min((VW * fill) / rect.w, (VH * fill * 0.86) / rect.h);
+    const s = Math.min((VW * fill) / rect.w, (VH * (hfill ?? fill * 0.86)) / rect.h);
     const cx = rect.x + rect.w / 2, cy = rect.y + rect.h / 2;
-    const tx = VW / 2 - cx * s, ty = VH * 0.46 - cy * s;
+    const tx = VW / 2 - cx * s, ty = VH * at - cy * s;
     world.style.transitionDuration = (ms ?? 1150) + 'ms';
     world.style.transform = `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(${s.toFixed(4)})`;
     // a slow push-in on the piece in shot while the line plays
@@ -259,16 +295,17 @@ export default function turntable(root, ctx) {
   const WIDE = union(...Object.values(GEAR));
   function shoot(w) {
     const g = GEAR[w === 'ring' ? 'tt' : w === 'vfd' ? 'rx' : w];
+    if (w === 'phone') return frame(g, { fill: 0.98, hfill: 0.97, at: 0.5, push: 1.015 });
     if (portrait()) {
       // on a phone, go in close: just the record, just the display's glass
       if (w === 'ring') return frame({ x: GEAR.tt.x + 25, y: GEAR.tt.y + 25, w: 450, h: 450 }, { fill: 0.98 });
       if (w === 'vfd') return frame({ x: GEAR.rx.x + 10, y: GEAR.rx.y + 10, w: 570, h: 210 }, { fill: 1 });
-      return frame(g, { fill: w === 'phone' ? 0.8 : 0.92 });
+      return frame(g, { fill: 0.92 });
     }
     // on a wide screen the display and the sleeve sometimes share the shot with a neighbour
     if (w === 'vfd' && chance(0.35)) return frame(union(GEAR.rx, GEAR.sleeve), { fill: 0.9 });
     if (w === 'sleeve' && chance(0.3)) return frame(union(GEAR.sleeve, GEAR.phone), { fill: 0.9 });
-    frame(g, { fill: w === 'phone' ? 0.78 : w === 'ring' ? 0.86 : 0.8 });
+    frame(g, { fill: w === 'ring' ? 0.86 : 0.8 });
   }
 
   // ---- ring ----
@@ -295,8 +332,10 @@ export default function turntable(root, ctx) {
   const ringWord = (i) => { for (const t of ringSpans) { const k = +t.dataset.i; t.setAttribute('class', k < i ? 'on' : k === i ? 'now' : ''); } };
   const clearRing = () => { ringPath.textContent = ''; ringSpans = []; };
 
-  // ---- receiver ----
+  // ---- receiver: big word | radio tuning in | track menu ----
   function vfdWord(i) {
+    if (vmode === 't') return rdsWord(i);
+    if (vmode === 'l') return listWord(i);
     const w = line?.words[i] ?? '';
     vW.className = 'w';
     vW.textContent = w;
@@ -304,15 +343,64 @@ export default function turntable(root, ctx) {
     vW.style.fontSize = Math.max(20, Math.min(92, at ? 480 / at : 92)).toFixed(1) + 'px';
     void vW.offsetWidth; vW.classList.add('in');
     subSpans.forEach((s, k) => s.classList.toggle('lit', k <= i));
-    knob.style.transform = `rotate(${(-120 + ((i + 1) / Math.max(1, subSpans.length)) * 240).toFixed(0)}deg)`;
+    turnKnob(i);
   }
+  const turnKnob = (i) => { knob.style.transform = `rotate(${(-120 + ((i + 1) / Math.max(1, line?.words.length || 1)) * 240).toFixed(0)}deg)`; };
+  function rdsWord(i) {
+    rdsSpans.forEach((s, k) => s.classList.toggle('lit', k <= i));
+    const s = rdsSpans[Math.min(i, rdsSpans.length - 1)];
+    if (s && rdsRow.offsetWidth > rds.clientWidth) {
+      const tx = Math.max(rds.clientWidth - rdsRow.offsetWidth, Math.min(0, rds.clientWidth * 0.78 - (s.offsetLeft + s.offsetWidth)));
+      rdsRow.style.transform = `translateX(${tx.toFixed(0)}px)`;
+    }
+    turnKnob(i);
+  }
+  function listWord(i) { listSpans.forEach((s, k) => s.classList.toggle('lit', k <= i)); turnKnob(i); }
   function setVfd(l) {
-    vSub.textContent = '';
-    subSpans = l.words.map((w, i) => { const s = el('span', null, vSub, w + (i < l.words.length - 1 ? ' ' : '')); return s; });
-    btns.forEach((b, k) => b.classList.toggle('on', k === randi0(3)));
-    vfdWord(0);
+    const timed = !!l.wordTimes?.length;
+    const opts = (timed ? ['w', 't', 'l'] : ['t', 'l']).filter((m) => m !== vmode);
+    vmode = pick(opts);
+    scr.dataset.m = vmode;
+    // the mode that just faded out is emptied, so nothing of it lingers under the new one
+    const m = vmode;
+    setTimeout(() => {
+      if (vmode !== m) return;
+      if (m !== 'w') { vW.textContent = ''; vSub.textContent = ''; }
+      if (m !== 't') rdsRow.textContent = '';
+      if (m !== 'l') list.textContent = '';
+    }, 400);
+    btns.forEach((b, k) => b.classList.toggle('on', k === ['w', 't', 'l'].indexOf(vmode)));
+    if (vmode === 'w') {
+      vSub.textContent = '';
+      subSpans = l.words.map((w, i) => el('span', null, vSub, w + (i < l.words.length - 1 ? ' ' : '')));
+    } else if (vmode === 't') {
+      // the dial sweeps to a new station, the line comes in as its scrolling text
+      const to = Math.round(rand(88.1, 107.9) * 10) / 10, from = freq;
+      freq = to;
+      scale.style.setProperty('--at', (((to - 88) / 20) * 100).toFixed(1) + '%');
+      fqS.textContent = pick(STATIONS);
+      const t1 = performance.now();
+      const step = () => { const k = Math.min(1, (performance.now() - t1) / 900); fqN.textContent = `FM ${(from + (to - from) * (1 - (1 - k) ** 3)).toFixed(1)}`; if (k < 1 && !dead) requestAnimationFrame(step); };
+      step();
+      rdsRow.textContent = ''; rdsRow.style.transition = 'none'; rdsRow.style.transform = 'none'; void rdsRow.offsetWidth; rdsRow.style.transition = '';
+      rdsSpans = l.words.map((w, i) => el('span', null, rdsRow, w + (i < l.words.length - 1 ? ' ' : '')));
+    } else {
+      // the menu: the songs so far, scrolling up to the new one
+      list.textContent = '';
+      const n = past.length;
+      past.slice(-2).forEach((t, k) => { const it = el('div', 'it', list); el('b', null, it, String(n - Math.min(2, n) + k + 1).padStart(2, '0')); el('span', null, it, t); });
+      const cur = el('div', 'it cur', list);
+      el('b', null, cur, String(n + 1).padStart(2, '0'));
+      const sp = el('span', null, cur);
+      cur.style.fontSize = (l.text.length > 60 ? 21 : l.text.length > 34 ? 25 : 30) + 'px';
+      listSpans = l.words.map((w, i) => el('i', null, sp, w + (i < l.words.length - 1 ? ' ' : '')));
+      list.animate([{ transform: 'translateY(30px)', opacity: 0.4 }, { transform: 'none', opacity: 1 }], { duration: 450, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    }
+    if (!timed) { rdsSpans.forEach((s) => s.classList.add('lit')); listSpans.forEach((s) => s.classList.add('lit')); }
+    else vfdWord(0);
   }
   function clearVfd() {
+    vmode = 'w'; scr.dataset.m = 'w';
     vW.className = 'w idle'; vW.style.fontSize = '30px';
     vW.textContent = (ctx.track?.name || 'HI-FI').toUpperCase().slice(0, 22);
     vSub.textContent = ''; subSpans = [];
@@ -320,6 +408,7 @@ export default function turntable(root, ctx) {
 
   // ---- sleeve ----
   function setSleeve(l) {
+    if (past.length >= 2 && chance(0.35)) return setSleeveBack(l);
     const old = jacket;
     sleeveNo = (sleeveNo + 1 + randi0(SLEEVES.length - 1)) % SLEEVES.length;
     const [bg, ink, fam, wt, up, st] = SLEEVES[sleeveNo];
@@ -335,6 +424,30 @@ export default function turntable(root, ctx) {
     t.style.textAlign = 'left';
     jacket.animate([{ transform: 'translate(38%, -4%) rotate(5deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 650, easing: 'cubic-bezier(.2,.8,.2,1)' });
     old.animate([{ transform: 'none', opacity: 1 }, { transform: 'translate(-16%, 10%) rotate(-6deg)', opacity: 0 }], { duration: 520, easing: 'ease-in', fill: 'forwards' })
+      .finished.then(() => old.remove(), () => old.remove());
+  }
+  // the sleeve turns over: the songs so far on the back, the new line added at the bottom
+  function setSleeveBack(l) {
+    const old = jacket;
+    const dark = chance(0.5);
+    jacket = el('div', 'jk back', sleeve);
+    Object.assign(jacket.style, { background: dark ? '#141416' : '#efe9de', color: dark ? '#f1eee8' : '#151515' });
+    const h = el('h5', null, jacket);
+    el('span', null, h, l.isChorus ? 'Side B' : 'Side A');
+    el('span', null, h, (ctx.track?.name || '').slice(0, 20));
+    const ol = el('ol', null, jacket);
+    const n = past.length;
+    past.slice(-4).forEach((t, k) => { const li = el('li', null, ol); el('b', null, li, String(n - Math.min(4, n) + k + 1).padStart(2, '0')); el('span', null, li, t); });
+    const cur = el('div', 'cur', jacket);
+    el('b', null, cur, String(n + 1).padStart(2, '0'));
+    const t = el('div', 't', cur);
+    const bc = el('div', 'bc', jacket);
+    el('span', null, bc, '33⅓ rpm · stereo');
+    el('i', null, bc);
+    lyrNow = lyric(t, l, { family: F, weight: 800, lineHeight: 1.08, mix: false, hero: false, entrance: 'rise', fill: 1, cap: 44, maxSize: 44 });
+    t.style.textAlign = 'left';
+    jacket.animate([{ transform: 'perspective(1400px) rotateY(-90deg)', opacity: 0.6 }, { transform: 'perspective(1400px) rotateY(0deg)', opacity: 1 }], { duration: 520, delay: 260, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
+    old.animate([{ transform: 'perspective(1400px) rotateY(0deg)' }, { transform: 'perspective(1400px) rotateY(90deg)' }], { duration: 280, easing: 'ease-in', fill: 'forwards' })
       .finished.then(() => old.remove(), () => old.remove());
   }
   function clearSleeve() {
@@ -370,20 +483,40 @@ export default function turntable(root, ctx) {
   }
   function clearPhone() { notes.forEach((n, k) => { n.classList.add('old'); n.style.opacity = String(0.55 - k * 0.15); }); }
 
+  // ---- the record gets swapped for another of the artist's covers ----
+  async function swapRecord() {
+    if (swapping || reduce.matches) return;
+    swapping = true; sinceSwap = 0;
+    if (!covers.length) covers = await coversFor(ctx.track).catch(() => []);
+    const now = label.style.backgroundImage;
+    const next = covers.filter((u) => !now.includes(u));
+    if (dead || !next.length) { swapping = false; return; }
+    const url = pick(next);
+    await new Promise((ok) => { const im = new Image(); im.onload = im.onerror = ok; im.src = url; });
+    root.classList.remove('playing'); // the arm lifts
+    await new Promise((ok) => setTimeout(ok, 700));
+    await rec.animate([{ translate: '0 0', opacity: 1 }, { translate: '-115% -6%', opacity: 0 }], { duration: 520, easing: 'cubic-bezier(.5,0,.8,.4)', fill: 'forwards' }).finished.catch(() => {});
+    label.style.backgroundImage = `url("${url}")`;
+    await rec.animate([{ translate: '115% -6%', opacity: 0 }, { translate: '0 0', opacity: 1 }], { duration: 620, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' }).finished.catch(() => {});
+    if (!paused) root.classList.add('playing'); // and drops again
+    swapping = false;
+  }
+
   // ---- where each line goes ----
   function choose(l) {
     const timed = !!l.wordTimes?.length;
     if (l.isChorus) {
-      const opts = ['ring', 'sleeve', ...(timed ? ['vfd'] : [])].filter((w) => w !== 'ring' || ringFits(l.text));
+      const opts = ['ring', 'sleeve', 'vfd'].filter((w) => w !== 'ring' || ringFits(l.text));
       if (lastWhere && opts.includes(lastWhere) && stayed < 1 && chance(0.4)) return lastWhere;
       return pick(opts.filter((w) => w !== lastWhere)) || opts[0];
     }
-    const opts = ['phone', 'sleeve', ...(timed ? ['vfd'] : [])];
+    // the group chat gets the most verses; the rest share them
+    const opts = ['phone', 'phone', 'sleeve', 'vfd'];
     // now and then a line stays put, so it never feels jumpy
-    if (lastWhere && opts.includes(lastWhere) && stayed < 1 && chance(0.3)) return lastWhere;
+    if (lastWhere && stayed < 1 && chance(lastWhere === 'phone' ? 0.5 : 0.3)) return lastWhere;
     return pick(opts.filter((w) => w !== lastWhere));
   }
-  const clearers = { ring: clearRing, vfd: clearVfd, sleeve: clearSleeve, phone: clearPhone };
+  const clearers = { ring: clearRing, vfd: clearVfd, sleeve: clearSleeve, phone: () => {} };
 
   function onLine(l) {
     line = l; said = -1; lyrNow = null;
@@ -394,14 +527,20 @@ export default function turntable(root, ctx) {
       return;
     }
     const w = choose(l);
+    // into the chorus (or a long while since), the record is swapped while the line plays elsewhere
+    const turned = lastWhere !== null && !!l.isChorus !== !!past.lastChorus;
+    sinceSwap += 1;
+    if (w !== 'ring' && ((turned && chance(0.5)) || sinceSwap > 14)) swapRecord();
     stayed = w === lastWhere ? stayed + 1 : 0;
     if (where && where !== w) clearers[where]();
     where = lastWhere = w;
     if (w === 'ring') setRing(l);
     else if (w === 'vfd') setVfd(l);
     else if (w === 'sleeve') setSleeve(l);
-    else setPhone(l);
+    else { C('onLine', l); }
     shoot(w);
+    past.push(l.text); past.lastChorus = !!l.isChorus;
+    if (past.length > 40) past.splice(0, past.length - 40);
   }
 
   setAccent();
@@ -417,21 +556,27 @@ export default function turntable(root, ctx) {
       setAccent();
       setCover(track?.artUrl);
       [clearRing, clearVfd, clearSleeve].forEach((f) => f());
-      notes.forEach((n) => n.remove()); notes = [];
+      past.length = 0; covers = []; sinceSwap = 0;
+      C('onTrack', track);
       where = lastWhere = null; stayed = 0;
       frame(WIDE, { fill: 0.94, push: 1.02 });
     },
     onLine,
-    onWord({ index }) {
+    onWord(wd) {
+      const { index } = wd;
       said = index;
       if (where === 'ring') ringWord(index);
       else if (where === 'vfd') vfdWord(index);
+      else if (where === 'phone') C('onWord', wd);
       else lyrNow?.light(index);
     },
-    onPause(p) { paused = p; playing = !p; root.classList.toggle('playing', playing); },
-    onReset() { if (where) clearers[where](); where = null; line = null; frame(WIDE, { fill: 0.94, push: 1 }); },
-    onTick({ dt, beat }) {
-      if (!playing && !paused) { playing = true; root.classList.add('playing'); }
+    onBeat(b) { C('onBeat', b); },
+    onPause(p) { paused = p; playing = !p; root.classList.toggle('playing', playing && !swapping); C('onPause', p); },
+    onReset() { if (where) clearers[where](); where = null; line = null; C('onReset'); frame(WIDE, { fill: 0.94, push: 1 }); },
+    onTick(tk) {
+      const { dt, beat } = tk;
+      C('onTick', tk);
+      if (!playing && !paused) { playing = true; if (!swapping) root.classList.add('playing'); }
       t0 += dt;
       if (reduce.matches) return;
       recDeg = (recDeg + dt * 198) % 360; // 33⅓ rpm
@@ -444,6 +589,6 @@ export default function turntable(root, ctx) {
         bars[k].style.transform = `scaleY(${v.toFixed(2)})`;
       }
     },
-    destroy() { ro.disconnect(); },
+    destroy() { dead = true; ro.disconnect(); C('destroy'); },
   };
 }

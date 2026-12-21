@@ -4,7 +4,6 @@
 
 export const GROUPS = [
   { code: 'A', name: 'Things you know', scenes: [
-    ['chat', 'Group Chat', ''],
     ['turntable', 'Hi-Fi', ''],
     ['home', 'At Home', ''],
     ['popups', "Back in ’99", ''],
@@ -18,9 +17,10 @@ export const GROUPS = [
   ] },
 ];
 
-// The rooms of At Home: not in the jukebox on their own, but Mashup cuts to
-// them one at a time, and ?scene= still opens each one.
-export const PARTS = ['typewriter', 'sticky', 'magnets'];
+// Scenes that live inside others (At Home's rooms, Hi-Fi's group chat): not in
+// the jukebox on their own, but Mashup cuts to them one at a time, and
+// ?scene= still opens each one.
+export const PARTS = ['typewriter', 'sticky', 'magnets', 'chat'];
 
 // Every scene listed above is built.
 export const READY = new Set([...GROUPS.flatMap((g) => g.scenes.map(([id]) => id)), ...PARTS]);
