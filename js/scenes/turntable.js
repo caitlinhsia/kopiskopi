@@ -1,197 +1,152 @@
-// Hi-Fi: a clean little setup on a stage lit by the song's own cover.
+// Hi-Fi: one piece of the stereo at a time, filling the screen.
 //
-// Four pieces of gear, drawn like product shots and floating on a blurred,
-// darkened copy of the cover: the turntable, the receiver with its glowing
-// display, a record sleeve leaning on the wall and a phone running the whole
-// Group Chat. Each line lands on ONE of them and the camera glides over to
-// it, so the words keep moving from screen to screen:
-//   ring    round the spinning vinyl (the chorus)
-//   vfd     the receiver's display: the sung word big, a station tuning in
-//           with the line scrolling across, or a track menu scrolling to it
-//   sleeve  printed big on a fresh sleeve, or added to the track list on its back
-//   phone   the group chat: threads, contacts, calls, photos
-// Now and then the record is swapped for another of the artist's covers.
-// One accent colour from the cover ties it together.
+// Five full-screen sets, and only ever one on screen. Each line goes to one of them, and the
+// cut between them is a single push-in with a crossfade (no camera travelling past the other gear):
+//   ring    the record seen from above, big enough to run off the screen; the line printed round
+//           the top of it (a second, inner arc for long lines, never upside down)
+//   vfd     the receiver's face, edge to edge: a big glowing display with the line, and the volume
+//           knob turning with the beat. The scene's signature shot.
+//   sleeve  a record sleeve filling the screen, the line set big and centred on it
+//   phone   a phone, full height, running the whole Group Chat
+//   art     the cover itself, full bleed, with the line over it (big chorus lines)
+// Between lines the record spins with the song's title round it.
+// The particles (hearts, rain...) go behind the piece in shot, never over it.
 
-import { el, svg, css, useFonts, measure, lyric, rand, pick, chance, noise, songPlaces } from './lib.js';
-import { coversFor } from './art.js';
+import { el, svg, css, useFonts, measure, lyric, pick, chance, songPlaces } from './lib.js';
 import { loadScene } from './index.js';
 
 const F = "'Inter', system-ui, sans-serif";
 const NS = 'http://www.w3.org/2000/svg';
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-const WW = 1600, WH = 1000; // the world, in design pixels
-
-// where each piece sits in the world, and the shot that frames it
-const GEAR = {
-  tt: { x: 60, y: 300, w: 640, h: 500 },
-  sleeve: { x: 770, y: 110, w: 420, h: 420 },
-  phone: { x: 1250, y: 60, w: 300, h: 600 },
-  rx: { x: 770, y: 680, w: 780, h: 230 },
-};
+const CUT = 520; // ms: one move between pieces
 const STATIONS = ['KOPI FM', 'NIGHT FM', 'LATE SHOW', 'HI-FI 101', 'SLOW JAMS', 'AFTER DARK'];
-// sleeve looks: [background, ink, family, weight, upper, style]
+// sleeve looks: [background, ink, family, weight, upper, style]; one per section, so the type changes with the song, not every line
 const SLEEVES = [
   ['#f1ece2', '#141414', "'Inter', sans-serif", 800, true, 'normal'],
   ['#121212', '#f4f1ea', "'Instrument Serif', serif", 400, false, 'italic'],
   ['var(--ac)', '#101010', "'Anton', sans-serif", 400, true, 'normal'],
   ['#e9e4da', '#1b1b1b', "'Instrument Serif', serif", 400, false, 'normal'],
-  ['#1d1d20', 'var(--ac)', "'Inter', sans-serif", 800, false, 'normal'],
 ];
+// lines that read like talking to someone go to the phone
+const TALK = /\b(you|your|you're|u|me|call|text|phone|tell|said|say|why|baby|babe|hey|bye)\b|\?/i;
 
 css('sc-hifi', `
 .sc-hifi { position: absolute; inset: 0; overflow: hidden; background: #0c0c0e; color: #f4f4f5; font-family: ${F}; --ac: hsl(192 85% 62%); }
 .sc-hifi .amb { position: absolute; inset: -12%; }
-.sc-hifi .amb i { position: absolute; inset: 0; background: center / cover no-repeat; filter: blur(70px) saturate(1.25) brightness(.42); opacity: 0; transition: opacity 1.6s ease; }
+.sc-hifi .amb i { position: absolute; inset: 0; background: center / cover no-repeat; filter: blur(60px) saturate(1.3) brightness(.5); opacity: 0; transition: opacity 1.6s ease; }
 .sc-hifi .amb i.on { opacity: 1; }
-.sc-hifi .vig { position: absolute; inset: 0; pointer-events: none;
-  background: radial-gradient(ellipse 60% 55% at 50% 46%, rgba(255,255,255,.05), transparent 60%),
-              radial-gradient(ellipse 90% 80% at 50% 50%, transparent 40%, rgba(0,0,0,.62) 100%); }
 
-/* the camera: the world glides to frame one piece; inside, a slow push-in */
-.sc-hifi .world { position: absolute; left: 0; top: 0; width: ${WW}px; height: ${WH}px; transform-origin: 0 0; will-change: transform;
-  transition: transform 1.15s cubic-bezier(.65,0,.25,1); }
-.sc-hifi .drift { position: absolute; inset: 0; transform-origin: var(--fx, 50%) var(--fy, 50%); }
-.sc-hifi .gear { position: absolute; }
+/* the sets: one on at a time; the one coming in fades up over the one going */
+.sc-hifi .set { position: absolute; inset: 0; overflow: hidden; opacity: 0; visibility: hidden; z-index: 1; }
+.sc-hifi .set.on { opacity: 1; visibility: visible; z-index: 3; }
+.sc-hifi .set.going { visibility: visible; opacity: 1; z-index: 2; }
+.sc-hifi .set .fxh { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; } /* particles, behind the hero */
+.sc-hifi .hold { position: absolute; left: 0; top: 0; transform-origin: 0 0; z-index: 2; }
+.sc-hifi .set .vig { position: absolute; inset: 0; z-index: 3; pointer-events: none; background: radial-gradient(ellipse 90% 80% at 50% 50%, transparent 55%, rgba(0,0,0,.5)); }
 
-/* ---- turntable ---- */
-.sc-hifi .tt { --D: 500px; width: calc(var(--D) * 1.28); height: var(--D); border-radius: 18px;
+/* ---- the record, from above ---- */
+.sc-hifi .s-ring { background: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--ac) 16%, #0b0b0d), #050506 75%); }
+.sc-hifi .s-ring::before { content: ''; position: absolute; inset: -10%; opacity: .55; filter: blur(3px);
+  background: repeating-radial-gradient(circle at 30% 50%, #18181b 0 2px, #0c0c0e 2px 5px); }
+.sc-hifi .tt { position: absolute; left: 0; top: 0; width: 640px; height: 500px; border-radius: 18px;
   background: linear-gradient(180deg, #2a2a2d 0%, #1c1c1f 55%, #161618 100%);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.09), inset 0 -1px 0 rgba(0,0,0,.6), 0 10px 20px rgba(0,0,0,.45), 0 45px 100px rgba(0,0,0,.55); }
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.09), inset 0 -1px 0 rgba(0,0,0,.6), 0 45px 100px rgba(0,0,0,.55); }
 .sc-hifi .platter { position: absolute; width: 450px; height: 450px; left: 25px; top: 25px; border-radius: 50%;
   background: conic-gradient(from 30deg, #8d8e92, #cfd0d3, #8a8b8f, #c4c5c8, #8d8e92, #d6d7da, #8d8e92); box-shadow: 0 2px 6px rgba(0,0,0,.6); }
 .sc-hifi .rec { position: absolute; inset: 2.2%; border-radius: 50%; will-change: transform;
   background: repeating-radial-gradient(circle, #121214 0 1.1px, #0a0a0b 1.1px 2.3px); box-shadow: inset 0 0 0 6px #070708; }
-.sc-hifi .label { position: absolute; left: 31%; top: 31%; width: 38%; height: 38%; border-radius: 50%; background: var(--ac) center / cover no-repeat;
-  box-shadow: 0 0 0 3px rgba(0,0,0,.5); }
-.sc-hifi .spindle { position: absolute; left: 50%; top: 50%; width: 2.6%; height: 2.6%; transform: translate(-50%, -50%); border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #f2f2f2, #77787c); }
+.sc-hifi .label { position: absolute; left: 31%; top: 31%; width: 38%; height: 38%; border-radius: 50%; background: var(--ac) center / cover no-repeat; box-shadow: 0 0 0 3px rgba(0,0,0,.5); }
+.sc-hifi .spindle { position: absolute; left: 50%; top: 50%; width: 2.6%; height: 2.6%; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(circle at 35% 35%, #f2f2f2, #77787c); }
 .sc-hifi .sheen { position: absolute; inset: 2.2%; border-radius: 50%; pointer-events: none;
   background: conic-gradient(from 0deg, transparent 0 30deg, rgba(255,255,255,.07) 45deg, transparent 62deg 210deg, rgba(255,255,255,.05) 225deg, transparent 242deg);
   -webkit-mask: radial-gradient(circle, transparent 19.5%, #000 20.5%); mask: radial-gradient(circle, transparent 19.5%, #000 20.5%); }
 .sc-hifi svg.arm { position: absolute; right: 0; top: 0; width: 230px; height: 450px; overflow: visible; }
 .sc-hifi svg.arm .swing { transition: transform 1.2s cubic-bezier(.5,0,.2,1); transform-origin: 150px 70px; }
 .sc-hifi.playing svg.arm .swing { transform: rotate(23deg); }
-.sc-hifi .led { position: absolute; left: 28px; bottom: 22px; width: 8px; height: 8px; border-radius: 50%; background: #3a1a12; transition: background .3s, box-shadow .3s; }
+.sc-hifi .led { position: absolute; left: 28px; bottom: 22px; width: 8px; height: 8px; border-radius: 50%; background: #3a1a12; }
 .sc-hifi.playing .led { background: var(--ac); box-shadow: 0 0 10px var(--ac); }
 .sc-hifi svg.ring { position: absolute; width: 680px; height: 680px; left: -90px; top: -90px; overflow: visible; pointer-events: none; }
 .sc-hifi svg.ring text { font-family: ${F}; font-weight: 800; letter-spacing: .02em; }
-.sc-hifi svg.ring tspan { fill: rgba(255,255,255,.17); transition: fill .18s ease; }
+.sc-hifi svg.ring tspan { fill: rgba(255,255,255,.5); transition: fill .18s ease; }
 .sc-hifi svg.ring tspan.on { fill: #fff; }
 .sc-hifi svg.ring tspan.now { fill: var(--ac); }
-.sc-hifi svg.ring tspan.dot { fill: rgba(255,255,255,.28); }
+.sc-hifi svg.ring text.idle tspan { fill: rgba(255,255,255,.62); letter-spacing: .18em; }
 
-/* ---- receiver ---- */
-.sc-hifi .rx { border-radius: 14px; background: linear-gradient(180deg, #2b2b2e, #18181a);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 0 10px 20px rgba(0,0,0,.45), 0 40px 90px rgba(0,0,0,.5); }
-.sc-hifi .rx .scr { position: absolute; left: 26px; top: 26px; width: 540px; height: 178px; border-radius: 8px; overflow: hidden;
-  background: linear-gradient(180deg, #0c0e0f, #050606); box-shadow: inset 0 0 0 1px rgba(255,255,255,.05), inset 0 8px 20px rgba(0,0,0,.8);
-  display: grid; grid-template-rows: 1fr auto; justify-items: center; align-items: center; padding: 12px 22px 10px; box-sizing: border-box; }
-.sc-hifi .rx .panes { position: relative; width: 100%; height: 100%; }
-.sc-hifi .rx .pane { position: absolute; inset: 0; display: grid; justify-items: center; align-items: center; opacity: 0; transition: opacity .22s ease; }
-.sc-hifi .rx .scr[data-m='w'] .pw, .sc-hifi .rx .scr[data-m='t'] .pt, .sc-hifi .rx .scr[data-m='l'] .pl { opacity: 1; }
-.sc-hifi .rx .pw { grid-template-rows: 1fr auto; }
-.sc-hifi .rx .pt { grid-template-rows: auto auto 1fr; justify-items: stretch; }
-.sc-hifi .rx .fq { display: flex; justify-content: space-between; font: 700 14px/1 ${F}; letter-spacing: .22em; color: color-mix(in srgb, var(--ac) 75%, #fff); padding-top: 2px; }
-.sc-hifi .rx .fq b { font-weight: 800; letter-spacing: .08em; }
-.sc-hifi .rx .scale { position: relative; height: 12px; margin: 8px 0 0; border-bottom: 1px solid rgba(255,255,255,.14);
-  background: repeating-linear-gradient(90deg, rgba(255,255,255,.22) 0 1px, transparent 1px 13px) bottom / 100% 7px no-repeat; }
-.sc-hifi .rx .nd { position: absolute; top: -5px; bottom: -3px; width: 2px; left: var(--at, 30%); background: var(--ac); box-shadow: 0 0 8px var(--ac); transition: left 1s cubic-bezier(.3,.8,.2,1); }
-.sc-hifi .rx .rds { overflow: hidden; align-self: center; text-align: center; text-wrap: balance; }
-.sc-hifi .rx .rds .row { display: block; font: 800 48px/1.08 ${F}; color: rgba(255,255,255,.42); transition: transform .4s cubic-bezier(.3,.8,.2,1); }
-.sc-hifi .rx .rds .row .lit { color: var(--ac); text-shadow: 0 0 .15em color-mix(in srgb, var(--ac) 55%, transparent); }
-.sc-hifi .rx .pl { justify-items: stretch; align-items: end; overflow: hidden; }
-.sc-hifi .rx .list { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.sc-hifi .rx .it { display: flex; gap: 12px; align-items: baseline; font: 600 14px/1.3 ${F}; color: rgba(255,255,255,.32); padding: 2px 10px; border-radius: 5px;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.sc-hifi .rx .it b { font-weight: 600; color: rgba(255,255,255,.22); flex: none; width: 1.7em; }
-.sc-hifi .rx .it span { overflow: hidden; text-overflow: ellipsis; }
-.sc-hifi .rx .it.cur { white-space: normal; font-weight: 800; line-height: 1.12; color: rgba(255,255,255,.2); padding: 7px 10px;
-  background: color-mix(in srgb, var(--ac) 14%, transparent); box-shadow: inset 3px 0 0 var(--ac); }
-.sc-hifi .rx .it.cur span { overflow: visible; }
-.sc-hifi .rx .it.cur b { font-size: 14px; color: var(--ac); }
-.sc-hifi .rx .it.cur i { font-style: normal; transition: color .15s; }
-.sc-hifi .rx .it.cur i.lit { color: #fff; }
-.sc-hifi .rx .w { font-weight: 800; align-self: end; color: var(--ac); white-space: nowrap; line-height: 1; filter: brightness(1.15);
-  text-shadow: 0 0 .12em color-mix(in srgb, var(--ac) 60%, transparent), 0 0 .5em color-mix(in srgb, var(--ac) 22%, transparent); }
-.sc-hifi .rx .w.in { animation: hf-in .22s cubic-bezier(.2,.9,.3,1.2); }
-.sc-hifi .rx .w.idle { color: color-mix(in srgb, var(--ac) 45%, #222); text-shadow: none; font-weight: 600; letter-spacing: .3em; }
-@keyframes hf-in { from { opacity: 0; transform: translateY(.12em) scale(.94); } }
-.sc-hifi .rx .sub { font-weight: 500; font-size: 20px; line-height: 1.15; letter-spacing: .02em; color: rgba(255,255,255,.62); text-align: center; max-width: 100%; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.sc-hifi .rx .sub .lit { color: rgba(255,255,255,.75); }
-.sc-hifi .rx .bars { display: flex; gap: 3px; height: 22px; align-items: flex-end; margin-top: 6px; }
-.sc-hifi .rx .bars i { width: 9px; height: 100%; background: color-mix(in srgb, var(--ac) 70%, transparent); transform-origin: 50% 100%; transform: scaleY(.1); border-radius: 1px; opacity: .55; }
-.sc-hifi .rx .knob { position: absolute; right: 44px; top: 40px; width: 150px; height: 150px; border-radius: 50%;
-  background: conic-gradient(from 10deg, #7b7c80, #d6d7da, #6f7074, #c9cacd, #7b7c80, #dedfe2, #7b7c80);
-  box-shadow: 0 6px 14px rgba(0,0,0,.6), inset 0 0 0 6px rgba(0,0,0,.15); transition: transform .6s cubic-bezier(.3,.8,.2,1); }
-.sc-hifi .rx .knob::after { content: ''; position: absolute; left: 50%; top: 10px; width: 5px; height: 22px; margin-left: -2.5px; border-radius: 3px; background: #222; }
-.sc-hifi .rx .btns { position: absolute; left: 590px; top: 40px; display: grid; gap: 12px; }
-.sc-hifi .rx .btns i { width: 22px; height: 22px; border-radius: 50%; background: #111; box-shadow: inset 0 1px 0 rgba(255,255,255,.12); }
-.sc-hifi .rx .btns i.on { background: var(--ac); box-shadow: 0 0 10px var(--ac); }
+/* ---- the receiver's face: the faceplate is the screen ---- */
+.sc-hifi .rx { position: absolute; inset: 0; box-sizing: border-box; padding: 3.2vmin; display: grid; gap: 3vmin;
+  grid-template: 'scr side' 1fr / 1fr 31vmin;
+  background: linear-gradient(180deg, rgba(255,255,255,.06), transparent 30%, rgba(0,0,0,.25)),
+    repeating-linear-gradient(90deg, rgba(255,255,255,.025) 0 1px, transparent 1px 3px), linear-gradient(180deg, #2e2e31, #1a1a1c); }
+.sc-hifi .rx.tall { grid-template: 'scr' 1fr 'side' auto / 1fr; }
+.sc-hifi .rx::after { content: ''; position: absolute; inset: 1.2vmin; border-radius: 1.4vmin; pointer-events: none; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08), inset 0 1px 0 rgba(255,255,255,.12); }
+.sc-hifi .rx .scr { grid-area: scr; position: relative; min-width: 0; min-height: 0; border-radius: 1.6vmin; overflow: hidden; display: grid; grid-template-rows: auto 1fr auto; padding: 2.6vmin 3.4vmin 2.2vmin; gap: 1.6vmin;
+  background: radial-gradient(120% 90% at 50% 40%, color-mix(in srgb, var(--ac) 10%, #07090a), #030404); box-shadow: inset 0 0 0 1px rgba(255,255,255,.06), inset 0 1.2vmin 3vmin rgba(0,0,0,.8); }
+.sc-hifi .rx .scr::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(160deg, rgba(255,255,255,.07), transparent 35%); }
+.sc-hifi .rx .top { display: flex; justify-content: space-between; align-items: baseline; gap: 2vmin; font: 700 clamp(11px, 1.9vmin, 20px)/1 ${F}; letter-spacing: .22em; color: color-mix(in srgb, var(--ac) 80%, #fff); white-space: nowrap; overflow: hidden; }
+.sc-hifi .rx .top b { font-weight: 800; letter-spacing: .1em; overflow: hidden; text-overflow: ellipsis; }
+.sc-hifi .rx .top s { text-decoration: none; opacity: .7; }
+.sc-hifi .rx .dt { min-height: 0; color: color-mix(in srgb, var(--ac) 62%, #fff); --ghost: .5; --hero: #fff;
+  text-shadow: 0 0 .06em color-mix(in srgb, var(--ac) 50%, transparent); }
+.sc-hifi .rx .dt.idle { opacity: .75; letter-spacing: .14em; }
+.sc-hifi .rx .bars { display: flex; gap: .5vmin; height: 3.4vmin; align-items: flex-end; }
+.sc-hifi .rx .bars i { flex: 1; height: 100%; background: color-mix(in srgb, var(--ac) 70%, transparent); transform-origin: 50% 100%; transform: scaleY(.1); border-radius: 1px; opacity: .6; }
+.sc-hifi .rx .side { grid-area: side; display: grid; place-items: center; align-content: center; gap: 3vmin; }
+.sc-hifi .rx.tall .side { grid-auto-flow: column; justify-content: center; align-items: center; }
+.sc-hifi .rx .knob { position: relative; width: 26vmin; height: 26vmin; border-radius: 50%; transition: transform .28s cubic-bezier(.3,.8,.2,1);
+  background: radial-gradient(circle at 50% 50%, transparent 58%, rgba(0,0,0,.25) 60%, transparent 62%), conic-gradient(from 10deg, #7b7c80, #d6d7da, #6f7074, #c9cacd, #7b7c80, #dedfe2, #7b7c80);
+  box-shadow: 0 1.4vmin 3vmin rgba(0,0,0,.6), inset 0 0 0 1vmin rgba(0,0,0,.12); }
+.sc-hifi .rx.tall .knob { width: 30vmin; height: 30vmin; }
+.sc-hifi .rx .knob::after { content: ''; position: absolute; left: 50%; top: 6%; width: 3.5%; height: 15%; margin-left: -1.75%; border-radius: 1vmin; background: var(--ac); box-shadow: 0 0 1vmin var(--ac); }
+.sc-hifi .rx .vol { font: 700 clamp(10px, 1.6vmin, 16px)/1 ${F}; letter-spacing: .3em; color: rgba(255,255,255,.55); text-align: center; }
+.sc-hifi .rx .btns { display: flex; gap: 2vmin; }
+.sc-hifi .rx.tall .btns { flex-direction: column; }
+.sc-hifi .rx .btns span { display: grid; justify-items: center; gap: .8vmin; font: 700 clamp(9px, 1.3vmin, 13px)/1 ${F}; letter-spacing: .18em; color: rgba(255,255,255,.45); }
+.sc-hifi .rx .btns i { width: 2.6vmin; height: 2.6vmin; border-radius: 50%; background: #111; box-shadow: inset 0 1px 0 rgba(255,255,255,.12); }
+.sc-hifi .rx .btns i.on { background: var(--ac); box-shadow: 0 0 1vmin var(--ac); }
+.sc-hifi .rx .brand { font: 800 clamp(10px, 1.7vmin, 17px)/1 ${F}; letter-spacing: .4em; color: rgba(255,255,255,.4); }
 
-/* ---- sleeve ---- */
-.sc-hifi .sleeve { transform: rotate(-1.5deg); }
-.sc-hifi .jk { position: absolute; inset: 0; border-radius: 3px; overflow: hidden; padding: 34px; box-sizing: border-box;
-  box-shadow: inset 0 0 0 1px rgba(0,0,0,.08), 0 10px 20px rgba(0,0,0,.4), 0 36px 80px rgba(0,0,0,.5); }
-.sc-hifi .jk.art { background: center / cover no-repeat; }
-.sc-hifi .jk .t { position: absolute; left: 34px; right: 34px; top: 40px; bottom: 76px; display: flex; flex-wrap: wrap; align-content: flex-start; --ghost: .42; }
+/* ---- the sleeve ---- */
+.sc-hifi .sleeve { position: absolute; left: 0; top: 0; width: 420px; height: 420px; }
+.sc-hifi .jk { position: absolute; inset: 0; border-radius: 3px; overflow: hidden; box-sizing: border-box;
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.08), 0 10px 20px rgba(0,0,0,.4), 0 40px 90px rgba(0,0,0,.55); }
+.sc-hifi .jk .t { position: absolute; left: 34px; right: 34px; top: 40px; bottom: 70px; --ghost: .45; }
 .sc-hifi .jk .t .hero { color: var(--ac); }
+.sc-hifi .jk.light .t .hero { color: color-mix(in srgb, var(--ac) 42%, #121212); } /* the accent darkened enough to read on a pale sleeve */
 .sc-hifi .jk.acc .t .hero, .sc-hifi .jk.acc-ink .t .hero { color: inherit; }
-.sc-hifi .jk .ft { position: absolute; left: 34px; right: 34px; bottom: 28px; display: flex; justify-content: space-between; align-items: end;
-  font: 600 12px/1.2 ${F}; letter-spacing: .14em; text-transform: uppercase; opacity: .6; }
-.sc-hifi .jk .ft s { width: 40px; height: 40px; border-radius: 2px; background: center / cover no-repeat; opacity: 1; text-decoration: none; }
+.sc-hifi .jk .ft { position: absolute; left: 34px; right: 34px; bottom: 26px; display: flex; justify-content: space-between; align-items: end;
+  font: 600 12px/1.2 ${F}; letter-spacing: .14em; text-transform: uppercase; opacity: .65; }
+.sc-hifi .jk .ft s { width: 36px; height: 36px; border-radius: 2px; background: center / cover no-repeat; text-decoration: none; }
 
-/* ---- sleeve, back ---- */
-.sc-hifi .jk.back { padding: 30px 32px; display: flex; flex-direction: column; gap: 10px; }
-.sc-hifi .jk.back h5 { margin: 0; display: flex; justify-content: space-between; font: 800 13px/1 ${F}; letter-spacing: .22em; text-transform: uppercase; opacity: .55; }
-.sc-hifi .jk.back ol { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; font: 500 15px/1.25 ${F}; }
-.sc-hifi .jk.back ol li { display: flex; gap: 12px; opacity: .45; white-space: nowrap; overflow: hidden; }
-.sc-hifi .jk.back ol li b { flex: none; width: 1.6em; font-weight: 700; }
-.sc-hifi .jk.back ol li span { overflow: hidden; text-overflow: ellipsis; }
-.sc-hifi .jk.back .cur { flex: 1; display: flex; gap: 12px; min-height: 0; }
-.sc-hifi .jk.back .cur > b { flex: none; width: 1.6em; font: 800 15px/1.6 ${F}; color: var(--ac); }
-.sc-hifi .jk.back .cur .t { position: relative; inset: auto; flex: 1; height: 100%; }
-.sc-hifi .jk.back .bc { display: flex; justify-content: space-between; align-items: end; font: 600 10px/1.3 ${F}; letter-spacing: .14em; text-transform: uppercase; opacity: .55; }
-.sc-hifi .jk.back .bc i { width: 92px; height: 34px; background: repeating-linear-gradient(90deg, currentColor 0 2px, transparent 2px 3px, currentColor 3px 4px, transparent 4px 7px, currentColor 7px 10px, transparent 10px 11px); opacity: .8; }
-
-/* ---- phone: the group chat lives here ---- */
+/* ---- the phone: the group chat lives here ---- */
+.sc-hifi .phone { position: absolute; left: 0; top: 0; width: 300px; height: 600px; }
 .sc-hifi .chatbox { position: absolute; inset: 0; }
 .sc-hifi .chatbox.sc-chat { position: absolute; inset: 0; overflow: visible; background: transparent !important; }
 .sc-hifi .sc-chat .ground, .sc-hifi .sc-chat .scraps, .sc-hifi .sc-chat .echo, .sc-hifi .sc-chat .mount, .sc-hifi .sc-chat .kk-tape { display: none !important; }
-/* the shadow is a plain blurred box under the phone, not a filter (a filter is redrawn every frame the camera moves) */
-.sc-hifi .sleep { position: absolute; left: 27px; top: 36px; width: 246px; height: 552px; border-radius: 38px; z-index: 5; pointer-events: none; opacity: 0; transition: opacity .45s ease;
-  background: linear-gradient(155deg, rgba(255,255,255,.07), transparent 38%), #050506; display: grid; justify-items: center; align-content: start; padding-top: 92px; color: rgba(255,255,255,.2); font: 300 64px/1 ${F}; letter-spacing: -.02em; }
-.sc-hifi .sleep small { font: 500 15px/1.6 ${F}; letter-spacing: .02em; }
-.sc-hifi .phone.asleep .sleep { opacity: 1; transition-duration: .7s; }
-.sc-hifi .fly { position: absolute; z-index: 6; pointer-events: none; overflow: hidden; will-change: left, top, width, height; }
-.sc-hifi .fly > i { position: absolute; inset: 0; border-radius: inherit; }
-.sc-hifi .fly .disc { background: repeating-radial-gradient(circle, #121214 0 1.1px, #0a0a0b 1.1px 2.3px); box-shadow: inset 0 0 0 6px #070708, 0 20px 50px rgba(0,0,0,.5); }
-.sc-hifi .fly .disc::after { content: ''; position: absolute; left: 31%; top: 31%; width: 38%; height: 38%; border-radius: 50%; background: var(--ac) var(--cv, none) center / cover no-repeat; }
-.sc-hifi .fly .card { background: var(--ac) var(--cv, none) center / cover no-repeat; box-shadow: 0 24px 60px rgba(0,0,0,.5); }
-.sc-hifi .fly .glass { background: radial-gradient(120% 90% at 50% 60%, color-mix(in srgb, var(--ac) 22%, #050607), #040506); box-shadow: inset 0 0 0 1px rgba(255,255,255,.06), 0 0 40px color-mix(in srgb, var(--ac) 25%, transparent);
-  display: grid; place-items: center; color: var(--ac); font: 800 64px/1 ${F}; text-shadow: 0 0 .2em color-mix(in srgb, var(--ac) 60%, transparent); white-space: nowrap; }
-.sc-hifi .gear.hold .scr .panes, .sc-hifi .gear.hold .ring, .sc-hifi .gear.hold .chatbox { opacity: 0; }
-.sc-hifi .scr .panes, .sc-hifi .ring, .sc-hifi .chatbox { transition: opacity .3s ease; }
-.sc-hifi .sleeve.under { z-index: 7; }
 .sc-hifi .phone::before { content: ''; position: absolute; left: 9%; right: 9%; top: 6%; bottom: 2%; border-radius: 40px; box-shadow: 0 30px 70px rgba(0,0,0,.55); }
+
+/* ---- the cover, full bleed ---- */
+.sc-hifi .s-art .im { position: absolute; inset: -4%; background: var(--ac) center / cover no-repeat; transform-origin: 50% 50%; }
+.sc-hifi .s-art .scrim { position: absolute; inset: 0; z-index: 2; background: radial-gradient(ellipse 80% 70% at 50% 50%, rgba(0,0,0,.68), rgba(0,0,0,.5)); } /* dark enough for white type over the palest cover */
+.sc-hifi .s-art .t { position: absolute; z-index: 4; left: 8%; right: 8%; top: 16%; bottom: 16%; color: #fff; --ghost: .55; --hero: color-mix(in srgb, var(--ac) 55%, #fff);
+  text-shadow: 0 .04em .2em rgba(0,0,0,.6); }
+@media (prefers-reduced-motion: reduce) { .sc-hifi .s-art .im { transform: none !important; } }
 `);
 
 export default function turntable(root, ctx) {
   root.classList.add('sc-hifi');
-  let arrive = 0, holdT = 0;
   useFonts('Inter:wght@500;600;700;800', 'Instrument+Serif:ital@0;1', 'Anton');
 
   const amb = el('div', 'amb', root);
   const ambs = [el('i', null, amb), el('i', null, amb)];
   let ambTop = 0;
-  el('div', 'vig', root);
-  const world = el('div', 'world', root);
-  const drift = el('div', 'drift', world);
-  const place = (cls, g) => { const e = el('div', 'gear ' + cls, drift); Object.assign(e.style, { left: g.x + 'px', top: g.y + 'px', width: g.w + 'px', height: g.h + 'px' }); return e; };
+  const mkSet = (name) => { const s = el('div', 'set s-' + name, root); el('div', 'fxh kk-fx-host', s); return s; };
 
-  // ---- turntable ----
-  const tt = place('tt', GEAR.tt);
+  // ---- the record ----
+  const sRing = mkSet('ring');
+  const ttHold = el('div', 'hold', sRing);
+  const tt = el('div', 'tt', ttHold);
   const platter = el('div', 'platter', tt);
+  platter.dataset.prop = 'record';
   const rec = el('div', 'rec', platter);
   const label = el('div', 'label', rec);
   el('div', 'spindle', rec);
@@ -204,70 +159,77 @@ export default function turntable(root, ctx) {
   svg('path', { d: 'M150 70 L150 280 L118 330', fill: 'none', stroke: '#cfd0d3', 'stroke-width': 7, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, swing);
   svg('rect', { x: 100, y: 322, width: 30, height: 44, rx: 4, fill: '#1d1e20', stroke: '#8d8e92', 'stroke-width': 2, transform: 'rotate(32 115 344)' }, swing);
   svg('rect', { x: 140, y: 18, width: 20, height: 34, rx: 5, fill: '#3a3b3f' }, arm);
-  // ring on the vinyl: svg centred on the record, 1 unit = 3.4px
-  const ring = svg('svg', { class: 'ring', viewBox: '-100 -100 200 200' }, tt);
-  const ringG = svg('g', {}, ring);
-  const R = 47;
-  svg('path', { id: 'hf-arc', d: `M 0 ${-R} A ${R} ${R} 0 1 1 -0.01 ${-R}`, fill: 'none' }, ringG);
-  const ringText = svg('text', {}, ringG);
-  const ringPath = document.createElementNS(NS, 'textPath');
-  ringPath.setAttribute('href', '#hf-arc');
-  ringText.appendChild(ringPath);
+  el('div', 'vig', sRing);
+  // the words round the record: two arcs over the top (outer, inner), read left to right, never upside down
+  const ring = svg('svg', { class: 'ring kk-zone', viewBox: '-100 -100 200 200' }, tt);
+  const RO = 47, RI = 34;
+  // the arcs run from 10 to 2 o'clock (±SPAN° from the top): beyond that the letters lean on their side
+  const SPAN = 68, arcD = (r) => { const a = (SPAN * Math.PI) / 180, x = r * Math.sin(a), y = -r * Math.cos(a); return `M ${(-x).toFixed(2)} ${y.toFixed(2)} A ${r} ${r} 0 0 1 ${x.toFixed(2)} ${y.toFixed(2)}`; };
+  svg('path', { id: 'hf-arc-o', d: arcD(RO), fill: 'none' }, ring);
+  svg('path', { id: 'hf-arc-i', d: arcD(RI), fill: 'none' }, ring);
+  const mkArc = (id) => {
+    const t = svg('text', { 'text-anchor': 'middle', class: 'kk-say' }, ring);
+    const p = document.createElementNS(NS, 'textPath');
+    p.setAttribute('href', '#' + id); p.setAttribute('startOffset', '50%');
+    t.appendChild(p);
+    return { t, p };
+  };
+  const arcO = mkArc('hf-arc-o'), arcI = mkArc('hf-arc-i');
   let ringSpans = [];
 
-  // ---- receiver ----
-  const rx = place('rx', GEAR.rx);
+  // ---- the receiver ----
+  const sVfd = mkSet('vfd');
+  const rx = el('div', 'rx', sVfd);
+  rx.dataset.prop = 'receiver';
   const scr = el('div', 'scr', rx);
-  scr.dataset.m = 'w';
-  const panes = el('div', 'panes', scr);
-  const pw = el('div', 'pane pw', panes);
-  const vW = el('div', 'w idle', pw, 'HI-FI');
-  const vSub = el('div', 'sub', pw);
-  const pt = el('div', 'pane pt', panes);
-  const fq = el('div', 'fq', pt);
-  const fqN = el('span', null, fq, 'FM 98.7');
-  const fqS = el('b', null, fq, 'KOPI FM');
-  const scale = el('div', 'scale', pt);
-  el('i', 'nd', scale);
-  const rds = el('div', 'rds', pt);
-  const rdsRow = el('div', 'row', rds);
-  const pl = el('div', 'pane pl', panes);
-  const list = el('div', 'list', pl);
-  let vmode = 'w', freq = 98.7, rdsSpans = [], listSpans = [];
+  const top = el('div', 'top', scr);
+  const fqN = el('span', null, top, 'FM 98.7');
+  const fqS = el('b', null, top, 'KOPI FM');
+  el('s', null, top, 'STEREO');
+  const dt = el('div', 'dt', scr);
   const barsEl = el('div', 'bars', scr);
-  const bars = Array.from({ length: 36 }, () => el('i', null, barsEl));
-  const knob = el('div', 'knob', rx);
-  const btnWrap = el('div', 'btns', rx);
-  const btns = Array.from({ length: 3 }, () => el('i', null, btnWrap));
-  btns[0].classList.add('on');
-  let subSpans = [];
+  const bars = Array.from({ length: 32 }, () => el('i', null, barsEl));
+  const side = el('div', 'side', rx);
+  const btnWrap = el('div', 'btns', side);
+  const btns = ['PHONO', 'TUNER', 'AUX'].map((n, k) => { const s = el('span', null, btnWrap); const i = el('i', k === 1 ? 'on' : null, s); el('b', null, s, n); return i; });
+  const knobWrap = el('div', null, side);
+  const knob = el('div', 'knob', knobWrap);
+  el('div', 'vol', knobWrap, 'VOLUME');
+  el('div', 'brand', side, 'KOPI · HI-FI');
+  let freq = 98.7, knobDeg = -100, beatN = 0;
 
-  // ---- sleeve ----
-  const sleeve = place('sleeve', GEAR.sleeve);
-  let jacket = el('div', 'jk art', sleeve);
-  let sleeveNo = randi0(SLEEVES.length);
+  // ---- the sleeve ----
+  const sSleeve = mkSet('sleeve');
+  const slHold = el('div', 'hold', sSleeve);
+  const sleeve = el('div', 'sleeve', slHold);
+  sleeve.dataset.prop = 'sleeve';
+  let jacket = el('div', 'jk', sleeve);
+  let sleeveNo = Math.floor(Math.random() * SLEEVES.length), sleeveSection = null;
 
-  // ---- phone: the whole Group Chat scene runs on it ----
-  const phoneEl = place('phone', GEAR.phone);
+  // ---- the phone: the whole Group Chat scene runs on it ----
+  const sPhone = mkSet('phone');
+  const phHold = el('div', 'hold', sPhone);
+  const phoneEl = el('div', 'phone', phHold);
+  phoneEl.dataset.prop = 'phone';
   const chatBox = el('div', 'chatbox', phoneEl);
-  // the phone's screen goes to sleep when the line is somewhere else, so it never shows an old line
-  const sleepEl = el('div', 'sleep', phoneEl);
-  const sleepClk = el('span', null, sleepEl), sleepDay = el('small', null, sleepEl);
-  const sleepNow = () => { const d = new Date(); sleepClk.textContent = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).replace(/\s?[AP]M$/i, ''); sleepDay.textContent = d.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' }); };
-  let sleepT = 0;
-  const setAsleep = (on) => { clearTimeout(sleepT); if (on) { sleepNow(); sleepT = setTimeout(() => phoneEl.classList.add('asleep'), 1000); } else phoneEl.classList.remove('asleep'); };
   let chat = null, dead = false;
   const C = (fn, ...a) => { try { return chat?.[fn]?.(...a); } catch (e) { console.error('[hifi chat]', e); } };
   loadScene('chat').then((f) => { if (!dead) chat = f(chatBox, ctx); });
 
-  // ---- state ----
-  let line = null, said = -1, playing = false, paused = false, where = null, lastWhere = null, stayed = 0;
-  let lyrNow = null; // the lyric() handle of whatever is showing the line
-  const past = []; // lines already sung, for the track lists
-  let swapping = false, sinceSwap = 0, covers = [];
-  let recDeg = rand(360), ringDeg = 0, cover = '', t0 = 0;
+  // ---- the cover ----
+  const sArt = mkSet('art');
+  const artIm = el('div', 'im', sArt);
+  artIm.dataset.prop = 'art';
+  el('div', 'scrim', sArt);
+  const artT = el('div', 't', sArt);
 
-  function randi0(n) { return Math.floor(Math.random() * n); }
+  const SETS = { ring: sRing, vfd: sVfd, sleeve: sSleeve, phone: sPhone, art: sArt };
+  const HERO = { ring: platter, vfd: rx, sleeve, phone: phoneEl, art: artIm };
+
+  // ---- state ----
+  let line = null, where = null, lastWhere = null, stayed = 0, playing = false, paused = false;
+  let lyrNow = null, prevText = '', prevDur = 9999, prevChorus = null, cover = '', t0 = 0, recDeg = Math.random() * 360;
+  const used = Object.fromEntries(Object.keys(SETS).map((k) => [k, 0])); // when each piece was last in shot, to visit them all
 
   function setAccent() {
     const [r, g, b] = (ctx.accent || [80, 200, 230]).map((v) => v / 255);
@@ -281,7 +243,7 @@ export default function turntable(root, ctx) {
   function setCover(url) {
     cover = url || '';
     label.style.backgroundImage = url ? `url("${url}")` : '';
-    if (jacket.classList.contains('art')) jacket.style.backgroundImage = url ? `url("${url}")` : '';
+    artIm.style.backgroundImage = url ? `url("${url}")` : '';
     if (!url) { ambs.forEach((a) => a.classList.remove('on')); return; }
     const im = new Image();
     im.onload = () => {
@@ -292,147 +254,123 @@ export default function turntable(root, ctx) {
     im.src = url;
   }
 
-  // ---- camera ----
-  const portrait = () => innerHeight > innerWidth * 1.05;
-  function frame(rect, { fill = 0.84, hfill, at = 0.46, push = 1.035, ms } = {}) {
-    const VW = root.clientWidth || innerWidth, VH = root.clientHeight || innerHeight;
-    const s = Math.min((VW * fill) / rect.w, (VH * (hfill ?? fill * 0.86)) / rect.h);
-    const cx = rect.x + rect.w / 2, cy = rect.y + rect.h / 2;
-    const tx = VW / 2 - cx * s, ty = VH * at - cy * s;
-    world.style.transitionDuration = (ms ?? 1150) + 'ms';
-    world.style.transform = `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(${s.toFixed(4)})`;
-    // a slow push-in on the piece in shot while the line plays
-    drift.style.setProperty('--fx', cx + 'px'); drift.style.setProperty('--fy', cy + 'px');
-    drift.style.transition = 'none'; drift.style.transform = 'scale(1)';
-    void drift.offsetWidth;
-    const dur = Math.max(2, Math.min(9, (line?.duration || 4000) / 1000 + 0.6));
-    drift.style.transition = `transform ${dur}s linear`;
-    drift.style.transform = `scale(${reduce.matches ? 1 : push})`;
+  // ---- framing: each piece fills the screen, whatever its shape ----
+  const view = () => [root.clientWidth || innerWidth, root.clientHeight || innerHeight];
+  const place = (hold, s, x, y) => { hold.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${s.toFixed(4)})`; };
+  function fit() {
+    const [VW, VH] = view();
+    const wide = VW / VH > 1.15, tall = VH / VW > 1.15;
+    // the record: on a wide screen so big its edge runs off top and bottom; the arm stays in on the right
+    const D = wide ? Math.max(VH * 1.06, VW * 0.56) : tall ? VW * 0.96 : Math.min(VW, VH) * 0.98;
+    const sR = D / 450;
+    place(ttHold, sR, VW / 2 - 250 * sR - (wide ? D * 0.07 : 0), VH / 2 - 250 * sR);
+    // the receiver lays itself out to the screen: display beside the knob, or above it
+    rx.classList.toggle('tall', VH / VW > 0.9);
+    // the sleeve: a square as big as the short side allows
+    const sS = (Math.min(VW, VH) * (tall ? 0.94 : 0.9)) / 420;
+    place(slHold, sS, (VW - 420 * sS) / 2, (VH - 420 * sS) / 2);
+    // the phone: full height (or full width on a narrow screen)
+    const sP = Math.min((VH * 0.97) / 600, (VW * 0.98) / 300);
+    place(phHold, sP, (VW - 300 * sP) / 2, (VH - 600 * sP) / 2);
   }
-  const union = (...gs) => {
-    const x = Math.min(...gs.map((g) => g.x)), y = Math.min(...gs.map((g) => g.y));
-    return { x, y, w: Math.max(...gs.map((g) => g.x + g.w)) - x, h: Math.max(...gs.map((g) => g.y + g.h)) - y };
-  };
-  const WIDE = union(...Object.values(GEAR));
-  function shoot(w, ms) {
-    const g = GEAR[w === 'ring' ? 'tt' : w === 'vfd' ? 'rx' : w];
-    if (w === 'phone') return frame(g, { fill: 0.98, hfill: 0.97, at: 0.5, push: 1.015, ms });
-    if (portrait()) {
-      // on a phone, go in close: just the record, just the display's glass
-      if (w === 'ring') return frame({ x: GEAR.tt.x + 25, y: GEAR.tt.y + 25, w: 450, h: 450 }, { fill: 0.9, ms });
-      if (w === 'vfd') return frame({ x: GEAR.rx.x + 10, y: GEAR.rx.y + 10, w: 570, h: 210 }, { fill: 0.95, ms });
-      return frame(g, { fill: 0.84, ms });
+
+  // ---- the cut: the next piece fades up over the last with a small push-in ----
+  let goingT = 0;
+  function cut(to) {
+    const from = where;
+    Object.entries(HERO).forEach(([k, e]) => { if (k === to) e.setAttribute('data-hero', ''); else e.removeAttribute('data-hero'); });
+    root.dataset.shot = to;
+    used[to] = performance.now();
+    if (from === to) return;
+    const inc = SETS[to], out = from && SETS[from];
+    clearTimeout(goingT);
+    Object.values(SETS).forEach((s) => { if (s !== inc && s !== out) s.classList.remove('on', 'going'); });
+    if (out) { out.classList.remove('on'); out.classList.add('going'); root.dataset.cutting = '1'; }
+    inc.classList.remove('going'); inc.classList.add('on');
+    if (!reduce.matches && out) {
+      inc.animate([{ opacity: 0 }, { opacity: 1 }], { duration: CUT, easing: 'cubic-bezier(.3,0,.2,1)' });
+      const h = inc.querySelector('.hold, .rx, .im');
+      h?.animate([{ scale: 1.06 }, { scale: 1 }], { duration: CUT + 180, easing: 'cubic-bezier(.2,.8,.2,1)' });
     }
-    frame(g, { fill: w === 'ring' ? 0.86 : 0.8, ms });
+    goingT = setTimeout(() => { out?.classList.remove('going'); delete root.dataset.cutting; if (from && from !== where) leave(from); }, reduce.matches ? 0 : CUT + 40);
+  }
+  // a piece out of shot is emptied, so coming back it never shows an old line
+  function leave(w) {
+    if (w === 'ring') { arcO.p.textContent = ''; arcI.p.textContent = ''; ringSpans = []; }
+    else if (w === 'vfd') idleVfd();
+    else if (w === 'sleeve') jacket.querySelector('.t')?.replaceChildren();
+    else if (w === 'art') artT.replaceChildren();
   }
 
   // ---- ring ----
-  const CIRC = 2 * Math.PI * R;
-  const ringSize = (text) => { const w10 = measure(text, `800 10px ${F}`); return w10 ? (CIRC * 0.9 * 10) / w10 : 99; };
-  const ringFits = (text) => ringSize(text + ' · ') >= 5.6;
+  const fitSize = (text, r) => { const w10 = measure(text, `800 10px ${F}`) * 1.03; return w10 ? (((2 * SPAN) / 180) * Math.PI * r * 0.94 * 10) / w10 : 99; };
+  const ringFits = (text) => {
+    const words = text.split(/\s+/);
+    if (fitSize(text, RO) >= 6.5) return true;
+    const h = Math.ceil(words.length / 2);
+    return Math.min(fitSize(words.slice(0, h).join(' '), RO), fitSize(words.slice(h).join(' '), RI)) >= 5.4;
+  };
+  function fillArc(arc, words, from, size) {
+    arc.p.textContent = '';
+    arc.t.setAttribute('font-size', size.toFixed(2));
+    arc.t.setAttribute('class', 'kk-say');
+    words.forEach((w, k) => {
+      const t = document.createElementNS(NS, 'tspan');
+      t.textContent = w + (k < words.length - 1 ? ' ' : '');
+      t.dataset.i = from + k;
+      arc.p.appendChild(t); ringSpans.push(t);
+    });
+  }
   function setRing(l) {
-    ringPath.textContent = ''; ringSpans = [];
-    const copies = 1;
-    ringText.setAttribute('font-size', Math.min(11, ringSize(l.text + ' · ')).toFixed(2));
-    for (let c = 0; c < copies; c++) {
-      l.words.forEach((w, i) => {
-        const t = document.createElementNS(NS, 'tspan');
-        t.textContent = w + ' '; t.dataset.i = i;
-        ringPath.appendChild(t); ringSpans.push(t);
-      });
-      const dot = document.createElementNS(NS, 'tspan');
-      dot.setAttribute('class', 'dot'); dot.textContent = '·  ';
-      ringPath.appendChild(dot);
+    ringSpans = [];
+    const words = l.words;
+    const one = fitSize(l.text, RO);
+    if (one >= 6.5 || words.length < 4) { fillArc(arcO, words, 0, Math.min(13, one)); arcI.p.textContent = ''; }
+    else {
+      // too long for one arc over the top: split it, the rest on an inner arc (same size, so it reads as one line)
+      const h = Math.ceil(words.length / 2);
+      const a = words.slice(0, h), b = words.slice(h);
+      const size = Math.min(13, fitSize(a.join(' '), RO), fitSize(b.join(' '), RI));
+      fillArc(arcO, a, 0, size); fillArc(arcI, b, h, size);
     }
     if (!l.wordTimes?.length) ringSpans.forEach((t) => t.setAttribute('class', 'on'));
-    ringDeg = -6;
   }
   const ringWord = (i) => { for (const t of ringSpans) { const k = +t.dataset.i; t.setAttribute('class', k < i ? 'on' : k === i ? 'now' : ''); } };
-  const clearRing = () => { ringPath.textContent = ''; ringSpans = []; };
+  function idleRing() {
+    ringSpans = [];
+    const title = (ctx.track?.name || 'Hi-Fi').toUpperCase();
+    fillArc(arcO, [`♪  ${title}  ♪`], 0, Math.min(11, fitSize(`♪  ${title}  ♪`, RO) * 0.8));
+    arcO.t.setAttribute('class', 'kk-say idle');
+    arcI.p.textContent = '';
+  }
 
-  // ---- receiver: big word | radio tuning in | track menu ----
-  function vfdWord(i) {
-    if (vmode === 't') return rdsWord(i);
-    if (vmode === 'l') return listWord(i);
-    const w = line?.words[i] ?? '';
-    vW.className = 'w';
-    vW.textContent = w;
-    const at = measure(w || ' ', `800 100px ${F}`) / 100;
-    vW.style.fontSize = Math.max(20, Math.min(92, at ? 480 / at : 92)).toFixed(1) + 'px';
-    void vW.offsetWidth; vW.classList.add('in');
-    subSpans.forEach((s, k) => s.classList.toggle('lit', k <= i));
-    turnKnob(i);
-  }
-  const turnKnob = (i) => { knob.style.transform = `rotate(${(-120 + ((i + 1) / Math.max(1, line?.words.length || 1)) * 240).toFixed(0)}deg)`; };
-  function rdsWord(i) {
-    rdsSpans.forEach((s, k) => s.classList.toggle('lit', k <= i));
-    const s = rdsSpans[Math.min(i, rdsSpans.length - 1)];
-    if (s && rdsRow.offsetWidth > rds.clientWidth) {
-      const tx = Math.max(rds.clientWidth - rdsRow.offsetWidth, Math.min(0, rds.clientWidth * 0.78 - (s.offsetLeft + s.offsetWidth)));
-      rdsRow.style.transform = `translateX(${tx.toFixed(0)}px)`;
-    }
-    turnKnob(i);
-  }
-  function listWord(i) { listSpans.forEach((s, k) => s.classList.toggle('lit', k <= i)); turnKnob(i); }
+  // ---- receiver ----
   function setVfd(l) {
-    const timed = !!l.wordTimes?.length;
-    const opts = (timed ? ['w', 't'] : ['t']).filter((m) => m !== vmode);
-    vmode = pick(opts);
-    scr.dataset.m = vmode;
-    // the mode that just faded out is emptied, so nothing of it lingers under the new one
-    const m = vmode;
-    setTimeout(() => {
-      if (vmode !== m) return;
-      if (m !== 'w') { vW.textContent = ''; vSub.textContent = ''; }
-      if (m !== 't') rdsRow.textContent = '';
-      if (m !== 'l') list.textContent = '';
-    }, 400);
-    btns.forEach((b, k) => b.classList.toggle('on', k === ['w', 't', 'l'].indexOf(vmode)));
-    if (vmode === 'w') {
-      vW.className = 'w'; vW.textContent = l.words[0] || ''; vW.style.fontSize = '64px';
-      vSub.textContent = '';
-      subSpans = l.words.map((w, i) => el('span', null, vSub, w + (i < l.words.length - 1 ? ' ' : '')));
-    } else if (vmode === 't') {
-      // the dial sweeps to a new station, the line comes in as its scrolling text
-      const to = Math.round(rand(88.1, 107.9) * 10) / 10, from = freq;
-      freq = to;
-      scale.style.setProperty('--at', (((to - 88) / 20) * 100).toFixed(1) + '%');
-      fqS.textContent = pick(songPlaces(ctx, STATIONS, 'station').slice(0, 6));
-      const t1 = performance.now();
-      const step = () => { const k = Math.min(1, (performance.now() - t1) / 900); fqN.textContent = `FM ${(from + (to - from) * (1 - (1 - k) ** 3)).toFixed(1)}`; if (k < 1 && !dead) requestAnimationFrame(step); };
-      step();
-      rdsRow.textContent = ''; rdsRow.style.transition = 'none'; rdsRow.style.transform = 'none'; void rdsRow.offsetWidth; rdsRow.style.transition = '';
-      rdsSpans = l.words.map((w, i) => el('span', null, rdsRow, w + (i < l.words.length - 1 ? ' ' : '')));
-      const one = measure(l.text, `800 100px ${F}`) / 100;
-      rdsRow.style.fontSize = Math.max(22, Math.min(48, one ? (480 * 1.9) / one : 48, 48)).toFixed(1) + 'px';
-    } else {
-      // the menu: the songs so far, scrolling up to the new one
-      list.textContent = '';
-      const n = past.length;
-      past.slice(-2).forEach((t, k) => { const it = el('div', 'it', list); el('b', null, it, String(n - Math.min(2, n) + k + 1).padStart(2, '0')); el('span', null, it, t); });
-      const cur = el('div', 'it cur', list);
-      el('b', null, cur, String(n + 1).padStart(2, '0'));
-      const sp = el('span', null, cur);
-      cur.style.fontSize = (l.text.length > 60 ? 21 : l.text.length > 34 ? 25 : 30) + 'px';
-      listSpans = l.words.map((w, i) => el('i', null, sp, w + (i < l.words.length - 1 ? ' ' : '')));
-      list.animate([{ transform: 'translateY(30px)', opacity: 0.4 }, { transform: 'none', opacity: 1 }], { duration: 450, easing: 'cubic-bezier(.2,.8,.2,1)' });
-    }
-    if (!timed) { rdsSpans.forEach((s) => s.classList.add('lit')); listSpans.forEach((s) => s.classList.add('lit')); }
-    else vfdWord(0);
+    const to = Math.round((88.1 + Math.random() * 19.8) * 10) / 10, from = freq;
+    freq = to;
+    fqS.textContent = pick(songPlaces(ctx, STATIONS, 'station').slice(0, 6));
+    const t1 = performance.now();
+    const step = () => { const k = Math.min(1, (performance.now() - t1) / 700); fqN.textContent = `FM ${(from + (to - from) * (1 - (1 - k) ** 3)).toFixed(1)}`; if (k < 1 && !dead) requestAnimationFrame(step); };
+    step();
+    dt.classList.remove('idle');
+    const [VW, VH] = view();
+    lyrNow = lyric(dt, l, { family: F, weight: 800, lineHeight: 1.06, mix: false, entrance: 'rise', fill: 0.96, cap: Math.min(VW, VH) * 0.22, maxSize: 220, gap: 0.26 });
   }
-  function clearVfd() {
-    vmode = 'w'; scr.dataset.m = 'w';
-    vW.className = 'w idle'; vW.style.fontSize = '30px';
-    vW.textContent = (ctx.track?.name || 'HI-FI').toUpperCase().slice(0, 22);
-    vSub.textContent = ''; subSpans = [];
+  function idleVfd() {
+    lyrNow = null;
+    dt.classList.add('idle');
+    lyric(dt, { text: (ctx.track?.name || 'HI-FI').toUpperCase(), words: [] }, { family: F, weight: 600, mix: false, hero: false, entrance: false, timed: false, fill: 0.7, cap: 60, maxSize: 60 });
   }
 
   // ---- sleeve ----
   function setSleeve(l) {
+    // the look changes with the song's sections (verse → chorus), not every line
+    const sec = !!l.isChorus;
+    if (sleeveSection !== null && sec !== sleeveSection) sleeveNo = (sleeveNo + 1) % SLEEVES.length;
+    sleeveSection = sec;
     const old = jacket;
-    sleeveNo = (sleeveNo + 1 + randi0(SLEEVES.length - 1)) % SLEEVES.length;
     const [bg, ink, fam, wt, up, st] = SLEEVES[sleeveNo];
-    jacket = el('div', 'jk' + (bg === 'var(--ac)' ? ' acc' : '') + (ink === 'var(--ac)' ? ' acc-ink' : ''), sleeve);
+    jacket = el('div', 'jk' + (bg === 'var(--ac)' ? ' acc' : '') + (/^#[ef]/.test(bg) ? ' light' : ''), sleeve);
     Object.assign(jacket.style, { background: bg, color: ink });
     const t = el('div', 't', jacket);
     t.style.fontStyle = st;
@@ -440,227 +378,103 @@ export default function turntable(root, ctx) {
     el('span', null, ft, `${ctx.track?.artists || ''}`.slice(0, 26));
     const s = el('s', null, ft);
     if (cover) s.style.backgroundImage = `url("${cover}")`;
-    lyrNow = lyric(t, l, { family: fam, weight: wt, upper: up, lineHeight: fam.includes('Anton') ? 1.02 : 1.06, mix: false, entrance: 'rise', fill: 1, cap: 96, maxSize: 96, gap: 0.24 });
-    t.style.textAlign = 'left';
-    jacket.animate([{ transform: 'translate(38%, -4%) rotate(5deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 650, delay: arrive, fill: 'backwards', easing: 'cubic-bezier(.2,.8,.2,1)' });
-    old.animate([{ transform: 'none', opacity: 1 }, { transform: 'translate(-16%, 10%) rotate(-6deg)', opacity: 0 }], { duration: 520, easing: 'ease-in', fill: 'forwards' })
-      .finished.then(() => old.remove(), () => old.remove());
-  }
-  // the sleeve turns over: the songs so far on the back, the new line added at the bottom
-  function setSleeveBack(l) {
-    const old = jacket;
-    const dark = chance(0.5);
-    jacket = el('div', 'jk back', sleeve);
-    Object.assign(jacket.style, { background: dark ? '#141416' : '#efe9de', color: dark ? '#f1eee8' : '#151515' });
-    const h = el('h5', null, jacket);
-    el('span', null, h, l.isChorus ? 'Side B' : 'Side A');
-    el('span', null, h, (ctx.track?.name || '').slice(0, 20));
-    const ol = el('ol', null, jacket);
-    const n = past.length;
-    past.slice(-4).forEach((t, k) => { const li = el('li', null, ol); el('b', null, li, String(n - Math.min(4, n) + k + 1).padStart(2, '0')); el('span', null, li, t); });
-    const cur = el('div', 'cur', jacket);
-    el('b', null, cur, String(n + 1).padStart(2, '0'));
-    const t = el('div', 't', cur);
-    const bc = el('div', 'bc', jacket);
-    el('span', null, bc, '33⅓ rpm · stereo');
-    el('i', null, bc);
-    lyrNow = lyric(t, l, { family: F, weight: 800, lineHeight: 1.08, mix: false, hero: false, entrance: 'rise', fill: 1, cap: 44, maxSize: 44 });
-    t.style.textAlign = 'left';
-    jacket.animate([{ transform: 'perspective(1400px) rotateY(-90deg)', opacity: 0.6 }, { transform: 'perspective(1400px) rotateY(0deg)', opacity: 1 }], { duration: 520, delay: 260, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
-    old.animate([{ transform: 'perspective(1400px) rotateY(0deg)' }, { transform: 'perspective(1400px) rotateY(90deg)' }], { duration: 280, easing: 'ease-in', fill: 'forwards' })
-      .finished.then(() => old.remove(), () => old.remove());
-  }
-  function clearSleeve() {
-    if (jacket.classList.contains('art')) return;
-    const old = jacket;
-    jacket = el('div', 'jk art', sleeve);
-    jacket.style.backgroundImage = cover ? `url("${cover}")` : '';
-    sleeve.insertBefore(jacket, old);
-    old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, fill: 'forwards' }).finished.then(() => old.remove(), () => old.remove());
+    lyrNow = lyric(t, l, { family: fam, weight: wt, upper: up, lineHeight: fam.includes('Anton') ? 1.02 : 1.06, mix: false, entrance: 'rise', fill: 1, cap: 120, maxSize: 120, gap: 0.24 });
+    if (old !== jacket) old.remove();
   }
 
-  // ---- phone ----
-  function setPhone(l) {
-    stamp();
-    // older notifications slide down, shrink to a faded line, then go
-    notes.forEach((n) => n.classList.add('old'));
-    const nt = el('div', 'nt', ns);
-    const hd = el('div', 'hd', nt);
-    el('i', null, hd); el('b', null, hd, pick(SENDERS)); el('span', null, hd, 'now');
-    const bd = el('div', 'bd', nt);
-    ns.prepend(nt);
-    notes.unshift(nt);
-    lyrNow = lyric(bd, l, { family: F, weight: 600, lineHeight: 1.2, mix: false, hero: false, entrance: 'rise', fill: 1, cap: 25, maxSize: 25 });
-    while (notes.length > 3) notes.pop().remove();
-    let y = 0;
-    notes.forEach((n, k) => {
-      n.style.transform = `translateY(${y}px) scale(${k ? 0.97 : 1})`;
-      n.style.opacity = k ? String(0.75 - k * 0.2) : '1';
-      y += n.offsetHeight + 10;
-    });
-    nt.animate([{ transform: 'translateY(-30px) scale(.96)', opacity: 0 }, { transform: 'translateY(0) scale(1)', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' });
-    root.classList.remove('buzz'); void root.offsetWidth; root.classList.add('buzz');
-  }
-  function clearPhone() { notes.forEach((n, k) => { n.classList.add('old'); n.style.opacity = String(0.55 - k * 0.15); }); }
-
-  // ---- the record gets swapped for another of the artist's covers ----
-  async function swapRecord() {
-    if (swapping || reduce.matches) return;
-    swapping = true; sinceSwap = 0;
-    if (!covers.length) covers = await coversFor(ctx.track).catch(() => []);
-    const now = label.style.backgroundImage;
-    const next = covers.filter((u) => !now.includes(u));
-    if (dead || !next.length) { swapping = false; return; }
-    const url = pick(next);
-    await new Promise((ok) => { const im = new Image(); im.onload = im.onerror = ok; im.src = url; });
-    root.classList.remove('playing'); // the arm lifts
-    await new Promise((ok) => setTimeout(ok, 700));
-    await rec.animate([{ translate: '0 0', opacity: 1 }, { translate: '-115% -6%', opacity: 0 }], { duration: 520, easing: 'cubic-bezier(.5,0,.8,.4)', fill: 'forwards' }).finished.catch(() => {});
-    label.style.backgroundImage = `url("${url}")`;
-    await rec.animate([{ translate: '115% -6%', opacity: 0 }, { translate: '0 0', opacity: 1 }], { duration: 620, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' }).finished.catch(() => {});
-    if (!paused) root.classList.add('playing'); // and drops again
-    swapping = false;
+  // ---- cover ----
+  function setArt(l) {
+    const [VW, VH] = view();
+    lyrNow = lyric(artT, l, { family: "'Anton', sans-serif", weight: 400, upper: true, lineHeight: 1.02, mix: false, entrance: 'rise', fill: 0.96, cap: Math.min(VW, VH) * 0.2, maxSize: 260, gap: 0.22 });
+    if (!reduce.matches) artIm.animate([{ transform: 'scale(1.02)' }, { transform: 'scale(1.1)' }], { duration: Math.max(2500, l.duration + 1500), easing: 'linear', fill: 'forwards' });
   }
 
-  // ---- things come out of each other: when the line moves on, a piece flies out of the one it was on and
-  // becomes the next (the record slides into the sleeve, the sleeve's record lands on the platter, the
-  // display's glass stretches into the phone screen) and the camera follows it there ----
-  const SPOT = {
-    ring: { x: GEAR.tt.x + 35, y: GEAR.tt.y + 35, w: 430, h: 430, r: '50%', look: 'disc' },
-    sleeve: { ...GEAR.sleeve, r: '3px', look: 'card' },
-    vfd: { x: GEAR.rx.x + 26, y: GEAR.rx.y + 26, w: 540, h: 178, r: '8px', look: 'glass' },
-    phone: { x: GEAR.phone.x + 27, y: GEAR.phone.y + 36, w: 246, h: 552, r: '38px', look: 'glass' },
-  };
-  const gearOf = { ring: tt, vfd: rx, sleeve, phone: phoneEl };
-  let flying = null;
-  function fly(from, to, l) {
-    if (reduce.matches || !SPOT[from] || !SPOT[to]) return 0;
-    flying?.cancel?.();
-    const sleeveMove0 = (from === 'ring' && to === 'sleeve') || (from === 'sleeve' && to === 'ring');
-    if (!sleeveMove0) return 0;
-    const A = SPOT[from], B = SPOT[to];
-    const f = el('div', 'fly', drift);
-    if (cover) f.style.setProperty('--cv', `url("${cover}")`);
-    const a = el('i', A.look, f), b = el('i', B.look, f);
-    // into the sleeve: the record stays a record and slides in behind it; out of it, it slides out from behind
-    const sleeveMove = (from === 'ring' && to === 'sleeve') || (from === 'sleeve' && to === 'ring');
-    const S = { x: GEAR.sleeve.x + 20, y: GEAR.sleeve.y + 20, w: 380, h: 380, r: '50%' };
-    let k0 = A, k1 = B, aOut = 1, bIn = 1;
-    if (sleeveMove) {
-      b.className = a.className = 'disc';
-      if (from === 'ring') k1 = S; else k0 = S;
-      sleeve.classList.add('under');
-    }
-    const box = (r) => ({ left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px', borderRadius: r.r });
-    // a gentle arc: the piece lifts towards the camera half way
-    const mid = { x: (k0.x + k1.x) / 2 - 20, y: Math.min(k0.y, k1.y) - 60, w: (k0.w + k1.w) / 2 * 1.08, h: (k0.h + k1.h) / 2 * 1.08, r: k1.r };
-    const ms = sleeveMove ? 950 : 820;
-    const ease = 'cubic-bezier(.6,0,.25,1)';
-    const tgt = gearOf[to];
-    tgt.classList.add('hold');
-    flying = f.animate([box(k0), { ...box(mid), offset: 0.5 }, box(k1)], { duration: ms, easing: ease, fill: 'forwards' });
-    a.animate([{ opacity: 1 }, { opacity: 1, offset: 0.35 }, { opacity: sleeveMove ? 1 : 0 }], { duration: ms, fill: 'forwards' });
-    b.animate([{ opacity: 0 }, { opacity: 0, offset: 0.35 }, { opacity: 1 }], { duration: ms, fill: 'forwards' });
-    const done = () => { tgt.classList.remove('hold'); sleeve.classList.remove('under'); f.remove(); if (flying && f.isConnected === false) flying = null; };
-    // the piece lands and hands over to what it became
-    flying.finished.then(() => f.animate([{ opacity: 1 }, { opacity: 0 }], { duration: sleeveMove ? 260 : 200, fill: 'forwards' }).finished, () => {}).then(done, done);
-    return ms;
-  }
-
-  // ---- where each line goes ----
+  // ---- which piece gets the line ----
   function choose(l) {
-    const timed = !!l.wordTimes?.length;
-    if (l.isChorus) {
-      const opts = ['ring', 'sleeve', 'vfd'].filter((w) => w !== 'ring' || ringFits(l.text));
-      if (lastWhere && opts.includes(lastWhere) && stayed < 1 && chance(0.4)) return lastWhere;
-      return pick(opts.filter((w) => w !== lastWhere)) || opts[0];
-    }
-    // the group chat gets the most verses; the rest share them
-    const opts = ['phone', 'phone', 'sleeve', 'vfd'];
-    // now and then a line stays put, so it never feels jumpy
-    if (lastWhere && stayed < 1 && chance(lastWhere === 'phone' ? 0.5 : 0.3)) return lastWhere;
-    return pick(opts.filter((w) => w !== lastWhere));
+    if (lastWhere && l.text === prevText) return lastWhere; // a repeated line stays where it was
+    const n = l.words.length;
+    // fast lines can share a piece (up to three), so the cuts don't come every second
+    if (lastWhere && prevDur < 2200 && stayed < 2 && !!l.isChorus === !!prevChorus && lastWhere !== 'art') return lastWhere;
+    let opts;
+    if (l.isChorus) opts = ['art', 'ring', 'vfd'];
+    else if (n <= 5) opts = ['vfd', 'sleeve'];
+    else if (TALK.test(l.text)) opts = ['phone', 'phone', 'sleeve'];
+    else opts = ['phone', 'sleeve', 'vfd', 'ring'];
+    const ok = (w) => w !== lastWhere && (w !== 'ring' || ringFits(l.text)) && (w !== 'art' || cover);
+    opts = opts.filter(ok);
+    if (!opts.length) opts = Object.keys(SETS).filter(ok);
+    // the one away longest wins a tie, so every piece gets its turn
+    const best = Math.min(...opts.map((w) => used[w]));
+    return chance(0.6) ? opts.find((w) => used[w] === best) : pick(opts);
   }
-  const clearers = { ring: clearRing, vfd: clearVfd, sleeve: clearSleeve, phone: () => {} };
 
   function onLine(l) {
-    line = l; said = -1; lyrNow = null;
+    line = l; lyrNow = null;
     if (l.isGap || !l.text.trim()) {
-      if (where) clearers[where]();
-      if (where === 'phone') setAsleep(true);
-      where = null;
-      frame(WIDE, { fill: 0.94, push: 1.02 });
+      // between lines: the record spins with the title round it
+      idleRing(); cut('ring'); where = 'ring'; lastWhere = null; stayed = 0;
       return;
     }
     const w = choose(l);
-    // into the chorus (or a long while since), the record is swapped while the line plays elsewhere
-    const turned = lastWhere !== null && !!l.isChorus !== !!past.lastChorus;
-    sinceSwap += 1;
-    if (w !== 'ring' && ((turned && chance(0.5)) || sinceSwap > 14)) swapRecord();
     stayed = w === lastWhere ? stayed + 1 : 0;
-    const where0 = where;
-    const moving = !!(where0 && where0 !== w);
-    arrive = moving && !reduce.matches ? 700 : 0;
-    if (where && where !== w) clearers[where]();
-    where = lastWhere = w;
-    setAsleep(w !== 'phone');
-    if (moving && !reduce.matches) { const g = gearOf[w]; clearTimeout(holdT); Object.values(gearOf).forEach((x) => x.classList.remove('hold')); g.classList.add('hold'); holdT = setTimeout(() => g.classList.remove('hold'), 820); }
     if (w === 'ring') setRing(l);
     else if (w === 'vfd') setVfd(l);
     else if (w === 'sleeve') setSleeve(l);
-    else { C('onLine', l); }
-    const prev = where0;
-    if (prev && prev !== w) fly(prev, w, l);
-    shoot(w, prev && prev !== w ? 950 : undefined);
-    past.push(l.text); past.lastChorus = !!l.isChorus;
-    if (past.length > 40) past.splice(0, past.length - 40);
+    else if (w === 'art') setArt(l);
+    else C('onLine', l);
+    cut(w);
+    where = lastWhere = w;
+    prevText = l.text; prevDur = l.duration || 9999; prevChorus = !!l.isChorus;
   }
 
   setAccent();
   setCover(ctx.track?.artUrl);
-  clearVfd();
-  frame(WIDE, { fill: 0.94, push: 1, ms: 0 });
+  fit();
+  idleVfd();
+  idleRing(); cut('ring'); where = 'ring';
 
-  const ro = new ResizeObserver(() => { if (where) shoot(where); else frame(WIDE, { fill: 0.94, push: 1, ms: 0 }); });
+  const ro = new ResizeObserver(fit);
   ro.observe(root);
 
   return {
-    lead: 900, // ms early to get each line: the camera glides to the next piece of kit first
+    lead: CUT, // ms early to get each line: the cut lands as the line starts
     onTrack(track) {
       setAccent();
       setCover(track?.artUrl);
-      [clearRing, clearVfd, clearSleeve].forEach((f) => f());
-      past.length = 0; covers = []; sinceSwap = 0;
       C('onTrack', track);
-      where = lastWhere = null; stayed = 0;
-      frame(WIDE, { fill: 0.94, push: 1.02 });
+      lastWhere = null; stayed = 0; prevText = ''; sleeveSection = null;
+      idleRing(); cut('ring'); where = 'ring';
     },
     onLine,
     onWord(wd) {
       const { index } = wd;
-      said = index;
-      if (where === 'ring') ringWord(index);
-      else if (where === 'vfd') vfdWord(index);
+      if (where === 'ring' && ringSpans.length) ringWord(index);
       else if (where === 'phone') C('onWord', wd);
       else lyrNow?.light(index);
     },
-    onBeat(b) { C('onBeat', b); },
-    onPause(p) { paused = p; playing = !p; root.classList.toggle('playing', playing && !swapping); C('onPause', p); },
-    onReset() { if (where) clearers[where](); where = null; line = null; C('onReset'); frame(WIDE, { fill: 0.94, push: 1 }); },
+    onBeat(b) {
+      C('onBeat', b);
+      // the volume knob turns with the beat: a notch a beat, sweeping up and back
+      beatN++;
+      const k = (beatN % 32) / 16;
+      knobDeg = -120 + (k <= 1 ? k : 2 - k) * 240;
+      if (where === 'vfd') knob.style.transform = `rotate(${knobDeg.toFixed(0)}deg)`;
+    },
+    onPause(p) { paused = p; playing = !p; root.classList.toggle('playing', playing); C('onPause', p); },
+    onReset() { line = null; C('onReset'); idleRing(); cut('ring'); where = 'ring'; lastWhere = null; },
     onTick(tk) {
-      const { dt, beat } = tk;
+      const { dt: d, beat } = tk;
       C('onTick', tk);
-      if (!playing && !paused) { playing = true; if (!swapping) root.classList.add('playing'); }
-      t0 += dt;
+      if (!playing && !paused) { playing = true; root.classList.add('playing'); }
+      t0 += d;
       if (reduce.matches) return;
-      recDeg = (recDeg + dt * 198) % 360; // 33⅓ rpm
-      rec.style.transform = `rotate(${recDeg.toFixed(2)}deg)`;
-      if (where === 'ring') { ringDeg -= dt * 7; ringG.setAttribute('transform', `rotate(${ringDeg.toFixed(2)})`); }
-      // the receiver's meter dances with the music
-      const e = playing ? (beat?.energy ?? 0.5) : 0;
-      for (let k = 0; k < bars.length; k++) {
-        const v = Math.max(0.06, Math.min(1, e * (0.25 + 0.75 * (noise(t0 * 3.2 + k * 0.37, k) + 1) / 2) * (1.15 - Math.abs(k - 17) / 30)));
-        bars[k].style.transform = `scaleY(${v.toFixed(2)})`;
+      if (where === 'ring') { recDeg = (recDeg + d * 198) % 360; rec.style.transform = `rotate(${recDeg.toFixed(2)}deg)`; } // 33⅓ rpm
+      if (where === 'vfd') {
+        const e = playing ? (beat?.energy ?? 0.5) : 0;
+        for (let k = 0; k < bars.length; k++) {
+          const v = Math.max(0.06, Math.min(1, e * (0.3 + 0.7 * Math.abs(Math.sin(t0 * 3.1 + k * 0.7) * Math.cos(t0 * 1.7 + k * 0.31))) * (1.1 - Math.abs(k - 16) / 28)));
+          bars[k].style.transform = `scaleY(${v.toFixed(2)})`;
+        }
       }
     },
     destroy() { dead = true; ro.disconnect(); C('destroy'); },

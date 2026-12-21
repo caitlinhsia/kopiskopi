@@ -829,14 +829,14 @@ export default function chat(root, ctx) {
     root.classList.remove('typing', 'emoji');
     setSug('I', 'the', 'ok');
   }
-  async function typeIn(text, alive, budget, onBeat = false) {
+  async function typeIn(text, alive, budget, onBeat = false, quick = false) {
     root.classList.add('typing');
     ftext.textContent = '';
     const caret = el('span', 'caret', field);
     field.insertBefore(caret, send);
-    const cps = Math.max(onBeat ? 24 : 14, Math.min(55, text.length / (budget / 1000)));
+    const cps = Math.max(onBeat ? 24 : 14, Math.min(quick ? 140 : 55, text.length / (budget / 1000)));
     const ws = text.split(' ');
-    const typoAt = text.length > 10 && chance(0.4) ? Math.floor(rand(0, ws.length)) : -1;
+    const typoAt = !quick && text.length > 10 && chance(0.4) ? Math.floor(rand(0, ws.length)) : -1;
     let typed = '', cur = ws[0] || '';
     // the bar over the keys guesses the word being typed
     const guess = (s) => { const part = s.split(' ').pop(); setSug(part ? `“${part}”` : pick(FILLERS), pick(FILLERS), pick(FILLERS)); };
@@ -847,7 +847,7 @@ export default function chat(root, ctx) {
       cur = ws[w];
       const word = (w ? ' ' : '') + ws[w];
       // a long word: two letters in, the suggestion gets tapped
-      if (w !== typoAt && ws[w].length >= 5 && chance(0.35)) {
+      if (!quick && w !== typoAt && ws[w].length >= 5 && chance(0.35)) {
         const pre = typed + (w ? ' ' : '') + ws[w].slice(0, 2);
         for (let k = typed.length; k < pre.length; k++) { if (!alive()) return false; await key(pre.slice(0, k + 1)); }
         sugs[1].textContent = ws[w];
@@ -1445,12 +1445,15 @@ export default function chat(root, ctx) {
     return mode;
   }
 
+  // inside Hi-Fi's phone there's no zoom onto a contact, so the inbox would leave the line as a tiny preview
+  const embedded = !!root.closest?.('.sc-hifi');
   async function onLine(line) {
     const alive = seq.next();
     if (voice) voice.dead = true;
     voice = null; current = null;
     clearCompose();
     let next = chooseMode(line);
+    if (embedded && next === 'inbox') next = mode === 'thread' ? 'switch' : 'thread';
     const prevMode = mode;
 
     // ---- moving between modes
@@ -1564,11 +1567,14 @@ export default function chat(root, ctx) {
         if (!(await erase(alive))) return;
         budget = Math.max(600, budget - 750);
       }
-      if (!(await typeIn(line.text, alive, budget, !!line.wordTimes?.length))) return;
+      // typed out quickly in the lead-in, then sent: the line is a big bubble by the time it's sung,
+      // and its words light as they're sung (typing word by word with the vocal kept it tiny in the field all line)
+      const timed = !!line.wordTimes?.length;
+      if (!(await typeIn(line.text, alive, timed ? Math.min(budget, 520) : budget, false, timed))) return;
       clearCompose();
       const m = bubble('me', line.text, { big, line, effect: fx(line), quote });
-      // it was typed out word by word already, so it goes out whole
-      m.spans.forEach((x) => x.classList.remove('wait'));
+      if (timed) m.spans.forEach((x, i) => x.classList.toggle('wait', i > saidIdx));
+      else m.spans.forEach((x) => x.classList.remove('wait'));
       if (((line.isChorus && !line.prevLine?.isChorus) || line.keywords?.length) && chance(0.35)) later(() => emojiSend(alive, line), 350);
       else if (!line.isChorus && line.duration > 2500 && chance(0.1)) later(() => { if (alive()) linkCard('me'); }, 500);
       current = m;
