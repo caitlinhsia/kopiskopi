@@ -689,9 +689,9 @@ export default function subway(root, ctx) {
   }
   function reflLine(l) {
     refl.textContent = '';
-    LY(refl, l, { family: UI, weight: 400, maxSize: 84, minSize: 30, fill: 0.9, entrance: 'blur' });
+    LY(refl, l, { family: UI, weight: 400, maxSize: 120, minSize: 34, fill: 0.92, entrance: 'blur' });
     lastPlace = 'refl';
-    shoot(C, R.refl, { pad: root.clientHeight > root.clientWidth ? 1.06 : 1.5 });
+    shoot(C, R.refl, { pad: root.clientHeight > root.clientWidth ? 1.06 : root.clientWidth < root.clientHeight * 1.35 ? 1.2 : 1.5 });
   }
 
   // ---------- the ride ----------

@@ -143,9 +143,9 @@ css('sc-hifi', `
 .sc-hifi .hmap svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .sc-hifi .hmap .sb { position: absolute; left: 0; right: 0; top: 0; height: 9%; display: flex; align-items: center; justify-content: space-between; padding: 0 10% 0 11%; font: 600 13px/1 'Inter', system-ui, sans-serif; color: #fff; z-index: 3; }
 .sc-hifi .hmap .sb i { width: 22px; height: 10px; border-radius: 3px; border: 1.5px solid rgba(255,255,255,.8); }
-.sc-hifi .hmap .card { position: absolute; left: 7%; right: 7%; z-index: 3; padding: 12px 14px; border-radius: 16px; background: rgba(22,26,34,.86); box-shadow: 0 10px 30px rgba(0,0,0,.45); color: #fff; --ghost: 0; --hero: #8ec5ff; }
+.sc-hifi .hmap .card { position: absolute; left: 5%; right: 5%; z-index: 3; padding: 12px 14px; border-radius: 16px; background: rgba(22,26,34,.86); box-shadow: 0 10px 30px rgba(0,0,0,.45); color: #fff; --ghost: 0; --hero: #8ec5ff; }
 .sc-hifi .hmap .card::after { content: ''; position: absolute; left: 50%; bottom: -7px; width: 14px; height: 14px; margin-left: -7px; background: rgba(22,26,34,.86); transform: rotate(45deg); }
-.sc-hifi .hmap .card .t { position: relative; height: 92px; }
+.sc-hifi .hmap .card .t { position: relative; height: 150px; } /* the line is the star of the map, not a street label */
 .sc-hifi .hmap .sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; padding: 12px 18px 20px; background: #1f2633; border-radius: 18px 18px 0 0; color: #fff; font: 600 12px/1.3 'Inter', system-ui, sans-serif; }
 .sc-hifi .hmap .sheet b { display: block; font: 800 22px/1.1 'Inter', system-ui, sans-serif; color: #5ee08a; }
 .sc-hifi .hmap .sheet span { color: rgba(255,255,255,.62); }
@@ -369,7 +369,7 @@ export default function turntable(root, ctx) {
     mCard.style.bottom = (mapH * 0.34 + 30) + 'px';
     sbT.textContent = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).replace(/\s?[AP]M/i, '');
     hmap.classList.add('on'); mapOn = true;
-    lyrNow = lyric(mText, l, { family: F, weight: 700, lineHeight: 1.12, mix: false, entrance: 'rise', fill: 0.98, cap: 34, maxSize: 34, gap: 0.24 });
+    lyrNow = lyric(mText, l, { family: F, weight: 700, lineHeight: 1.12, mix: false, entrance: 'rise', fill: 0.98, cap: 52, maxSize: 52, gap: 0.24 });
     drawMap(0);
     return true;
   }

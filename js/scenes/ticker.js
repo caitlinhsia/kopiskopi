@@ -239,7 +239,10 @@ export default function ticker(root, ctx) {
   }
   // what the camera looks at for each segment: the whole TV on a wide screen, the words up close on a phone
   const aim = (s) => {
-    if (!tall()) return shoot(R.tv, { pad: root.clientWidth < root.clientHeight * 1.35 ? 1.02 : chance(0.3) ? 1.04 : 1.2 });
+    const squarish = root.clientWidth < root.clientHeight * 1.35;
+    // on a squarish screen the whole TV leaves the caption small: the camera often pushes in on the caption instead
+    if (!tall() && squarish && (s === 'studio' || s === 'field') && chance(0.6)) return shoot(R.l3, { pad: 1.45 });
+    if (!tall()) return shoot(R.tv, { pad: squarish ? 1.02 : chance(0.3) ? 1.04 : 1.2 });
     return shoot(col || R.tv, { pad: 1.0 });
   };
   const ro = new ResizeObserver(() => { const was = col; setVert(); if (was && shot.r === was && col) shot.r = col; const f = frame(shot.r, shot.pad); place(f.tx, f.ty, f.k, 0); });
