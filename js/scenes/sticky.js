@@ -69,7 +69,7 @@ css('sticky', `
 .sc-sticky .photo { padding: 18px 18px 56px; }
 .sc-sticky .photo::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(175deg, #fbf9f2, #ebe7da); }
 .sc-sticky .photo .img { width: 100%; height: 100%; overflow: hidden; background: #222; }
-.sc-sticky .photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.sc-sticky .photo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; } /* faces sit high in a cover: crop from the top, not through the head */
 .sc-sticky .photo .cap { position: absolute; left: 18px; right: 18px; bottom: 12px; font: 400 30px/1 'Permanent Marker', cursive; color: #2b2340; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sc-sticky .pol .face { background: linear-gradient(175deg, #fffef9, #ece8dc); box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); }
 .sc-sticky .pol.f-black .face { background: linear-gradient(175deg, #2a2a2a, #111); }
@@ -83,7 +83,7 @@ css('sticky', `
 .sc-sticky .file::before { content: ''; position: absolute; inset: 0; z-index: -1; background: #f3e2b5; }
 .sc-sticky .file { padding: 26px 30px; font: 400 28px/1.45 'Courier Prime', monospace; color: #3a2e1e; }
 .sc-sticky .file b { display: block; font: 700 18px/1 'Courier Prime', monospace; letter-spacing: .2em; color: #b3201c; border: 3px solid #b3201c; padding: 6px 10px; width: max-content; rotate: -4deg; margin-bottom: 14px; opacity: .85; }
-.sc-sticky .strings { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; z-index: 1000; }
+.sc-sticky .strings { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; z-index: 0; } /* the string runs behind the cards: it never crosses the writing */
 .sc-sticky .item.top { z-index: 1001 !important; --lift: 2.2; } /* the clue being sung stands off the cork: a longer, softer shadow */
 .sc-sticky .item { transition: filter .8s, opacity .8s; }
 .sc-sticky .item.far { filter: brightness(.82); }
@@ -120,6 +120,7 @@ css('sticky', `
 .sc-sticky .stub .side i { width: 80%; height: 34px; background: repeating-linear-gradient(90deg, #2a2216 0 2px, transparent 2px 4px, #2a2216 4px 7px, transparent 7px 9px); font-style: normal; }
 .sc-sticky .bag .face { background: linear-gradient(115deg, rgba(255,255,255,.42), rgba(255,255,255,.08) 30%, rgba(255,255,255,.02) 60%, rgba(255,255,255,.3)), rgba(205,220,228,.32);
   border: 3px solid rgba(255,255,255,.45); border-radius: 6px; }
+.sc-sticky .bag .pin { left: 12%; top: 34px; } /* the pin goes beside the EVIDENCE strip, not on it */
 .sc-sticky .bag .zip { position: absolute; left: 0; right: 0; top: 0; height: 13%; background: repeating-linear-gradient(90deg, #c51d1d 0 46%, #f4efe6 46% 50%); border-bottom: 3px solid rgba(255,255,255,.6);
   display: grid; place-items: center; font: 400 26px/1 'Black Ops One', sans-serif; letter-spacing: .3em; color: #fff; text-shadow: 0 1px 0 rgba(0,0,0,.35); }
 .sc-sticky .bag .label { position: absolute; left: 9%; right: 9%; top: 19%; bottom: 25%; background: #fbfaf6; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
@@ -149,7 +150,7 @@ css('sticky', `
 .sc-sticky .hand { display: none !important; position: absolute; left: 0; top: 0; width: 330px; height: 420px; z-index: 1004; pointer-events: none; opacity: 0; filter: blur(14px); transform-origin: 30% 10%; }
 .sc-sticky .hand path { fill: rgba(10,6,3,.42); }
 .sc-sticky .dark { position: absolute; inset: 0; background: #07040a; opacity: 0; pointer-events: none; z-index: 4; }
-.sc-sticky .cord { position: absolute; left: 62%; top: 0; width: 2px; height: 13%; background: linear-gradient(#bbb, #777); z-index: 5; pointer-events: none; transform-origin: 50% 0; }
+.sc-sticky .cord { position: absolute; left: 95%; top: 0; width: 2px; height: 7%; /* at the edge, clear of faces and photos */ background: linear-gradient(#bbb, #777); z-index: 5; pointer-events: none; transform-origin: 50% 0; }
 .sc-sticky .cord::after { content: ''; position: absolute; left: 50%; bottom: -14px; width: 12px; height: 18px; translate: -50% 0; border-radius: 40% 40% 50% 50%; background: radial-gradient(circle at 35% 30%, #f3e1a6, #a8812d); box-shadow: 2px 4px 5px rgba(0,0,0,.5); }
 .sc-sticky .desk { position: absolute; left: 0; right: 0; bottom: 0; height: 40%; z-index: 6; pointer-events: none; translate: 0 115%; transition: translate .8s cubic-bezier(.3,.8,.2,1); }
 .sc-sticky .desk.open { translate: 0 0; }

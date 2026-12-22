@@ -110,7 +110,7 @@ css('sc-hifi', `
   box-shadow: 0 1.4vmin 3vmin rgba(0,0,0,.6), inset 0 0 0 1vmin rgba(0,0,0,.12); }
 .sc-hifi .rx.tall .knob { width: 30vmin; height: 30vmin; }
 .sc-hifi .rx .knob::after { content: ''; position: absolute; left: 50%; top: 6%; width: 3.5%; height: 15%; margin-left: -1.75%; border-radius: 1vmin; background: var(--ac); box-shadow: 0 0 1vmin var(--ac); }
-.sc-hifi .rx .vol { font: 700 clamp(10px, 1.6vmin, 16px)/1 ${F}; letter-spacing: .3em; color: rgba(255,255,255,.55); text-align: center; }
+.sc-hifi .rx .vol { font: 700 clamp(10px, 1.6vmin, 16px)/1 ${F}; letter-spacing: .3em; color: rgba(255,255,255,.55); text-align: center; margin-top: clamp(10px, 1.8vmin, 18px); /* a clear gap under the knob */ }
 .sc-hifi .rx .btns { display: flex; gap: 2vmin; }
 .sc-hifi .rx.tall .btns { flex-direction: column; }
 .sc-hifi .rx .btns span { display: grid; justify-items: center; gap: .8vmin; font: 700 clamp(9px, 1.3vmin, 13px)/1 ${F}; letter-spacing: .18em; color: rgba(255,255,255,.45); }

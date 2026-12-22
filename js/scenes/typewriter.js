@@ -91,7 +91,7 @@ css('typewriter', `
 .sc-typewriter .space { margin: 4px auto 0; width: 420px; height: 30px; border-radius: 15px; background: linear-gradient(#e2e2e2, #8a8a8a 50%, #5a5a5a); box-shadow: 0 9px 0 #050505, 0 14px 14px rgba(0,0,0,.5); transition: transform .05s; }
 .sc-typewriter .space.down { transform: translateY(6px); }
 .sc-typewriter .bar { position: absolute; left: 497px; top: 540px; width: 6px; height: 120px; z-index: 2; background: linear-gradient(#e8e8e8, #777); transform-origin: 50% 100%; opacity: 0; border-radius: 3px; }
-.sc-typewriter .ding { position: absolute; font: 700 30px 'Special Elite', monospace; color: #f7e28a; pointer-events: none; z-index: 5; text-shadow: 0 2px 6px rgba(0,0,0,.6); }
+.sc-typewriter .ding { position: absolute; font: 700 30px 'Special Elite', monospace; color: #b3122e; pointer-events: none; z-index: 5; text-shadow: 0 1px 0 rgba(255,255,255,.5); } /* red ink: pale yellow vanished on the paper */
 .sc-typewriter .fly { position: absolute; z-index: 6; pointer-events: none; }
 
 .sc-typewriter .dy .persp { position: absolute; inset: 0; perspective: 1400px; perspective-origin: 50% 20%; }
