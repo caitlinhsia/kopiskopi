@@ -38,7 +38,7 @@ const PREVIEW = params.has('preview');
 // Mac app: lyrics as the desktop wallpaper, behind the icons. No controls, a new scene every song.
 if (params.has('wall')) document.body.classList.add('wall');
 const PREVIEW_SCENES = ['home', 'subway', 'ticker', 'turntable', 'popups'];
-const CLEAN_SONGS = [0, 4]; // demo songs with no word to star out (Lover Girl, Earrings): the preview's songs
+const CLEAN_SONGS = [0, 1, 4]; // demo songs with no word to star out (Lover Girl, Good Luck Babe!, Earrings): the preview's songs
 if (PREVIEW) { document.body.classList.add('preview'); state.shuffle = false; }
 
 // Scene faces are only fetched once a scene is about to play, so the welcome

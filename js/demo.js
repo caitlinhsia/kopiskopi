@@ -7,7 +7,7 @@ import { findLyrics } from './lyrics.js';
 
 export const PLAYLIST = [
   { name: 'Lover Girl', artists: 'Laufey', album: 'A Matter of Time', durationMs: 164400 },
-  { name: 'oh yeah?', artists: 'Steve Lacy', album: 'Oh yeah?', durationMs: 171000 },
+  { name: 'Good Luck, Babe!', artists: 'Chappell Roan', album: 'Good Luck, Babe!', durationMs: 218000 },
   { name: 'drop dead', artists: 'Olivia Rodrigo', album: 'you seem pretty sad for a girl so in love', durationMs: 224999 },
   { name: 'White Keys', artists: 'Dominic Fike', album: 'White Keys', durationMs: 144101 },
   { name: 'Earrings', artists: 'Malcolm Todd', album: 'Sweet Boy', durationMs: 151500 },

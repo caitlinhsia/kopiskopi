@@ -15,7 +15,7 @@ are lined up with it.
 ## Try it
 
 Open the site and press **Watch the demo song**, or add `?demo` to the
-address. The demo plays real songs (Laufey, Steve Lacy, Olivia Rodrigo,
+address. The demo plays real songs (Laufey, Chappell Roan, Olivia Rodrigo,
 Dominic Fike, Malcolm Todd, Tyler, The Creator and SZA) on a silent clock: the cover comes from Apple's
 public iTunes search and the synced words from LRCLIB, both looked up in
 the browser, so no lyrics are stored in this repo.

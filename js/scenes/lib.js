@@ -388,7 +388,7 @@ export function songPlaces(ctx, fallback = [], kind = '') {
   let h = 0;
   const out = words.slice(0, 10).map((w) => (kind === 'station' ? w.toUpperCase() : w) + SUF[(h = (h * 31 + w.length * 7 + w.charCodeAt(0)) % SUF.length)]);
   const title = (ctx?.track?.name || '').replace(/\s*[([].*$/, '').trim();
-  if (title && title.length <= 20) out.splice(Math.min(2, out.length), 0, kind === 'station' ? title.toUpperCase() + ' FM' : title.replace(/\b\w/g, (c) => c.toUpperCase()));
+  if (title && title.length <= 20) out.splice(Math.min(2, out.length), 0, kind === 'station' ? title.toUpperCase() + ' FM' : title); // the title as the artist wrote it ("oh yeah?" stays lower case)
   const seen = new Set(out.map((x) => x.toLowerCase()));
   for (const f of fallback) { if (out.length >= 4) break; if (!seen.has(f.toLowerCase())) out.push(f); } // stock names only when the song gives almost nothing
   return out.length ? out : fallback.slice();

@@ -73,6 +73,7 @@ export function readSong(lines) {
 
 // Short pieces of the song itself (2-6 words), hook first: what a friend would quote back,
 // a headline, a contact name, a window title. Every bit of text a scene shows comes from here.
+const DANGLING = /\b(a|an|the|to|of|what|and|but|or|my|your|his|her|their|our|for|with|in|on|at|from|that|this|is|are|was|i|i’m|i'm|you’re|you're|so|if|when|like|just|be|than)$/i;
 function songPhrases(lines) {
   const n = new Map();
   for (const l of lines) {
@@ -81,6 +82,8 @@ function songPhrases(lines) {
     for (const p of parts) {
       const k = p.split(/\s+/).length;
       if (k < 2 || k > 6 || p.length > 34) continue;
+      // a phrase that stops on a word that needs another after it ("what a", "to the") reads as cut off when quoted
+      if (DANGLING.test(p)) continue;
       const key = p.toLowerCase();
       const o = n.get(key) || { p, c: 0 };
       o.c += l.isChorus ? 1.5 : 1;
