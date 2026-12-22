@@ -9,7 +9,7 @@ import { loadScene } from './index.js';
 css('home', `
 .sc-home { background: #1b140e; overflow: hidden; }
 .sc-home > .track { position: absolute; inset: 0; will-change: transform; }
-.sc-home .room { position: absolute; top: 0; width: 100%; height: 100%; overflow: hidden; }
+.sc-home .room { position: absolute; top: -1%; width: 102%; height: 102%; overflow: hidden; }
 .sc-home .room.off { visibility: hidden; }
 /* the door frame between two rooms: only seen as the camera passes it */
 .sc-home .jamb { position: absolute; top: -2%; bottom: -2%; width: clamp(18px, 3.4vmin, 34px); translate: -50% 0; z-index: 5; pointer-events: none;
@@ -26,7 +26,8 @@ export default function home(root, ctx) {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const rooms = ORDER.map((id, i) => {
     const layer = el('div', 'room off', track);
-    layer.style.left = i * 100 + '%';
+    // each room runs a little past its neighbours' edges: no seam of page shows between rooms or at the end of the house
+    layer.style.left = `calc(${i * 100}% - 1%)`;
     return { id, i, layer, inst: null };
   });
   [1, 2].forEach((i) => { const j = el('div', 'jamb', track); j.style.left = i * 100 + '%'; j.style.setProperty('--cut', cutPath(0.6)); });
@@ -85,12 +86,13 @@ export default function home(root, ctx) {
     const lo = Math.min(from, k), hi = Math.max(from, k);
     panning = { through: Array.from({ length: hi - lo + 1 }, (_, i) => lo + i) };
     setOff();
-    // walking, not sliding: the camera steps back as it crosses the hall, so the rooms are seen side by side, then leans into the next
+    // walking, not sliding: the camera leans in as it crosses the hall and eases into the next room. It never steps back:
+    // a pulled-back camera showed the empty dark above and below the rooms
     const mid = (from + k) / 2;
     track.style.transformOrigin = `${((mid + 0.5) * root.clientWidth).toFixed(0)}px 50%`;
     const a = track.animate([
       { transform: `translateX(${-from * 100}%) scale(1)`, easing: 'cubic-bezier(.5,0,.6,1)' },
-      { transform: `translateX(${-mid * 100}%) scale(${Math.abs(k - from) > 1 ? 0.62 : 0.78})`, offset: 0.5, easing: 'cubic-bezier(.4,0,.5,1)' },
+      { transform: `translateX(${-mid * 100}%) scale(${Math.abs(k - from) > 1 ? 1.1 : 1.06})`, offset: 0.5, easing: 'cubic-bezier(.4,0,.5,1)' },
       { transform: `${toX} scale(1)` }], { duration: ms * 1.1 });
     track.style.transform = toX;
     panning.a = a;

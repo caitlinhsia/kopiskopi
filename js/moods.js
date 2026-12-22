@@ -246,7 +246,21 @@ export function createMoods() {
   const sides = (z) => (z ? [[2, z.l - 2], [z.r + 2, 98]].filter(([a, b]) => b - a > 3) : [[2, 98]]);
   const colX = (z, i) => { const sd = sides(z); if (!sd.length) return null; const [a, b] = sd[i % sd.length]; return { x: rnd(a, b), w: b - a }; };
   const spot = (z, x0, x1, y0, y1) => { for (let k = 0; k < 12; k++) { const x = rnd(x0, x1), y = rnd(y0, y1); if (!z || x < z.l || x > z.r || y < z.t || y > z.b) return [x, y]; } return null; };
-  const nudge = (frames, opts) => { if (root && !still.matches) play(root, frames, typeof opts === 'number' ? { duration: opts } : opts); };
+  // a moved frame zooms in just enough to cover the edge the move uncovers (no strip of page showing at the side);
+  // a frame at rest keeps the small overscan every scene has
+  const BASE = 1.012;
+  const nudge = (frames, opts) => {
+    if (!root || still.matches) return;
+    const vmin = Math.min(innerWidth, innerHeight) / 100, vh = innerHeight / 100, vw = innerWidth / 100;
+    const px = (v) => { const m = /(-?[\d.]+)(vmin|vh|vw)/.exec(v || ''); return m ? Math.abs(+m[1]) * { vmin, vh, vw }[m[2]] : 0; };
+    const fr = frames.map((f) => {
+      const [x, y] = String(f.translate || '0 0').split(' ');
+      const tilt = Math.abs(parseFloat(f.rotate) || 0) * Math.PI / 180;
+      const need = Math.max((2 * px(x)) / innerWidth + tilt * innerHeight / innerWidth, (2 * px(y)) / innerHeight + tilt * innerWidth / innerHeight);
+      return { ...f, scale: String(Math.max(BASE, 1 + need + 0.004).toFixed(4)) };
+    });
+    play(root, fr, typeof opts === 'number' ? { duration: opts } : opts);
+  };
 
   const FX = {
     cry() {
@@ -408,11 +422,11 @@ export function createMoods() {
     const dur = Math.max(4000, Math.min(16000, (line.duration || 4000) * 3));
     if (line.isChorus && !line.prevLine?.isChorus) {
       // the chorus lands with a quick push (short, so the whole-frame redraw it costs is brief), then holds still
-      camAnim = play(root, [{ scale: 1 }, { scale: 1.025, offset: 0.4 }, { scale: 1 }], { duration: 700, easing: 'cubic-bezier(.2,.8,.2,1)' });
+      camAnim = play(root, [{ scale: BASE }, { scale: BASE + 0.025, offset: 0.4 }, { scale: BASE }], { duration: 700, easing: 'cubic-bezier(.2,.8,.2,1)' });
     } else {
       // a drift, not a zoom: sliding the frame is free, rescaling it redraws every pixel each frame on machines without a graphics card
       const dx = rnd(-0.5, 0.5), dy = rnd(-0.4, 0.4);
-      camAnim = play(root, [{ translate: '0 0' }, { translate: `${dx}vw ${dy}vh` }], { duration: dur, easing: 'ease-in-out', fill: 'forwards', direction: Math.random() < 0.5 ? 'normal' : 'reverse' });
+      camAnim = play(root, [{ translate: '0 0', scale: BASE }, { translate: `${dx}vw ${dy}vh`, scale: BASE }], { duration: dur, easing: 'ease-in-out', fill: 'forwards', direction: Math.random() < 0.5 ? 'normal' : 'reverse' });
     }
   }
 
@@ -445,7 +459,7 @@ export function createMoods() {
       try { FX[kind]?.(chorus); } catch (e) { console.error('[moods]', e); }
     },
     beat() {
-      if (dance > 0 && root && !still.matches) { dance--; play(root, [{ scale: 1 }, { scale: 1.025 }, { scale: 1 }], { duration: 280, easing: 'ease-out' }); }
+      if (dance > 0 && root && !still.matches) { dance--; play(root, [{ scale: BASE }, { scale: BASE + 0.025 }, { scale: BASE }], { duration: 280, easing: 'ease-out' }); }
     },
     tick(dt) { clock += dt; },
     pause(p) {
