@@ -52,13 +52,16 @@ css('sc-hifi', `
   box-shadow: inset 0 1px 0 rgba(255,255,255,.09), inset 0 -1px 0 rgba(0,0,0,.6), 0 45px 100px rgba(0,0,0,.55); }
 .sc-hifi.tallrec .tt { background: none; box-shadow: none; }
 .sc-hifi .platter { position: absolute; width: 450px; height: 450px; left: 25px; top: 25px; border-radius: 50%;
-  background: conic-gradient(from 30deg, #8d8e92, #cfd0d3, #8a8b8f, #c4c5c8, #8d8e92, #d6d7da, #8d8e92); box-shadow: 0 2px 6px rgba(0,0,0,.6); }
+  background: radial-gradient(circle, transparent 0 96.4%, rgba(0,0,0,.35) 96.6%, transparent 97%),
+    repeating-conic-gradient(from 0deg, rgba(20,20,22,.55) 0 1.2deg, transparent 1.2deg 3.6deg), /* the strobe dots on the rim */
+    conic-gradient(from 30deg, #8d8e92, #cfd0d3, #8a8b8f, #c4c5c8, #8d8e92, #d6d7da, #8d8e92); box-shadow: 0 0 0 1px #0d0d0f, 0 3px 8px rgba(0,0,0,.65), 0 14px 30px rgba(0,0,0,.4); }
 .sc-hifi .rec { position: absolute; inset: 2.2%; border-radius: 50%; will-change: transform;
-  background: repeating-radial-gradient(circle, #121214 0 1.1px, #0a0a0b 1.1px 2.3px); box-shadow: inset 0 0 0 6px #070708; }
+  background: radial-gradient(circle, transparent 0 41%, rgba(255,255,255,.035) 41.4% 42%, transparent 42.4% 88%, rgba(255,255,255,.04) 88.4% 89%, transparent 89.4%),
+    repeating-radial-gradient(circle, #141416 0 .9px, #08080a .9px 1.9px); box-shadow: inset 0 0 0 5px #060607, inset 0 0 0 6px #1c1c1f; }
 .sc-hifi .label { position: absolute; left: 31%; top: 31%; width: 38%; height: 38%; border-radius: 50%; background: var(--ac) center / cover no-repeat; box-shadow: 0 0 0 3px rgba(0,0,0,.5); }
 .sc-hifi .spindle { position: absolute; left: 50%; top: 50%; width: 2.6%; height: 2.6%; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(circle at 35% 35%, #f2f2f2, #77787c); }
 .sc-hifi .sheen { position: absolute; inset: 2.2%; border-radius: 50%; pointer-events: none;
-  background: conic-gradient(from 0deg, transparent 0 30deg, rgba(255,255,255,.07) 45deg, transparent 62deg 210deg, rgba(255,255,255,.05) 225deg, transparent 242deg);
+  background: conic-gradient(from -20deg, transparent 0 22deg, rgba(255,255,255,.04) 32deg, rgba(255,255,255,.13) 44deg, rgba(255,255,255,.04) 56deg, transparent 66deg 202deg, rgba(255,255,255,.035) 212deg, rgba(255,255,255,.1) 224deg, rgba(255,255,255,.035) 236deg, transparent 246deg);
   -webkit-mask: radial-gradient(circle, transparent 19.5%, #000 20.5%); mask: radial-gradient(circle, transparent 19.5%, #000 20.5%); }
 .sc-hifi svg.arm { position: absolute; right: 0; top: 0; width: 230px; height: 450px; overflow: visible; }
 .sc-hifi svg.arm .swing { transition: transform 1.2s cubic-bezier(.5,0,.2,1); transform-origin: 150px 70px; }
@@ -85,8 +88,14 @@ css('sc-hifi', `
 .sc-hifi .rx .top { display: flex; justify-content: space-between; align-items: baseline; gap: 2vmin; font: 700 clamp(11px, 1.9vmin, 20px)/1 ${F}; letter-spacing: .22em; color: color-mix(in srgb, var(--ac) 80%, #fff); white-space: nowrap; overflow: hidden; }
 .sc-hifi .rx .top b { font-weight: 800; letter-spacing: .1em; overflow: hidden; text-overflow: ellipsis; }
 .sc-hifi .rx .top s { text-decoration: none; opacity: .7; }
-.sc-hifi .rx .dt { min-height: 0; color: color-mix(in srgb, var(--ac) 62%, #fff); --ghost: .5; --hero: #fff;
-  text-shadow: 0 0 .06em color-mix(in srgb, var(--ac) 50%, transparent); }
+.sc-hifi .rx .dt { min-height: 0; color: #a8f4e6; --ghost: .16; --hero: #e9fffb; --ljust: flex-start; --lalign: left; letter-spacing: .01em;
+  text-shadow: 0 0 .05em rgba(150,255,235,.9), 0 0 .35em rgba(80,230,205,.45); }
+/* a vacuum-fluorescent display: phosphor glow behind a fine filament grid, under tinted glass */
+.sc-hifi .rx .scr { background: radial-gradient(120% 90% at 50% 40%, #06110f, #020404) !important; }
+.sc-hifi .rx .scr::before { content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none;
+  background: repeating-linear-gradient(90deg, rgba(0,0,0,.28) 0 1px, transparent 1px 5px), repeating-linear-gradient(0deg, rgba(0,0,0,.2) 0 1px, transparent 1px 5px); mix-blend-mode: multiply; }
+.sc-hifi .rx .top, .sc-hifi .rx .top b { color: #7fd9c8 !important; text-shadow: 0 0 .4em rgba(80,230,205,.5); }
+.sc-hifi .rx .bars i { background: #6fe3cf !important; box-shadow: 0 0 .6vmin rgba(80,230,205,.6); }
 .sc-hifi .rx .dt.idle { opacity: .75; letter-spacing: .14em; }
 .sc-hifi .rx .bars { display: flex; gap: .5vmin; height: 3.4vmin; align-items: flex-end; }
 .sc-hifi .rx .bars i { flex: 1; height: 100%; background: color-mix(in srgb, var(--ac) 70%, transparent); transform-origin: 50% 100%; transform: scaleY(.1); border-radius: 1px; opacity: .6; }
@@ -168,11 +177,26 @@ export default function turntable(root, ctx) {
   el('div', 'led', tt);
   const arm = svg('svg', { class: 'arm', viewBox: '0 0 200 400' }, tt);
   const swing = svg('g', { class: 'swing' }, arm);
-  svg('circle', { cx: 150, cy: 70, r: 26, fill: '#26272a', stroke: '#3a3b3f', 'stroke-width': 2 }, arm);
-  svg('circle', { cx: 150, cy: 70, r: 12, fill: '#b9babd' }, arm);
-  svg('path', { d: 'M150 70 L150 280 L118 330', fill: 'none', stroke: '#cfd0d3', 'stroke-width': 7, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, swing);
-  svg('rect', { x: 100, y: 322, width: 30, height: 44, rx: 4, fill: '#1d1e20', stroke: '#8d8e92', 'stroke-width': 2, transform: 'rotate(32 115 344)' }, swing);
-  svg('rect', { x: 140, y: 18, width: 20, height: 34, rx: 5, fill: '#3a3b3f' }, arm);
+  // tonearm: chrome tube, counterweight, headshell with cartridge and finger lift, and its shadow on the plinth
+  const defs = svg('defs', {}, arm);
+  const chrome = svg('linearGradient', { id: 'hf-chrome', x1: 0, y1: 0, x2: 1, y2: 0 }, defs);
+  [['0', '#6e7075'], ['.35', '#f4f5f6'], ['.55', '#b4b6ba'], ['1', '#55575b']].forEach(([o, c]) => svg('stop', { offset: o, 'stop-color': c }, chrome));
+  const knurl = svg('radialGradient', { id: 'hf-base', cx: '.4', cy: '.35', r: '.7' }, defs);
+  [['0', '#5a5b60'], ['.7', '#222326'], ['1', '#141416']].forEach(([o, c]) => svg('stop', { offset: o, 'stop-color': c }, knurl));
+  const tube = 'M150 70 L150 280 L118 330';
+  svg('path', { d: tube, fill: 'none', stroke: 'rgba(0,0,0,.45)', 'stroke-width': 9, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', transform: 'translate(7 9)', style: 'filter: blur(3px)' }, swing);
+  svg('circle', { cx: 150, cy: 70, r: 30, fill: 'url(#hf-base)', stroke: '#45464a', 'stroke-width': 1.5 }, arm);
+  svg('circle', { cx: 150, cy: 70, r: 30, fill: 'none', stroke: 'rgba(255,255,255,.12)', 'stroke-width': 1, 'stroke-dasharray': '1.5 2.5' }, arm);
+  svg('path', { d: tube, fill: 'none', stroke: 'url(#hf-chrome)', 'stroke-width': 7, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, swing);
+  svg('path', { d: tube, fill: 'none', stroke: 'rgba(255,255,255,.55)', 'stroke-width': 1.2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', transform: 'translate(-1.4 0)' }, swing);
+  const head = svg('g', { transform: 'rotate(32 115 344)' }, swing);
+  svg('rect', { x: 101, y: 320, width: 28, height: 40, rx: 3, fill: '#1a1b1d', stroke: '#6d6f73', 'stroke-width': 1.4 }, head);
+  svg('rect', { x: 106, y: 330, width: 18, height: 24, rx: 2, fill: '#0c0c0d' }, head);
+  svg('rect', { x: 108, y: 352, width: 14, height: 4, rx: 1, fill: '#c9a24a' }, head); // the cartridge's gold stylus guard
+  svg('path', { d: 'M129 326 l14 -6', stroke: 'url(#hf-chrome)', 'stroke-width': 3, 'stroke-linecap': 'round' }, head); // finger lift
+  svg('circle', { cx: 150, cy: 70, r: 13, fill: 'url(#hf-chrome)', stroke: '#3a3b3f', 'stroke-width': 1 }, arm);
+  svg('rect', { x: 139, y: 12, width: 22, height: 38, rx: 6, fill: 'url(#hf-base)', stroke: '#55575b', 'stroke-width': 1.2 }, arm); // counterweight
+  svg('path', { d: 'M141 22 h18 M141 28 h18 M141 34 h18 M141 40 h18', stroke: 'rgba(255,255,255,.14)', 'stroke-width': 1 }, arm);
   el('div', 'vig', sRing);
   // the words round the record: two arcs over the top (outer, inner), read left to right, never upside down
   const ring = svg('svg', { class: 'ring kk-zone', viewBox: '-100 -100 200 200' }, tt);
@@ -425,8 +449,18 @@ export default function turntable(root, ctx) {
     const clip0 = `inset(${c.y.toFixed(1)}px ${(W - c.x - c.w).toFixed(1)}px ${(H - c.y - c.h).toFixed(1)}px ${c.x.toFixed(1)}px round ${(ra / si).toFixed(1)}px)`;
     const clip1 = `inset(0px 0px 0px 0px round 0px)`;
     inc.style.transformOrigin = out.style.transformOrigin = '0 0';
+    // ...then the window takes the incoming piece's own shape (a cover becomes the round label) before it opens up,
+    // and it opens with its corners still round, so there's never a hard-edged box on screen
+    // out of a circle, it stays a circle (a centred square box, fully rounded) until it opens
+    const round = ra >= Math.min(a.w, a.h) * 0.45, d = Math.min(b.w, b.h);
+    const m = round ? { x: b.x + (b.w - d) / 2, y: b.y + (b.h - d) / 2, w: d, h: d, r: d / 2 } : { ...b, r: rb };
+    const clipB = `inset(${m.y.toFixed(1)}px ${(W - m.x - m.w).toFixed(1)}px ${(H - m.y - m.h).toFixed(1)}px ${m.x.toFixed(1)}px round ${m.r.toFixed(1)}px)`;
+    const k1 = si + (1 - si) * 0.3;
+    const tx1 = tx * 0.7, ty1 = ty * 0.7;
     inc.animate([
-      { transform: `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(${si.toFixed(4)})`, clipPath: clip0 },
+      { transform: `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(${si.toFixed(4)})`, clipPath: clip0, opacity: 1 },
+      { transform: `translate(${tx1.toFixed(1)}px, ${ty1.toFixed(1)}px) scale(${k1.toFixed(4)})`, clipPath: clipB, offset: 0.32 },
+      { transform: 'none', clipPath: `inset(0px 0px 0px 0px round ${Math.min(W, H) * 0.06}px)`, offset: 0.92 },
       { transform: 'none', clipPath: clip1 },
     ], { duration: MORPH, easing: EASE });
     // outgoing: zooms on through its shape, so it seems to become the new piece
@@ -436,7 +470,6 @@ export default function turntable(root, ctx) {
       { opacity: 1, offset: 0.55 },
       { transform: `translate(${(cx(b) - so * cx(a)).toFixed(1)}px, ${(cy(b) - so * cy(a)).toFixed(1)}px) scale(${so.toFixed(4)})`, opacity: 0 },
     ], { duration: MORPH, easing: EASE });
-    void rb;
     return true;
   }
   let goingT = 0;
@@ -522,7 +555,7 @@ export default function turntable(root, ctx) {
     step();
     dt.classList.remove('idle');
     const [VW, VH] = view();
-    lyrNow = lyric(dt, l, { family: F, weight: 800, lineHeight: 1.06, mix: false, entrance: 'rise', fill: 0.96, cap: Math.min(VW, VH) * 0.22, maxSize: 220, gap: 0.26 });
+    lyrNow = lyric(dt, l, { family: F, weight: 500, lineHeight: 1.12, mix: false, entrance: 'blur', fill: 0.9, cap: Math.min(VW, VH) * 0.13, maxSize: 140, gap: 0.3 });
   }
   function idleVfd() {
     lyrNow = null;
