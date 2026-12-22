@@ -38,6 +38,7 @@ const PREVIEW = params.has('preview');
 // Mac app: lyrics as the desktop wallpaper, behind the icons. No controls, a new scene every song.
 if (params.has('wall')) document.body.classList.add('wall');
 const PREVIEW_SCENES = ['home', 'subway', 'ticker', 'turntable', 'popups'];
+const CLEAN_SONGS = [0, 4]; // demo songs with no word to star out (Lover Girl, Earrings): the preview's songs
 if (PREVIEW) { document.body.classList.add('preview'); state.shuffle = false; }
 
 // Scene faces are only fetched once a scene is about to play, so the welcome
@@ -784,7 +785,9 @@ function loadPreview() {
   const h = $('preview').clientHeight || w * 0.625;
   f.style.height = Math.round(welcome.vw * h / w) + 'px';
   f.style.transform = `scale(${w / welcome.vw})`;
-  f.src = `${spotify.redirectUri()}?demo&preview&t=3&scene=${PREVIEW_SCENES[0]}`;
+  // a song with nothing to censor, and the demo opens on the same one the preview showed
+  if (welcome.previewSong == null) welcome.previewSong = CLEAN_SONGS[Math.floor(Math.random() * CLEAN_SONGS.length)];
+  f.src = `${spotify.redirectUri()}?demo&preview&t=3&song=${welcome.previewSong}&scene=${PREVIEW_SCENES[0]}`;
 }
 
 function startPreview() {
@@ -877,7 +880,7 @@ function demoHelpers() {
 async function startDemo(sceneId) {
   if (sceneById(sceneId)?.ready) state.sceneId = sceneId;
   await showStage('demo');
-  const song = params.has('song') ? Number(params.get('song')) : PREVIEW ? Math.floor(Math.random() * PLAYLIST.length) : 0;
+  const song = params.has('song') ? Number(params.get('song')) : PREVIEW ? CLEAN_SONGS[Math.floor(Math.random() * CLEAN_SONGS.length)] : (welcome.previewSong ?? 0);
   await playSong(song, params.has('t') && !PREVIEW ? Number(params.get('t')) * 1000 : undefined);
   if (!PREVIEW) demoHelpers();
   if (PREVIEW) {

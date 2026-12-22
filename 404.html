@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Not here: kopiskopi</title>
+  <meta name="robots" content="noindex" />
+  <meta name="theme-color" content="#f3efe6" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&family=Instrument+Sans:wght@500;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet" />
+  <style>
+    :root { --paper: #f3efe6; --ink: #111014; --ink-2: #4a4650; --teal: #14a3a0; --mag: #ff2e88; --mag-ink: #c2125f; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body { min-height: 100vh; display: grid; place-items: center; padding: 32px 20px; overflow: hidden;
+      background: var(--paper); color: var(--ink); font: 500 17px/1.5 'Instrument Sans', system-ui, sans-serif; position: relative; }
+    .slab { position: absolute; pointer-events: none; mix-blend-mode: multiply; }
+    .t { left: -10%; top: 58%; width: 70%; height: 30%; background: var(--teal); rotate: 8deg; }
+    .m { right: 12%; top: -6%; width: 11%; height: 112%; background: var(--mag); rotate: 12deg; opacity: .92; }
+    main { position: relative; z-index: 2; max-width: 560px; }
+    .code { margin: 0; font: 500 13px/1 'JetBrains Mono', monospace; letter-spacing: .12em; text-transform: uppercase; color: var(--mag-ink); }
+    h1 { margin: 22px 0 0; font: 900 clamp(64px, 14vw, 132px)/.82 'Big Shoulders Display', sans-serif; text-transform: uppercase; letter-spacing: -.02em; rotate: -4deg; transform-origin: left; }
+    h1 span { display: block; color: var(--mag); mix-blend-mode: multiply; }
+    p.say { margin: 28px 0 26px; max-width: 38ch; background: var(--paper); padding: 12px 16px; box-shadow: 0 14px 24px -18px rgba(17, 16, 20, .5); }
+    .links { display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: center; }
+    a.go { display: inline-block; padding: 16px 24px 14px; background: var(--ink); color: var(--paper); text-decoration: none;
+      font: 800 30px/1 'Big Shoulders Display', sans-serif; text-transform: uppercase; letter-spacing: .02em; box-shadow: 0 18px 28px -16px rgba(17, 16, 20, .7); }
+    a.go:hover { background: var(--mag); color: var(--ink); }
+    a.home { color: var(--ink); font-weight: 700; text-decoration-color: var(--mag); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+    a:focus-visible { outline: 3px solid var(--mag); outline-offset: 3px; }
+  </style>
+</head>
+<body>
+  <div class="slab t" aria-hidden="true"></div>
+  <div class="slab m" aria-hidden="true"></div>
+  <main>
+    <p class="code">404 · missed the cue</p>
+    <h1>Not on<span>the setlist</span></h1>
+    <p class="say">This page isn’t here. It may have moved, or the link has a typo. The songs are still playing back on the main page.</p>
+    <div class="links">
+      <a class="go" href="/?demo">Try the demo</a>
+      <a class="home" href="/">Back to kopiskopi</a>
+    </div>
+  </main>
+</body>
+</html>
