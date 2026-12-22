@@ -62,8 +62,6 @@ css('ticker', `
 .sc-tv .fs .kick { position: absolute; left: 60px; top: 92px; font: 700 20px/1 ${COND}; letter-spacing: .18em; color: #fff; background: #d0121e; padding: 7px 12px; }
 .sc-tv .fs.red .kick { background: #fff; color: #b0121c; }
 .sc-tv .fs .hl { position: absolute; left: 60px; top: 140px; width: 700px; height: 330px; color: #fff; }
-.sc-tv .fs .rule { position: absolute; left: 60px; top: 486px; width: 120px; height: 6px; background: var(--ac); }
-.sc-tv .fs.red .rule { background: #fff; }
 .sc-tv .qt { background: linear-gradient(#f4f1ea, #e4ded2); }
 .sc-tv .qt .ph { position: absolute; left: 70px; top: 120px; width: 220px; height: 220px; border-radius: 50%; background: #333 center / cover; box-shadow: 0 0 0 8px #fff, 0 10px 30px rgba(0,0,0,.2); }
 .sc-tv .qt .mk { position: absolute; left: 340px; top: 60px; font: 700 180px/1 ${SERIF}; color: var(--ac); opacity: .9; }
@@ -119,7 +117,6 @@ css('ticker', `
 .sc-tv.vert .fs .im { left: 0; width: 100%; clip-path: none; opacity: .2; }
 .sc-tv.vert .fs .kick { left: calc(var(--cl) + 22px); top: 86px; }
 .sc-tv.vert .fs .hl { left: calc(var(--cl) + 22px); width: calc(var(--cw) - 44px); top: 136px; height: 380px; }
-.sc-tv.vert .fs .rule { left: calc(var(--cl) + 22px); top: 530px; }
 .sc-tv.vert .l3 { left: calc(var(--cl) + 12px); width: calc(var(--cw) - 24px); bottom: 54px; }
 .sc-tv.vert .l3 .mn { height: 210px; }
 .sc-tv.vert .qt .hd { left: calc(var(--cl) + 22px); top: 74px; }
@@ -155,7 +152,7 @@ export default function ticker(root, ctx) {
   // segments
   const studio = el('div', 'seg studio on', scr); const stVw = el('div', 'vw', studio); el('div', 'wallg', studio); const stScrn = el('div', 'scrn', studio); el('div', 'desk', studio);
   const field = el('div', 'seg field', scr); const fieldFt = el('div', 'ft', field); const fieldLoc = el('div', 'loc', field);
-  const fs = el('div', 'seg fs', scr); const fsIm = el('div', 'im', fs); const fsKick = el('div', 'kick', fs); const fsHl = el('div', 'hl', fs); el('div', 'rule', fs);
+  const fs = el('div', 'seg fs', scr); const fsIm = el('div', 'im', fs); const fsKick = el('div', 'kick', fs); const fsHl = el('div', 'hl', fs);
   const qt = el('div', 'seg qt', scr); el('div', 'hd', qt, 'IN THEIR WORDS'); const qtPh = el('div', 'ph', qt); el('div', 'mk', qt, '“'); const qtTx = el('div', 'tx', qt); const qtWho = el('div', 'who', qt);
   const post = el('div', 'seg post', scr); el('div', 'hd', post, 'VIEWERS REACT'); const pc = el('div', 'card', post); const pAv = el('div', 'av', pc); const pNm = el('div', 'nm', pc); const pTx = el('div', 'tx', pc); const pMt = el('div', 'mt', pc); const pSide = el('div', 'side', post);
   const slate = el('div', 'seg slate', scr); el('b', null, slate, 'COMING UP'); const slT = el('span', null, slate); const slS = el('i', null, slate);

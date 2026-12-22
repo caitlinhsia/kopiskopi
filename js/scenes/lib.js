@@ -319,13 +319,11 @@ css('kk-room', `
 .kk-lyric[data-in='stretch'] .lw.wait { transform: scaleY(.7); transform-origin: 50% 100%; }
 .kk-lyric[data-in='tilt'] .lw.wait { transform: rotate(4deg) translateY(.1em); transform-origin: 0 100%; }
 /* one word per line carries the line: a touch bigger, brighter and heavier */
-/* a held word: the bar under it runs the length of the note */
-.kk-lyric .lw.held { position: relative; animation: kk-swell var(--hold) cubic-bezier(.3,0,.5,1) both; }
-.kk-lyric .lw.held::after { content: ''; position: absolute; left: 0; right: .12em; bottom: -.02em; height: max(2px, .055em); border-radius: 1em; background: currentColor; opacity: .7;
-  transform-origin: 0 50%; animation: kk-hold var(--hold) linear both; pointer-events: none; }
-@keyframes kk-hold { 0% { transform: scaleX(0); } 92% { transform: scaleX(1); opacity: .7; } 100% { transform: scaleX(1); opacity: 0; } }
-@keyframes kk-swell { 0% { scale: 1; } 70% { scale: 1.045; } 100% { scale: 1.02; } }
-@media (prefers-reduced-motion: reduce) { .kk-lyric .lw.held { animation: none; } .kk-lyric .lw.held::after { animation: none; transform: none; opacity: .5; } }
+/* a held word: it fills from dim to full across the length of the note (no bar, no reflow) */
+.kk-lyric .lw.held { -webkit-mask-image: linear-gradient(90deg, #000 45%, rgba(0,0,0,.38) 55%); mask-image: linear-gradient(90deg, #000 45%, rgba(0,0,0,.38) 55%);
+  -webkit-mask-size: 220% 100%; mask-size: 220% 100%; animation: kk-hold var(--hold) cubic-bezier(.4,0,.6,1) both; }
+@keyframes kk-hold { from { -webkit-mask-position: 100% 0; mask-position: 100% 0; } to { -webkit-mask-position: 0 0; mask-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .kk-lyric .lw.held { animation: none; -webkit-mask-image: none; mask-image: none; } }
 .kk-lyric .lw.hero { transform-origin: 50% 80%; transition: opacity .16s ease-out, filter .24s ease-out, transform .24s cubic-bezier(.2,.8,.2,1), color .2s, scale .5s cubic-bezier(.2,1.4,.4,1); }
 .kk-lyric .lw.hero:not(.wait) { color: var(--hero, inherit); } /* emphasis by colour only: a scaled or re-weighted word would push into its neighbours after the line was laid out */
 @media (prefers-reduced-motion: reduce) { .kk-lyric[data-in] .lw.wait { transform: none; filter: none; } }
@@ -474,17 +472,17 @@ export function room(root, opts = {}) {
 const LYRIC_CAP = 0.075; // of the screen's short side: about 45px on a laptop window, 29px on a phone
 // the line's loaded word set in a second face against the first: a serif line gets a poster or marker word, a script line a fat display word
 const MIX = {
-  serif: [["'Bebas Neue', sans-serif", 400, 'normal', '.03em'], ["'Permanent Marker', cursive", 400, 'normal', '0'], ["'Syne', sans-serif", 800, 'normal', '-.01em']],
-  hand: [["'Abril Fatface', serif", 400, 'normal', '0'], ["'Bebas Neue', sans-serif", 400, 'normal', '.03em'], ["'Playfair Display', serif", 900, 'italic', '-.01em']],
-  sans: [["'Playfair Display', serif", 900, 'italic', '-.01em'], ["'Abril Fatface', serif", 400, 'normal', '0'], ["'Permanent Marker', cursive", 400, 'normal', '0'], ["'Shrikhand', serif", 400, 'normal', '0']],
+  serif: [["'Playfair Display', serif", 900, 'italic', '-.01em']],
+  hand: [],
+  sans: [["'Playfair Display', serif", 900, 'italic', '-.01em']],
 };
 let mixFonts = null;
 function mixFace(family) {
   const f = family.toLowerCase();
   if (/mono|press start|courier|vt323|silkscreen|pixel|dot/.test(f)) return null; // device type (LCDs, flap boards, typewriters) stays one face
-  mixFonts ??= useFonts('Bebas+Neue', 'Permanent+Marker', 'Syne:wght@800', 'Abril+Fatface', 'Playfair+Display:ital,wght@1,900', 'Shrikhand');
+  mixFonts ??= useFonts('Playfair+Display:ital,wght@1,900');
   const set = /cursive|hand|marker|caveat|kalam|script|chalk/.test(f) ? MIX.hand : /serif/.test(f) && !/sans-serif/.test(f) ? MIX.serif : MIX.sans;
-  return set[Math.floor(Math.random() * set.length)];
+  return set.length ? set[0] : null;
 }
 
 export function lyric(box, line, opts = {}) {
@@ -537,7 +535,8 @@ export function lyric(box, line, opts = {}) {
     return s;
   });
   // the hero and any loaded word in a contrasting face (set before the fit, so the shrink below counts it)
-  const mix = opts.mix === false ? null : mixFace(family);
+  // one quiet contrast, and only in the chorus: a face that changes every line reads as a mistake
+  const mix = opts.mix === false || !(opts.mix || line?.isChorus) ? null : mixFace(family);
   if (mix) spans.forEach((s, i) => {
     if (i !== hero && !line?.kw?.[i]) return;
     s.classList.add('mix');
