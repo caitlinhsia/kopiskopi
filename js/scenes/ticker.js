@@ -27,7 +27,8 @@ css('ticker', `
 /* the room */
 .sc-tv .wall { left: 0; top: 0; width: ${WW}px; height: 1060px; background: linear-gradient(#141418, #1c1c21 60%, #18181c); }
 .sc-tv .glow { left: 0; top: 0; width: ${WW}px; height: 1060px; background: radial-gradient(46% 40% at 50% 47%, var(--gl, #3a5bd0), transparent 72%); opacity: .34; transition: background .6s; }
-.sc-tv .lamp { left: 1400px; top: 640px; width: 520px; height: 520px; translate: -50% -50%; background: radial-gradient(closest-side, rgba(255,196,120,.32), transparent); }
+.sc-tv .lamp { left: 1400px; top: 640px; width: 520px; height: 520px; translate: -50% -50%; background: radial-gradient(closest-side, rgba(255,196,120,.22), transparent); }
+.sc-tv .shade, .sc-tv .stem, .sc-tv .books { display: none; } /* the lamp is off-shot: only its light on the wall */
 .sc-tv .shade { left: 1360px; top: 790px; width: 84px; height: 70px; border-radius: 8px 8px 2px 2px; clip-path: polygon(14% 0, 86% 0, 100% 100%, 0 100%); background: linear-gradient(#f7dcae, #d9b17a); box-shadow: 0 0 40px rgba(255,200,130,.5); }
 .sc-tv .stem { left: 1398px; top: 860px; width: 8px; height: 90px; background: linear-gradient(90deg, #5a4a36, #a88d65, #5a4a36); }
 .sc-tv .floor { left: 0; top: 1060px; width: ${WW}px; height: 740px; background: linear-gradient(#26211c, #15120f); }
@@ -36,20 +37,20 @@ css('ticker', `
 .sc-tv .books { left: 300px; top: 900px; width: 120px; height: 50px; background: linear-gradient(90deg, #6e2d2a 0 22%, #c9b48a 22% 40%, #2d4a5e 40% 64%, #8a7a5a 64% 82%, #3c3c3c 82%); border-radius: 2px; }
 .sc-tv .sofa { left: -60px; top: 1210px; width: 1720px; height: 600px; border-radius: 90px 90px 0 0; background: linear-gradient(#2a2c31, #141518); box-shadow: inset 0 10px 20px rgba(255,255,255,.04); }
 /* the TV */
-.sc-tv .tv { left: ${SX - 18}px; top: ${SY - 18}px; width: ${SW + 36}px; height: ${SH + 36}px; border-radius: 10px; background: linear-gradient(#1b1c1f, #0b0b0c); box-shadow: 0 0 0 1px #2c2d31, 0 30px 60px rgba(0,0,0,.6); }
+.sc-tv .tv { left: ${SX - 18}px; top: ${SY - 18}px; width: ${SW + 36}px; height: ${SH + 36}px; border-radius: 8px; background: linear-gradient(#202125, #0c0c0e 40%, #08080a); box-shadow: inset 0 1px 0 rgba(255,255,255,.14), inset 0 0 0 1px #2c2d31, 0 0 0 1px #050506, 0 30px 60px rgba(0,0,0,.6), 0 0 120px color-mix(in srgb, var(--gl, #3a5bd0) 25%, transparent); }
 .sc-tv .stand { left: ${SX + SW / 2 - 110}px; top: ${SY + SH + 18}px; width: 220px; height: 22px; border-radius: 0 0 6px 6px; background: linear-gradient(#2a2b2f, #111); }
 .sc-tv .scr { left: ${SX}px; top: ${SY}px; width: ${SW}px; height: ${SH}px; overflow: hidden; background: #000; }
-.sc-tv .glass { left: ${SX}px; top: ${SY}px; width: ${SW}px; height: ${SH}px; pointer-events: none; background: linear-gradient(115deg, rgba(255,255,255,.07) 0 18%, transparent 18% 60%, rgba(255,255,255,.03) 60% 63%, transparent 63%); z-index: 2; }
+.sc-tv .glass { left: ${SX}px; top: ${SY}px; width: ${SW}px; height: ${SH}px; pointer-events: none; background: linear-gradient(115deg, rgba(255,255,255,.06), rgba(255,255,255,.02) 22%, transparent 34%), radial-gradient(120% 90% at 50% 50%, transparent 70%, rgba(0,0,0,.22)); box-shadow: inset 0 0 0 1px rgba(0,0,0,.6); z-index: 2; }
 /* ---- the broadcast ---- */
 .sc-tv .scr > * { position: absolute; }
 .sc-tv .seg { inset: 0; visibility: hidden; }
 .sc-tv .seg.on { visibility: visible; }
 .sc-tv .studio { background: linear-gradient(100deg, #0a1226 0 30%, color-mix(in srgb, var(--ac) 50%, #10204a) 100%); }
 .sc-tv .studio .vw { position: absolute; left: 300px; right: 0; top: 0; height: 520px; background: #111 center 30% / cover; opacity: .85; mask: linear-gradient(90deg, transparent, #000 30%); }
-.sc-tv .studio .vw::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0,0,0,.5) 1px, transparent 1px) 0 0 / 8px 8px, linear-gradient(transparent, rgba(5,9,19,.7)); }
+.sc-tv .studio .vw::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle, transparent 60%, rgba(0,0,0,.35) 62%) 0 0 / 3px 3px, linear-gradient(transparent 55%, rgba(5,9,19,.75)); } /* a fine LED video wall, not stripes */
 .sc-tv .studio .wallg { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(255,255,255,.06) 1px, transparent 1px) 0 0 / 70px 70px, linear-gradient(rgba(255,255,255,.06) 1px, transparent 1px) 0 0 / 70px 70px; mask: linear-gradient(transparent, #000 30%, #000 70%, transparent); }
 .sc-tv .studio .scrn { position: absolute; right: 70px; top: 90px; width: 300px; height: 190px; border-radius: 6px; background: #111 center / cover; box-shadow: 0 0 0 6px rgba(255,255,255,.08), 0 0 60px color-mix(in srgb, var(--ac) 50%, transparent); }
-.sc-tv .studio .desk { position: absolute; left: -40px; right: -40px; bottom: 0; height: 150px; background: linear-gradient(#f2f4f8, #b9c1cd 30%, #4a5262); clip-path: polygon(6% 30%, 94% 30%, 100% 100%, 0 100%); }
+.sc-tv .studio .desk { display: none; position: absolute; left: -40px; right: -40px; bottom: 0; height: 150px; background: linear-gradient(#f2f4f8, #b9c1cd 30%, #4a5262); clip-path: polygon(6% 30%, 94% 30%, 100% 100%, 0 100%); }
 .sc-tv .studio .desk::after { content: '${NET}'; position: absolute; left: 50%; top: 66px; translate: -50% 0; font: 800 34px/1 ${COND}; letter-spacing: .2em; color: rgba(255,255,255,.75); }
 .sc-tv .field { background: #111; }
 .sc-tv .field .ft { position: absolute; inset: -6%; background: #222 center / cover; animation: tv-kb 26s ease-in-out infinite alternate; }
@@ -67,7 +68,7 @@ css('ticker', `
 .sc-tv .qt .mk { position: absolute; left: 340px; top: 60px; font: 700 180px/1 ${SERIF}; color: var(--ac); opacity: .9; }
 .sc-tv .qt .tx { position: absolute; left: 350px; top: 130px; width: 680px; height: 290px; color: #15161a; }
 .sc-tv .qt .who { position: absolute; left: 352px; top: 440px; font: 700 20px/1 ${COND}; letter-spacing: .14em; text-transform: uppercase; color: #6a6660; }
-.sc-tv .qt .hd { position: absolute; left: 70px; top: 54px; font: 700 18px/1 ${COND}; letter-spacing: .18em; color: #b0121c; }
+.sc-tv .qt .hd { display: none; position: absolute; left: 70px; top: 54px; font: 700 18px/1 ${COND}; letter-spacing: .18em; color: #b0121c; }
 .sc-tv .post { background: linear-gradient(130deg, #0c1222, #1b2440); }
 .sc-tv .post .hd { position: absolute; left: 60px; top: 92px; font: 700 20px/1 ${COND}; letter-spacing: .18em; color: #8fb1ff; }
 .sc-tv .post .card { position: absolute; left: 60px; top: 136px; width: 720px; height: 340px; border-radius: 18px; background: #fff; box-shadow: 0 20px 50px rgba(0,0,0,.45); }
@@ -281,7 +282,7 @@ export default function ticker(root, ctx) {
     cut('fs', () => {
       clearAll();
       fs.classList.toggle('red', !!l.isChorus);
-      fsIm.style.backgroundImage = bg(art(randi(0, 4)));
+      fsIm.style.backgroundImage = [bg(art(randi(0, 4))), bg(art(0))].filter(Boolean).join(', '); // the cover underneath, so a photo that fails to load never leaves a grey block
       fsKick.textContent = l.isChorus ? 'BREAKING NEWS' : pick(KICKERS);
       LY(fsHl, l, { family: COND, weight: 800, upper: true, lineHeight: 0.98, maxSize: 96, entrance: 'rise', mix: false });
     });
