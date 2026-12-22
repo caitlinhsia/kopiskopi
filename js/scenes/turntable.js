@@ -654,7 +654,7 @@ export default function turntable(root, ctx) {
     const n = l.words.length;
     // a piece holds its run of lines; a new section, or a line it can't fit, cuts early
     const holds = (w) => w === 'ring' ? ringFits(l.text) : w === 'vfd' ? n <= 9 : w === 'art' ? !!cover && stayed < 1 : true;
-    if (lastWhere && !l.reprise && stayed + 1 < runLen && !!l.isChorus === !!prevChorus && holds(lastWhere)) return lastWhere; // a held line's second shot always cuts
+    if (lastWhere && !l.reprise && !(l.text === prevText && stayed >= 1) && stayed + 1 < runLen && !!l.isChorus === !!prevChorus && holds(lastWhere)) return lastWhere; // a held line's second shot always cuts
     let opts;
     if (l.isChorus) opts = ['art', 'ring', 'vfd'];
     else if (n <= 5) opts = ['vfd', 'sleeve'];
