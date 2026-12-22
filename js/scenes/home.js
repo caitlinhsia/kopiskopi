@@ -58,7 +58,7 @@ export default function home(root, ctx) {
     else {
       // a new verse goes to the other verse room; a long one moves across halfway
       if (lastWasChorus) { verseRoom = verseRoom === 0 ? 1 : 0; run = 0; }
-      if (run >= 4) { verseRoom = verseRoom === 0 ? 1 : 0; run = 0; }
+      if (run >= 2) { verseRoom = verseRoom === 0 ? 1 : 0; run = 0; } // two lines, then across the hall: the house is seen, not one room
       run++; lastWasChorus = false;
       k = verseRoom;
     }
@@ -79,7 +79,13 @@ export default function home(root, ctx) {
     const lo = Math.min(from, k), hi = Math.max(from, k);
     panning = { through: Array.from({ length: hi - lo + 1 }, (_, i) => lo + i) };
     setOff();
-    const a = track.animate([{ transform: `translateX(${-from * 100}%)` }, { transform: toX }], { duration: ms, easing: 'cubic-bezier(.65,0,.3,1)' });
+    // walking, not sliding: the camera steps back as it crosses the hall, so the rooms are seen side by side, then leans into the next
+    const mid = (from + k) / 2;
+    track.style.transformOrigin = `${((mid + 0.5) * root.clientWidth).toFixed(0)}px 50%`;
+    const a = track.animate([
+      { transform: `translateX(${-from * 100}%) scale(1)`, easing: 'cubic-bezier(.5,0,.6,1)' },
+      { transform: `translateX(${-mid * 100}%) scale(${Math.abs(k - from) > 1 ? 0.62 : 0.78})`, offset: 0.5, easing: 'cubic-bezier(.4,0,.5,1)' },
+      { transform: `${toX} scale(1)` }], { duration: ms * 1.1 });
     track.style.transform = toX;
     panning.a = a;
     a.finished.then(() => { if (panning?.a === a) { panning = null; setOff(); } }, () => {});
