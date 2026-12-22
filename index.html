@@ -65,6 +65,7 @@
     <div class="below">
         <form id="connect-form" class="slip" novalidate aria-labelledby="slip-title">
           <h2 id="slip-title">Watch your own songs</h2>
+          <p class="slip-get">Whatever you play in Spotify, on any device, acted out here as it plays. In the browser it takes a one-time setup of about 2 minutes, and you need <b>Spotify Premium</b>.</p>
 
           <div id="mac-get" class="mac-get hidden">
             <a class="btn primary" href="https://github.com/caitlinhsia/kopiskopi/releases/latest/download/kopiskopi-mac.dmg">
@@ -79,9 +80,9 @@
 
           <div id="own-app" class="own hidden">
             <div class="field">
-              <label for="client-id">Your Spotify app’s Client ID</label>
+              <label for="client-id">Your setup code <span class="lab-note">(Spotify calls it the Client ID)</span></label>
               <div class="field-row">
-                <input id="client-id" type="text" placeholder="Paste your Client ID" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="client-id-error" />
+                <input id="client-id" type="text" placeholder="Paste it here" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="client-id-error" />
                 <button type="button" id="forget-id" class="btn small hidden">Forget</button>
               </div>
               <p id="client-id-error" class="field-error"></p>
@@ -92,7 +93,8 @@
           <p id="welcome-error" class="form-error" role="alert"></p>
 
           <details id="setup" class="setup hidden">
-            <summary>No Client ID yet? Make one in about 2 minutes</summary>
+            <summary>First time? Get your code in about 2 minutes</summary>
+            <p class="needs">You’ll need a <b>Spotify Premium</b> account: Spotify only lets Premium accounts make the free developer app this uses.</p>
             <p id="setup-warning" class="warn hidden" role="note"></p>
             <ol class="steps">
               <li>Open the <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">Spotify developer dashboard<span class="sr"> (opens in a new tab)</span></a>, log in with your Spotify account and press <b>Create app</b>.</li>
@@ -105,7 +107,7 @@
                 <span id="copy-status" class="copy-status" aria-live="polite"></span>
               </li>
               <li>Tick <b>Web API</b>, agree to the terms and press <b>Save</b>.</li>
-              <li>Open the app’s <b>Settings</b>, copy the <b>Client ID</b> (not the Client secret) and paste it above.</li>
+              <li>Open the app’s <b>Settings</b>, copy the <b>Client ID</b> (not the Client secret) and paste it above as your setup code.</li>
             </ol>
           </details>
 

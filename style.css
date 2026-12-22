@@ -625,3 +625,7 @@ body.wall .meta { pointer-events: none; }
 @keyframes fade-out { to { opacity: 0; } }
 /* on a phone the corner chip (which flips as the song changes) already says what's playing */
 @media (max-width: 600px) { .np-card { display: none; } }
+.slip-get { margin: -4px 0 18px; font: 500 16px/1.45 var(--text); color: var(--ink-2); max-width: 46ch; }
+.slip-get b, .setup .needs b { color: var(--ink); }
+.lab-note { font-weight: 500; color: var(--ink-2); }
+.setup .needs { margin: 10px 0 4px; font-size: 14px; line-height: 1.45; }
