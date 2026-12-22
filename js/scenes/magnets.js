@@ -29,6 +29,8 @@ const HAND = `<svg viewBox="0 0 100 190" aria-hidden="true">
   <g fill="#a8724f" opacity=".55"><rect x="14" y="40" width="65" height="6" rx="3"/></g>
   <rect x="8" y="112" width="80" height="78" rx="8" fill="#2f4a6b"/><path d="M8 122 H88 M8 132 H88" stroke="#3c5c84" stroke-width="4"/></svg>`;
 
+const PULP = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="3" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .35  0 0 0 0 .31  0 0 0 0 .24  0 0 0 .38 0"/></filter><rect width="160" height="160" filter="url(#n)"/></svg>')}")`;
+const SPECK = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="90" height="90"><g fill="#8a6440" fill-opacity=".22"><circle cx="12" cy="20" r=".9"/><circle cx="40" cy="8" r=".6"/><circle cx="66" cy="30" r="1.1"/><circle cx="24" cy="58" r=".7"/><circle cx="58" cy="70" r=".9"/><circle cx="80" cy="52" r=".6"/><circle cx="34" cy="38" r=".5"/><circle cx="8" cy="80" r=".8"/></g></svg>')}")`;
 css('magnets', `
 .sc-magnets { background: #1a1512; overflow: hidden; }
 .sc-magnets .cam { position: absolute; inset: 0; transform-origin: 0 0; will-change: transform; perspective: 2600px; perspective-origin: 50% 40%;
@@ -127,7 +129,7 @@ css('magnets', `
 /* the leftovers tub inside the fridge */
 .sc-magnets .left { position: absolute; left: 50%; width: 46%; height: 21%; translate: -50% 0; border-radius: 8% 8% 14% 14%; transform-origin: 50% 100%;
   background: linear-gradient(90deg, rgba(220,232,240,.92), rgba(255,255,255,.96) 45%, rgba(210,224,234,.92)); box-shadow: 0 10px 18px rgba(40,70,90,.35); }
-.sc-magnets .left::before { content: ''; position: absolute; left: -3%; right: -3%; top: -10%; height: 16%; border-radius: 6px; background: var(--lid, #e84a4a); }
+.sc-magnets .left::before { content: ''; position: absolute; left: -3%; right: -3%; top: -10%; height: 16%; border-radius: 6px; background: linear-gradient(rgba(255,255,255,.38), rgba(255,255,255,.06) 35%, transparent 60%, rgba(0,0,0,.22)), var(--lid, #e84a4a); box-shadow: 0 2px 2px rgba(0,0,0,.18), inset 0 -1px 0 rgba(0,0,0,.2); }
 .sc-magnets .left::after { content: ''; position: absolute; left: 6%; right: 6%; top: 18%; bottom: 10%; border-radius: 8%; background: var(--food, #d88a3a); opacity: .45; }
 .sc-magnets .left .tape { position: absolute; z-index: 2; left: 6%; right: 6%; top: 26%; height: 50%; background: #efe2b8; rotate: -2deg; box-shadow: 0 2px 4px rgba(0,0,0,.18);
   display: flex; flex-wrap: wrap; align-content: center; justify-content: center; text-align: center; color: #1a1a1a; padding: 0 3%; }
@@ -314,16 +316,22 @@ css('magnets-tidy', `
 .sc-magnets .stock .jar::before { content: ''; position: absolute; left: -4%; right: -4%; top: -12%; height: 16%; border-radius: 3px; background: linear-gradient(#e7e9ea, #9aa1a5); }
 .sc-magnets .stock .jar.pickle { --in: #6f8f2a; }
 .sc-magnets .stock .box { border-radius: 5px; background: linear-gradient(rgba(255,255,255,.75), rgba(220,232,238,.65)); }
-.sc-magnets .stock .box::before { content: ''; position: absolute; left: -2%; right: -2%; top: -6%; height: 14%; border-radius: 4px; background: var(--lid, #c9d3d8); } /* the lid: its own piece, not a border */
+.sc-magnets .stock .box::before { content: ''; position: absolute; left: -2%; right: -2%; top: -6%; height: 14%; border-radius: 4px; background: linear-gradient(rgba(255,255,255,.38), transparent 55%, rgba(0,0,0,.2)), var(--lid, #c9d3d8); box-shadow: 0 2px 2px rgba(0,0,0,.15); } /* the lid: its own piece, not a border */
 .sc-magnets .stock .box.blue { --lid: #3a7bd5; }
 .sc-magnets .stock .box.green { --lid: #2f9a4a; }
 .sc-magnets .eggbox { position: absolute; bottom: 38.4%; transform-style: preserve-3d; perspective: 700px; }
-.sc-magnets .eggbox .cups { position: absolute; left: 0; right: 0; bottom: 0; height: 32%; z-index: 3; border-radius: 4px 4px 8px 8px; background: repeating-linear-gradient(90deg, #cfc6b4 0 8%, #bdb39f 8% 9%), #cfc6b4; box-shadow: inset 0 3px 0 rgba(255,255,255,.4), 0 8px 12px -6px rgba(40,40,30,.4); }
+.sc-magnets .eggbox .cups { position: absolute; left: 0; right: 0; bottom: 0; height: 32%; z-index: 3; border-radius: 3px 3px 7px 7px;
+  /* moulded pulp: fibrous grey-beige, a scalloped lip that dips round the front of every egg, light from above */
+  background: radial-gradient(ellipse 46% 70% at 50% 0, rgba(70,60,45,.28), transparent 72%) var(--x0, 0) 0 / var(--cell, 60px) 100%,
+    linear-gradient(rgba(255,255,255,.28), transparent 35%, rgba(60,50,35,.18)), ${PULP}, #cbc2af;
+  -webkit-mask: radial-gradient(ellipse 40% 34% at 50% 0, transparent 97%, #000 100%) var(--x0, 0) 0 / var(--cell, 60px) 100%;
+  mask: radial-gradient(ellipse 40% 34% at 50% 0, transparent 97%, #000 100%) var(--x0, 0) 0 / var(--cell, 60px) 100%;
+  filter: drop-shadow(0 6px 8px rgba(40,40,30,.35)); }
 .sc-magnets .egg { position: absolute; perspective: 500px; }
 .sc-magnets .egg .eg { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .6s cubic-bezier(.3,1.25,.5,1); }
 .sc-magnets .egg:not(.wait) .eg { transform: rotateY(180deg); }
 .sc-magnets .egg .f, .sc-magnets .egg .b { position: absolute; inset: 0; border-radius: 50% 50% 47% 47% / 58% 58% 42% 42%; backface-visibility: hidden; -webkit-backface-visibility: hidden;
-  background: radial-gradient(ellipse 45% 35% at 38% 30%, rgba(255,255,255,.85), transparent 70%), radial-gradient(ellipse at 50% 60%, #f6ecdc, #e3cfb1 75%, #cdb58f); box-shadow: inset -4px -6px 10px rgba(120,90,50,.25); }
+  background: radial-gradient(ellipse 40% 30% at 36% 26%, rgba(255,255,255,.8), transparent 70%), ${SPECK}, radial-gradient(ellipse at 46% 52%, #f7eddd, #e6d2b4 62%, #c9ae86); box-shadow: inset -5px -8px 14px rgba(110,75,40,.3), inset 3px 3px 6px rgba(255,255,255,.35); }
 .sc-magnets .egg .b { transform: rotateY(180deg); display: grid; place-items: center; }
 .sc-magnets .egg .b .lw { font-family: 'Permanent Marker', cursive; color: #1f2430; line-height: 1; white-space: nowrap; }
 .sc-magnets .egg .b .lw.kw { color: #b3121a; }
@@ -415,7 +423,9 @@ export default function magnets(root, ctx) {
       eggs.push({ e, sp });
     });
     carton.classList.toggle('kk-lyric', !!l);
-    el('div', 'cups', carton).style.height = ew * 0.5 + 'px'; // the cups hold the eggs' bottoms, never their words
+    const front = rows === 2 ? n - per : n, cups = el('div', 'cups', carton);
+    cups.style.height = ew * 0.5 + 'px'; // the cups hold the eggs' bottoms, never their words
+    cups.style.setProperty('--cell', ew * 1.06 + 'px'); cups.style.setProperty('--x0', (cw - front * ew * 1.06) / 2 + 'px');
   }
   function eggLight(index) { eggs.forEach((g, k) => { if (k <= index && g.e.classList.contains('wait')) { g.e.classList.remove('wait'); g.sp.classList.remove('wait'); } }); }
   const fin = el('div', 'fin', fridge);
