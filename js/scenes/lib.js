@@ -348,12 +348,16 @@ let fontsWatched = false;
 function watchFonts() {
   if (fontsWatched || !document.fonts) return;
   fontsWatched = true;
-  document.fonts.addEventListener('loadingdone', () => {
+  const refitAll = () => {
     for (const [box, refit] of liveBoxes) {
       if (!box.isConnected) { liveBoxes.delete(box); continue; }
       if (box.clientWidth) refit();
     }
-  });
+  };
+  document.fonts.addEventListener('loadingdone', refitAll);
+  // a window resized or a phone turned mid-line: the line on screen fits itself again rather than clipping
+  let rt = 0;
+  addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(refitAll, 160); });
 }
 
 // words never picked to carry a line
