@@ -80,7 +80,6 @@ function loop() {
     document.body.classList.toggle('paused', !playing && shown);
     $('track-note').textContent = !playing && shown ? (live ? `Paused in ${state.track?.source === 'music' ? 'Music' : 'Spotify'}` : 'Paused') : state.note;
     const pb = $('play-btn');
-    pb.setAttribute('aria-pressed', String(!playing));
     pb.setAttribute('aria-label', playing ? 'Pause (space)' : 'Play (space)');
   }
   const pos = positionMs();
@@ -149,7 +148,7 @@ async function setScene(id) {
   if (!sceneById(id)?.ready) return;
   state.sceneId = id;
   if (PREVIEW) parent.postMessage({ kkPreview: sceneById(id).name }, location.origin);
-  else localStorage.setItem('kk_scene', id);
+  else { localStorage.setItem('kk_scene', id); demoUrl(); }
   updateSceneLabel();
   await engine.setScene(id);
 }
@@ -331,7 +330,7 @@ function buildSongs() {
       b.querySelector('small').textContent = song.artists;
       b.setAttribute('aria-label', `Play ${song.name} by ${song.artists}`);
       coverFor(song).then((c) => { if (c?.artUrl) b.querySelector('img').src = c.artUrl.replace('600x600', '100x100'); }).catch(() => {});
-      b.addEventListener('click', () => { if (!demo.busy && i !== demo.i) playSong(i); closePicker(); });
+      b.addEventListener('click', () => { if (!demo.busy && i !== demo.i) playSong(i, undefined, { manual: true }); closePicker(); });
       row.append(b);
     });
   }
@@ -376,7 +375,7 @@ let logoutTimer;
 function resetLogout() {
   clearTimeout(logoutTimer);
   $('logout-btn').classList.remove('confirm');
-  $('logout-label').textContent = state.mode === 'local' ? 'Watch the demo' : state.mode === 'demo' ? (NATIVE ? 'Back to my music' : 'Back to the start') : 'Disconnect Spotify';
+  $('logout-label').textContent = state.mode === 'local' ? 'Watch the demo' : state.mode === 'demo' ? (NATIVE ? 'Back to my music' : 'Exit demo') : 'Disconnect Spotify';
 }
 
 function toggleFullscreen() {
@@ -424,8 +423,8 @@ const actions = {
     const c = state.clock;
     state.clock = c.playing ? { baseMs: positionMs(), at: performance.now(), playing: false } : { baseMs: c.baseMs, at: performance.now(), playing: true };
   },
-  'song-next': () => { if (state.mode === 'demo' && !demo.busy) playSong(demo.i + 1); },
-  'song-prev': () => { if (state.mode === 'demo' && !demo.busy) playSong(demo.i - 1); },
+  'song-next': () => { if (state.mode === 'demo' && !demo.busy) playSong(demo.i + 1, undefined, { manual: true }); },
+  'song-prev': () => { if (state.mode === 'demo' && !demo.busy) playSong(demo.i - 1, undefined, { manual: true }); },
   logout: () => {
     if (state.mode === 'local') return (location.href = spotify.redirectUri() + '?demo');
     if (state.mode === 'demo') return (location.href = spotify.redirectUri());
@@ -549,11 +548,19 @@ function bindControls() {
     if (Math.abs(dx) > 70 && Math.abs(dy) < Math.abs(dx) * 0.5 && performance.now() - st0 < 700) actions[dx < 0 ? 'next' : 'prev']();
   }, { passive: true });
 
+  // screen readers hear each line whole, once, instead of the scene's letters and props
+  document.addEventListener('kk-line', (e) => { const t = e.detail?.text; if (t) $('sr-line').textContent = t; });
   let idle;
+  // the bar only steps away when nothing needs it: not while paused (it's the only sign of it),
+  // not while a hint or the sticker points at it, not while a menu or the jukebox is open
+  const needed = () => (state.clock && !state.clock.playing) || !$('demo-sticker').classList.contains('hidden')
+    || !$('key-hint').classList.contains('hidden') || $('controls').matches(':focus-within, :hover')
+    || !$('menu').classList.contains('hidden') || $('picker').open;
+  const rest = () => { if (needed()) idle = setTimeout(rest, 1000); else document.body.classList.add('idle'); };
   const wake = () => {
     document.body.classList.remove('idle');
     clearTimeout(idle);
-    idle = setTimeout(() => document.body.classList.add('idle'), 2500);
+    idle = setTimeout(rest, 4000);
   };
   ['pointermove', 'pointerdown', 'keydown'].forEach((ev) => document.addEventListener(ev, wake, { passive: true }));
   wake();
@@ -799,8 +806,16 @@ function startPreview() {
 const demo = { i: 0, busy: false, fallback: false };
 
 /** Plays playlist song i on the silent clock, skipping ahead past the intro. */
-async function playSong(i, startMs) {
+/** In the demo the address keeps the song and scene, so a refresh comes back to the same place. */
+function demoUrl() {
+  if (state.mode !== 'demo' || PREVIEW) return;
+  history.replaceState(history.state, '', `${spotify.redirectUri()}?demo&song=${demo.i}&scene=${encodeURIComponent(state.sceneId)}`);
+}
+
+async function playSong(i, startMs, { manual = false } = {}) {
   demo.busy = true;
+  // a song picked while paused stays paused: skipping isn't pressing play
+  const run = !(manual && state.clock && !state.clock.playing);
   const n = PLAYLIST.length;
   let got = null, tries = 0;
   // a song whose words can't be found is skipped; give up after a full lap
@@ -814,13 +829,14 @@ async function playSong(i, startMs) {
   if (!got) {
     // offline, or the lookups are blocked: the made-up song stands in
     demo.fallback = true;
-    state.clock = { baseMs: startMs ?? 0, at: performance.now(), playing: true };
+    state.clock = { baseMs: startMs ?? 0, at: performance.now(), playing: run };
     return loadTrack(demoTrack(), demoLrc);
   }
   demo.fallback = false;
   const first = got.lyrics.lines.find((l) => l.text)?.time || 0;
-  state.clock = { baseMs: startMs ?? Math.max(0, first - 1200), at: performance.now(), playing: true };
+  state.clock = { baseMs: startMs ?? Math.max(0, first - 1200), at: performance.now(), playing: run };
   loadTrack(got.track, null, got.lyrics);
+  demoUrl();
   loadSong(demo.i + 1); // warm the next one up
 }
 
@@ -851,6 +867,7 @@ function demoHelpers() {
   if (!seen) {
     st.classList.remove('hidden');
     const gone = () => {
+      if (st.contains(document.activeElement)) document.activeElement.blur(); // a hidden button keeping focus would swallow Space
       if (st.classList.contains('hidden')) return;
       st.classList.add('leaving');
       setTimeout(() => st.classList.add('hidden'), 350);
@@ -861,6 +878,7 @@ function demoHelpers() {
     // give people a few seconds to read it before a stray move or key takes it away
     setTimeout(() => ['keydown', 'pointerdown'].forEach((ev) => addEventListener(ev, first, true)), 2500);
     st.querySelector('.sticker-x').addEventListener('click', gone);
+    st.querySelector('.sticker-go')?.addEventListener('click', () => actions.spotify());
     // and it never sits over the scene for long: gone after 20s, or at the first change of song
     setTimeout(gone, 20000);
     document.addEventListener('kk-song', gone, { once: true });

@@ -159,7 +159,7 @@ export function createEngine(root, ctx) {
       lastIdx = idx;
       lastWord = -1;
       reprised = -1;
-      if (idx >= 0) { safe(inst.onLine, lines[idx], { jump }); if (!jump && playing) moods.line(lines[idx]); }
+      if (idx >= 0) { safe(inst.onLine, lines[idx], { jump }); if (!jump && playing) moods.line(lines[idx]); document.dispatchEvent(new CustomEvent('kk-line', { detail: lines[idx] })); }
       else if (jump) safe(inst.onReset);
     }
     const line = idx >= 0 ? lines[idx] : null;
