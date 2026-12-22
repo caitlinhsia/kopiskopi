@@ -487,7 +487,8 @@ css('popups', `
 .sc-popups .sol-top i.c { background: #fff; border-color: #000; padding: 6%; } .sc-popups .sol-top i.r { color: #d00; }
 .sc-popups .sol-top i.back { background: repeating-linear-gradient(45deg, #1d3fb0 0 4px, #3c63e0 4px 8px); border: 2px solid #fff; }
 .sc-popups .sol-cv { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; } /* the cascade stays behind the line */
-.sc-popups .win.sol .lb { left: 5%; right: 5%; top: 30%; bottom: 8%; --ljust: center; --lalign: center; z-index: 3; background: radial-gradient(ellipse closest-side, rgba(0,70,0,.8), rgba(0,70,0,.55) 70%, rgba(0,70,0,0)); text-shadow: 3px 3px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000; }
+.sc-popups .win.sol .lb { left: 5%; right: 5%; top: 30%; bottom: 8%; --ljust: center; --lalign: center; z-index: 3; background: radial-gradient(ellipse closest-side, #007a00 0 52%, rgba(0,122,0,.9) 70%, rgba(0,122,0,0)); text-shadow: 2px 2px 0 #003300, 0 0 .3em rgba(0,40,0,.6); }
+/* the felt clears round the line: the cascade bounces past it, never through it */
 /* right-click menus, dragged icons, screensavers */
 .sc-popups .ctx { position: absolute; z-index: 34; padding: 2px; background: #c3c3c3; font: 400 var(--u)/1.65 ${UI}; box-shadow: inset -1px -1px #000, inset 1px 1px #dfdfdf, inset -2px -2px #808080, inset 2px 2px #fff, 3px 4px 6px rgba(0,0,0,.3); }
 .sc-popups .ctx div { padding: 0 1.8em 0 1.4em; white-space: nowrap; } .sc-popups .ctx div.hi { background: #000080; color: #fff; }
