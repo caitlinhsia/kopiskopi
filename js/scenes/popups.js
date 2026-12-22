@@ -86,9 +86,11 @@ css('popups', `
 .sc-popups .mon::after { content: ''; position: absolute; left: 50%; bottom: 2.4%; width: 8%; height: 1.6%; translate: -50% 0; border-radius: 99px; background: linear-gradient(#bdb5a2, #e4ddcd); box-shadow: inset 0 1px 1px rgba(0,0,0,.25); }
 .sc-popups .pled { position: absolute; right: 8%; bottom: 3%; width: 1.2%; aspect-ratio: 1; border-radius: 50%; background: #39ff5a; box-shadow: 0 0 6px #39ff5a; }
 .sc-popups .crt { position: relative; height: 100%; border-radius: calc(var(--mw) * .025) / calc(var(--mw) * .035); padding: 1.6%; background: #1d1b17; box-shadow: inset 0 0 0 2px #7d7564, inset 0 4px 10px #000; }
-.sc-popups .desk { position: relative; height: 100%; border-radius: calc(var(--mw) * .018) / calc(var(--mw) * .026); overflow: hidden; background: #0f7f7f; font-family: ${UI}; --u: calc(var(--mw) * .0155); }
+.sc-popups .desk { position: relative; height: 100%; border-radius: calc(var(--mw) * .018) / calc(var(--mw) * .026); overflow: hidden; background: #0f7f7f; color: #000; font-family: ${UI}; --u: calc(var(--mw) * .0155); } /* the computer's own text is black, never the room's cream */
 .sc-popups .desk::after { content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
-  background: radial-gradient(ellipse at 30% 20%, rgba(255,255,255,.14), transparent 45%), repeating-linear-gradient(0deg, rgba(0,0,0,.08) 0 1px, transparent 1px 3px); box-shadow: inset 0 0 calc(var(--mw) * .05) rgba(0,0,0,.6); z-index: 40; }
+  background: linear-gradient(118deg, transparent 8%, rgba(255,255,255,.07) 14%, rgba(255,255,255,.02) 26%, transparent 30%), radial-gradient(ellipse at 30% 18%, rgba(255,255,255,.1), transparent 42%),
+    radial-gradient(130% 120% at 50% 50%, transparent 62%, rgba(0,0,0,.42)), repeating-linear-gradient(0deg, rgba(0,0,0,.07) 0 1px, transparent 1px 2.5px);
+  box-shadow: inset 0 0 calc(var(--mw) * .04) rgba(0,0,0,.55), inset 0 0 calc(var(--mw) * .006) rgba(0,0,0,.6); z-index: 40; }
 .sc-popups .icons { position: absolute; left: 2.5%; top: 3%; display: grid; gap: calc(var(--mw) * .022); font: 400 var(--u) / 1.1 ${UI}; color: #fff; text-align: center; }
 .sc-popups .icons div { width: calc(var(--mw) * .075); }
 .sc-popups .icons svg { display: block; width: calc(var(--mw) * .042); margin: 0 auto 4px; filter: drop-shadow(1px 1px 0 rgba(0,0,0,.6)); }
@@ -109,7 +111,7 @@ css('popups', `
 .sc-popups .ttl span { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sc-popups .ttl svg { height: 1.1em; }
 .sc-popups .ttl s { text-decoration: none; display: grid; place-items: center; width: 1.35em; height: 1.15em; background: #c3c3c3; color: #000; font-size: .9em; box-shadow: inset -1px -1px #000, inset 1px 1px #fff, inset -2px -2px #808080; }
-.sc-popups .win.off .ttl { background: linear-gradient(90deg, #808080, #b5b5b5); color: #d4d0c8; }
+.sc-popups .win.off .ttl { background: linear-gradient(90deg, #808080, #b5b5b5); color: #ececec; }
 .sc-popups .body { display: grid; grid-template-columns: auto 1fr; gap: 3%; align-items: center; padding: 3% 4% 1%; min-height: 0; overflow: hidden; }
 .sc-popups .body .ic { width: calc(var(--mw) * .065); aspect-ratio: 1; align-self: start; margin-top: 2%; }
 .sc-popups .body .txt { height: 100%; color: #000; --ljust: flex-start; --lalign: left; --ghost: .42; }
@@ -559,8 +561,6 @@ export default function popups(root, ctx) {
   // the sticky note on the monitor: about this song, written once its name is known
   const monNote = el('div', 'note', mon, '♡'); monNote.style.setProperty('--torn', tornPath('b', 6, 8));
   const noteFor = () => { const b = songBits(ctx); monNote.textContent = pick([`tape ${b.title} off the radio!!`, `${b.artist} ♡`]); };
-  tape(mon, { x: 4, y: 3, rot: -35, w: 'calc(var(--mw) * .1)' });
-  tape(mon, { x: 96, y: 96, rot: -30, w: 'calc(var(--mw) * .09)' });
   const crt = el('div', 'crt', mon);
   const desk = el('div', 'desk', crt);
   const icons = el('div', 'icons', desk);
