@@ -356,6 +356,7 @@ css('popups', `
 .sc-popups .pcard svg { width: 2.6em; fill: none; stroke: #17220f; stroke-width: 2.2; }
 .sc-popups .prog { width: 70%; height: .45em; border: 2px solid #17220f; padding: 1px; }
 .sc-popups .prog i { display: block; height: 100%; width: 0; background: repeating-linear-gradient(90deg, #17220f 0 .3em, transparent .3em .4em); }
+.sc-popups .lcd:has(canvas.snake) .pcard { opacity: 0; transition: opacity .3s; } /* the game gets the whole screen: the snake never crawls over the last message */
 .sc-popups canvas.snake { position: absolute; left: 0; top: 1.15em; width: 100%; height: calc(100% - 2.2em); z-index: 3; image-rendering: pixelated; }
 .sc-popups .nav { position: absolute; left: 50%; top: 44.5%; width: 46%; height: 7%; translate: -50% 0; border-radius: 50% / 60%; background: radial-gradient(ellipse at 50% 30%, #6c7680, #2b3136 70%); box-shadow: 0 3px 5px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.2); }
 .sc-popups .nav::after { content: ''; position: absolute; left: 30%; right: 30%; top: 30%; bottom: 30%; border-radius: 50%; background: linear-gradient(#4b545c, #2a3035); }

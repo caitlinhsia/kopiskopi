@@ -47,6 +47,7 @@ export default function home(root, ctx) {
   rooms[0].layer.classList.remove('off');
 
   // which room each line plays in, decided once per line, in order
+  let gapT = 0;
   const plan = new Map();
   let verseRoom = 0, chorusRoom = 2, run = 0, lastWasChorus = null;
   function roomFor(line) {
@@ -113,6 +114,9 @@ export default function home(root, ctx) {
       if (dead || latest !== line) return;
       safe(rooms[k].inst, 'onLine', line, info);
       for (let i = 0; i <= said; i++) safe(rooms[k].inst, 'onWord', { line, index: i, word: line.words?.[i] });
+      // a long instrumental break: stroll to the next room halfway through, so the house is seen and nothing sits still
+      clearTimeout(gapT);
+      if (line.isGap && line.duration > 8000) gapT = setTimeout(() => { if (!dead && latest === line && !paused) panTo((active + 1) % rooms.length, 1600); }, Math.min(6000, line.duration * 0.45));
     },
     onWord(w) { said = w.index; safe(rooms[active].inst, 'onWord', w); },
     onBeat(b) { safe(rooms[active].inst, 'onBeat', b); },
@@ -138,6 +142,6 @@ export default function home(root, ctx) {
     },
     onPause(p) { paused = p; rooms.forEach((r) => safe(r.inst, 'onPause', p)); },
     onReset() { plan.clear(); verseRoom = 0; run = 0; lastWasChorus = null; rooms.forEach((r) => safe(r.inst, 'onReset')); },
-    destroy() { dead = true; panning?.a?.cancel(); rooms.forEach((r) => safe(r.inst, 'destroy')); },
+    destroy() { dead = true; clearTimeout(gapT); panning?.a?.cancel(); rooms.forEach((r) => safe(r.inst, 'destroy')); },
   };
 }
