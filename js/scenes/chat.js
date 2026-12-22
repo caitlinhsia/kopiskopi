@@ -800,6 +800,12 @@ export default function chat(root, ctx) {
     const spans = line ? words(b, line, line.wordTimes?.length || effect === 'ink') : (b.textContent = text, []);
     const before = C.list.scrollHeight;
     r.insertBefore(b, r.querySelector('.mini'));
+    // a long line never outgrows the thread: its first words would slide up under the contact header
+    if (line && C.list.clientHeight) {
+      const lim = C.list.clientHeight * (big ? 0.6 : 0.5);
+      let fs = parseFloat(getComputedStyle(b).fontSize), n = 0;
+      while (b.offsetHeight > lim && n++ < 8) { fs *= 0.9; b.style.fontSize = fs + 'px'; }
+    }
     if (quote) r.insertBefore(el('div', 'qt', null, quote), b);
     slideList(C.list.scrollHeight - before);
     if (!reduce) {

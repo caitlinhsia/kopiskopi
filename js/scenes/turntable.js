@@ -388,6 +388,9 @@ export default function turntable(root, ctx) {
 
   // ---- state ----
   let line = null, where = null, lastWhere = null, stayed = 0, playing = false, paused = false;
+  // how many lines each piece holds before the next cut: an uneven count, so the cuts never fall into a pattern
+  const RUNS = [3, 2, 1, 4, 2, 3, 1, 2];
+  let runI = Math.floor(Math.random() * RUNS.length), runLen = RUNS[runI], phoneMap = false;
   let lyrNow = null, prevText = '', prevDur = 9999, prevChorus = null, cover = '', t0 = 0, recDeg = Math.random() * 360;
   const used = Object.fromEntries(Object.keys(SETS).map((k) => [k, 0])); // when each piece was last in shot, to visit them all
 
@@ -646,10 +649,10 @@ export default function turntable(root, ctx) {
 
   // ---- which piece gets the line ----
   function choose(l) {
-    if (lastWhere && l.text === prevText && stayed < 1) return lastWhere; // a repeated line stays once, then moves on: a hook sung five times gets five looks
     const n = l.words.length;
-    // fast lines can share a piece (up to three), so the cuts don't come every second
-    if (lastWhere && prevDur < 2200 && stayed < 2 && !!l.isChorus === !!prevChorus && lastWhere !== 'art') return lastWhere;
+    // a piece holds its run of lines; a new section, or a line it can't fit, cuts early
+    const holds = (w) => w === 'ring' ? ringFits(l.text) : w === 'vfd' ? n <= 9 : w === 'art' ? !!cover && stayed < 1 : true;
+    if (lastWhere && stayed + 1 < runLen && !!l.isChorus === !!prevChorus && holds(lastWhere)) return lastWhere;
     let opts;
     if (l.isChorus) opts = ['art', 'ring', 'vfd'];
     else if (n <= 5) opts = ['vfd', 'sleeve'];
@@ -671,12 +674,17 @@ export default function turntable(root, ctx) {
       return;
     }
     const w = choose(l);
-    stayed = w === lastWhere ? stayed + 1 : 0;
+    if (w === lastWhere) stayed++;
+    else { stayed = 0; runI = (runI + 1) % RUNS.length; runLen = RUNS[runI]; }
     if (w === 'ring') setRing(l);
     else if (w === 'vfd') setVfd(l);
     else if (w === 'sleeve') setSleeve(l);
     else if (w === 'art') setArt(l);
-    else if (!(!TALK.test(l.text) && chance(0.75) && showMap(l))) { hideMap(); C('onLine', l); }
+    else {
+      // the phone keeps one screen for its whole run: the map walk or the chat, not a flip every line
+      if (!stayed) phoneMap = !TALK.test(l.text) && chance(0.6);
+      if (!(phoneMap && showMap(l))) { hideMap(); C('onLine', l); }
+    }
     cut(w);
     where = lastWhere = w;
     prevText = l.text; prevDur = l.duration || 9999; prevChorus = !!l.isChorus;
