@@ -90,7 +90,7 @@ css('popups', `
 .sc-popups .desk::after { content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
   background: linear-gradient(118deg, transparent 8%, rgba(255,255,255,.07) 14%, rgba(255,255,255,.02) 26%, transparent 30%), radial-gradient(ellipse at 30% 18%, rgba(255,255,255,.1), transparent 42%),
     radial-gradient(130% 120% at 50% 50%, transparent 62%, rgba(0,0,0,.42)), repeating-linear-gradient(0deg, rgba(0,0,0,.07) 0 1px, transparent 1px 2.5px);
-  box-shadow: inset 0 0 calc(var(--mw) * .04) rgba(0,0,0,.55), inset 0 0 calc(var(--mw) * .006) rgba(0,0,0,.6); z-index: 40; }
+  box-shadow: inset 0 0 calc(var(--mw) * .04) rgba(0,0,0,.55), inset 0 0 calc(var(--mw) * .006) rgba(0,0,0,.6); z-index: 40; will-change: transform; } /* its own layer: the glass is drawn once, not again every time something moves under it */
 .sc-popups .icons { position: absolute; left: 2.5%; top: 3%; display: grid; gap: calc(var(--mw) * .022); font: 400 var(--u) / 1.1 ${UI}; color: #fff; text-align: center; }
 .sc-popups .icons div { width: calc(var(--mw) * .075); }
 .sc-popups .icons svg { display: block; width: calc(var(--mw) * .042); margin: 0 auto 4px; filter: drop-shadow(1px 1px 0 rgba(0,0,0,.6)); }
@@ -580,7 +580,10 @@ export default function popups(root, ctx) {
   const clock = el('span', null, tray);
   const cursor = el('div', 'cursor', desk);
   cursor.innerHTML = CURSOR;
-  cursor.style.left = '60%'; cursor.style.top = '70%';
+  // the pointer moves by transform, not left/top, so moving it never makes the browser lay the page out again
+  let curX = 60, curY = 70;
+  const curAt = (x, y) => { curX = x; curY = y; return `translate(${(x / 100) * desk.clientWidth}px, ${(y / 100) * desk.clientHeight}px)`; };
+  cursor.style.left = '0'; cursor.style.top = '0'; cursor.style.transform = curAt(60, 70);
   const mpad = el('div', 'mpad', world);
   const mouse = el('div', 'mouse', mpad);
 
@@ -749,15 +752,15 @@ export default function popups(root, ctx) {
   }
   let camSettle = 0;
   size();
-  const ro = new ResizeObserver(size);
+  const ro = new ResizeObserver(() => { size(); cursor.style.transform = curAt(curX, curY); });
   ro.observe(root);
 
   // ---- the pointer
   function moveTo(x, y, ms = 500) {
-    const from = { left: cursor.style.left, top: cursor.style.top };
-    cursor.style.left = x + '%'; cursor.style.top = y + '%';
+    const from = { transform: cursor.style.transform }, to = { transform: curAt(x, y) };
+    cursor.style.transform = to.transform;
     mouse.style.translate = `${((x - 50) / 100) * L.mw * 0.07}px ${((y - 50) / 100) * L.mw * 0.03}px`;
-    if (!reduce && ms) anim(cursor, [from, { left: x + '%', top: y + '%' }], { duration: ms, easing: 'cubic-bezier(.4,0,.2,1)' });
+    if (!reduce && ms) anim(cursor, [from, to], { duration: ms, easing: 'cubic-bezier(.4,0,.2,1)' });
     return wait(ms);
   }
   // where an element is, as % of the desktop (the camera moves both alike)
@@ -808,7 +811,7 @@ export default function popups(root, ctx) {
       if (smear) { const g = w.cloneNode(true); g.className = 'ghost win off ' + [...w.classList].filter((c) => c !== 'win' && c !== 'off').join(' '); g.style.zIndex = 9; desk.insertBefore(g, w); }
       const nx = r.x + (dx * i) / steps, ny = r.y + (dy * i) / steps;
       w.style.left = nx + '%'; w.style.top = ny + '%';
-      cursor.style.left = nx + r.w * 0.4 + '%'; cursor.style.top = ny + 2 + '%';
+      cursor.style.transform = curAt(nx + r.w * 0.4, ny + 2);
       if (smear) await wait(45);
     }
     if (smear) later(() => desk.querySelectorAll('.ghost').forEach((g) => g.remove()), 2600);

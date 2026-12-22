@@ -423,7 +423,9 @@ export function songBits(ctx) {
  * parent and returns set(url), which crossfades to a new cover. */
 css('kk-amb', `
 .kk-amb { position: absolute; inset: -12%; pointer-events: none; z-index: 0; background: #0c0c0e; }
-.kk-amb i { position: absolute; inset: 0; background: center / cover no-repeat; filter: blur(70px) saturate(1.25) brightness(var(--amb-b, .42)); opacity: 0; transition: opacity 1.6s ease; }
+.kk-amb i { position: absolute; left: 0; top: 0; width: 10%; height: 10%; transform: scale(10); transform-origin: 0 0; background: center / cover no-repeat; filter: blur(7px) saturate(1.25) brightness(var(--amb-b, .42)); opacity: 0; transition: opacity 1.6s ease; }
+/* the glow is blurred at a tenth of the size and scaled up: it looks the same and costs about a hundredth of a full-screen blur */
+.kk-amb i:not(.on) { visibility: hidden; transition: opacity 1.6s ease, visibility 0s 1.6s; }
 .kk-amb i.on { opacity: 1; }
 .kk-amb b { position: absolute; inset: 0; background: radial-gradient(ellipse 50% 45% at 50% 46%, rgba(255,255,255,.05), transparent 60%), radial-gradient(ellipse 75% 70% at 50% 50%, transparent 40%, rgba(0,0,0,.62) 100%); }
 `);
