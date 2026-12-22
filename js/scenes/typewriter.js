@@ -694,7 +694,7 @@ export default function typewriter(root, ctx) {
       top = avail * 0.6 - 535 * s;
     } else {
       // in close on the page: the typed line is the star, the machine only its top edge
-      s = Math.min(W / 620, Math.max(22 / FS, (H * 0.74) / 420));
+      s = Math.min((W * 0.86) / PW, Math.max(22 / FS, (H * 0.74) / 420)); // the page and a margin always fit the width, even on a near-square screen
       cx = 500 + (target.x + PW / 2 - 500) * 0.3;
       top = H * 0.6 - 520 * s;
     }
@@ -703,7 +703,7 @@ export default function typewriter(root, ctx) {
     // the camera holds there for a beat and then rises back to the page as the words come up
     if (shot && t < shotUntil && !tall) {
       if (shot === 'wide') { s = Math.min(W / 1500, H / 1050); cx = 520; top = H * 0.52 - 560 * s; }
-      else if (shot === 'keys') { s = Math.min(W / 720, H / 560); cx = target.x * 0.3 + 500; top = H * 0.4 - 560 * s; } // low over the keys, the line being typed at the top of the frame
+      else if (shot === 'keys') { s = Math.min(s, H / 560); top = H * 0.4 - 560 * s; } // same width as the page shot (so nothing is cut), dropped low over the keys // low over the keys, the line being typed at the top of the frame
       else if (shot === 'carriage') { s = Math.min(W / 700, H / 420); cx = 500 + (target.x + PW / 2 - 500) * 0.9 + 260; top = H * 0.55 - 560 * s; }
     }
     // a long sheet grows up past the top: slide down so its header stays on screen,
