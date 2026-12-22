@@ -199,6 +199,7 @@ export default function mashup(root, ctx) {
   const warmTick = (t) => ({ ...t, line: warm.line, p: 0, word: -1, wordP: 0 });
 
   let pending = null; // the scene for the very first line is still loading
+  let gapT = 0;
   return {
     lead: 1300, // ms early to get each line: the next scene opens through the last one first
     meta: 'light',
@@ -220,6 +221,14 @@ export default function mashup(root, ctx) {
       if (pending && !cur) return; // the first scene will pick this line up when it lands
       since++;
       safe(cur?.inst, 'onLine', line, info);
+      // a long instrumental break doesn't sit on one scene: halfway through, cut to the next one, which waits for the voice
+      if (line.isGap && line.duration > 8000) {
+        clearTimeout(gapT);
+        gapT = setTimeout(() => {
+          if (dead || paused || latest !== line || pending || warm) return;
+          pending = switchTo('small').finally(() => { pending = null; since = 0; });
+        }, Math.min(7000, line.duration * 0.45));
+      }
     },
     onWord(w) { said = w.index; if (!pending) safe(cur?.inst, 'onWord', w); },
     onBeat(b) { safe(cur?.inst, 'onBeat', b); },
@@ -232,7 +241,7 @@ export default function mashup(root, ctx) {
     onPause(p) { paused = p; safe(cur?.inst, 'onPause', p); for (const o of leaving) safe(o.inst, 'onPause', p); if (warm) safe(warm.inst, 'onPause', p); },
     onReset() { drop(warm); safe(cur?.inst, 'onReset'); },
     destroy() {
-      dead = true;
+      dead = true; clearTimeout(gapT);
       for (const o of [cur, warm, ...leaving]) if (o) { safe(o.inst, 'destroy'); o.layer.remove(); }
     },
   };

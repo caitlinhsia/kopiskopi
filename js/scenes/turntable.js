@@ -642,7 +642,7 @@ export default function turntable(root, ctx) {
 
   // ---- which piece gets the line ----
   function choose(l) {
-    if (lastWhere && l.text === prevText) return lastWhere; // a repeated line stays where it was
+    if (lastWhere && l.text === prevText && stayed < 1) return lastWhere; // a repeated line stays once, then moves on: a hook sung five times gets five looks
     const n = l.words.length;
     // fast lines can share a piece (up to three), so the cuts don't come every second
     if (lastWhere && prevDur < 2200 && stayed < 2 && !!l.isChorus === !!prevChorus && lastWhere !== 'art') return lastWhere;
