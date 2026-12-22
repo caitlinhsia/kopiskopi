@@ -187,6 +187,15 @@ css('subway', `
 .sc-train .ca .map .ln { position: absolute; left: 30px; right: 30px; top: 66px; height: 6px; border-radius: 3px; background: var(--ln); }
 .sc-train .ca .map .ln i { position: absolute; top: 50%; width: 16px; height: 16px; translate: -50% -50%; border-radius: 50%; background: #fff; box-shadow: 0 0 0 4px var(--ln); }
 .sc-train .ca .map .ln i.at { width: 20px; height: 20px; background: var(--ln); box-shadow: 0 0 0 4px #fff, 0 0 0 7px var(--ln); }
+/* the line map as a shot: the words of the line are the stops, each one lit as it's sung */
+.sc-train .ca .map .lyr { position: absolute; left: 16px; right: 16px; top: 30px; bottom: 6px; display: none; }
+.sc-train .ca .map.on .lyr { display: block; }
+.sc-train .ca .map.on .ln { display: none; }
+.sc-train .ca .map.on .lyr .lw { position: relative; padding-top: 20px; color: #55595f !important; }
+.sc-train .ca .map.on .lyr .lw::before { content: ''; position: absolute; left: 50%; top: 3px; width: 11px; height: 11px; translate: -50% 0; border-radius: 50%; background: #fff; box-shadow: 0 0 0 3px var(--ln); z-index: 1; transition: background .15s, scale .2s; }
+.sc-train .ca .map.on .lyr .lw::after { content: ''; position: absolute; top: 7px; left: -.4em; right: -.4em; height: 4px; background: var(--ln); opacity: .9; }
+.sc-train .ca .map.on .lyr .lw:not(.wait) { color: #1c1e21 !important; }
+.sc-train .ca .map.on .lyr .lw:not(.wait)::before { background: var(--ln); box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--ln); scale: 1.15; }
 .sc-train .ca .map .ln i span { position: absolute; top: 18px; left: 50%; translate: -50% 0; font: 600 10px/1 ${UI}; color: #55595f; white-space: nowrap; }
 
 /* ---------- tunnel ---------- */
@@ -239,7 +248,7 @@ export default function subway(root, ctx) {
   [566, 1014].forEach((x) => { el('div', 'pole', C.w).style.left = x + 'px'; });
   const cled = el('div', 'led', C.w); const cledBox = el('div', null, cled);
   const card = el('div', 'card', C.w); const cardBox = el('div', null, card); const cardSm = el('small', null, card);
-  const map = el('div', 'map', C.w); const mapHd = el('div', 'hd', map); const mapLn = el('div', 'ln', map);
+  const map = el('div', 'map', C.w); const mapHd = el('div', 'hd', map); const mapLn = el('div', 'ln', map); const mapLyr = el('div', 'lyr', map);
 
   // tunnel
   const tun = canvas(T.s);
@@ -261,7 +270,7 @@ export default function subway(root, ctx) {
     tled: { x: 780, y: 230, w: 440, h: 112 }, tdoor: { x: 910, y: 332, w: 180, h: 356 }, tdsign: { x: 780, y: 226, w: 440, h: 462 }, mouth: { x: 1440, y: 240, w: 160, h: 420 },
     wide: { x: 0, y: 60, w: WW, h: 900 },
     cled: { x: 580, y: 122, w: 440, h: 112 }, card: { x: 80, y: 124, w: 450, h: 108 }, refl: { x: 1080, y: 262, w: 440, h: 300 },
-    cdoor: { x: 590, y: 238, w: 420, h: 502 }, cwin: { x: 80, y: 252, w: 460, h: 360 }, cwide: { x: 0, y: 100, w: WW, h: 760 },
+    map: { x: 1070, y: 124, w: 450, h: 108 }, cdoor: { x: 590, y: 238, w: 420, h: 502 }, cwin: { x: 80, y: 252, w: 460, h: 360 }, cwide: { x: 0, y: 100, w: WW, h: 760 },
   };
   let lastShot = { P: null, C: null };
   function place(S, tx, ty, k, ms, ease = 'cubic-bezier(.45,0,.2,1)') {
@@ -615,6 +624,7 @@ export default function subway(root, ctx) {
     if (lastPlace === 'cled') idleCled();
     if (lastPlace === 'card') idleCard();
     if (lastPlace === 'refl') { lyrClear(refl); refl.textContent = ''; }
+    if (lastPlace === 'map') { lyrClear(mapLyr); mapLyr.textContent = ''; map.classList.remove('on'); }
     lastPlace = '';
     lyr = null;
   }
@@ -671,9 +681,15 @@ export default function subway(root, ctx) {
     lastPlace = 'card';
     shoot(C, R.card, { pad: 1.6 });
   }
+  function mapLine(l) {
+    map.classList.add('on'); mapLyr.textContent = '';
+    LY(mapLyr, l, { family: UI, weight: 700, maxSize: 26, minSize: 13, lineHeight: 1.5, gap: 0.5, fill: 0.98, entrance: false, hero: false, mix: false });
+    lastPlace = 'map';
+    shoot(C, R.map, { pad: 1.12 });
+  }
   function reflLine(l) {
     refl.textContent = '';
-    LY(refl, l, { family: UI, weight: 400, maxSize: 58, minSize: 26, entrance: 'blur' });
+    LY(refl, l, { family: UI, weight: 400, maxSize: 84, minSize: 30, fill: 0.9, entrance: 'blur' });
     lastPlace = 'refl';
     shoot(C, R.refl, { pad: 1.5 });
   }
@@ -767,6 +783,7 @@ export default function subway(root, ctx) {
     trainIn(); plN = 3; boardLine(l);
   }
   function carLine(l, first = false) {
+    const prev = lastPlace; // clearPlaces forgets the last shot: keep it, so the next line never repeats it
     if (!first) clearPlaces();
     caN++;
     if (arriving) {
@@ -774,10 +791,9 @@ export default function subway(root, ctx) {
       arriving = false;
       return alight(l);
     }
-    const opts = ['cled', 'card', 'refl'].filter((p) => p !== lastPlace);
-    let p = first ? 'cled' : l.isChorus ? pick(['cled', 'refl']) : pick(opts);
-    if (p === lastPlace) p = opts[0];
-    if (p === 'cled') cledLine(l); else if (p === 'card') cardLine(l); else reflLine(l);
+    const opts = (l.isChorus ? ['cled', 'refl', 'map'] : ['cled', 'card', 'refl', 'map']).filter((p) => p !== prev);
+    const p = first ? 'cled' : pick(opts);
+    if (p === 'cled') cledLine(l); else if (p === 'card') cardLine(l); else if (p === 'map') mapLine(l); else reflLine(l);
     if (caN >= caMax && !l.isChorus) {
       // slowing into the next station: tiles slide in and stop
       arriving = true;
@@ -818,7 +834,7 @@ export default function subway(root, ctx) {
   function reset() {
     clearLater(); seq.cancel();
     Object.entries(STG).forEach(([k, S]) => { S.s.classList.toggle('off', k !== 'pl'); S.s.classList.remove('top'); });
-    view = 'pl'; chorus = false; plN = 0; caN = 0; arriving = false; lastPlace = '';
+    view = 'pl'; chorus = false; plN = 0; caN = 0; arriving = false; clearPlaces();
     tr.classList.add('away'); trainHere = false; tdr.classList.remove('open'); cdr.classList.remove('open', 'st'); winMode = 'city';
     dressStation();
     shoot(P, R.board, { pad: 1.8, ms: 0 });
