@@ -756,6 +756,8 @@ export default function subway(root, ctx) {
       if (l.duration > 2600 && view !== 'tn') {
         chorus = false;
         intoTunnel();
+      } else if (root.clientHeight > root.clientWidth) {
+        // a tall phone can't show a wide shot, only a random slice of it (half a poster): stay on what's in shot
       } else if (view === 'ca') shoot(C, R.cwide, { pad: 1, ms: 1200 });
       else if (view === 'pl') shoot(P, R.wide, { pad: 1, ms: 1200 });
       return;
