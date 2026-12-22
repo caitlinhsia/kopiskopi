@@ -197,6 +197,8 @@ css('popups', `
 .sc-popups .web .sbar b { position: relative; width: 22%; font-weight: 400; box-shadow: inset 1px 1px #808080, inset -1px -1px #fff; }
 .sc-popups .web .sbar b i { position: absolute; left: 2px; top: 2px; bottom: 2px; width: 0; max-width: calc(100% - 4px); background: repeating-linear-gradient(90deg, #000080 0 .5em, transparent .5em .62em); }
 .sc-popups .web .hit a.v { color: #551a8b; }
+.sc-popups .web .pg .lw.hop { color: #00c !important; text-decoration: underline; text-decoration-thickness: .06em; text-underline-offset: .1em; }
+.sc-popups .web .pg .lw.hop.press, .sc-popups .web .pg .lw.hop.v { color: #551a8b !important; }
 .sc-popups .web .hit a.press { color: #e00; }
 .sc-popups .web .res.stale .feat { opacity: .35; }
 /* pages the browser loads */
@@ -1557,7 +1559,7 @@ export default function popups(root, ctx) {
     old?.remove();
     b.res.classList.remove('on');
     b.links = P.links;
-    b.url.textContent = 'http://www.' + P.url;
+    b.url.textContent = b.nextUrl || 'http://www.' + P.url; b.nextUrl = '';
     setTitle(b, P.title);
     // old modems paint a page from the top down
     if (!reduce) anim(pg, [{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0% 0)' }], { duration: 320, easing: 'steps(7)' });
@@ -1568,7 +1570,16 @@ export default function popups(root, ctx) {
     lift(P.lb);
     lyr = lyric(P.lb, l, { family: P.face[0], weight: P.face[1], lineHeight: P.face[2], maxSize: b.view.clientHeight * 0.2, gap: 0.26, fill: 0.96 });
     if (said >= 0) lyr.light(said);
-    // the pointer drifts toward a link, ready for the next line
+    // the wikipedia game: once the line is sung, its strongest word turns into a link, and the next line is reached by clicking it
+    b.hop = null;
+    later(() => {
+      if (b.pg !== pg) return;
+      const ws = [...P.lb.querySelectorAll('.lw')];
+      const w = ws.find((x) => x.classList.contains('hero')) || ws.filter((x) => x.textContent.replace(/\W/g, '').length > 3).sort((x, y) => y.textContent.length - x.textContent.length)[0];
+      if (!w) return;
+      w.classList.add('hop'); b.hop = w;
+      if (!reduce) { const [x, y] = ptAt(w); moveTo(clamp(x + 2, 2, 96), clamp(y + 2, 2, 94), 700); }
+    }, Math.max(600, (l.duration || 2500) * 0.72));
     const nx = pick(P.links);
     if (nx && !reduce) { const [x, y] = ptAt(nx); moveTo(clamp(x + rand(-8, 8), 2, 96), clamp(y - rand(5, 14), 2, 90), 900); }
   }
@@ -1588,14 +1599,16 @@ export default function popups(root, ctx) {
     b.url.textContent = 'http://www.kopisearch.com/';
     setTitle(b, 'kopisearch');
     status(b, 'Document: Done');
-    b.state = 'results'; b.depth = 0; b.maxDepth = Math.round(rand(2, 4)); b.hits = [];
+    b.state = 'results'; b.depth = 0; b.maxDepth = Math.round(rand(4, 7)); b.hits = [];
     webLine(b, l, alive);
     const r = rectOf(b.w);
     moveTo(r.x + r.w * rand(0.4, 0.6), r.y + r.h * rand(0.3, 0.45), 600);
   }
   async function goPage(l, alive, from, sp) {
     const b = br;
+    const word = from?.classList.contains('hop') ? from.textContent.replace(/[^\w']/g, '').toLowerCase() : '';
     if (from?.isConnected) { await clickEl(from, alive, 380 * sp); if (!alive()) return; from.classList.add('v'); }
+    if (word) b.url.textContent = b.nextUrl = `http://www.${pick(['angelfire.com', 'geocities.com', 'tripod.com'])}/${word}.html`;
     loading(b, true);
     cursor.classList.add('wait');
     await wait(120 + 200 * sp);
@@ -1630,8 +1643,7 @@ export default function popups(root, ctx) {
     const sp = clamp(l.duration / 3000, 0.45, 1) * 0.55; // the click and the load fit in the line's first beat, not its first second
     if (fresh || br.depth >= br.maxDepth || br.state === 'home') return goSearch(l, alive, fresh);
     if (br.state === 'results') return goPage(l, alive, visHit(br), sp);
-    if (br.hits.length && l.duration > 2600 && chance(0.3)) return goBack(l, alive, sp);
-    return goPage(l, alive, pick(br.links || []), sp);
+    return goPage(l, alive, br.hop?.isConnected ? br.hop : pick(br.links || []), sp);
   }
 
   function crash() {
@@ -1877,6 +1889,8 @@ export default function popups(root, ctx) {
   function route(l) {
     const n = l.text.length;
     let w;
+    // mid-chain in the browser: the verse keeps clicking through, one page to the next
+    if (!l.isChorus && br?.w.isConnected && br.state !== 'home' && br.depth < br.maxDepth) { monRun = 0; devRun = 0; return 'mon'; }
     if (l.isChorus) w = pick(pagerFits(l) ? ['pager', 'phone', 'mon'] : ['phone', 'mon']);
     else w = pagerFits(l) && chance(0.3) ? 'pager' : chance(0.26) ? 'phone' : 'mon';
     if (w !== 'mon' && w === lastDev && devRun >= 1) w = 'mon'; // the same gadget never takes two lines running
@@ -1971,7 +1985,7 @@ export default function popups(root, ctx) {
     camMon(l);
     if (bsod) { bsod.remove(); bsod = null; }
     // windows come off a shuffled deck: every kind gets its turn before any comes back, never twice running
-    let kind = (l.isChorus ? chorusBag : verseBag)();
+    let kind = !l.isChorus && br?.w.isConnected && br.state !== 'home' && br.depth < br.maxDepth ? 'web' : (l.isChorus ? chorusBag : verseBag)();
     lastApp = kind;
     // now and then, a little housekeeping first: a new wallpaper, or a file dragged to the bin
     if (kind === 'web') return browse(l, alive);
