@@ -15,6 +15,7 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 const COND = "'Barlow Condensed', 'Oswald', sans-serif";
 const UI = "'Inter', system-ui, sans-serif";
 const SERIF = "'Newsreader', Georgia, serif";
+const GROT = "'Inter Tight', 'Inter', sans-serif";
 const NET = 'K24';
 const KICKERS = ['DEVELOPING STORY', 'JUST IN', 'BREAKING', 'LIVE COVERAGE', 'EXCLUSIVE'];
 const PLACES = ['City Centre'];
@@ -25,22 +26,22 @@ css('ticker', `
 .sc-tv .wd > * { position: absolute; }
 .sc-tv .kk-lyric { display: flex; flex-wrap: wrap; align-content: center; justify-content: flex-start; text-align: left; }
 /* the room */
-.sc-tv .wall { left: 0; top: 0; width: ${WW}px; height: 1060px; background: linear-gradient(#141418, #1c1c21 60%, #18181c); }
+.sc-tv .wall { left: 0; top: 0; width: ${WW}px; height: 1060px; background: radial-gradient(120% 80% at 50% 50%, transparent 40%, rgba(0,0,0,.55)), repeating-linear-gradient(90deg, rgba(255,255,255,.012) 0 2px, transparent 2px 9px), linear-gradient(#17171b, #1e1e23 60%, #19191d); }
 .sc-tv .glow { left: 0; top: 0; width: ${WW}px; height: 1060px; background: radial-gradient(46% 40% at 50% 47%, var(--gl, #3a5bd0), transparent 72%); opacity: .34; transition: background .6s; }
 .sc-tv .lamp { left: 1400px; top: 640px; width: 520px; height: 520px; translate: -50% -50%; background: radial-gradient(closest-side, rgba(255,196,120,.22), transparent); }
 .sc-tv .shade, .sc-tv .stem, .sc-tv .books { display: none; } /* the lamp is off-shot: only its light on the wall */
 .sc-tv .shade { left: 1360px; top: 790px; width: 84px; height: 70px; border-radius: 8px 8px 2px 2px; clip-path: polygon(14% 0, 86% 0, 100% 100%, 0 100%); background: linear-gradient(#f7dcae, #d9b17a); box-shadow: 0 0 40px rgba(255,200,130,.5); }
 .sc-tv .stem { left: 1398px; top: 860px; width: 8px; height: 90px; background: linear-gradient(90deg, #5a4a36, #a88d65, #5a4a36); }
-.sc-tv .floor { left: 0; top: 1060px; width: ${WW}px; height: 740px; background: linear-gradient(#26211c, #15120f); }
-.sc-tv .cons { left: 180px; top: 950px; width: 1240px; height: 120px; border-radius: 6px; background: linear-gradient(#3b3129, #2a221c 50%, #1d1814); box-shadow: inset 0 2px 0 rgba(255,255,255,.08), 0 20px 30px rgba(0,0,0,.5); }
+.sc-tv .floor { left: 0; top: 1060px; width: ${WW}px; height: 740px; background: radial-gradient(40% 30% at 50% 0, color-mix(in srgb, var(--gl, #3a5bd0) 22%, transparent), transparent 80%), repeating-linear-gradient(90deg, rgba(0,0,0,.18) 0 2px, transparent 2px 160px), linear-gradient(#2a241e, #120f0c); }
+.sc-tv .cons { left: 180px; top: 950px; width: 1240px; height: 120px; border-radius: 4px; background: linear-gradient(color-mix(in srgb, var(--gl, #3a5bd0) 18%, #3b3129) 0 3px, #34302a 3px, #241f1a 50%, #17130f); box-shadow: inset 0 2px 0 rgba(255,255,255,.08), 0 20px 30px rgba(0,0,0,.5); }
 .sc-tv .cons::before { content: ''; position: absolute; left: 20px; right: 20px; top: 34px; height: 2px; background: rgba(0,0,0,.35); box-shadow: 0 50px 0 rgba(0,0,0,.35); }
 .sc-tv .books { left: 300px; top: 900px; width: 120px; height: 50px; background: linear-gradient(90deg, #6e2d2a 0 22%, #c9b48a 22% 40%, #2d4a5e 40% 64%, #8a7a5a 64% 82%, #3c3c3c 82%); border-radius: 2px; }
-.sc-tv .sofa { left: -60px; top: 1210px; width: 1720px; height: 600px; border-radius: 90px 90px 0 0; background: linear-gradient(#2a2c31, #141518); box-shadow: inset 0 10px 20px rgba(255,255,255,.04); }
+.sc-tv .sofa { left: -60px; top: 1210px; width: 1720px; height: 600px; border-radius: 90px 90px 0 0; background: radial-gradient(50% 20% at 50% 0, color-mix(in srgb, var(--gl, #3a5bd0) 30%, transparent), transparent), linear-gradient(#26282d, #111215); box-shadow: inset 0 6px 14px rgba(255,255,255,.05); filter: blur(5px); }
 /* the TV */
 .sc-tv .tv { left: ${SX - 18}px; top: ${SY - 18}px; width: ${SW + 36}px; height: ${SH + 36}px; border-radius: 8px; background: linear-gradient(#202125, #0c0c0e 40%, #08080a); box-shadow: inset 0 1px 0 rgba(255,255,255,.14), inset 0 0 0 1px #2c2d31, 0 0 0 1px #050506, 0 30px 60px rgba(0,0,0,.6), 0 0 120px color-mix(in srgb, var(--gl, #3a5bd0) 25%, transparent); }
 .sc-tv .stand { left: ${SX + SW / 2 - 110}px; top: ${SY + SH + 18}px; width: 220px; height: 22px; border-radius: 0 0 6px 6px; background: linear-gradient(#2a2b2f, #111); }
 .sc-tv .scr { left: ${SX}px; top: ${SY}px; width: ${SW}px; height: ${SH}px; overflow: hidden; background: #000; }
-.sc-tv .glass { left: ${SX}px; top: ${SY}px; width: ${SW}px; height: ${SH}px; pointer-events: none; background: linear-gradient(115deg, rgba(255,255,255,.06), rgba(255,255,255,.02) 22%, transparent 34%), radial-gradient(120% 90% at 50% 50%, transparent 70%, rgba(0,0,0,.22)); box-shadow: inset 0 0 0 1px rgba(0,0,0,.6); z-index: 2; }
+.sc-tv .glass { left: ${SX}px; top: ${SY}px; width: ${SW}px; height: ${SH}px; pointer-events: none; background: radial-gradient(18% 22% at 86% 70%, rgba(255,200,140,.08), transparent 70%), linear-gradient(115deg, rgba(255,255,255,.05), rgba(255,255,255,.015) 22%, transparent 34%), radial-gradient(120% 90% at 50% 50%, transparent 70%, rgba(0,0,0,.25)); box-shadow: inset 0 0 0 1px rgba(0,0,0,.6); z-index: 2; }
 /* ---- the broadcast ---- */
 .sc-tv .scr > * { position: absolute; }
 .sc-tv .seg { inset: 0; visibility: hidden; }
@@ -57,11 +58,14 @@ css('ticker', `
 @keyframes tv-kb { from { transform: scale(1.02) translate(0, 0); } to { transform: scale(1.16) translate(-3%, 2%); } }
 .sc-tv .field::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 55%, rgba(0,0,0,.55)); }
 .sc-tv .field .loc { position: absolute; left: 50px; top: 92px; font: 700 18px/1 ${COND}; letter-spacing: .12em; text-transform: uppercase; color: #fff; background: rgba(0,0,0,.55); padding: 7px 10px; z-index: 1; }
-.sc-tv .fs { background: linear-gradient(120deg, #0b1020, color-mix(in srgb, var(--ac) 40%, #0b1020)); }
-.sc-tv .fs.red { background: linear-gradient(120deg, #3a0508, #b0121c); }
+.sc-tv .fs { background: radial-gradient(90% 120% at 15% 10%, rgba(255,255,255,.07), transparent 60%), linear-gradient(120deg, #0b0f1a, color-mix(in srgb, var(--ac) 22%, #10141f)); }
+.sc-tv .fs::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, transparent 40%, rgba(255,255,255,.06) 50%, transparent 60%) -100% 0 / 200% 100% no-repeat; animation: tv-sweep 6s ease-in-out infinite; }
+@keyframes tv-sweep { 0%, 60% { background-position: 120% 0; } 100% { background-position: -100% 0; } }
+.sc-tv .fs .im { animation: tv-kb 20s ease-in-out infinite alternate; }
+.sc-tv .fs.red { background: linear-gradient(120deg, #0d0e12, #1d1f26 70%, #2a1014); box-shadow: inset 0 -6px 0 #c3121c; }
 .sc-tv .fs .im { position: absolute; right: 0; top: 0; bottom: 0; width: 360px; background: #222 center / cover; clip-path: polygon(18% 0, 100% 0, 100% 100%, 0 100%); }
 .sc-tv .fs .kick { position: absolute; left: 60px; top: 92px; font: 700 20px/1 ${COND}; letter-spacing: .18em; color: #fff; background: #d0121e; padding: 7px 12px; }
-.sc-tv .fs.red .kick { background: #fff; color: #b0121c; }
+.sc-tv .fs.red .kick { background: #c3121c; color: #fff; }
 .sc-tv .fs .hl { position: absolute; left: 60px; top: 140px; width: 700px; height: 330px; color: #fff; }
 .sc-tv .qt { background: linear-gradient(#f4f1ea, #e4ded2); }
 .sc-tv .qt .ph { position: absolute; left: 70px; top: 120px; width: 220px; height: 220px; border-radius: 50%; background: #333 center / cover; box-shadow: 0 0 0 8px #fff, 0 10px 30px rgba(0,0,0,.2); }
@@ -71,13 +75,13 @@ css('ticker', `
 .sc-tv .qt .hd { display: none; position: absolute; left: 70px; top: 54px; font: 700 18px/1 ${COND}; letter-spacing: .18em; color: #b0121c; }
 .sc-tv .post { background: linear-gradient(130deg, #0c1222, #1b2440); }
 .sc-tv .post .hd { position: absolute; left: 60px; top: 92px; font: 700 20px/1 ${COND}; letter-spacing: .18em; color: #8fb1ff; }
-.sc-tv .post .card { position: absolute; left: 60px; top: 136px; width: 720px; height: 340px; border-radius: 18px; background: #fff; box-shadow: 0 20px 50px rgba(0,0,0,.45); }
+.sc-tv .post .card { position: absolute; left: 60px; top: 136px; width: 720px; height: 340px; border-radius: 6px; background: linear-gradient(160deg, rgba(255,255,255,.10), rgba(255,255,255,.03) 50%), rgba(10,14,24,.72); box-shadow: inset 0 1px 0 rgba(255,255,255,.16), inset 4px 0 0 var(--ac), 0 24px 60px rgba(0,0,0,.5); }
 .sc-tv .post .av { position: absolute; left: 26px; top: 24px; width: 54px; height: 54px; border-radius: 50%; background: #444 center / cover; }
-.sc-tv .post .nm { position: absolute; left: 94px; top: 30px; font: 700 20px/1.2 ${UI}; color: #0f1419; }
-.sc-tv .post .nm span { display: block; font-weight: 400; font-size: 16px; color: #536471; }
-.sc-tv .post .tx { position: absolute; left: 26px; top: 96px; width: 668px; height: 190px; color: #0f1419; }
-.sc-tv .post .mt { position: absolute; left: 26px; bottom: 20px; font: 500 15px/1 ${UI}; color: #536471; display: flex; gap: 26px; }
-.sc-tv .post .side { position: absolute; right: 60px; top: 136px; width: 220px; height: 340px; border-radius: 18px; background: #222 center / cover; box-shadow: 0 20px 50px rgba(0,0,0,.45); }
+.sc-tv .post .nm { position: absolute; left: 94px; top: 28px; font: 700 22px/1.1 ${COND}; letter-spacing: .06em; text-transform: uppercase; color: #fff; }
+.sc-tv .post .nm span { display: block; font: 500 15px/1.4 ${UI}; letter-spacing: 0; text-transform: none; color: rgba(255,255,255,.55); }
+.sc-tv .post .tx { position: absolute; left: 26px; top: 96px; width: 668px; height: 190px; color: #f4f6fa; }
+.sc-tv .post .mt { position: absolute; left: 26px; bottom: 20px; font: 600 14px/1 ${COND}; letter-spacing: .14em; color: rgba(255,255,255,.5); display: flex; gap: 26px; }
+.sc-tv .post .side { position: absolute; right: 60px; top: 136px; width: 220px; height: 340px; border-radius: 6px; background: #222 center / cover; box-shadow: 0 24px 60px rgba(0,0,0,.5); }
 .sc-tv .slate { background: radial-gradient(70% 80% at 50% 50%, color-mix(in srgb, var(--ac) 45%, #0a0f1f), #04060c); display: grid; place-content: center; text-align: center; color: #fff; }
 .sc-tv .slate b { font: 700 22px/1 ${COND}; letter-spacing: .3em; color: rgba(255,255,255,.7); }
 .sc-tv .slate span { display: block; margin-top: 14px; font: 800 64px/1 ${COND}; text-transform: uppercase; letter-spacing: .02em; }
@@ -89,9 +93,9 @@ css('ticker', `
 .sc-tv .l3 .mn { position: relative; height: 116px; background: linear-gradient(#ffffff, #eceff3); padding: 8px 22px; box-shadow: 0 8px 20px rgba(0,0,0,.3); }
 .sc-tv .l3 .mn > div { position: absolute; inset: 8px 22px; color: #0d1220; }
 .sc-tv .l3 .sb { height: 34px; background: #0d1220; color: #fff; font: 600 17px/34px ${UI}; padding: 0 22px; white-space: nowrap; overflow: hidden; }
-.sc-tv .l3.red .mn { background: linear-gradient(#c3121c, #8e0d15); }
+.sc-tv .l3.red .mn { background: linear-gradient(160deg, #24262e, #111217); box-shadow: inset 0 -5px 0 #c3121c, 0 8px 20px rgba(0,0,0,.35); }
 .sc-tv .l3.red .mn > div { color: #fff; }
-.sc-tv .l3.red .tab { background: #fff; color: #b0121c; }
+.sc-tv .l3.red .tab { background: #c3121c; color: #fff; }
 /* always on: bug, clock, crawl */
 .sc-tv .bug { left: 40px; top: 32px; display: flex; gap: 8px; align-items: center; z-index: 4; }
 .sc-tv .bug b { font: 800 26px/1 ${COND}; color: #fff; background: linear-gradient(#e2202b, #a50f18); padding: 6px 10px 5px; letter-spacing: .04em; }
@@ -105,7 +109,7 @@ css('ticker', `
 .sc-tv .crawl .tm { position: absolute; right: 0; top: 0; bottom: 0; width: 92px; background: #1a2033; color: #fff; font: 700 20px/40px ${COND}; text-align: center; }
 /* the wipe between segments */
 .sc-tv .wipe { left: -40%; top: -10%; width: 40%; height: 120%; z-index: 5; pointer-events: none; visibility: hidden; background: linear-gradient(90deg, transparent, var(--ac) 20%, #d0121e 60%, #0b0f1a 85%, transparent); transform: skewX(-18deg); }
-.sc-tv .sting { inset: 0; z-index: 6; visibility: hidden; background: #b0121c; display: grid; place-content: center; text-align: center; color: #fff; }
+.sc-tv .sting { inset: 0; z-index: 6; visibility: hidden; background: radial-gradient(80% 90% at 50% 40%, #23252d, #0b0c10); box-shadow: inset 0 -10px 0 #c3121c, inset 0 10px 0 #c3121c; display: grid; place-content: center; text-align: center; color: #fff; }
 .sc-tv .sting b { font: 800 120px/0.9 ${COND}; letter-spacing: .02em; }
 .sc-tv .sting span { font: 700 26px/1 ${COND}; letter-spacing: .4em; margin-top: 12px; }
 /* ---- a tall screen: the broadcast's vertical cut. The camera fills the phone with a slice of the TV and
@@ -134,7 +138,7 @@ css('ticker', `
 
 export default function ticker(root, ctx) {
   root.classList.add('sc-tv');
-  useFonts('Barlow+Condensed:wght@600;700;800', 'Inter:wght@400;500;600;700', 'Newsreader:ital,opsz,wght@1,6..72,500;1,6..72,600');
+  useFonts('Inter+Tight:wght@600;700;800', 'Barlow+Condensed:wght@600;700;800', 'Inter:wght@400;500;600;700', 'Newsreader:ital,opsz,wght@1,6..72,500;1,6..72,600');
   const wd = el('div', 'wd', root);
   el('div', 'wall', wd);
   const glow = el('div', 'glow', wd);
@@ -255,11 +259,28 @@ export default function ticker(root, ctx) {
     };
     lastSeg = seg; seg = s;
     if (!wipeIt || reduce.matches) return go();
-    wipe.style.visibility = 'visible';
-    const a = wipe.animate([{ transform: 'translateX(0) skewX(-18deg)' }, { transform: `translateX(${SW * 1.4 + 500}px) skewX(-18deg)` }], { duration: 620, easing: 'cubic-bezier(.6,0,.35,1)' });
-    later(go, 250);
-    a.finished.then(() => { wipe.style.visibility = 'hidden'; }, () => {});
+    // a different broadcast move each time, never the same one twice running
+    let k = randi(0, 3); if (k === lastMove) k = (k + 1) % 4; lastMove = k;
+    const inc = SEG[s], out = SEG[lastSeg];
+    if (k === 0) { // the channel's wipe
+      wipe.style.visibility = 'visible';
+      const a = wipe.animate([{ transform: 'translateX(0) skewX(-18deg)' }, { transform: `translateX(${SW * 1.4 + 500}px) skewX(-18deg)` }], { duration: 620, easing: 'cubic-bezier(.6,0,.35,1)' });
+      later(go, 250);
+      a.finished.then(() => { wipe.style.visibility = 'hidden'; }, () => {});
+    } else if (k === 1) { // a hard cut on the beat, with a one-frame flash
+      go();
+      scr.animate([{ filter: 'brightness(1.6)' }, { filter: 'brightness(1)' }], { duration: 160, easing: 'ease-out' });
+    } else if (k === 2) { // push in: the new story grows out of the middle of the screen
+      go();
+      inc?.animate([{ transform: 'scale(.55)', opacity: 0, borderRadius: '10px' }, { transform: 'scale(1)', opacity: 1, borderRadius: '0' }], { duration: 640, easing: 'cubic-bezier(.2,.8,.2,1)' });
+      if (out && out !== inc) { out.classList.add('on'); out.animate([{ transform: 'scale(1)', filter: 'brightness(1)' }, { transform: 'scale(1.12)', filter: 'brightness(.4)' }], { duration: 640, easing: 'cubic-bezier(.4,0,.2,1)' }).finished.then(() => { if (seg !== lastSeg) out.classList.remove('on'); }, () => {}); inc.style.zIndex = 1; later(() => { inc.style.zIndex = ''; }, 660); }
+    } else { // slide: the new story pushes the old one off to the left
+      go();
+      if (out && out !== inc) { out.classList.add('on'); out.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-100%)' }], { duration: 560, easing: 'cubic-bezier(.65,0,.25,1)' }).finished.then(() => { if (seg !== lastSeg) out.classList.remove('on'); }, () => {}); }
+      inc?.animate([{ transform: 'translateX(100%)' }, { transform: 'translateX(0)' }], { duration: 560, easing: 'cubic-bezier(.65,0,.25,1)' });
+    }
   }
+  let lastMove = -1;
   const LY = (box, l, o = {}) => (lyr = lyric(box, l, { cap: 120, minSize: 22, gap: 0.24, fill: 0.97, ...o }));
   const clearAll = () => { [l3Box, fsHl, qtTx, pTx].forEach((b) => { b.textContent = ''; b.classList.remove('kk-lyric'); b.removeAttribute('style'); }); lyr = null; };
 
@@ -272,7 +293,7 @@ export default function ticker(root, ctx) {
       let place = '';
       if (s === 'field') { place = pick(songPlaces(ctx, PLACES, 'stop').slice(0, 5)); fieldFt.style.backgroundImage = bg(art(randi(1, 4))); fieldLoc.textContent = 'LIVE · ' + place; }
       l3Sb.textContent = s === 'field' ? `${place} · ${who()} · live` : `${who()} · ${ctx.track?.name || ''}`;
-      LY(l3Box, l, { family: COND, weight: 700, upper: true, lineHeight: 1.0, maxSize: 52, entrance: fresh ? 'rise' : 'slide', mix: false });
+      LY(l3Box, l, l.isChorus ? { family: COND, weight: 700, upper: true, lineHeight: 1.0, maxSize: 54, entrance: fresh ? 'rise' : 'slide', mix: false } : { family: GROT, weight: 600, lineHeight: 1.05, maxSize: 48, entrance: fresh ? 'rise' : 'slide', mix: false });
       l3.classList.add('on');
     };
     if (fresh) cut(s, dress); else dress();
@@ -284,7 +305,8 @@ export default function ticker(root, ctx) {
       fs.classList.toggle('red', !!l.isChorus);
       fsIm.style.backgroundImage = [bg(art(randi(0, 4))), bg(art(0))].filter(Boolean).join(', '); // the cover underneath, so a photo that fails to load never leaves a grey block
       fsKick.textContent = l.isChorus ? 'BREAKING NEWS' : pick(KICKERS);
-      LY(fsHl, l, { family: COND, weight: 800, upper: true, lineHeight: 0.98, maxSize: 96, entrance: 'rise', mix: false });
+      // verse: a sharp grotesk in sentence case; the chorus: tall condensed caps, the only shouting the channel does
+      LY(fsHl, l, l.isChorus ? { family: COND, weight: 800, upper: true, lineHeight: 0.98, maxSize: 104, entrance: 'rise', mix: false } : { family: GROT, weight: 700, lineHeight: 1.02, maxSize: 88, entrance: 'rise', mix: false });
     });
     aim('fs');
   }
@@ -307,12 +329,13 @@ export default function ticker(root, ctx) {
       pNm.innerHTML = '';
       pNm.append(h.replace('@', '').replace(/[._]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()));
       el('span', null, pNm, h + ' · 2m');
-      pMt.innerHTML = `<span>↩ ${randi(10, 90)}</span><span>↻ ${randi(40, 900)}</span><span>♥ ${randi(1, 9)}.${randi(0, 9)}K</span>`;
+      pMt.innerHTML = `<span>${randi(1, 9)}.${randi(0, 9)}K LIKES</span><span>${randi(40, 900)} SHARES</span><span>VIA SOCIAL</span>`;
       pSide.style.backgroundImage = bg(art(randi(0, 5)));
       LY(pTx, l, { family: UI, weight: 500, lineHeight: 1.22, maxSize: 52, entrance: 'rise', mix: false });
     });
     aim('post');
   }
+  let stungFor = '';
   function stinger(then) {
     if (reduce.matches) return then();
     sting.style.visibility = 'visible';
@@ -336,7 +359,8 @@ export default function ticker(root, ctx) {
     if (l.isChorus) {
       const first = !chorusOn; chorusOn = true;
       const go = () => (chance(0.55) || seg !== 'fs' ? fullscreen(l) : lowerThird(l, 'field'));
-      return first ? stinger(() => fullscreen(l)) : go();
+      const id = ctx.track?.name || ''; const once = first && stungFor !== id; if (once) stungFor = id;
+      return once ? stinger(() => fullscreen(l)) : first ? fullscreen(l) : go();
     }
     chorusOn = false;
     // a segment sometimes holds for another line, then the next story
