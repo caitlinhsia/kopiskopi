@@ -82,11 +82,13 @@ const chunks = (t, n = 3) => { const w = t.split(/\s+/).filter(Boolean); const o
 
 css('popups', `
 .sc-popups .mon { position: relative; width: var(--mw); aspect-ratio: var(--ma, 1.3); padding: 4% 4.5% 7%; border-radius: calc(var(--mw) * .035) calc(var(--mw) * .035) calc(var(--mw) * .05) calc(var(--mw) * .05);
-  background: linear-gradient(#e7e1d2, #cfc7b4); box-shadow: inset 0 2px 0 #fffaf0, inset 0 -4px 0 rgba(0,0,0,.12), 0 calc(var(--mw) * .015) 0 #a69e8b, 0 calc(var(--mw) * .06) calc(var(--mw) * .08) rgba(0,0,0,.6); transform: rotateX(4deg); }
+  background: linear-gradient(#e7e1d2, #cfc7b4); box-shadow: inset 0 2px 0 #fffaf0, inset 0 -4px 0 rgba(0,0,0,.12), 0 calc(var(--mw) * .015) 0 #a69e8b, 0 calc(var(--mw) * .06) calc(var(--mw) * .08) rgba(0,0,0,.6); transform: none; transform-style: flat; } /* square on, not tilted in 3D: a 4° tilt was barely visible but made every frame draw the whole screen in perspective */
 .sc-popups .mon::after { content: ''; position: absolute; left: 50%; bottom: 2.4%; width: 8%; height: 1.6%; translate: -50% 0; border-radius: 99px; background: linear-gradient(#bdb5a2, #e4ddcd); box-shadow: inset 0 1px 1px rgba(0,0,0,.25); }
 .sc-popups .pled { position: absolute; right: 8%; bottom: 3%; width: 1.2%; aspect-ratio: 1; border-radius: 50%; background: #39ff5a; box-shadow: 0 0 6px #39ff5a; }
 .sc-popups .crt { position: relative; height: 100%; border-radius: calc(var(--mw) * .025) / calc(var(--mw) * .035); padding: 1.6%; background: #1d1b17; box-shadow: inset 0 0 0 2px #7d7564, inset 0 4px 10px #000; }
 .sc-popups .desk { position: relative; height: 100%; border-radius: calc(var(--mw) * .018) / calc(var(--mw) * .026); overflow: hidden; background: #0f7f7f; color: #000; font-family: ${UI}; --u: calc(var(--mw) * .0155); } /* the computer's own text is black, never the room's cream */
+/* a 1999 screen has no soft focus: words and messages arrive sharp, which also saves redrawing a blur on every word */
+.sc-popups .kk-lyric .lw, .sc-popups .kk-lyric .lw.wait { filter: none !important; }
 .sc-popups .desk::after { content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
   background: linear-gradient(118deg, transparent 8%, rgba(255,255,255,.07) 14%, rgba(255,255,255,.02) 26%, transparent 30%), radial-gradient(ellipse at 30% 18%, rgba(255,255,255,.1), transparent 42%),
     radial-gradient(130% 120% at 50% 50%, transparent 62%, rgba(0,0,0,.42)), repeating-linear-gradient(0deg, rgba(0,0,0,.07) 0 1px, transparent 1px 2.5px);
@@ -1755,7 +1757,7 @@ export default function popups(root, ctx) {
       if (!reduce) {
         rig.style.rotate = rand(-6, 1).toFixed(1) + 'deg';
         rig.style.scale = (l.isChorus ? rand(1.02, 1.05) : rand(0.98, 1.01)).toFixed(3);
-        anim(m, [{ opacity: 0, filter: 'blur(3px)', transform: 'translateY(40%)' }, { opacity: 1, filter: 'blur(0)', transform: 'none' }], { duration: incoming ? 380 : 160, easing: 'cubic-bezier(.2,.8,.2,1)' });
+        anim(m, [{ opacity: 0, transform: 'translateY(40%)' }, { opacity: 1, transform: 'none' }], { duration: incoming ? 380 : 160, easing: 'cubic-bezier(.2,.8,.2,1)' });
       }
       if (incoming) {
         el('span', 'who', m, who + ':');
@@ -1859,7 +1861,7 @@ export default function popups(root, ctx) {
       prows.textContent = '';
       el('div', 'code', prows, pick(CODES) + ' ' + pick(CODES));
       lead = Math.min(1100, l.duration * 0.3);
-    } else if (!reduce) anim(prows, [{ opacity: 0, filter: 'blur(4px)', transform: `translateX(${pick([-6, 6])}%)` }, { opacity: 1, filter: 'blur(0)', transform: 'none' }], { duration: 260, easing: 'steps(5)' });
+    } else if (!reduce) anim(prows, [{ opacity: 0, transform: `translateX(${pick([-6, 6])}%)` }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'steps(5)' });
     // the pager fills in as the words are sung: the page holding the latest word, up to that word
     const flat = rows.join(' ');
     const ends = []; { const re = /\S+/g; let m; while ((m = re.exec(flat))) ends.push(m.index + m[0].length); }
