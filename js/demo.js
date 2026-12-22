@@ -19,12 +19,20 @@ const norm = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '');
 const loaded = new Map();
 
 export async function coverFor(song) {
-  const q = new URLSearchParams({ term: `${song.artists} ${song.name}`, entity: 'song', limit: '8' });
+  // the store search chokes on a '?' in the term ("oh yeah?"), so punctuation goes
+  const q = new URLSearchParams({ term: `${song.artists} ${song.name}`.replace(/[?!#&]/g, ' '), entity: 'song', limit: '15' });
   const res = await fetch(`https://itunes.apple.com/search?${q}`);
   if (!res.ok) return null;
   const { results = [] } = await res.json();
-  const hit = results.find((r) => norm(r.artistName).includes(norm(song.artists)) && norm(r.trackName) === norm(song.name)) || results.find((r) => norm(r.artistName).includes(norm(song.artists)));
-  return hit && { artUrl: hit.artworkUrl100.replace(/\/\d+x\d+bb\./, '/600x600bb.'), album: hit.collectionName };
+  // the title without its "(feat. …)", by the artist, on the album the playlist names: a soundtrack or another
+  // record by the same artist (Tyler's Grinch songs) never stands in for the song's own cover
+  const bare = (t) => norm(t.replace(/\s*[([](feat|with|ft)\.?[^)\]]*[)\]]/gi, ''));
+  const by = results.filter((r) => norm(r.artistName) === norm(song.artists));
+  let mine = by.filter((r) => bare(r.trackName) === bare(song.name));
+  // the title isn't listed (a single's own page): another song off the same album has the same cover
+  if (!mine.length) mine = by.filter((r) => norm(r.collectionName) === norm(song.album));
+  const hit = mine.find((r) => norm(r.collectionName) === norm(song.album)) || mine.find((r) => norm(r.collectionName).startsWith(norm(song.album))) || mine.find((r) => !/soundtrack|motion picture/i.test(r.collectionName)) || mine[0];
+  return hit && { artUrl: hit.artworkUrl100.replace(/\/\d+x\d+bb\./, '/600x600bb.'), album: hit.collectionName, artistId: hit.artistId };
 }
 
 /**
@@ -40,7 +48,7 @@ export function loadSong(i) {
       const [cover, lyrics] = await Promise.all([coverFor(song).catch(() => null), findLyrics(track).catch(() => null)]);
       if (!lyrics || lyrics.kind !== 'synced' || !lyrics.lines.some((l) => l.text)) return null;
       // the playlist's own album name wins: the store search sometimes matches a different release
-      if (cover) Object.assign(track, { artUrl: cover.artUrl, album: track.album || cover.album });
+      if (cover) Object.assign(track, { artUrl: cover.artUrl, album: track.album || cover.album, itunesArtistId: cover.artistId });
       // the song ends a beat after its last line if the database's length runs short
       const last = lyrics.lines[lyrics.lines.length - 1].time;
       track.durationMs = Math.max(track.durationMs, last + 6000);

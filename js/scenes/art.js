@@ -13,26 +13,50 @@ import { pick, chance, rand } from './lib.js';
 const norm = (s) => (s || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
 const byArtist = new Map();
 
+const BAD_ALBUM = /soundtrack|original (motion picture|cast|score)|music from|karaoke|tribute|lullaby|piano versions/i;
+const bare = (t) => norm((t || '').replace(/\s*[([](feat|with|ft)\.?[^)\]]*[)\]]/gi, ''));
+
+/**
+ * The store's id for the track's artist. Two artists can share a name (the guitarist Steve Lacy and the
+ * jazz saxophonist), so it's found through the song itself: the hit whose title matches is by the right one.
+ */
+async function artistIdFor(track, artist) {
+  if (track.itunesArtistId) return track.itunesArtistId;
+  const q = new URLSearchParams({ term: `${artist} ${track.name || ''}`.replace(/[?!#&]/g, ' '), entity: 'song', limit: '15' });
+  const r = await fetch(`https://itunes.apple.com/search?${q}`);
+  if (!r.ok) return null;
+  const { results = [] } = await r.json();
+  // "Tyler, The Creator" has a comma in it, so the full artists string is matched from its start, not split
+  const all = norm(track.artists);
+  const byName = results.filter((x) => norm(x.artistName) === norm(artist) || (norm(x.artistName).length > 3 && all.startsWith(norm(x.artistName))));
+  const hit = byName.find((x) => bare(x.trackName) === bare(track.name)) || byName.find((x) => track.album && norm(x.collectionName) === norm(track.album));
+  return hit?.artistId || null;
+}
+
 /** Other album covers by the track's main artist, 600px, the track's own first. */
 export function coversFor(track) {
   if (!track) return Promise.resolve([]);
   const own = track.artUrl ? [track.artUrl] : [];
   const artist = (track.artists || '').split(/,|&| feat\.? | x /i)[0].trim();
   if (!artist) return Promise.resolve(own);
-  if (!byArtist.has(artist)) {
-    const q = new URLSearchParams({ term: artist, entity: 'album', limit: '25' });
-    byArtist.set(artist, fetch(`https://itunes.apple.com/search?${q}`)
-      .then((r) => (r.ok ? r.json() : { results: [] }))
-      .then(({ results = [] }) => results
-        .filter((r) => r.artworkUrl100 && (r.trackCount || 0) >= 4
-          // the artist's own records only: no soundtracks, cast albums or compilations
-          && norm(r.artistName) === norm(artist)
-          && !/various artists/i.test(r.collectionArtistName || '')
-          && !/soundtrack|original (motion picture|cast|score)|music from|karaoke|tribute|lullaby|piano versions/i.test(r.collectionName || ''))
-        .map((r) => r.artworkUrl100.replace(/\/\d+x\d+bb\./, '/600x600bb.')))
+  const key = artist + '|' + (track.itunesArtistId || track.name || '');
+  if (!byArtist.has(key)) {
+    byArtist.set(key, artistIdFor(track, artist)
+      .then((id) => {
+        // no sure match: only the song's own cover, never a stranger's records
+        if (!id) return [];
+        const q = new URLSearchParams({ id: String(id), entity: 'album', limit: '40' });
+        return fetch(`https://itunes.apple.com/lookup?${q}`)
+          .then((r) => (r.ok ? r.json() : { results: [] }))
+          .then(({ results = [] }) => results
+            .filter((r) => r.wrapperType === 'collection' && r.artistId === id && r.artworkUrl100 && (r.trackCount || 0) >= 4
+              // the artist's own records only: no soundtracks, cast albums or compilations
+              && !/various artists/i.test(r.collectionArtistName || '') && !BAD_ALBUM.test(r.collectionName || ''))
+            .map((r) => r.artworkUrl100.replace(/\/\d+x\d+bb\./, '/600x600bb.')));
+      })
       .catch(() => []));
   }
-  return byArtist.get(artist).then((list) => {
+  return byArtist.get(key).then((list) => {
     const seen = new Set(own.map((u) => u.replace(/\/\d+x\d+bb\./, '/')));
     const rest = list.filter((u) => { const k = u.replace(/\/\d+x\d+bb\./, '/'); if (seen.has(k)) return false; seen.add(k); return true; });
     return [...own, ...rest.slice(0, 8)];
