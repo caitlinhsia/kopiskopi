@@ -136,6 +136,7 @@ css('popups', `
 .sc-popups .meter i { display: block; height: 100%; width: 0; background: repeating-linear-gradient(90deg, #000080 0 calc(var(--u) * .8), transparent calc(var(--u) * .8) calc(var(--u) * 1)); }
 .sc-popups .input { margin: 0 4% 3%; padding: .3em .4em; background: #fff; font: 400 var(--u) / 1.2 ${UI}; box-shadow: inset 1px 1px #808080, inset 2px 2px #000, inset -1px -1px #fff; }
 .sc-popups .ghost { position: absolute; z-index: 9; pointer-events: none; }
+.sc-popups .win.off .kk-lyric:not(.now), .sc-popups .win.off .web .box .q, .sc-popups .win.off .web .box .caret { opacity: 0; transition: opacity .35s; }
 .sc-popups .cursor { position: absolute; z-index: 35; width: calc(var(--mw) * .022); pointer-events: none; filter: drop-shadow(1px 1px 0 rgba(0,0,0,.35)); }
 .sc-popups .cursor.wait svg { display: none; }
 .sc-popups .cursor.wait::after { content: ''; display: block; width: 100%; aspect-ratio: .7; background: conic-gradient(from 0deg, #fff 0 25%, #000 0 50%, #fff 0 75%, #000 0); clip-path: polygon(0 0, 100% 0, 55% 50%, 100% 100%, 0 100%, 45% 50%); animation: pp-hour 1s steps(4) infinite; }
@@ -709,6 +710,13 @@ export default function popups(root, ctx) {
   // on the computer it's the window the line was in (or the topmost one), never the whole desktop
   const topWin = () => { const r = heroRect(desk); const at = r && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest?.('.win'); return at || wins[wins.length - 1] || null; };
   const SCREEN = { mon: topWin, phone: () => lcd, pager: () => plcd };
+  // the newest line is marked; a line left behind in a window that is no longer in front fades away,
+  // so its edges never peek out next to the new line
+  function LY(box, l, o) {
+    root.querySelectorAll('.kk-lyric.now').forEach((x) => { if (x !== box) x.classList.remove('now'); });
+    box.classList.add('now');
+    return lyric(box, l, o);
+  }
   function toWorld(node) {
     const r = node.getBoundingClientRect(), S = stage.getBoundingClientRect();
     const inv = new DOMMatrix(getComputedStyle(world).transform).inverse();
@@ -803,7 +811,7 @@ export default function popups(root, ctx) {
     wins = wins.filter((x) => x !== w);
     if (br && br.w === w) br = null;
   }
-  // drag a window aside; a hung one smears copies of itself behind
+  // drag a window aside (no smear trail: copies of the lyric stacked behind read as a text glitch)
   async function drag(w, alive, smear) {
     const r = rectOf(w);
     await moveTo(r.x + r.w * 0.4, r.y + 2, 380);
@@ -1397,7 +1405,7 @@ export default function popups(root, ctx) {
     ans.style.fontStyle = fam === WEB && wt === 400 ? 'italic' : '';
     ans.style.setProperty('--hero', '#c00');
     lift(ans);
-    lyr = lyric(ans, l, { family: fam, weight: wt, lineHeight: lh, maxSize: vh * 0.16, gap: 0.24, fill: 0.98 });
+    lyr = LY(ans, l, { family: fam, weight: wt, lineHeight: lh, maxSize: vh * 0.16, gap: 0.24, fill: 0.98 });
     if (said >= 0) lyr.light(said);
   }
 
@@ -1574,7 +1582,7 @@ export default function popups(root, ctx) {
     P.lb.style.color = P.color;
     P.lb.style.setProperty('--hero', P.hero);
     lift(P.lb);
-    lyr = lyric(P.lb, l, { family: P.face[0], weight: P.face[1], lineHeight: P.face[2], maxSize: b.view.clientHeight * 0.2, gap: 0.26, fill: 0.96 });
+    lyr = LY(P.lb, l, { family: P.face[0], weight: P.face[1], lineHeight: P.face[2], maxSize: b.view.clientHeight * 0.2, gap: 0.26, fill: 0.96 });
     if (said >= 0) lyr.light(said);
     // the wikipedia game: once the line is sung, its strongest word turns into a link, and the next line is reached by clicking it
     b.hop = null;
@@ -1915,7 +1923,7 @@ export default function popups(root, ctx) {
       camera('mon', { tilt: rand(-1.5, 1.5), push: 1, ms: 700 });
       const big = crash();
       big.style.height = '38%';
-      lyr = lyric(big, l, { family: MONO, weight: 400, lineHeight: 1, maxSize: 90, gap: 0.3, fill: 0.98 });
+      lyr = LY(big, l, { family: MONO, weight: 400, lineHeight: 1, maxSize: 90, gap: 0.3, fill: 0.98 });
       if (said >= 0) lyr.light(said);
       pbuzz(true); jiggle(phone);
       return;
@@ -2004,7 +2012,7 @@ export default function popups(root, ctx) {
       const r = Math.random();
       // the new line can't wait on the old window: give it a moment, then open over it
       if (r < 0.35) await Promise.race([clickClose(prev, alive), wait(380)]);
-      else if (r < 0.6) await Promise.race([drag(prev, alive, l.keywords?.some((k) => k.kind === 'shake' || k.kind === 'break') || chance(0.2)), wait(380)]);
+      else if (r < 0.6) await Promise.race([drag(prev, alive, false), wait(380)]);
       if (!alive()) return;
     }
     if (APP[kind]) {
@@ -2017,7 +2025,7 @@ export default function popups(root, ctx) {
       P.txt.style.color = P.color;
       P.txt.style.setProperty('--hero', P.hero);
       lift(P.txt);
-      lyr = lyric(P.txt, l, { family: P.face[0], weight: P.face[1], lineHeight: P.face[2], maxSize: Math.max(24, P.txt.clientHeight * 0.55), gap: 0.28, fill: 0.92 });
+      lyr = LY(P.txt, l, { family: P.face[0], weight: P.face[1], lineHeight: P.face[2], maxSize: Math.max(24, P.txt.clientHeight * 0.55), gap: 0.28, fill: 0.92 });
       if (said >= 0) lyr.light(said);
       P.act?.(alive);
       return;
@@ -2031,7 +2039,7 @@ export default function popups(root, ctx) {
     txt.style.color = pad ? '#000' : kind === 'im' ? pick(['#00007a', '#000', '#7a0060']) : l.isChorus ? '#7a0c0c' : pick(['#000', '#000', '#000080', '#1d3b1d', '#3b1d3b']);
     txt.style.setProperty('--hero', l.isChorus ? '#d01414' : '#0a3fd0');
     lift(txt);
-    lyr = lyric(txt, l, { family: fam, weight: wt, lineHeight: lh, maxSize: pad ? 70 : 100, gap: pad ? 0.5 : 0.3, fill: pad ? 0.95 : 0.88 });
+    lyr = LY(txt, l, { family: fam, weight: wt, lineHeight: lh, maxSize: pad ? 70 : 100, gap: pad ? 0.5 : 0.3, fill: pad ? 0.95 : 0.88 });
     if (said >= 0) lyr.light(said);
     const w = wins[wins.length - 1];
     if (w) { const r = rectOf(w); moveTo(r.x + r.w * rand(0.3, 0.7), r.y + r.h * rand(0.75, 0.95), 700); }
