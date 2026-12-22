@@ -553,6 +553,8 @@ export default function turntable(root, ctx) {
   const fitSize = (text, r) => { const w10 = measure(text, `${ringFont[2]} ${ringFont[1]} 10px ${ringFont[0]}`) * 1.03; return w10 ? (((2 * SPAN) / 180) * Math.PI * r * 0.88 * 10) / w10 : 99; }; // a margin, so a face that loads late never loses its first letter
   const ringFits = (text) => {
     const words = text.split(/\s+/);
+    // on a tall phone the record is only as wide as the screen: a long line round it comes out in tiny letters
+    if (root.clientHeight > root.clientWidth * 1.2 && words.length > 5) return false;
     if (fitSize(text, RO) >= 6.5) return true;
     const h = Math.ceil(words.length / 2);
     return Math.min(fitSize(words.slice(0, h).join(' '), RO), fitSize(words.slice(h).join(' '), RI)) >= 5.4;

@@ -700,7 +700,7 @@ export default function popups(root, ctx) {
   function rectFor(where) {
     const { mw, mh, deskY, pw, ph, phoneX, phoneY, dw, dh, pagerX, pagerY } = L;
     if (where === 'mon') return tall ? [mw * 0.035, mh * 0.03, mw * 0.93, mh * 0.92] : [mw * 0.02, mh * 0.005, mw * 0.96, mh * 0.965];
-    if (where === 'phone') return [phoneX - pw * 0.06, phoneY + ph * 0.02, pw * 1.12, ph * 0.5]; // in on the screen, the top keys just showing
+    if (where === 'phone') return tall ? [phoneX + pw * 0.07, phoneY + ph * 0.06, pw * 0.86, ph * 0.42] : [phoneX - pw * 0.06, phoneY + ph * 0.02, pw * 1.12, ph * 0.5]; // in on the screen, the top keys just showing (on a tall phone, the screen alone)
     if (where === 'pager') return [pagerX - dw * 0.1, pagerY - dh * 0.45, dw * 1.2, dh * 1.85];
     const x1 = phoneX + pw * 1.25, y1 = Math.max(phoneY + ph * 1.02, deskY + mh * 0.12);
     return [-mw * 0.04, -mh * 0.06, x1 + mw * 0.04, y1 + mh * 0.06];
@@ -748,7 +748,7 @@ export default function popups(root, ctx) {
     if (!L.W) return;
     const { W, H } = L;
     const [x, y, w, h] = rectFor(where);
-    const s = Math.min(Math.min(W / w, H / h) * push, where === 'phone' ? 3.4 : 2.4);
+    const s = Math.min(Math.min(W / w, H / h) * push, where === 'phone' ? (tall ? 4.4 : 3.4) : 2.4);
     const cx = x + w / 2, cy = y + h / 2;
     world.style.setProperty('--camT', (reduce ? 0 : ms) + 'ms');
     // while the camera glides, the desk moves as one finished picture instead of being

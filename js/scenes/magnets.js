@@ -622,7 +622,9 @@ export default function magnets(root, ctx) {
     if (stale) { if (stale === take) take = null; else drawing = null; reach(rectOf(stale), { drag: stale }); }
     (take || drawing)?.remove(); take = drawing = null;
     txt = el('div', 'txt ' + style, face);
-    const wPct = rand(66, 86), hPct = rand(34, 50);
+    // on a tall phone a narrow, tall patch: the line stacks into rows and the camera can come in close (a wide strip stays tiny)
+    const tallView = H > W * 1.2;
+    const wPct = tallView ? rand(48, 58) : rand(66, 86), hPct = tallView ? rand(50, 62) : rand(34, 50);
     txt.style.left = rand(6, 94 - wPct - 6) + '%';
     txt.style.width = wPct + '%';
     txt.style.top = rand(8, 92 - hPct - 6) + '%';
@@ -643,6 +645,8 @@ export default function magnets(root, ctx) {
         [...word].forEach((ch) => { const b = el('b', null, s, ch); b.style.setProperty('--c', pick(TOYS)); b.style.setProperty('--lr', rand(-9, 9).toFixed(1) + 'deg'); });
       }
     });
+    // where the words end up, measured before they're jumbled: the camera frames the finished line, not the scatter
+    const finalRs = lyr.spans.map((sp) => rectOf(sp));
     if (!pt && lyr.spans.length > 1) {
       // the letters start as a jumble on the door and slide into the line word by word, like someone rearranging them
       txt.classList.add('jumble');
@@ -669,10 +673,10 @@ export default function magnets(root, ctx) {
     if (said >= 0) lyr.light(said);
     // right up on the words themselves (their own box, not the space set aside for them)
     {
-      const rs = lyr.spans.map((sp) => rectOf(sp));
+      const rs = finalRs;
       const x0 = Math.min(...rs.map((r) => r.x)), y0 = Math.min(...rs.map((r) => r.y));
       const x1 = Math.max(...rs.map((r) => r.x + r.w)), y1 = Math.max(...rs.map((r) => r.y + r.h));
-      look(rs.length ? { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } : rectOf(txt), 0.16, 2.8);
+      look(rs.length ? { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } : rectOf(txt), 0.16, H > W * 1.2 ? 3.6 : 2.8);
     }
   }
 
