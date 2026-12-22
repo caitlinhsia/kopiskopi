@@ -18,7 +18,7 @@ const WP = (c) => `background: ${c}; background-image: ${WGRAIN}; background-ble
 
 css('typewriter', `
 .sc-typewriter { overflow: hidden; background: #160d07; }
-.sc-typewriter::after { content: ''; position: absolute; inset: 0; z-index: 4; pointer-events: none; background: radial-gradient(ellipse at 55% 40%, transparent 45%, rgba(0,0,0,.6)); }
+.sc-typewriter::after { content: ''; position: absolute; inset: 0; z-index: 4; pointer-events: none; background: radial-gradient(ellipse 55% 50% at 52% 28%, rgba(255,205,130,.12), transparent 70%), radial-gradient(ellipse at 55% 40%, transparent 40%, rgba(8,4,2,.68)); } /* the lamp's pool on the desk, falling off into the dark room */
 .sc-typewriter .cam { position: absolute; inset: 0; transform-origin: 50% 45%; }
 .sc-typewriter .world { position: absolute; left: 0; top: 0; width: 200%; height: 100%; background:
   radial-gradient(ellipse 30% 55% at 31% 28%, rgba(255,214,150,.30), transparent 70%),
@@ -370,6 +370,7 @@ export default function typewriter(root, ctx) {
 
   let face = FACES[0], cw = 20, col = 0, rowEl = null, paper = null, rowsOnSheet = 0, sheetN = 0, lastChorus = false;
   let target = { x: 0 }, view = null, t = 0, push = 0, said = -1, typingWord = 0;
+  let shot = '', shotUntil = 0, lastShot = '', shotRun = 0;
   let PW = 600, paperH = 600, inkSet = null;
   const wordBank = [];
   const hand = el('div', 'hand', carriage);
@@ -698,6 +699,13 @@ export default function typewriter(root, ctx) {
       top = H * 0.6 - 520 * s;
     }
     s *= 1 + push * 0.04;
+    // other angles on the machine, for the start of a line: the whole desk under the lamp, or low on the keys as they strike;
+    // the camera holds there for a beat and then rises back to the page as the words come up
+    if (shot && t < shotUntil && !tall) {
+      if (shot === 'wide') { s = Math.min(W / 1500, H / 1050); cx = 520; top = H * 0.52 - 560 * s; }
+      else if (shot === 'keys') { s = Math.min(W / 560, H / 380); cx = target.x * 0.2 + 500; top = H * 0.42 - 720 * s; }
+      else if (shot === 'carriage') { s = Math.min(W / 700, H / 420); cx = 500 + (target.x + PW / 2 - 500) * 0.9 + 260; top = H * 0.55 - 560 * s; }
+    }
     // a long sheet grows up past the top: slide down so its header stays on screen,
     // but never so far that the type point drops off the bottom
     const paperTop = 570 - paperH;
@@ -1173,6 +1181,14 @@ export default function typewriter(root, ctx) {
     run++;
     if (mode === 'wall') return l.isGap ? undefined : wallKind === 'cal' ? calLine(l, alive) : pinLine(l, alive);
     if (mode === 'type') {
+      // every few lines, open on a different angle before settling on the page
+      shotRun++;
+      if (!l.isGap && shotRun >= 1 && chance(0.6)) {
+        shotRun = 0;
+        const opts = ['wide', 'keys', 'carriage'].filter((k) => k !== lastShot);
+        shot = lastShot = pick(opts);
+        shotUntil = t + clamp((l.duration || 2500) / 1000 * 0.32, 0.6, 1.4);
+      }
       return typeLine(l, alive);
     }
     // in the diary stretch, a line can go out as a postcard or a letter instead

@@ -84,7 +84,7 @@ css('sticky', `
 .sc-sticky .file { padding: 26px 30px; font: 400 28px/1.45 'Courier Prime', monospace; color: #3a2e1e; }
 .sc-sticky .file b { display: block; font: 700 18px/1 'Courier Prime', monospace; letter-spacing: .2em; color: #b3201c; border: 3px solid #b3201c; padding: 6px 10px; width: max-content; rotate: -4deg; margin-bottom: 14px; opacity: .85; }
 .sc-sticky .strings { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; z-index: 1000; }
-.sc-sticky .item.top { z-index: 1001 !important; }
+.sc-sticky .item.top { z-index: 1001 !important; --lift: 2.2; } /* the clue being sung stands off the cork: a longer, softer shadow */
 .sc-sticky .item { transition: filter .8s, opacity .8s; }
 .sc-sticky .item.far { filter: brightness(.82); }
 .sc-sticky .item.farther { filter: brightness(.7); opacity: .9; }
@@ -265,6 +265,7 @@ export default function sticky(root, ctx) {
 
   const seq = sequencer();
   let items = [], cur = null, n = 0, z = 1, last = null, lastChorusItem = null, sinceCover = 0, covers = [], t = 0;
+  let trip = null;
   let cam = { x: 0, y: 0, s: 1, r: 0 }, want = { x: 0, y: 0, zoom: 1, r: 0 }, said = -1, wide = 0, inChorus = false, burst = 0;
   let timers = [], map = null, lastKind = '', lastTreat = '', history = [], lensOn = false, lensAt = null, lensTo = null, kick = 0, cases = 0;
   // delays on the song's clock, so pausing holds them
@@ -679,6 +680,8 @@ export default function sticky(root, ctx) {
     items.forEach((x, i) => { const age = items.length - i; x.el.classList.toggle('far', age > 3 && age <= 6); x.el.classList.toggle('farther', age > 6); });
     if (cur) cur.el.classList.remove('top');
     it.el.classList.add('top');
+    // follow the string: start on the last clue, pull back along the red thread so the web shows, then push in on the new one
+    if (last && last !== it && !still.matches && chance(0.6)) { trip = { from: last, until: t + clamp((line.duration || 2500) / 1000 * 0.3, 0.55, 1.1) }; }
     last = it; cur = it;
     if (line.isChorus) lastChorusItem = it;
     // every few lines a photo goes up next to the note, strung to it
@@ -732,12 +735,18 @@ export default function sticky(root, ctx) {
     }
     const chorus = cur?.under ? 1 : 0;
     want.zoom = wide ? 0.42 : burst > 0 ? (W < H ? 0.9 : 0.62) : chorus ? 1.06 : 1;
+    const onTrip = trip && t < trip.until && focus && !wide && burst <= 0;
+    if (onTrip) { // midway along the thread, stepped back far enough to see both ends
+      want.x = (trip.from.x + focus.x) / 2; want.y = (trip.from.y + focus.y) / 2;
+      const span = Math.max(Math.abs(trip.from.x - focus.x) + (focus.w || N), Math.abs(trip.from.y - focus.y) + (focus.h || N));
+      want.zoom = clamp(Math.min(W, H) * 1.1 / (span * baseScale()), 0.38, 0.8); want.r = 0;
+    } else if (trip) trip = null;
     let s = baseScale() * want.zoom;
     // a Polaroid's line is its caption: closer, on the lower part, with the photo running off the top
-    const pol = focus && !wide && burst <= 0 && focus.el.classList.contains('pol');
+    const pol = focus && !wide && burst <= 0 && !onTrip && focus.el.classList.contains('pol');
     if (pol) { s *= 1.3; want.y = focus.y + (focus.h || N) * 0.3; }
     // the clue being sung always fits the screen, however wide it is (a poster on a phone)
-    if (focus && !wide && burst <= 0) s = Math.min(s, (W * 0.9) / (focus.w || N), (H * 0.78) / ((focus.h || N) * (pol ? 0.55 : 1)));
+    if (focus && !wide && burst <= 0 && !onTrip) s = Math.min(s, (W * 0.9) / (focus.w || N), (H * 0.78) / ((focus.h || N) * (pol ? 0.55 : 1)));
     const wob = still.matches ? 0 : 1;
     const target = { x: want.x + noise(t * 0.15, 2) * 18 * wob, y: want.y + noise(t * 0.13, 5) * 14 * wob, s, r: want.r * wob };
     if (kick > 0 && dt) { kick = Math.max(0, kick - dt); target.x += rand(-1, 1) * kick * 40; target.y += rand(-1, 1) * kick * 30; }
