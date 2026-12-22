@@ -216,7 +216,7 @@ export default function turntable(root, ctx) {
   let ringSpans = [];
   // the words ride the record round: the platter turns at a slowed, readable speed and the words turn with it
   const RS = 34; // deg/s
-  let ringDeg = 0;
+  let ringDeg = 0, ringV = 12, ringCap = 30;
   ring.style.transformOrigin = '50% 50%';
   // one face per section, not per line: the verse in one voice, the chorus in another
   const RING_FONTS = [[F, 800, 'normal'], ["'Playfair Display', serif", 900, 'italic'], ["'Anton', sans-serif", 400, 'normal'], ["'Space Grotesk', sans-serif", 700, 'normal'], ["'Bodoni Moda', serif", 700, 'italic']];
@@ -557,7 +557,8 @@ export default function turntable(root, ctx) {
   function setRing(l) {
     ringSpans = [];
     pickRingFont(l);
-    ringDeg = -Math.min(70, ((l.duration || 3000) / 2000) * RS);
+    // the line turns through 50° while it's sung, centred on the top, so its ends never leave the frame
+    ringV = 50 / Math.max(1.2, (l.duration || 3000) / 1000); ringDeg = -25; ringCap = 30;
     const words = l.words;
     const one = fitSize(l.text, RO);
     if (one >= 6.5 || words.length < 4) { fillArc(arcO, words, 0, Math.min(13, one)); arcI.p.textContent = ''; }
@@ -573,7 +574,7 @@ export default function turntable(root, ctx) {
   const ringWord = (i) => { for (const t of ringSpans) { const k = +t.dataset.i; t.setAttribute('class', k < i ? 'on' : k === i ? 'now' : ''); } };
   function idleRing() {
     ringSpans = [];
-    ringFont = RING_FONTS[0];
+    ringFont = RING_FONTS[0]; ringDeg = 0; ringV = RS; ringCap = Infinity; // between lines the title goes all the way round with the record
     const title = (ctx.track?.name || 'Hi-Fi').toUpperCase();
     fillArc(arcO, [`♪  ${title}  ♪`], 0, Math.min(11, fitSize(`♪  ${title}  ♪`, RO) * 0.8));
     arcO.t.setAttribute('class', 'kk-say idle');
@@ -707,7 +708,7 @@ export default function turntable(root, ctx) {
       if (where === 'phone' && mapOn) drawMap(d);
       if (where === 'ring') {
         recDeg = (recDeg + d * RS) % 360; rec.style.transform = `rotate(${recDeg.toFixed(2)}deg)`;
-        ringDeg += d * RS; ring.style.transform = `rotate(${ringDeg.toFixed(2)}deg)`; // the words are pressed into the record: they go round with it
+        ringDeg = Math.min(ringCap, ringDeg + d * ringV); ring.style.transform = `rotate(${ringDeg.toFixed(2)}deg)`; // the words are pressed into the record: they go round with it
       }
       if (where === 'vfd') {
         const e = playing ? (beat?.energy ?? 0.5) : 0;
