@@ -405,6 +405,7 @@ export default function ticker(root, ctx) {
     }
     chorusOn = false;
     // a segment sometimes holds for another line, then the next story
+    if (l.reprise) stay = 0; // a held line's second shot is always a new story
     if (stay > 0 && (seg === 'studio' || seg === 'field')) { stay--; return lowerThird(l, seg); }
     const opts = ['studio', 'field', 'fs', 'qt', 'post'].filter((s) => s !== seg);
     const w = { studio: 3, field: 3, fs: 2, qt: 1.2, post: 1.2 };

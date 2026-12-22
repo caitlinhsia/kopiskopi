@@ -64,7 +64,7 @@ export function prepareLines(raw, durationMs) {
 export function createEngine(root, ctx) {
   let inst = null;
   let lines = [];
-  let lastIdx = -2;
+  let lastIdx = -2, reprised = -1;
   let paused = null;
   let loadToken = 0;
   let lastNow = performance.now();
@@ -157,11 +157,25 @@ export function createEngine(root, ctx) {
       const jump = lastIdx !== -2 && idx !== lastIdx + 1;
       lastIdx = idx;
       lastWord = -1;
+      reprised = -1;
       if (idx >= 0) { safe(inst.onLine, lines[idx], { jump }); if (!jump && playing) moods.line(lines[idx]); }
       else if (jump) safe(inst.onReset);
     }
     const line = idx >= 0 ? lines[idx] : null;
     const p = line ? Math.min(1, Math.max(0, (pos - line.time) / line.duration)) : 0;
+
+    // a long held line (sung fast, then held for many seconds) gets a second shot halfway through,
+    // so the scene doesn't sit still on finished words: the same line again, every word already sung
+    if (line && !line.isGap && playing && line.duration > 8000 && reprised !== idx) {
+      const wt = line.wordTimes, sungAt = wt?.length ? wt[wt.length - 1] : line.time;
+      const at = Math.max(sungAt + 2500, line.time + line.duration * 0.5);
+      if (pos >= at && pos < line.time + line.duration - 2500) {
+        reprised = idx;
+        const rep = { ...line, reprise: true };
+        safe(inst.onLine, rep, { jump: false });
+        for (let k = 0; k < line.words.length; k++) safe(inst.onWord, { line: rep, index: k, word: line.words[k], time: wt?.[k] ?? line.time });
+      }
+    }
 
     // words (timed on the beat grid)
     let word = -1, wordP = 0;
