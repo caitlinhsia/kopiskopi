@@ -389,7 +389,7 @@ export default function subway(root, ctx) {
   }
   function adDress() {
     adIm.style.backgroundImage = cover ? `url("${cover}")` : 'linear-gradient(135deg, #333, #111)';
-    const a = pick(ads()); adSm.textContent = `${a[0]} — ${a[1]}`;
+    const a = pick(ads()); adSm.textContent = songBits(ctx).artist; // just the artist: a title plus a tagline ran off the poster
     adBox.textContent = ''; lyrClear(adBox);
     el('div', null, adBox, a[0]).style.cssText = `font: 700 italic 44px/1.05 ${SERIF}; align-self: center; color: inherit;`;
     adBox.style.cssText = 'display:grid; place-items:center; color:#17171a;';
@@ -461,9 +461,11 @@ export default function subway(root, ctx) {
     }
     flipping = busy;
   }
+  // between lines the board is never blank: the song is the train due in, the next stop in the footer
   function idleBoard() {
-    flaps(`${stopName(1)} ${randi(2, 6)} MIN`);
-    ftL.textContent = 'Platform 2';
+    const t = (ctx.track?.name || '').replace(/\s*[([].*?[)\]]/g, '').trim();
+    flaps(t && t.length <= 40 ? t : `${stopName(1)} ${randi(2, 6)} MIN`);
+    ftL.textContent = t ? `To ${stopName(1)} · ${randi(2, 6)} min` : 'Platform 2';
     ftR.textContent = lineName();
   }
 
@@ -589,9 +591,16 @@ export default function subway(root, ctx) {
         g.fillStyle = lg; g.fillRect(lx - ls * 3, ly - ls * 3, ls * 6, ls * 6);
       }
     }
-    // the rails run to the light
-    g.strokeStyle = 'rgba(200,200,205,.5)'; g.lineWidth = 3;
-    [-0.18, 0.18].forEach((s) => { g.beginPath(); g.moveTo(s * 20, 20); g.lineTo(s * D * 6, D * 4); g.stroke(); });
+    g.restore();
+    // the rails stay on the floor while the walls swirl: both meet at the light ahead, one either side
+    g.save(); g.translate(cx, cy);
+    const grad = g.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, 'rgba(210,210,215,0)'); grad.addColorStop(0.25, 'rgba(210,210,215,.45)'); grad.addColorStop(1, 'rgba(230,230,235,.75)');
+    g.strokeStyle = grad;
+    for (const sd of [-1, 1]) {
+      g.lineWidth = 2; g.beginPath(); g.moveTo(sd * 6, 8); g.lineTo(sd * w * 0.34, h); g.stroke();
+      g.lineWidth = 1; g.beginPath(); g.moveTo(sd * 3, 8); g.lineTo(sd * w * 0.2, h); g.stroke();
+    }
     g.restore();
   }
 
@@ -650,7 +659,7 @@ export default function subway(root, ctx) {
     const st = posterLook().face;
     LY(adBox, l, { family: st[0], weight: st[1], upper: st[0] !== SERIF, maxSize: 64, mix: false });
     lastPlace = 'ad';
-    shoot(P, R.ad, { pad: 1.6 });
+    shoot(P, R.ad, { pad: root.clientHeight > root.clientWidth ? 1.08 : 1.6 }); // on a phone the poster fills the width instead of floating in tiles
   }
   let dotOk = false;
   fontReady('Doto', 900).then(() => { dotOk = true; }, () => {});
@@ -793,9 +802,10 @@ export default function subway(root, ctx) {
     }
     // on a tall phone the dot sign and the line map are too narrow for a long line: it goes to the window or a card instead
     const cramped = root.clientHeight > root.clientWidth && l.words.length > 5;
-    let opts = (l.isChorus ? ['cled', 'refl', 'map'] : ['cled', 'card', 'refl', 'map']).filter((p) => p !== prev && !(cramped && (p === 'cled' || p === 'map')));
+    // the window is the big thing in the carriage, so the line goes there most; the dot sign over the doors only on a wide screen, rarely
+    let opts = (l.isChorus ? ['refl', 'refl', 'map'] : ['card', 'refl', 'refl', 'map', ...(cramped ? [] : ['cled'])]).filter((p) => p !== prev && !(cramped && p === 'map'));
     if (!opts.length) opts = ['refl', 'card'].filter((p) => p !== prev);
-    const p = first && !cramped ? 'cled' : pick(opts);
+    const p = first ? 'refl' : pick(opts);
     if (p === 'cled') cledLine(l); else if (p === 'card') cardLine(l); else if (p === 'map') mapLine(l); else reflLine(l);
     if (caN >= caMax && !l.isChorus) {
       // slowing into the next station: tiles slide in and stop
@@ -845,7 +855,7 @@ export default function subway(root, ctx) {
 
   return {
     meta: 'none',
-    onTrack(t) { cover = t?.artUrl || ''; freshStops(); reset(); },
+    onTrack(t) { cover = t?.artUrl || ''; freshStops(); reset(); idleBoard(); },
     onLine,
     onWord({ index }) { lyr?.light?.(index); },
     onBeat() {
