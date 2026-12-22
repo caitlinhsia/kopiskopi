@@ -331,12 +331,12 @@ css('magnets-tidy', `
 .sc-magnets .drawer.open { transform: translateY(42%) scale(1.22); z-index: 6; }
 .sc-magnets .drawer .dfront { position: absolute; inset: 0; border-radius: 4px; background: linear-gradient(rgba(225,242,250,.7), rgba(185,215,228,.85)); box-shadow: inset 0 2px 0 rgba(255,255,255,.9), 0 6px 14px rgba(30,50,60,.25); }
 .sc-magnets .drawer .dfront::after { content: ''; position: absolute; left: 36%; right: 36%; top: 12%; height: 12%; border-radius: 99px; background: rgba(255,255,255,.8); }
-.sc-magnets .drawer .dtray { position: absolute; left: 2%; right: 2%; bottom: 60%; height: 300%; overflow: hidden; border-radius: 6px 6px 0 0; background: linear-gradient(#cfe3d6, #e9f3ec); transform: scaleY(0); transform-origin: 50% 100%; transition: transform .7s cubic-bezier(.3,1.08,.4,1); }
+.sc-magnets .drawer .dtray { position: absolute; left: 2%; right: 2%; bottom: 60%; height: 300%; overflow: hidden; border-radius: 6px 6px 0 0; background: linear-gradient(#e3ece8, #f3f7f5 40%, #dfe8e4); box-shadow: inset 0 0 0 2px rgba(255,255,255,.7), inset 0 -18px 30px rgba(60,80,70,.12); transform: scaleY(0); transform-origin: 50% 100%; transition: transform .7s cubic-bezier(.3,1.08,.4,1); }
 .sc-magnets .drawer.open .dtray { transform: none; } /* scaled, not resized: the note is laid out full size from the start, so its words fit */
-.sc-magnets .drawer .leaf { position: absolute; width: 34%; height: 70%; left: -6%; bottom: -20%; border-radius: 50% 50% 40% 60%; background: radial-gradient(circle at 40% 40%, #9bd36a, #4f9a35 70%); opacity: .9; }
-.sc-magnets .drawer .leaf.b { left: 70%; bottom: -10%; background: radial-gradient(circle at 40% 40%, #c7e58a, #6aa83a 70%); }
-.sc-magnets .drawer .leaf.c { left: 40%; bottom: -40%; width: 26%; background: radial-gradient(circle at 40% 40%, #ff8a5c, #c63c1c 70%); border-radius: 50%; }
-.sc-magnets .dnote { position: absolute; left: 14%; right: 14%; top: 10%; bottom: 12%; transform: perspective(500px) rotateX(24deg) rotate(-6deg); background: #fbf8ef; box-shadow: 0 8px 14px rgba(30,40,30,.3); padding: 5% 6%; color: #1d2433; --hero: #b3121a; }
+/* frosted crisper: ribbed floor, light coming through the plastic from above */
+.sc-magnets .drawer .dtray::before { content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(rgba(255,255,255,.55), transparent 22%), repeating-linear-gradient(90deg, rgba(255,255,255,.22) 0 2px, transparent 2px 14px), linear-gradient(transparent 70%, rgba(40,60,50,.12)); }
+.sc-magnets .dnote { position: absolute; left: 14%; right: 14%; top: 10%; bottom: 12%; transform: perspective(500px) rotateX(24deg) rotate(-6deg); background: linear-gradient(170deg, #fffdf6, #f3eee0); box-shadow: 0 1px 1px rgba(0,0,0,.12), 0 10px 18px rgba(30,40,30,.22); padding: 5% 6%; color: #1d2433; --hero: #b3121a; }
 .sc-magnets .dnote .t { position: relative; width: 100%; height: 100%; }
 @media (prefers-reduced-motion: reduce) { .sc-magnets .drawer, .sc-magnets .drawer .dtray, .sc-magnets .egg .eg { transition: none; } }
 .sc-magnets .txt.jumble .lw.wait { opacity: .85; transform: translate(var(--jx, 0), var(--jy, 0)) rotate(var(--jr, 0deg)); }
@@ -376,7 +376,6 @@ export default function magnets(root, ctx) {
   // the drawer sits in the fridge (not clipped by the shelves) so it can slide out toward you
   const drawer = el('div', 'drawer', fridge);
   const tray = el('div', 'dtray', drawer);
-  el('i', 'leaf', tray); el('i', 'leaf b', tray); el('i', 'leaf c', tray);
   const note = el('div', 'dnote', tray);
   const noteT = el('div', 't', note);
   el('div', 'dfront', drawer);
