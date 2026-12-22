@@ -647,7 +647,24 @@ export default function magnets(root, ctx) {
       // the letters start as a jumble on the door and slide into the line word by word, like someone rearranging them
       txt.classList.add('jumble');
       const tw = txt.clientWidth, th = txt.clientHeight;
-      lyr.spans.forEach((sp) => { sp.style.setProperty('--jx', (rand(-0.3, 0.3) * tw).toFixed(0) + 'px'); sp.style.setProperty('--jy', (rand(-0.5, 0.5) * th).toFixed(0) + 'px'); sp.style.setProperty('--jr', rand(-28, 28).toFixed(0) + 'deg'); });
+      // each word picks a jumbled spot clear of the others (and of where the others end up), so magnets never pile on each other
+      const boxes = lyr.spans.map((sp) => ({ x: sp.offsetLeft, y: sp.offsetTop, w: sp.offsetWidth, h: sp.offsetHeight }));
+      const taken = boxes.map((b) => ({ ...b }));
+      const hit = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) + 6) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) + 4);
+      lyr.spans.forEach((sp, k) => {
+        const b = boxes[k];
+        let best = null, bestHit = Infinity;
+        for (let t = 0; t < 40 && bestHit > 0; t++) {
+          const dx = rand(-0.32, 0.32) * tw, dy = rand(-0.55, 0.55) * th;
+          const c = { x: b.x + dx, y: b.y + dy, w: b.w, h: b.h };
+          if (c.x < -tw * 0.05 || c.x + c.w > tw * 1.05) continue;
+          const sum = taken.reduce((a, o, q) => a + (q === k ? 0 : hit(c, o)), 0);
+          if (sum < bestHit) { bestHit = sum; best = { dx, dy, c }; }
+        }
+        if (!best) best = { dx: 0, dy: 0, c: b };
+        taken.push(best.c);
+        sp.style.setProperty('--jx', best.dx.toFixed(0) + 'px'); sp.style.setProperty('--jy', best.dy.toFixed(0) + 'px'); sp.style.setProperty('--jr', rand(-16, 16).toFixed(0) + 'deg');
+      });
     }
     if (said >= 0) lyr.light(said);
     // right up on the words themselves (their own box, not the space set aside for them)
