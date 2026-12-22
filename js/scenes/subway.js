@@ -131,7 +131,7 @@ css('subway', `
 .sc-train .led::after { content: ''; position: absolute; inset: 4px; border-radius: 3px; pointer-events: none; z-index: 2;
   background: linear-gradient(170deg, rgba(255,255,255,.09), transparent 38%), radial-gradient(circle, transparent 1.05px, rgba(4,3,2,.62) 1.55px) 0 0 / 4px 4px; }
 .sc-train .led .kk-lyric { color: #ffab2e; text-shadow: 0 0 8px rgba(255,150,30,.7), 0 0 22px rgba(255,120,10,.3); }
-.sc-train .led .kk-lyric .lw.wait { opacity: .62; }
+.sc-train .led .kk-lyric .lw.wait { opacity: 0; }
 .sc-train .kk-lyric .ap { font-style: normal; display: inline-block; margin: 0 -.28em; }
 .sc-train .led.amb .kk-lyric { color: #ffc35a; text-shadow: 0 0 8px rgba(255,170,50,.75), 0 0 22px rgba(255,140,20,.35); }
 .sc-train .led > div { position: absolute; inset: 8px 16px; }
@@ -154,7 +154,7 @@ css('subway', `
 .sc-train .ca .refl { z-index: 0; } /* its own layer, so the dark glass sits under the words */
 .sc-train .ca .refl::before { content: ''; position: absolute; z-index: -1; inset: -8% -6%; background: radial-gradient(closest-side, rgba(8,10,16,.72), rgba(8,10,16,.5) 70%, transparent); pointer-events: none; }
 .sc-train .ca .refl .kk-lyric { color: rgba(255,255,255,.92); text-shadow: 0 0 18px rgba(255,255,255,.25); }
-.sc-train .ca .refl .kk-lyric .lw.wait { opacity: .42; }
+.sc-train .ca .refl .kk-lyric .lw.wait { opacity: 0; }
 .sc-train .ca .seat { top: 540px; height: 190px; border-radius: 22px 22px 6px 6px;
   background: repeating-linear-gradient(45deg, rgba(255,255,255,.045) 0 2px, transparent 2px 5px), repeating-linear-gradient(-45deg, rgba(0,0,0,.09) 0 2px, transparent 2px 5px), radial-gradient(120% 60% at 50% 0, rgba(255,255,255,.12), transparent 60%), linear-gradient(color-mix(in srgb, var(--ln) 38%, #3a3d44), color-mix(in srgb, var(--ln) 24%, #181a1f));
   box-shadow: inset 0 3px 0 rgba(255,255,255,.08), inset 0 -20px 30px rgba(0,0,0,.3), 0 18px 26px rgba(0,0,0,.4); }

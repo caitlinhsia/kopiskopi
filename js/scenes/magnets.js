@@ -148,7 +148,7 @@ css('magnets', `
 .sc-magnets .txt.toy .lw { padding: 0 .05em; letter-spacing: .02em; }
 .sc-magnets .txt.toy .lw b { display: inline-block; font-weight: 700; color: var(--c); rotate: var(--lr, 0deg);
   text-shadow: 0 .045em 0 color-mix(in srgb, var(--c) 55%, #000), 0 .12em .14em rgba(0,0,0,.3); }
-.sc-magnets .crayon { --ghost: .42; }
+.sc-magnets .crayon { --ghost: 0; }
 .sc-magnets .crayon .lw { color: var(--c, #2b2b2b); --hero: var(--c, #2b2b2b); }
 .sc-magnets .crayon .lw.hero:not(.wait) { text-decoration: underline wavy .06em; text-underline-offset: .12em; }
 /* the chorus: food floating in the open fridge */

@@ -308,7 +308,7 @@ css('kk-room', `
 .kk-lyric .kk-keep { display: inline-flex; flex-wrap: nowrap; align-items: baseline; }
 .kk-lyric { overflow: hidden; min-height: 0; display: flex; flex-wrap: wrap; align-content: center; justify-content: var(--ljust, center); text-align: var(--lalign, center); }
 .kk-lyric .lw { display: inline-block; white-space: pre; flex-shrink: 0; /* a word never squeezes narrower than its letters (it would clip them) */ transition: opacity .16s ease-out, filter .24s ease-out, transform .24s cubic-bezier(.2,.8,.2,1), color .2s; }
-.kk-lyric .lw.wait { opacity: var(--ghost, .42); filter: blur(var(--gblur, 0px)); transform: translateY(var(--gy, 0)); }
+.kk-lyric .lw.wait { opacity: var(--ghost, 0); filter: blur(var(--gblur, 0px)); transform: translateY(var(--gy, 0)); }
 .kk-lyric.chorus .lw:not(.wait) { color: var(--chorus, inherit); }
 /* each line comes in its own way: the words wait differently, then settle */
 .kk-lyric[data-in='rise'] .lw.wait { transform: translateY(.18em); }
@@ -422,7 +422,8 @@ export function songBits(ctx) {
  * without a single extra object. coverAmbient(parent) puts it at the back of
  * parent and returns set(url), which crossfades to a new cover. */
 css('kk-amb', `
-.kk-amb { position: absolute; inset: -12%; pointer-events: none; z-index: 0; background: #0c0c0e; }
+.kk-amb { position: absolute; inset: -12%; pointer-events: none; z-index: 0; background: radial-gradient(ellipse 55% 50% at 50% 30%, #2a2420, transparent 75%), radial-gradient(ellipse 120% 100% at 50% 60%, #171513, #0a0a0b 80%); }
+.kk-amb i { display: none !important; } /* a dim room under one lamp, not a blurred smear of the cover */
 .kk-amb i { position: absolute; left: 0; top: 0; width: 10%; height: 10%; transform: scale(10); transform-origin: 0 0; background: center / cover no-repeat; filter: blur(7px) saturate(1.25) brightness(var(--amb-b, .42)); opacity: 0; transition: opacity 1.6s ease; }
 /* the glow is blurred at a tenth of the size and scaled up: it looks the same and costs about a hundredth of a full-screen blur */
 .kk-amb i:not(.on) { visibility: hidden; transition: opacity 1.6s ease, visibility 0s 1.6s; }

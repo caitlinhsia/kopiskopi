@@ -58,7 +58,7 @@ css('sticky', `
 .sc-sticky .torn .face::after { content: ''; position: absolute; top: 0; bottom: 0; left: 13%; width: 2px; background: rgba(220,70,70,.45); }
 .sc-sticky .tape .face { background: linear-gradient(90deg, rgba(0,0,0,.05), transparent 8%, transparent 92%, rgba(0,0,0,.05)), #e8dcb8;
   clip-path: polygon(1% 4%, 3% 0, 97% 2%, 100% 0, 99% 50%, 100% 96%, 97% 100%, 2% 98%, 0 100%, 1% 50%); opacity: .96; }
-.sc-sticky .note .txt { position: relative; flex: 1; --ghost: .42; }
+.sc-sticky .note .txt { position: relative; flex: 1; --ghost: 0; }
 .sc-sticky .note .txt .lw:not(.wait) { animation: kk-ink .3s ease-out; }
 @keyframes kk-ink { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 -10% 0 0); } }
 .sc-sticky .pin { position: absolute; left: 50%; top: 22px; width: 34px; height: 34px; translate: -50% -50%; border-radius: 50%; z-index: 3;

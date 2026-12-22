@@ -31,9 +31,13 @@ const TALK = /\b(you|your|you're|u|me|call|text|phone|tell|said|say|why|baby|bab
 
 css('sc-hifi', `
 .sc-hifi { position: absolute; inset: 0; overflow: hidden; background: #0c0c0e; color: #f4f4f5; font-family: ${F}; --ac: hsl(192 85% 62%); }
-.sc-hifi .amb { position: absolute; inset: -12%; }
-.sc-hifi .amb i { position: absolute; inset: 0; background: center / cover no-repeat; filter: blur(60px) saturate(1.3) brightness(.5); opacity: 0; transition: opacity 1.6s ease; }
-.sc-hifi .amb i.on { opacity: 1; }
+/* the room behind the pieces: a dark matte surface under one soft light, tinted by the song, not a blurred smear of the cover */
+.sc-hifi .amb { position: absolute; inset: 0; background:
+  radial-gradient(ellipse 60% 55% at 50% 38%, color-mix(in srgb, var(--ac) 16%, #2b2825), transparent 72%),
+  radial-gradient(ellipse 120% 90% at 50% 50%, #1b1a19, #0c0c0c 80%);
+  transition: background 1.2s; }
+.sc-hifi .amb::after { content: ''; position: absolute; inset: 0; opacity: .5; mix-blend-mode: overlay; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+.sc-hifi .amb i { display: none; }
 
 /* the sets: one on at a time; the one coming in fades up over the one going */
 .sc-hifi .set { position: absolute; inset: 0; overflow: hidden; opacity: 0; visibility: hidden; z-index: 1; }
@@ -88,7 +92,7 @@ css('sc-hifi', `
 .sc-hifi .rx .top { display: flex; justify-content: space-between; align-items: baseline; gap: 2vmin; font: 700 clamp(11px, 1.9vmin, 20px)/1 ${F}; letter-spacing: .22em; color: color-mix(in srgb, var(--ac) 80%, #fff); white-space: nowrap; overflow: hidden; }
 .sc-hifi .rx .top b { font-weight: 800; letter-spacing: .1em; overflow: hidden; text-overflow: ellipsis; }
 .sc-hifi .rx .top s { text-decoration: none; opacity: .7; }
-.sc-hifi .rx .dt { min-height: 0; color: #a8f4e6; --ghost: .16; --hero: #e9fffb; --ljust: flex-start; --lalign: left; letter-spacing: .01em;
+.sc-hifi .rx .dt { min-height: 0; color: #a8f4e6; --ghost: 0; --hero: #e9fffb; --ljust: flex-start; --lalign: left; letter-spacing: .01em;
   text-shadow: 0 0 .05em rgba(150,255,235,.9), 0 0 .35em rgba(80,230,205,.45); }
 /* a vacuum-fluorescent display: phosphor glow behind a fine filament grid, under tinted glass */
 .sc-hifi .rx .scr { background: radial-gradient(120% 90% at 50% 40%, #06110f, #020404) !important; }
@@ -118,7 +122,7 @@ css('sc-hifi', `
 .sc-hifi .sleeve { position: absolute; left: 0; top: 0; width: 420px; height: 420px; }
 .sc-hifi .jk { position: absolute; inset: 0; border-radius: 3px; overflow: hidden; box-sizing: border-box;
   box-shadow: inset 0 0 0 1px rgba(0,0,0,.08), 0 10px 20px rgba(0,0,0,.4), 0 40px 90px rgba(0,0,0,.55); }
-.sc-hifi .jk .t { position: absolute; left: 34px; right: 34px; top: 40px; bottom: 70px; --ghost: .45; }
+.sc-hifi .jk .t { position: absolute; left: 34px; right: 34px; top: 40px; bottom: 70px; --ghost: 0; }
 .sc-hifi .jk .t .hero { color: var(--ac); }
 .sc-hifi .jk.light .t .hero { color: color-mix(in srgb, var(--ac) 42%, #121212); } /* the accent darkened enough to read on a pale sleeve */
 .sc-hifi .jk.acc .t .hero, .sc-hifi .jk.acc-ink .t .hero { color: inherit; }
@@ -139,7 +143,7 @@ css('sc-hifi', `
 .sc-hifi .hmap svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .sc-hifi .hmap .sb { position: absolute; left: 0; right: 0; top: 0; height: 9%; display: flex; align-items: center; justify-content: space-between; padding: 0 10% 0 11%; font: 600 13px/1 'Inter', system-ui, sans-serif; color: #fff; z-index: 3; }
 .sc-hifi .hmap .sb i { width: 22px; height: 10px; border-radius: 3px; border: 1.5px solid rgba(255,255,255,.8); }
-.sc-hifi .hmap .card { position: absolute; left: 7%; right: 7%; z-index: 3; padding: 12px 14px; border-radius: 16px; background: rgba(22,26,34,.86); box-shadow: 0 10px 30px rgba(0,0,0,.45); color: #fff; --ghost: .38; --hero: #8ec5ff; }
+.sc-hifi .hmap .card { position: absolute; left: 7%; right: 7%; z-index: 3; padding: 12px 14px; border-radius: 16px; background: rgba(22,26,34,.86); box-shadow: 0 10px 30px rgba(0,0,0,.45); color: #fff; --ghost: 0; --hero: #8ec5ff; }
 .sc-hifi .hmap .card::after { content: ''; position: absolute; left: 50%; bottom: -7px; width: 14px; height: 14px; margin-left: -7px; background: rgba(22,26,34,.86); transform: rotate(45deg); }
 .sc-hifi .hmap .card .t { position: relative; height: 92px; }
 .sc-hifi .hmap .sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; padding: 12px 18px 20px; background: #1f2633; border-radius: 18px 18px 0 0; color: #fff; font: 600 12px/1.3 'Inter', system-ui, sans-serif; }
@@ -152,7 +156,7 @@ css('sc-hifi', `
 .sc-hifi .s-art .scrim { position: absolute; inset: 0; z-index: 2; background: linear-gradient(90deg, rgba(8,8,10,.62), rgba(8,8,10,.86) 55%); }
 .sc-hifi .s-art .sq { position: absolute; z-index: 3; left: 7%; top: 50%; height: min(74%, 44vw); aspect-ratio: 1; translate: 0 -50%; background: var(--ac) center / cover no-repeat;
   box-shadow: 0 2px 0 rgba(255,255,255,.06) inset, 0 34px 70px rgba(0,0,0,.65), 0 8px 18px rgba(0,0,0,.4); border-radius: 2px; }
-.sc-hifi .s-art .t { position: absolute; z-index: 4; left: 57%; right: 6%; top: 20%; bottom: 20%; color: #f4f1ea; --ghost: .4; --hero: color-mix(in srgb, var(--ac) 60%, #fff); justify-content: flex-start; text-align: left; }
+.sc-hifi .s-art .t { position: absolute; z-index: 4; left: 57%; right: 6%; top: 20%; bottom: 20%; color: #f4f1ea; --ghost: 0; --hero: color-mix(in srgb, var(--ac) 60%, #fff); justify-content: flex-start; text-align: left; }
 @media (orientation: portrait) {
   .sc-hifi .s-art .scrim { background: linear-gradient(rgba(8,8,10,.6), rgba(8,8,10,.88) 50%); }
   .sc-hifi .s-art .sq { left: 50%; top: 9%; height: auto; width: min(76%, 46vh); translate: -50% 0; }

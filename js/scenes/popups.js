@@ -116,7 +116,7 @@ css('popups', `
 .sc-popups .win.off .ttl { background: linear-gradient(90deg, #808080, #b5b5b5); color: #ececec; }
 .sc-popups .body { display: grid; grid-template-columns: auto 1fr; gap: 3%; align-items: center; padding: 3% 4% 1%; min-height: 0; overflow: hidden; }
 .sc-popups .body .ic { width: calc(var(--mw) * .065); aspect-ratio: 1; align-self: start; margin-top: 2%; }
-.sc-popups .body .txt { height: 100%; color: #000; --ljust: flex-start; --lalign: left; --ghost: .42; }
+.sc-popups .body .txt { height: 100%; color: #000; --ljust: flex-start; --lalign: left; --ghost: 0; }
 .sc-popups .btns { display: flex; justify-content: center; gap: 3%; padding: 0 0 3%; }
 .sc-popups .btns b { min-width: 20%; padding: .45em .8em; text-align: center; font: 400 var(--u) / 1 ${UI}; box-shadow: inset -1px -1px #000, inset 1px 1px #fff, inset -2px -2px #808080; }
 .sc-popups .btns b:first-child { outline: 1px dotted #000; outline-offset: -5px; }
@@ -177,7 +177,7 @@ css('popups', `
 .sc-popups .web .feat small { display: block; font: 400 calc(var(--u) * .9) / 1.2 ${ARIAL}; color: #666; margin-bottom: .4em; }
 .sc-popups .web .feat.gone { visibility: hidden; }
 .sc-popups .fx-left > svg { display: none; }
-.sc-popups .web .ans { height: var(--ah); --ljust: flex-start; --lalign: left; --ghost: .42; color: #111; }
+.sc-popups .web .ans { height: var(--ah); --ljust: flex-start; --lalign: left; --ghost: 0; color: #111; }
 .sc-popups .web .ans .lw:not(.wait) { background: linear-gradient(transparent 62%, var(--hl, #ffe66b) 62%); }
 .sc-popups .web .hit { font: 400 var(--u) / 1.3 ${WEB}; }
 .sc-popups .web .hit a { display: block; color: #00c; text-decoration: underline; font-size: 1.15em; }
@@ -205,7 +205,7 @@ css('popups', `
 .sc-popups .web .res.stale .feat { opacity: .35; }
 /* pages the browser loads */
 .sc-popups .web .pg { position: absolute; inset: 0; z-index: 3; overflow: hidden; background: #fff; color: #111; font: 400 var(--u) / 1.3 ${WEB}; }
-.sc-popups .pg .x-lb { position: absolute; --ljust: flex-start; --lalign: left; --ghost: .42; }
+.sc-popups .pg .x-lb { position: absolute; --ljust: flex-start; --lalign: left; --ghost: 0; }
 .sc-popups .pg .x-a { color: #00c; text-decoration: underline; white-space: nowrap; }
 .sc-popups .pg .x-a.v { color: #551a8b; } .sc-popups .pg .x-a.press { color: #e00; }
 .sc-popups .pg .x-btns { position: absolute; left: 3%; right: 3%; bottom: 3%; display: flex; gap: .6em; }
@@ -292,7 +292,7 @@ css('popups', `
 .sc-popups .im .tx { position: relative; margin: 0 3px; min-height: 0; overflow: hidden; background: #fff; box-shadow: inset 1px 1px #808080, inset 2px 2px #000, inset -1px -1px #fff; }
 .sc-popups .im .tx > b { position: absolute; left: 3%; top: 5%; font: 700 var(--u)/1.2 ${ARIAL}; color: #d00; }
 .sc-popups .im .tx > b span { color: #888; font-weight: 400; }
-.sc-popups .im .tx .txt { position: absolute; left: 3%; right: 3%; top: calc(var(--u) * 2.1); bottom: 5%; --ljust: flex-start; --lalign: left; --ghost: .42; }
+.sc-popups .im .tx .txt { position: absolute; left: 3%; right: 3%; top: calc(var(--u) * 2.1); bottom: 5%; --ljust: flex-start; --lalign: left; --ghost: 0; }
 .sc-popups .im .ib { margin: 3px 3px 0; height: calc(var(--u) * 2.2); background: #fff; box-shadow: inset 1px 1px #808080, inset 2px 2px #000; }
 /* the desk the computer sits on, and the camera that moves around it */
 .sc-popups .hop { position: absolute; z-index: 60; pointer-events: none; border-radius: 6px; overflow: hidden; box-shadow: 0 0 30px rgba(170,230,255,.35), 0 18px 40px rgba(0,0,0,.45); }
@@ -405,7 +405,7 @@ css('popups', `
 /* desktop apps: one body the app lays itself out in */
 .sc-popups .win.app { grid-template-rows: auto minmax(0, 1fr); }
 .sc-popups .ab { position: relative; min-height: 0; overflow: hidden; margin: 2px; font: 400 var(--u) / 1.25 ${TAHOMA}; color: #000; }
-.sc-popups .ab .lb { position: absolute; --ljust: flex-start; --lalign: left; --ghost: .42; }
+.sc-popups .ab .lb { position: absolute; --ljust: flex-start; --lalign: left; --ghost: 0; }
 .sc-popups .ab .bt { padding: .3em .8em; font: 400 1em/1 ${UI}; background: #c3c3c3; white-space: nowrap; box-shadow: inset -1px -1px #000, inset 1px 1px #fff, inset -2px -2px #808080; }
 .sc-popups .ab .press { box-shadow: inset 1px 1px #000, inset -1px -1px #fff, inset 2px 2px #808080 !important; }
 /* media player */

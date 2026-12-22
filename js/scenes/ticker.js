@@ -48,9 +48,9 @@ css('ticker', `
 .sc-tv .seg.on { visibility: visible; }
 .sc-tv .studio { background: linear-gradient(100deg, #0a1226 0 30%, color-mix(in srgb, var(--ac) 50%, #10204a) 100%); }
 .sc-tv .studio .vw { position: absolute; left: 300px; right: 0; top: 0; height: 520px; background: #111 center 30% / cover; opacity: .85; mask: linear-gradient(90deg, transparent, #000 30%); }
-.sc-tv .studio .vw::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle, transparent 60%, rgba(0,0,0,.35) 62%) 0 0 / 3px 3px, linear-gradient(transparent 55%, rgba(5,9,19,.75)); } /* a fine LED video wall, not stripes */
-.sc-tv .studio .wallg { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(255,255,255,.06) 1px, transparent 1px) 0 0 / 70px 70px, linear-gradient(rgba(255,255,255,.06) 1px, transparent 1px) 0 0 / 70px 70px; mask: linear-gradient(transparent, #000 30%, #000 70%, transparent); }
-.sc-tv .studio .scrn { position: absolute; right: 70px; top: 90px; width: 300px; height: 190px; border-radius: 6px; background: #111 center / cover; box-shadow: 0 0 0 6px rgba(255,255,255,.08), 0 0 60px color-mix(in srgb, var(--ac) 50%, transparent); }
+.sc-tv .studio .vw::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 55%, rgba(5,9,19,.75)); } /* a clean picture: no dot screen over the photo */
+.sc-tv .studio .wallg { display: none; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(255,255,255,.06) 1px, transparent 1px) 0 0 / 70px 70px, linear-gradient(rgba(255,255,255,.06) 1px, transparent 1px) 0 0 / 70px 70px; mask: linear-gradient(transparent, #000 30%, #000 70%, transparent); }
+.sc-tv .studio .scrn { display: none; position: absolute; right: 70px; top: 90px; width: 300px; height: 190px; border-radius: 6px; background: #111 center / cover; box-shadow: 0 0 0 6px rgba(255,255,255,.08), 0 0 60px color-mix(in srgb, var(--ac) 50%, transparent); }
 .sc-tv .studio .desk { display: none; position: absolute; left: -40px; right: -40px; bottom: 0; height: 150px; background: linear-gradient(#f2f4f8, #b9c1cd 30%, #4a5262); clip-path: polygon(6% 30%, 94% 30%, 100% 100%, 0 100%); }
 .sc-tv .studio .desk::after { content: '${NET}'; position: absolute; left: 50%; top: 66px; translate: -50% 0; font: 800 34px/1 ${COND}; letter-spacing: .2em; color: rgba(255,255,255,.75); }
 .sc-tv .field { background: #111; }
