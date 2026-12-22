@@ -78,7 +78,7 @@ css('subway', `
 .sc-train .pl .ad .tx small { position: absolute; left: 16px; right: 16px; bottom: 12px; font: 600 11px/1 ${UI}; letter-spacing: .14em; text-transform: uppercase; color: #8a8478; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sc-train .pl .ad.ink .tx { background: linear-gradient(#17181b, #0d0d0f); }
 .sc-train .pl .ad.ink .tx .kk-lyric { color: #f3efe5; }
-.sc-train .pl .ad.col .tx { background: color-mix(in srgb, var(--ln) 72%, #000); } /* darkened, so white type holds on a yellow line too */
+.sc-train .pl .ad.col .tx { background: color-mix(in srgb, var(--ln) 58%, #000); } /* darkened, so white type holds on a yellow line too */
 .sc-train .pl .ad.col .tx .kk-lyric, .sc-train .pl .ad.col .tx small { color: #fff; }
 .sc-train .pl .pit { left: 0; top: 640px; width: ${WW}px; height: 84px; background: linear-gradient(#0c0c0d, #19191a 60%, #0e0e0f); }
 .sc-train .pl .pit::before, .sc-train .pl .pit::after { content: ''; position: absolute; left: 0; right: 0; height: 7px; border-radius: 3px; background: linear-gradient(#d9dadb, #6e7072); }

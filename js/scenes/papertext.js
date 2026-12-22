@@ -23,7 +23,7 @@ const SCRAPS = [
   ["'Courier Prime', monospace", 700, '#fdfaf0', '#c4161c'], ["'Black Ops One', sans-serif", 400, '#2e2e2e', '#9be15d'],
 ];
 const INKS = ['#c4161c', '#1d3f8f', '#14705a', '#5b2a86', '#111'];
-const TAPES = ['#c4161c', '#1d3f8f', '#111', '#14705a', '#e0a400', '#ff2e88'];
+const TAPES = ['#c4161c', '#1d3f8f', '#111', '#14705a', '#8a5a00', '#c2125f']; // dark enough for white letters to read
 
 /** Every treatment and how lyric() should set its type. */
 const TREATS = {

@@ -703,7 +703,7 @@ export default function typewriter(root, ctx) {
     // the camera holds there for a beat and then rises back to the page as the words come up
     if (shot && t < shotUntil && !tall) {
       if (shot === 'wide') { s = Math.min(W / 1500, H / 1050); cx = 520; top = H * 0.52 - 560 * s; }
-      else if (shot === 'keys') { s = Math.min(W / 560, H / 380); cx = target.x * 0.2 + 500; top = H * 0.42 - 720 * s; }
+      else if (shot === 'keys') { s = Math.min(W / 720, H / 560); cx = target.x * 0.3 + 500; top = H * 0.4 - 560 * s; } // low over the keys, the line being typed at the top of the frame
       else if (shot === 'carriage') { s = Math.min(W / 700, H / 420); cx = 500 + (target.x + PW / 2 - 500) * 0.9 + 260; top = H * 0.55 - 560 * s; }
     }
     // a long sheet grows up past the top: slide down so its header stays on screen,
@@ -1185,7 +1185,7 @@ export default function typewriter(root, ctx) {
       shotRun++;
       if (!l.isGap && shotRun >= 1 && chance(0.6)) {
         shotRun = 0;
-        const opts = ['wide', 'keys', 'carriage'].filter((k) => k !== lastShot);
+        const opts = ['wide', 'keys'].filter((k) => k !== lastShot); // both keep the type point in shot, so the line is never lost
         shot = lastShot = pick(opts);
         shotUntil = t + clamp((l.duration || 2500) / 1000 * 0.32, 0.6, 1.4);
       }
