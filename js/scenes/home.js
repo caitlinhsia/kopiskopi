@@ -48,13 +48,18 @@ export default function home(root, ctx) {
 
   // which room each line plays in, decided once per line, in order
   const plan = new Map();
-  let verseRoom = 0, run = 0, lastWasChorus = null;
+  let verseRoom = 0, chorusRoom = 2, run = 0, lastWasChorus = null;
   function roomFor(line) {
     if (!line) return active;
     if (plan.has(line.index)) return plan.get(line.index);
     let k;
     if (line.isGap) k = plan.get(line.index - 1) ?? active;
-    else if (line.isChorus) { k = 2; run = 0; lastWasChorus = true; }
+    else if (line.isChorus) {
+      // the chorus opens at the fridge, but a long chorus walks off to another room and back, never one shot for the whole chorus
+      if (!lastWasChorus) { chorusRoom = 2; run = 0; }
+      else if (run >= (chorusRoom === 2 ? 3 : 2)) { chorusRoom = chorusRoom === 2 ? (verseRoom === 0 ? 1 : 0) : 2; run = 0; }
+      run++; lastWasChorus = true; k = chorusRoom;
+    }
     else {
       // a new verse goes to the other verse room; a long one moves across halfway
       if (lastWasChorus) { verseRoom = verseRoom === 0 ? 1 : 0; run = 0; }

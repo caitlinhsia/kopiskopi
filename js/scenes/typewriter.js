@@ -313,7 +313,7 @@ const INKS = [['#111', '#8e1712', '#1c1a1a', 'BLACK/RED'], ['#1d2f6b', '#8e1712'
 const HAND_SVG = '<svg viewBox="0 0 220 140"><path d="M0 34h96v84H0z" fill="#2b3550"/><path d="M0 34h96v10H0z" fill="#1d2440"/>' +
   '<path d="M92 48c22-12 60-12 86-4 18 6 26 16 18 26-6 8-24 8-40 6l4 14c2 12-10 18-20 12l-14-8c-12 8-26 8-34 0z" fill="#e2b48f" stroke="#a87652" stroke-width="2"/>' +
   '<path d="M128 56c14-2 30 0 40 4M126 66c12 0 24 2 32 6" stroke="#a87652" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
-const PENS = ['#5b2a9e', '#c2347c', '#1f6f8b', '#2b2b6b', '#b8326a', '#3a7d44', '#7a3fd1', '#d0463a'];
+const PENS = ['#4a2385', '#a8285f', '#18566c', '#232360', '#9c2a59', '#1f5a33', '#5c2fa8', '#a8352b']; // pen inks dark enough to read on white, even under a highlighter
 const STICKERS = {
   heart: { d: 'M50 88C20 68 5 50 8 30 11 12 32 6 50 24 68 6 89 12 92 30 95 50 80 68 50 88z', c: ['#ff4f8b', '#ff7aa8', '#e8335f'] },
   star: { d: 'M50 6l12 30 32 2-25 20 9 32-28-18-28 18 9-32L6 38l32-2z', c: ['#ffd23f', '#ffb627', '#9fd8ff'] },
@@ -853,7 +853,7 @@ export default function typewriter(root, ctx) {
     const pen = pick(PENS);
     entry.style.setProperty('--pen', pen);
     entry.style.setProperty('--hero', pick(PENS.filter((p) => p !== pen)));
-    entry.style.setProperty('--hl', pick(['rgba(255,236,80,.7)', 'rgba(140,255,170,.6)', 'rgba(255,170,220,.65)', 'rgba(140,220,255,.6)']));
+    entry.style.setProperty('--hl', pick(['rgba(255,226,80,.55)', 'rgba(255,170,210,.5)', 'rgba(150,210,255,.5)']));
     Object.assign(entry.style, { left: x + '%', top: y + '%', width: w + '%', height: h + '%', rotate: rand(-4, 3) + 'deg' });
     const txt = el('div', 'txt', entry);
     dcur = { entry, page, lyr: null, line: l, ringed: new Set() };
