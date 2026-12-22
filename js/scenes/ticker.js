@@ -67,6 +67,18 @@ css('ticker', `
 .sc-tv .fs .kick { position: absolute; left: 60px; top: 92px; font: 700 20px/1 ${COND}; letter-spacing: .18em; color: #fff; background: #d0121e; padding: 7px 12px; }
 .sc-tv .fs.red .kick { background: #c3121c; color: #fff; }
 .sc-tv .fs .hl { position: absolute; left: 60px; top: 140px; width: 700px; height: 330px; color: #fff; }
+/* the full-screen graphic comes in four layouts, never the same twice running */
+.sc-tv:not(.vert) .fs.lo-full .im { left: 0; width: 100%; clip-path: none; }
+.sc-tv .fs.lo-full::before { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(90deg, rgba(5,7,12,.9), rgba(5,7,12,.6) 55%, rgba(5,7,12,.15)), linear-gradient(transparent 50%, rgba(5,7,12,.6)); }
+.sc-tv .fs.lo-full .kick, .sc-tv .fs.lo-full .hl { z-index: 2; }
+.sc-tv:not(.vert) .fs.lo-full .kick { top: 230px; }
+.sc-tv:not(.vert) .fs.lo-full .hl { top: 276px; height: 260px; width: 780px; }
+.sc-tv:not(.vert) .fs.lo-strip .im { left: 0; right: 0; width: auto; bottom: auto; height: 250px; clip-path: none; }
+.sc-tv:not(.vert) .fs.lo-strip .kick { top: 274px; }
+.sc-tv:not(.vert) .fs.lo-strip .hl { top: 318px; width: 1000px; height: 220px; }
+.sc-tv:not(.vert) .fs.lo-center .im { display: none; }
+.sc-tv:not(.vert) .fs.lo-center .kick { left: 50%; translate: -50% 0; top: 100px; }
+.sc-tv:not(.vert) .fs.lo-center .hl.kk-lyric, .sc-tv:not(.vert) .fs.lo-center .hl { left: 120px; width: 880px; top: 156px; height: 330px; justify-content: center; text-align: center; border-block: 1px solid rgba(255,255,255,.22); padding: 18px 0; box-sizing: border-box; }
 .sc-tv .qt { background: linear-gradient(#f4f1ea, #e4ded2); }
 .sc-tv .qt .ph { position: absolute; left: 70px; top: 120px; width: 220px; height: 220px; border-radius: 50%; background: #333 center / cover; box-shadow: 0 0 0 8px #fff, 0 10px 30px rgba(0,0,0,.2); }
 .sc-tv .qt .mk { position: absolute; left: 340px; top: 60px; font: 700 180px/1 ${SERIF}; color: var(--ac); opacity: .9; }
@@ -299,14 +311,20 @@ export default function ticker(root, ctx) {
     if (fresh) cut(s, dress); else dress();
     aim(s);
   }
+  let fsLo = '';
   function fullscreen(l) {
     cut('fs', () => {
       clearAll();
       fs.classList.toggle('red', !!l.isChorus);
+      const los = ['lo-split', 'lo-full', 'lo-strip', 'lo-center'].filter((k) => k !== fsLo);
+      fsLo = pick(los); fs.classList.remove('lo-split', 'lo-full', 'lo-strip', 'lo-center'); fs.classList.add(fsLo);
       fsIm.style.backgroundImage = [bg(art(randi(0, 4))), bg(art(0))].filter(Boolean).join(', '); // the cover underneath, so a photo that fails to load never leaves a grey block
       fsKick.textContent = l.isChorus ? 'BREAKING NEWS' : pick(KICKERS);
       // verse: a sharp grotesk in sentence case; the chorus: tall condensed caps, the only shouting the channel does
-      LY(fsHl, l, l.isChorus ? { family: COND, weight: 800, upper: true, lineHeight: 0.98, maxSize: 104, entrance: 'rise', mix: false } : { family: GROT, weight: 700, lineHeight: 1.02, maxSize: 88, entrance: 'rise', mix: false });
+      // each layout has its own voice for a verse line: a documentary serif over the photo, a grotesk in the split and strip, quiet caps when centred
+      const verse = fsLo === 'lo-full' ? { family: SERIF, weight: 600, lineHeight: 1.05, maxSize: 84, entrance: 'blur', mix: false } : fsLo === 'lo-center' ? { family: COND, weight: 600, upper: true, lineHeight: 1.02, maxSize: 90, entrance: 'rise', mix: false } : { family: GROT, weight: fsLo === 'lo-strip' ? 800 : 700, lineHeight: 1.02, maxSize: 88, entrance: fsLo === 'lo-strip' ? 'slide' : 'rise', mix: false };
+      LY(fsHl, l, l.isChorus ? { family: COND, weight: 800, upper: true, lineHeight: 0.98, maxSize: 104, entrance: 'rise', mix: false } : verse);
+      fsHl.style.fontStyle = !l.isChorus && fsLo === 'lo-full' ? 'italic' : '';
     });
     aim('fs');
   }
