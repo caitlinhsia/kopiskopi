@@ -4,6 +4,22 @@
 const LRCLIB = 'https://lrclib.net/api';
 const cache = new Map();
 
+// Lookalike letters from other alphabets that turn up in some lyric files ("nеver" with a Cyrillic е):
+// in a Latin line they render in a fallback font, so they become the Latin letter they look like.
+const LOOKALIKE = { 'а': 'a', 'е': 'e', 'о': 'o', 'р': 'p', 'с': 'c', 'у': 'y', 'х': 'x', 'і': 'i', 'ј': 'j', 'ѕ': 's', 'ԁ': 'd', 'һ': 'h', 'ӏ': 'l',
+  'А': 'A', 'В': 'B', 'Е': 'E', 'К': 'K', 'М': 'M', 'Н': 'H', 'О': 'O', 'Р': 'P', 'С': 'C', 'Т': 'T', 'Х': 'X', 'І': 'I', 'Ј': 'J', 'Ѕ': 'S',
+  'ο': 'o', 'α': 'a', 'ν': 'v', 'ρ': 'p', 'Α': 'A', 'Β': 'B', 'Ε': 'E', 'Η': 'H', 'Ι': 'I', 'Κ': 'K', 'Μ': 'M', 'Ν': 'N', 'Ο': 'O', 'Ρ': 'P', 'Τ': 'T', 'Χ': 'X', 'Υ': 'Y', 'Ζ': 'Z' };
+const LOOK_RE = new RegExp('[' + Object.keys(LOOKALIKE).join('') + ']', 'g');
+
+/** One tidy line: Latin lookalikes swapped in, one apostrophe (’), no stray spaces. */
+export function tidyLine(text) {
+  let t = text.normalize('NFC');
+  // only in a line that's mostly Latin: a real Russian or Greek lyric keeps its letters
+  const latin = (t.match(/[A-Za-z]/g) || []).length, other = (t.match(/[\u0370-\u03ff\u0400-\u04ff]/g) || []).length;
+  if (other && latin > other) t = t.replace(LOOK_RE, (c) => LOOKALIKE[c]);
+  return t.replace(/[\u2018\u02bc\u0060\u00b4']/g, '\u2019').replace(/\s+/g, ' ').trim();
+}
+
 /**
  * Parses LRC text into [{ time: ms, text }], sorted by time.
  * Handles multiple timestamps per line and the [offset:] tag.
@@ -17,7 +33,7 @@ export function parseLrc(lrc) {
     if (off) { offset = Number(off[1]); continue; }
     const stamps = [...raw.matchAll(tagRe)];
     if (!stamps.length) continue;
-    const text = raw.replace(tagRe, '').trim();
+    const text = tidyLine(raw.replace(tagRe, ''));
     for (const [, m, s] of stamps) {
       const time = (Number(m) * 60 + Number(s.replace(':', '.'))) * 1000 - offset;
       lines.push({ time: Math.max(0, time), text });
@@ -38,7 +54,7 @@ function toResult(rec) {
   if (rec.instrumental) return { kind: 'instrumental', lines: [] };
   if (rec.syncedLyrics) return { kind: 'synced', lines: parseLrc(rec.syncedLyrics) };
   if (rec.plainLyrics) {
-    return { kind: 'plain', lines: rec.plainLyrics.split(/\r?\n/).map((text) => ({ time: null, text })) };
+    return { kind: 'plain', lines: rec.plainLyrics.split(/\r?\n/).map((text) => ({ time: null, text: tidyLine(text) })) };
   }
   return null;
 }

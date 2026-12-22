@@ -18,13 +18,14 @@ const LEAD = 450; // ms: how early a line is handed over, unless the scene asks 
 const norm = (s) => s.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, '').replace(/\s+/g, ' ').trim();
 
 /** Adds per-line info that scenes use: chorus detection, durations, gaps. */
-// Milder swear words keep their shape with one letter starred: sh*t, b*tch, da*n.
-// The worst ones (the f-word, the c-word, slurs) are blanked out entirely: everyone can fill in the gap.
+// One style everywhere, an asterisk: a swear word keeps its shape with one vowel starred (sh*t, b*tch, da*n, f*ck).
+// Slurs keep only their first letter (n*****): no one needs to read those.
 const SWEAR = /\b(mother ?f[u*]ck\w*|f[u]ck\w*|f[u]k\w*|sh[i]t\w*|bullsh[i]t\w*|b[i]tch\w*|c[u]nt\w*|dick(s|head|heads)?|puss(y|ies)|ass(hole|holes)?|dam(n|mit)\w*|nigg\w*|wh[o]re\w*|sl[u]t\w*|h[o]es?|fag(s|got|gots)?|cock(s|sucker)?|tits?|twats?|pricks?|bastards?)\b/gi;
-const BLANK = /^(mother ?f[u*]ck\w*|f[u]ck\w*|f[u]k\w*|c[u]nt\w*|nigg\w*|fag(s|got|gots)?|twats?|cock ?sucker)$/i;
+const BLANK = /^(nigg\w*|fag(s|got|gots)?)$/i;
 export function censor(text) {
   return String(text).replace(SWEAR, (w) => {
-    if (BLANK.test(w)) return w.replace(/\S/g, '_');
+    if (BLANK.test(w)) return w[0] + w.slice(1).replace(/\S/g, '*');
+    if (/^mother ?f/i.test(w)) return w.replace(/(f)[u*]/i, '$1*');
     if (/^dam/i.test(w)) return w.slice(0, 2) + '*' + w.slice(3); // da*n, da*mit
     const v = w.slice(1).search(/[aeiouy]/i);
     const i = v >= 0 ? v + 1 : 1;
