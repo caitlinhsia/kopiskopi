@@ -199,8 +199,8 @@ css('popups', `
 .sc-popups .web .sbar b { position: relative; width: 22%; font-weight: 400; box-shadow: inset 1px 1px #808080, inset -1px -1px #fff; }
 .sc-popups .web .sbar b i { position: absolute; left: 2px; top: 2px; bottom: 2px; width: 0; max-width: calc(100% - 4px); background: repeating-linear-gradient(90deg, #000080 0 .5em, transparent .5em .62em); }
 .sc-popups .web .hit a.v { color: #551a8b; }
-.sc-popups .web .pg .lw.hop { color: #00c !important; text-decoration: underline; text-decoration-thickness: .06em; text-underline-offset: .1em; }
-.sc-popups .web .pg .lw.hop.press, .sc-popups .web .pg .lw.hop.v { color: #551a8b !important; }
+.sc-popups .web .pg .lw.wlink { color: #00c !important; text-decoration: underline; text-decoration-thickness: .06em; text-underline-offset: .1em; }
+.sc-popups .web .pg .lw.wlink.press, .sc-popups .web .pg .lw.wlink.v { color: #551a8b !important; }
 .sc-popups .web .hit a.press { color: #e00; }
 .sc-popups .web .res.stale .feat { opacity: .35; }
 /* pages the browser loads */
@@ -1583,7 +1583,7 @@ export default function popups(root, ctx) {
       const ws = [...P.lb.querySelectorAll('.lw')];
       const w = ws.find((x) => x.classList.contains('hero')) || ws.filter((x) => x.textContent.replace(/\W/g, '').length > 3).sort((x, y) => y.textContent.length - x.textContent.length)[0];
       if (!w) return;
-      w.classList.add('hop'); b.hop = w;
+      w.classList.add('wlink'); b.hop = w;
       if (!reduce) { const [x, y] = ptAt(w); moveTo(clamp(x + 2, 2, 96), clamp(y + 2, 2, 94), 700); }
     }, Math.max(600, (l.duration || 2500) * 0.72));
     const nx = pick(P.links);
@@ -1612,7 +1612,7 @@ export default function popups(root, ctx) {
   }
   async function goPage(l, alive, from, sp) {
     const b = br;
-    const word = from?.classList.contains('hop') ? from.textContent.replace(/[^\w']/g, '').toLowerCase() : '';
+    const word = from?.classList.contains('wlink') ? from.textContent.replace(/[^\w']/g, '').toLowerCase() : '';
     if (from?.isConnected) { await clickEl(from, alive, 380 * sp); if (!alive()) return; from.classList.add('v'); }
     if (word) b.url.textContent = b.nextUrl = `http://www.${pick(['angelfire.com', 'geocities.com', 'tripod.com'])}/${word}.html`;
     loading(b, true);
