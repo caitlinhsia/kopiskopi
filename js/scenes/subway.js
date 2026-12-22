@@ -655,7 +655,7 @@ export default function subway(root, ctx) {
   let dotOk = false;
   fontReady('Doto', 900).then(() => { dotOk = true; }, () => {});
   function tledLine(l) {
-    if (!dotOk) return boardLine(l);
+    if (!dotOk || (root.clientHeight > root.clientWidth && l.words.length > 5)) return boardLine(l);
     tledBox.textContent = '';
     
     LY(tledBox, l, { family: DOT, weight: 900, upper: true, maxSize: 38, minSize: 20, lineHeight: 1.05, fill: 0.86, entrance: false, hero: false, mix: false });
@@ -691,7 +691,7 @@ export default function subway(root, ctx) {
     refl.textContent = '';
     LY(refl, l, { family: UI, weight: 400, maxSize: 84, minSize: 30, fill: 0.9, entrance: 'blur' });
     lastPlace = 'refl';
-    shoot(C, R.refl, { pad: 1.5 });
+    shoot(C, R.refl, { pad: root.clientHeight > root.clientWidth ? 1.06 : 1.5 });
   }
 
   // ---------- the ride ----------
@@ -714,7 +714,7 @@ export default function subway(root, ctx) {
     // through the train doors and into the carriage
     tdr.classList.add('open');
     // the line goes up on the door sign first, so the shot through the doors still carries it
-    if (dotOk) { tledBox.textContent = ''; LY(tledBox, l, { family: DOT, weight: 900, upper: true, maxSize: 38, minSize: 20, lineHeight: 1.05, fill: 0.86, entrance: false, hero: false, mix: false }); }
+    if (dotOk && !(root.clientHeight > root.clientWidth && l.words.length > 5)) { tledBox.textContent = ''; LY(tledBox, l, { family: DOT, weight: 900, upper: true, maxSize: 38, minSize: 20, lineHeight: 1.05, fill: 0.86, entrance: false, hero: false, mix: false }); }
     shoot(P, R.tdsign, { pad: 1.08, ms: 480, drift: 0 });
     later(() => {
       const rr = tdr.getBoundingClientRect();
@@ -791,8 +791,11 @@ export default function subway(root, ctx) {
       arriving = false;
       return alight(l);
     }
-    const opts = (l.isChorus ? ['cled', 'refl', 'map'] : ['cled', 'card', 'refl', 'map']).filter((p) => p !== prev);
-    const p = first ? 'cled' : pick(opts);
+    // on a tall phone the dot sign and the line map are too narrow for a long line: it goes to the window or a card instead
+    const cramped = root.clientHeight > root.clientWidth && l.words.length > 5;
+    let opts = (l.isChorus ? ['cled', 'refl', 'map'] : ['cled', 'card', 'refl', 'map']).filter((p) => p !== prev && !(cramped && (p === 'cled' || p === 'map')));
+    if (!opts.length) opts = ['refl', 'card'].filter((p) => p !== prev);
+    const p = first && !cramped ? 'cled' : pick(opts);
     if (p === 'cled') cledLine(l); else if (p === 'card') cardLine(l); else if (p === 'map') mapLine(l); else reflLine(l);
     if (caN >= caMax && !l.isChorus) {
       // slowing into the next station: tiles slide in and stop
