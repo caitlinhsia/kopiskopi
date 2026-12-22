@@ -409,7 +409,7 @@ function words(parent, line, wait) {
   line.words.forEach((w, i) => {
     if (i) parent.appendChild(document.createTextNode(' '));
     const kw = line.kw?.[i];
-    spans.push(el('span', 'lw' + (wait ? ' wait' : '') + (kw ? ` kw kw-${kw}` : ''), parent, w));
+    spans.push(el('span', 'lw' + (wait && i > 0 ? ' wait' : '') + (kw ? ` kw kw-${kw}` : ''), parent, w));
   });
   let h = line.keywords?.[0]?.index ?? -1;
   if (h < 0 && line.words.length >= 3) line.words.forEach((w, i) => { if (w.length >= 5 && (h < 0 || w.length > line.words[h].length)) h = i; });
@@ -1590,7 +1590,7 @@ export default function chat(root, ctx) {
       if (!(await typeIn(line.text, alive, timed ? Math.min(budget, 520) : budget, false, timed))) return;
       clearCompose();
       const m = bubble('me', line.text, { big, line, effect: fx(line), quote });
-      if (timed) m.spans.forEach((x, i) => x.classList.toggle('wait', i > saidIdx));
+      if (timed) m.spans.forEach((x, i) => x.classList.toggle('wait', i > Math.max(0, saidIdx)));
       else m.spans.forEach((x) => x.classList.remove('wait'));
       if (((line.isChorus && !line.prevLine?.isChorus) || line.keywords?.length) && chance(0.35)) later(() => emojiSend(alive, line), 350);
       else if (!line.isChorus && line.duration > 2500 && chance(0.1)) later(() => { if (alive()) linkCard('me'); }, 500);

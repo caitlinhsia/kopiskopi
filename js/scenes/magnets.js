@@ -741,7 +741,7 @@ export default function magnets(root, ctx) {
     setDrawer(false);
     setEggs(l);
     lyr = null;
-    if (said >= 0) eggLight(said);
+    eggLight(Math.max(0, said)); // the first egg is already turned when the carton comes into view
     if (!l.wordTimes?.length) eggLight(99);
     look(rectOf(carton), 0.1, 3.2);
   }

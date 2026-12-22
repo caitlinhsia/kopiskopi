@@ -533,7 +533,7 @@ export function lyric(box, line, opts = {}) {
   }
   const spans = words.map((w, i) => {
     const kw = line?.kw?.[i];
-    const s = el('span', 'lw' + (timed ? ' wait' : '') + (kw ? ` kw kw-${kw}` : '') + (i === hero ? ' hero' : ''), box, w);
+    const s = el('span', 'lw' + (timed && i > 0 ? ' wait' : '') + (kw ? ` kw kw-${kw}` : '') + (i === hero ? ' hero' : ''), box, w); // the first word is up when the line arrives, so a prop never lands empty
     if (i < words.length - 1) s.style.marginRight = gap + 'em';
     return s;
   });
