@@ -104,6 +104,7 @@ css('ticker', `
 .sc-tv.vert .slate .sla { left: 50%; top: 33%; width: auto; height: 44%; translate: -50% -50%; }
 .sc-tv.vert .slate .slb { left: 9%; right: 9%; top: 75%; text-align: center; }
 .sc-tv.vert .slate span { font-size: 40px; }
+.sc-tv.vert .slate em { bottom: auto; top: 7%; right: 9%; } /* the ticker runs along the bottom on a phone: the countdown sits clear of it */
 .sc-tv .slate em { position: absolute; right: 7%; bottom: 9%; font: 600 26px/1 ${UI}; font-style: normal; font-variant-numeric: tabular-nums; color: rgba(255,255,255,.75); }
 /* lower third: over the studio and the live shot */
 .sc-tv .l3 { left: 50px; bottom: 58px; width: 720px; visibility: hidden; z-index: 3; }
