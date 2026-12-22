@@ -94,10 +94,17 @@ css('ticker', `
 .sc-tv .post .tx { position: absolute; left: 26px; top: 96px; width: 668px; height: 190px; color: #f4f6fa; }
 .sc-tv .post .mt { position: absolute; left: 26px; bottom: 20px; font: 600 14px/1 ${COND}; letter-spacing: .14em; color: rgba(255,255,255,.5); display: flex; gap: 26px; }
 .sc-tv .post .side { position: absolute; right: 60px; top: 136px; width: 220px; height: 340px; border-radius: 6px; background: #222 center / cover; box-shadow: 0 24px 60px rgba(0,0,0,.5); }
-.sc-tv .slate { background: radial-gradient(70% 80% at 50% 50%, color-mix(in srgb, var(--ac) 45%, #0a0f1f), #04060c); display: grid; place-content: center; text-align: center; color: #fff; }
-.sc-tv .slate b { font: 700 22px/1 ${COND}; letter-spacing: .3em; color: rgba(255,255,255,.7); }
-.sc-tv .slate span { display: block; margin-top: 14px; font: 800 64px/1 ${COND}; text-transform: uppercase; letter-spacing: .02em; }
-.sc-tv .slate i { display: block; margin-top: 12px; font: 500 20px/1 ${UI}; font-style: normal; color: rgba(255,255,255,.65); }
+.sc-tv .slate { background: linear-gradient(100deg, #0b0d12 0 45%, color-mix(in srgb, var(--ac) 30%, #0b0d12)); color: #fff; }
+.sc-tv .slate .sla { position: absolute; left: 7%; top: 50%; width: 30%; aspect-ratio: 1; translate: 0 -50%; background: #222 center / cover; box-shadow: 0 24px 60px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.08); animation: tv-sla 9s ease-out both; }
+@keyframes tv-sla { from { scale: 1.06; } to { scale: 1; } }
+.sc-tv .slate .slb { position: absolute; left: 43%; right: 7%; top: 50%; translate: 0 -50%; }
+.sc-tv .slate b { display: inline-block; padding: 6px 12px; background: #c3121c; font: 700 20px/1 ${COND}; letter-spacing: .24em; }
+.sc-tv .slate span { display: block; margin-top: 22px; font: italic 500 46px/1.12 ${SERIF}; letter-spacing: -.01em; text-wrap: balance; }
+.sc-tv .slate i { display: block; margin-top: 18px; font: 500 18px/1 ${UI}; font-style: normal; letter-spacing: .04em; color: rgba(255,255,255,.6); }
+.sc-tv.vert .slate .sla { left: 50%; top: 33%; width: auto; height: 44%; translate: -50% -50%; }
+.sc-tv.vert .slate .slb { left: 9%; right: 9%; top: 75%; text-align: center; }
+.sc-tv.vert .slate span { font-size: 40px; }
+.sc-tv .slate em { position: absolute; right: 7%; bottom: 9%; font: 600 26px/1 ${UI}; font-style: normal; font-variant-numeric: tabular-nums; color: rgba(255,255,255,.75); }
 /* lower third: over the studio and the live shot */
 .sc-tv .l3 { left: 50px; bottom: 58px; width: 720px; visibility: hidden; z-index: 3; }
 .sc-tv .l3.on { visibility: visible; }
@@ -172,7 +179,9 @@ export default function ticker(root, ctx) {
   const fs = el('div', 'seg fs', scr); const fsIm = el('div', 'im', fs); const fsKick = el('div', 'kick', fs); const fsHl = el('div', 'hl', fs);
   const qt = el('div', 'seg qt', scr); el('div', 'hd', qt, 'IN THEIR WORDS'); const qtPh = el('div', 'ph', qt); el('div', 'mk', qt, '“'); const qtTx = el('div', 'tx', qt); const qtWho = el('div', 'who', qt);
   const post = el('div', 'seg post', scr); el('div', 'hd', post, 'VIEWERS REACT'); const pc = el('div', 'card', post); const pAv = el('div', 'av', pc); const pNm = el('div', 'nm', pc); const pTx = el('div', 'tx', pc); const pMt = el('div', 'mt', pc); const pSide = el('div', 'side', post);
-  const slate = el('div', 'seg slate', scr); el('b', null, slate, 'COMING UP'); const slT = el('span', null, slate); const slS = el('i', null, slate);
+  // the break promo: the cover, the next line as a teaser, and a clock counting down to it
+  const slate = el('div', 'seg slate', scr); const slArt = el('div', 'sla', slate); const slBox = el('div', 'slb', slate);
+  el('b', null, slBox, 'COMING UP'); const slT = el('span', null, slBox); const slS = el('i', null, slBox); const slC = el('em', null, slate);
   const l3 = el('div', 'l3', scr); const l3Tab = el('div', 'tab', l3); const l3Mn = el('div', 'mn', l3); const l3Box = el('div', null, l3Mn); const l3Sb = el('div', 'sb', l3);
   const bug = el('div', 'bug', scr); el('b', null, bug, NET); el('span', null, bug, 'LIVE');
   const crawl = el('div', 'crawl', scr); el('div', 'cl', crawl, 'NEWS'); const belt = el('div', 'bt', crawl); const tm = el('div', 'tm', crawl);
@@ -180,6 +189,7 @@ export default function ticker(root, ctx) {
   const sting = el('div', 'sting', scr); el('b', null, sting, 'BREAKING NEWS'); el('span', null, sting, 'THIS IS A K24 SPECIAL REPORT');
 
   // ---------- state ----------
+  let slTick = 0;
   let dead = false, lyr = null, cover = ctx.track?.artUrl || '', covers = [], seg = 'studio', lastSeg = '', stay = 0, chorusOn = false, beltAnim = null;
   const timers = new Set();
   const later = (f, ms) => { const t = setTimeout(() => { timers.delete(t); if (!dead) f(); }, ms); timers.add(t); return t; };
@@ -369,8 +379,18 @@ export default function ticker(root, ctx) {
       chorusOn = false;
       if (l.duration > 2600) {
         // a break: the camera leans back into the room, the TV runs the "coming up" slate
-        cut('slate', () => { clearAll(); slT.textContent = (ctx.track?.name || 'More news').replace(/\s*[([].*$/, ''); slS.textContent = 'after the break · ' + who(); });
-        shoot(R.room, { pad: 1, ms: 1600, drift: 9000 });
+        const nxt = l.nextLine?.text?.trim();
+        cut('slate', () => {
+          clearAll();
+          slArt.style.backgroundImage = bg(art(2));
+          slT.textContent = nxt ? `“${nxt.split(/\s+/).slice(0, 7).join(' ')}${nxt.split(/\s+/).length > 7 ? '…' : ''}”` : (ctx.track?.name || '').replace(/\s*[([].*$/, '');
+          slS.textContent = who() + ' · after the break';
+          const end = performance.now() + l.duration;
+          clearInterval(slTick);
+          const tick = () => { const s = Math.max(0, Math.ceil((end - performance.now()) / 1000)); slC.textContent = `0:${String(s).padStart(2, '0')}`; if (!s || dead) clearInterval(slTick); };
+          tick(); slTick = setInterval(tick, 250);
+        });
+        shoot(root.classList.contains('vert') ? R.tv : R.room, { pad: 1, ms: 1600, drift: 9000 }); // on a phone the room shot leaves the TV tiny
       }
       return;
     }
@@ -415,6 +435,6 @@ export default function ticker(root, ctx) {
     onTick() {},
     onPause(p) { root.getAnimations({ subtree: true }).forEach((a) => { try { if (p && a.playState === 'running') a.pause(); else if (!p && a.playState === 'paused') a.play(); } catch {} }); },
     onReset() { clearLater(); chorusOn = false; clearAll(); cut('studio', () => {}, { wipeIt: false }); shoot(col || R.tv, { pad: 1.06, ms: 0 }); },
-    destroy() { dead = true; clearLater(); clearInterval(clk); ro.disconnect(); beltAnim?.cancel(); },
+    destroy() { dead = true; clearLater(); clearInterval(clk); clearInterval(slTick); ro.disconnect(); beltAnim?.cancel(); },
   };
 }
