@@ -10,7 +10,7 @@
 // platform as the train pulls away. In the instrumental parts we drop into
 // the tunnel and the camera swirls through the lights, then comes out at
 // the light at the end, back at a new station.
-import { el, css, rand, randi, pick, chance, clamp, sequencer, canvas, lyric, songPlaces, songBits, emerge, useFonts, fontReady } from './lib.js';
+import { el, css, rand, randi, pick, chance, clamp, sequencer, canvas, lyric, songPlaces, songBits, useFonts, fontReady } from './lib.js';
 
 const WW = 1600, WH = 1000;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
@@ -23,7 +23,7 @@ const TALL = "'Anton', 'Oswald', sans-serif";
 const STOCK_STOPS = ['Old Market', 'Harbour Road', 'Lantern St', 'Riverside', 'Clock Tower', 'Night Bazaar', 'Hill Park', 'Fountain Gate', 'Bay Front', 'Last Stop'];
 const LINES = ['#d4372c', '#1f8a4c', '#e8a100', '#2a64c8', '#8c3fb0', '#0f8f8a'];
 // tile glazes, one per station: [face light, face dark, grout]
-const TILES = [['#f3f1ea', '#dcd8cc', '#a9a596'], ['#e3efe9', '#c4d8cf', '#8fa59b'], ['#f1e6d6', '#dccab2', '#a8957c'], ['#e6e8f1', '#c9cddd', '#9298ad'], ['#efe9cf', '#d9d0a6', '#a59c74']];
+const TILES = [['#f2f0ea', '#e2dfd6', '#b9b5aa'], ['#e4ece8', '#d3ddd8', '#a6b2ac'], ['#efe7db', '#e0d5c4', '#b8ab98'], ['#e7e9ef', '#d7dae3', '#a9adba'], ['#eee9d6', '#e0d9c0', '#b6ae92']];
 const CITIES = [
   { sky: ['#05070f', '#141a2e'], blk: '#0b0f1c', win: ['#ffd28a', '#ffefc2', '#9fd3ff'], trail: ['#ffcf7a', '#ff9a5b', '#fff1d0'] },
   { sky: ['#0c0414', '#2a0f33'], blk: '#14071a', win: ['#ff5fb8', '#7af0ff', '#ffb3e6'], trail: ['#ff4fb0', '#7af0ff', '#b18cff'] },
@@ -32,7 +32,9 @@ const CITIES = [
 ];
 const CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 
-const tileSvg = ([a, b, g]) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='120' height='60'><defs><linearGradient id='t' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='${a}'/><stop offset='1' stop-color='${b}'/></linearGradient></defs><rect width='120' height='60' fill='${g}'/><g fill='url(#t)'><rect x='1.5' y='1.5' width='57' height='27' rx='2.5'/><rect x='61.5' y='1.5' width='57' height='27' rx='2.5'/><rect x='-28.5' y='31.5' width='57' height='27' rx='2.5'/><rect x='31.5' y='31.5' width='57' height='27' rx='2.5'/><rect x='91.5' y='31.5' width='57' height='27' rx='2.5'/></g></svg>`)}")`;
+// glazed subway tile: thin grout, a soft bevel (light top edge, shadowed bottom) and a glaze sheen, at real scale
+const tileSvg = ([a, b, g]) => { const t = (x, y) => `<g transform='translate(${x} ${y})'><rect width='59' height='29' rx='1.6' fill='url(#t)'/><rect x='.6' y='.6' width='57.8' height='27.8' rx='1.3' fill='none' stroke='#fff' stroke-opacity='.55' stroke-width='1'/><path d='M1.5 28.2h56' stroke='#000' stroke-opacity='.16' stroke-width='1.2'/><ellipse cx='20' cy='8' rx='16' ry='4' fill='#fff' fill-opacity='.28'/></g>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='120' height='60'><defs><linearGradient id='t' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='${a}'/><stop offset='1' stop-color='${b}'/></linearGradient></defs><rect width='120' height='60' fill='${g}'/>${t(.5, .5)}${t(60.5, .5)}${t(-29.5, 30.5)}${t(30.5, 30.5)}${t(90.5, 30.5)}</svg>`)}")`; };
 
 css('subway', `
 .sc-train { background: #07080b; overflow: hidden; }
@@ -46,11 +48,12 @@ css('subway', `
 /* ---------- platform ---------- */
 .sc-train .pl .ceil { left: 0; top: 0; width: ${WW}px; height: 92px; background: linear-gradient(#0a0b0e, #1b1e23); }
 .sc-train .pl .ceil i { position: absolute; top: 44px; width: 280px; height: 9px; border-radius: 5px; background: linear-gradient(#fff, #efece0); box-shadow: 0 0 26px 7px rgba(255,247,222,.32); }
-.sc-train .pl .wall { left: 0; top: 92px; width: ${WW}px; height: 548px; background-size: 120px 60px; }
+.sc-train .pl .wall { left: 0; top: 92px; width: ${WW}px; height: 548px; background-size: 84px 42px; }
 .sc-train .pl .wall::after { content: ''; position: absolute; inset: 0; background:
-  linear-gradient(rgba(20,16,10,.38), transparent 22%, transparent 70%, rgba(10,8,6,.5)),
-  radial-gradient(120% 80% at 50% 0%, transparent 40%, rgba(0,0,0,.35)); }
-.sc-train .pl .band { left: 0; top: 150px; width: ${WW}px; height: 26px; background: var(--ln); box-shadow: 0 2px 0 rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.25); }
+  radial-gradient(22% 46% at 18% 0%, rgba(255,248,226,.32), transparent 70%), radial-gradient(22% 46% at 52% 0%, rgba(255,248,226,.3), transparent 70%), radial-gradient(22% 46% at 86% 0%, rgba(255,248,226,.3), transparent 70%),
+  linear-gradient(rgba(20,16,10,.42), transparent 18%, transparent 62%, rgba(40,32,22,.28) 86%, rgba(10,8,6,.6)),
+  radial-gradient(120% 80% at 50% 0%, transparent 40%, rgba(0,0,0,.38)); }
+.sc-train .pl .band { left: 0; top: 156px; width: ${WW}px; height: 12px; background: linear-gradient(color-mix(in srgb, var(--ln) 88%, #fff), color-mix(in srgb, var(--ln) 80%, #000)); box-shadow: 0 2px 0 rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.25); }
 .sc-train .pl .nm { left: 640px; top: 214px; width: 360px; height: 92px; border-radius: 10px; display: grid; place-items: center;
   background: linear-gradient(#26324a, #182238); box-shadow: inset 0 0 0 5px #f4f2ea, inset 0 0 0 8px #182238, 0 8px 16px rgba(0,0,0,.35);
   color: #f4f2ea; font: 800 40px/1 ${ENAMEL}; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
@@ -58,10 +61,17 @@ css('subway', `
 .sc-train .pl .nm { overflow: hidden; padding: 0 20px 0 58px; }
 .sc-train .pl .nm span { display: block; text-align: center; line-height: 1; max-width: 100%; }
 .sc-train .pl .nm span.two { white-space: normal; text-wrap: balance; }
-.sc-train .pl .mouth { left: 1470px; top: 250px; width: 170px; height: 400px; border-radius: 170px 0 0 0;
-  background: radial-gradient(80% 60% at 70% 70%, #000, #050506 60%, #15161a); box-shadow: inset 10px 10px 30px rgba(0,0,0,.9), -6px 0 0 #8d8a80; }
-.sc-train .pl .ad { left: 1040px; top: 228px; width: 400px; height: 270px; border-radius: 6px; padding: 12px; display: grid; grid-template-columns: 38% 1fr;
-  background: linear-gradient(#5a5e64, #3a3d42); box-shadow: 0 10px 24px rgba(0,0,0,.4), 0 0 60px rgba(255,250,235,.18); }
+.sc-train .pl .mouth { left: 1470px; top: 250px; width: 170px; height: 400px; border-radius: 170px 0 0 0; overflow: hidden;
+  background: radial-gradient(60% 40% at 92% 78%, rgba(255,190,120,.16), transparent 70%), linear-gradient(90deg, #0b0b0d, #020203 40%, #000);
+  box-shadow: inset 18px 14px 40px rgba(0,0,0,.95), -3px 0 0 #6f6c64, -9px 0 0 #a8a498, -10px 0 12px rgba(0,0,0,.35); }
+/* tunnel lamps receding into the dark */
+.sc-train .pl .mouth::before { content: ''; position: absolute; left: 40%; top: 46%; width: 60%; height: 4px; background: radial-gradient(circle, rgba(255,214,150,.9) 0 1.5px, transparent 2.5px) 0 0 / 22px 4px; filter: blur(.4px); opacity: .55; }
+.sc-train .pl .mouth::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 40px; background: linear-gradient(transparent, rgba(180,180,180,.08)); }
+.sc-train .pl .ad { left: 1040px; top: 228px; width: 400px; height: 270px; border-radius: 3px; padding: 10px; display: grid; grid-template-columns: 38% 1fr;
+  background: linear-gradient(135deg, #c9ccd0, #8d9196 22%, #b9bcc1 50%, #7c8085 78%, #a9adb2); /* brushed aluminium lightbox frame */
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.7), inset 0 -1px 0 rgba(0,0,0,.4), 0 2px 3px rgba(0,0,0,.3), 0 14px 30px rgba(0,0,0,.32), 0 0 80px rgba(255,250,235,.22); }
+/* the glass over the print: one soft reflection of the ceiling tubes */
+.sc-train .pl .ad::after { content: ''; position: absolute; inset: 10px; pointer-events: none; background: linear-gradient(104deg, transparent 18%, rgba(255,255,255,.16) 24%, rgba(255,255,255,.04) 34%, transparent 40%), linear-gradient(rgba(255,255,255,.07), transparent 30%); box-shadow: inset 0 0 0 1px rgba(0,0,0,.25), inset 0 0 18px rgba(0,0,0,.18); }
 .sc-train .pl .ad .im { background: #222 center / cover; border-radius: 2px 0 0 2px; }
 .sc-train .pl .ad .tx { position: relative; background: linear-gradient(#fbf8f0, #efe8d8); border-radius: 0 2px 2px 0; padding: 16px 16px 34px; display: grid; }
 .sc-train .pl .ad .tx .kk-lyric { color: #17171a; }
@@ -107,17 +117,21 @@ css('subway', `
 .sc-train .pl .tr .dr .lf::before { content: ''; position: absolute; left: 16px; right: 16px; top: 22px; height: 168px; border-radius: 8px; background: linear-gradient(#e9d3a8, #b7966b); box-shadow: inset 0 0 0 4px #2a2e32; }
 .sc-train .pl .tr .dr .lf.l { left: 0; box-shadow: inset -2px 0 0 #3a3f44; } .sc-train .pl .tr .dr .lf.r { right: 0; box-shadow: inset 2px 0 0 #3a3f44; }
 .sc-train .pl .tr .dr.open .lf.l { transform: translateX(-100%); } .sc-train .pl .tr .dr.open .lf.r { transform: translateX(100%); }
-.sc-train .led { border-radius: 8px; background: linear-gradient(#0d0d0e, #050505); box-shadow: inset 0 0 0 3px #2b2e33, 0 2px 0 rgba(255,255,255,.2); }
-.sc-train .led .kk-lyric { color: #ffab2e; text-shadow: 0 0 10px rgba(255,150,30,.55); }
+.sc-train .led { border-radius: 6px; background: radial-gradient(70% 90% at 50% 50%, #140d06, #050403); box-shadow: inset 0 0 0 3px #1c1d20, inset 0 0 0 4px #3a3c40, 0 0 0 1px #0a0a0b, 0 6px 14px rgba(0,0,0,.35); }
+/* the LED matrix: every glyph is lit through a grid of pits, behind a sheet of smoked acrylic */
+.sc-train .led::after { content: ''; position: absolute; inset: 4px; border-radius: 3px; pointer-events: none; z-index: 2;
+  background: linear-gradient(170deg, rgba(255,255,255,.09), transparent 38%), radial-gradient(circle, transparent 1.05px, rgba(4,3,2,.62) 1.55px) 0 0 / 4px 4px; }
+.sc-train .led .kk-lyric { color: #ffab2e; text-shadow: 0 0 8px rgba(255,150,30,.7), 0 0 22px rgba(255,120,10,.3); }
 .sc-train .led .kk-lyric .lw.wait { opacity: .42; }
 .sc-train .kk-lyric .ap { font-style: normal; display: inline-block; margin: 0 -.28em; }
-.sc-train .led.amb .kk-lyric { color: var(--ac); text-shadow: 0 0 12px var(--ac); }
+.sc-train .led.amb .kk-lyric { color: #ffc35a; text-shadow: 0 0 8px rgba(255,170,50,.75), 0 0 22px rgba(255,140,20,.35); }
 .sc-train .led > div { position: absolute; inset: 8px 16px; }
 .sc-train .led .idle { display: grid; place-items: center; height: 100%; font: 900 30px/1 ${DOT}; color: #ffab2e; text-transform: uppercase; align-self: center; text-align: center; text-shadow: 0 0 10px rgba(255,150,30,.5); opacity: .9; }
 .sc-train .pl .tr .led { position: absolute; left: 900px; top: -6px; width: 440px; height: 112px; }
 
 /* ---------- carriage ---------- */
-.sc-train .ca .back { left: 0; top: 0; width: ${WW}px; height: ${WH}px; background: linear-gradient(#e4e1d8, #cfcbc0); }
+.sc-train .ca .back { left: 0; top: 0; width: ${WW}px; height: ${WH}px;
+  background: radial-gradient(70% 50% at 50% 12%, rgba(255,252,240,.55), transparent 70%), repeating-linear-gradient(90deg, transparent 0 318px, rgba(0,0,0,.07) 318px 320px, rgba(255,255,255,.35) 320px 321px), linear-gradient(#e6e3da, #d4d0c5 60%, #bdb9ae); }
 .sc-train .ca .ceil { left: 0; top: 0; width: ${WW}px; height: 118px; background: linear-gradient(#f6f5f0, #d9d6cc); box-shadow: 0 6px 12px rgba(0,0,0,.12); }
 .sc-train .ca .ceil i { position: absolute; left: 80px; right: 80px; top: 40px; height: 22px; border-radius: 11px; background: linear-gradient(#fff, #f6f2e2); box-shadow: 0 0 40px 10px rgba(255,250,230,.55); transition: opacity .06s; }
 .sc-train .ca.flick .ceil i { opacity: .25; }
@@ -145,6 +159,8 @@ css('subway', `
 .sc-train .ca .dr .lf { position: absolute; top: 0; bottom: 0; width: 50%; background: linear-gradient(#cdd1d4, #a9aeb2); transition: transform .9s cubic-bezier(.6,0,.3,1); }
 .sc-train .ca .dr .lf.l { left: 0; box-shadow: inset -2px 0 0 #50555a; } .sc-train .ca .dr .lf.r { right: 0; box-shadow: inset 2px 0 0 #50555a; }
 .sc-train .ca .dr .lf::before { content: ''; position: absolute; left: 30px; right: 30px; top: 40px; height: 250px; border-radius: 12px; background: transparent; box-shadow: inset 0 0 0 7px #3a3e43, 0 0 0 999px transparent; }
+.sc-train .ca .dr .lf::after { content: ''; position: absolute; left: 30px; right: 30px; top: 40px; height: 250px; border-radius: 12px; pointer-events: none;
+  background: linear-gradient(100deg, transparent 20%, rgba(255,255,255,.14) 26%, transparent 40%, transparent 70%, rgba(255,255,255,.06) 76%, transparent 82%), linear-gradient(rgba(255,250,235,.12), transparent 35%); }
 .sc-train .ca .dr.open .lf.l { transform: translateX(-100%); } .sc-train .ca .dr.open .lf.r { transform: translateX(100%); }
 .sc-train .ca .dr .gl { position: absolute; top: 40px; height: 250px; width: 150px; border-radius: 12px; overflow: hidden; }
 .sc-train .ca .dr .gl canvas { position: absolute; top: -26px; height: 360px; width: 1480px; }
@@ -283,7 +299,17 @@ export default function subway(root, ctx) {
     view = v;
     const done = () => { if (view === v) { from.s.classList.add('off'); to.s.classList.remove('top'); } };
     if (reduce.matches) return done();
-    const a = emerge(to.s, rect, { ms, radius: rect?.round ? 999 : 12, easing: 'cubic-bezier(.7,0,.25,1)' });
+    // one camera move: fly into the thing we leave through (window, board, sign) while the next view
+    // settles in from a touch closer. No box, no clip: only scale and opacity, so it stays smooth.
+    const B = from.s.getBoundingClientRect();
+    const R = rect || { left: B.left + B.width * 0.4, top: B.top + B.height * 0.4, width: B.width * 0.2, height: B.height * 0.2 };
+    const ox = R.left + R.width / 2 - B.left, oy = R.top + R.height / 2 - B.top;
+    const z = Math.min(3.2, Math.max(1.6, (B.width / Math.max(60, R.width)) * 0.6));
+    const ease = 'cubic-bezier(.6,0,.2,1)';
+    from.s.style.transformOrigin = `${ox}px ${oy}px`;
+    to.s.style.transformOrigin = `${ox}px ${oy}px`;
+    from.s.animate([{ transform: 'none', opacity: 1 }, { transform: `scale(${z})`, opacity: 1, offset: 0.55 }, { transform: `scale(${z * 1.25})`, opacity: 0 }], { duration: ms, easing: ease });
+    const a = to.s.animate([{ transform: `scale(${1 / 0.82})`, opacity: 0 }, { opacity: 0, offset: 0.35 }, { transform: 'none', opacity: 1 }], { duration: ms, easing: ease });
     a.finished.then(done, done);
   }
 
