@@ -17,7 +17,7 @@ const UI = "'Inter', system-ui, sans-serif";
 const SERIF = "'Newsreader', Georgia, serif";
 const GROT = "'Inter Tight', 'Inter', sans-serif";
 const NET = 'K24';
-const KICKERS = ['DEVELOPING STORY', 'JUST IN', 'BREAKING', 'LIVE COVERAGE', 'EXCLUSIVE'];
+const KICKERS = ['DEVELOPING STORY', 'JUST IN', 'BREAKING', 'EXCLUSIVE', 'ON THE RECORD'];
 const PLACES = ['City Centre'];
 
 css('ticker', `
@@ -47,7 +47,7 @@ css('ticker', `
 .sc-tv .seg { inset: 0; visibility: hidden; }
 .sc-tv .seg.on { visibility: visible; }
 .sc-tv .studio { background: linear-gradient(100deg, #0a1226 0 30%, color-mix(in srgb, var(--ac) 50%, #10204a) 100%); }
-.sc-tv .studio .vw { position: absolute; left: 300px; right: 0; top: 0; height: 520px; background: #111 center 30% / cover; opacity: .85; mask: linear-gradient(90deg, transparent, #000 30%); }
+.sc-tv .studio .vw { position: absolute; left: 300px; right: 0; top: 0; bottom: 40px; /* down to the crawl: no black band */ background: #111 center 30% / cover; opacity: .85; mask: linear-gradient(90deg, transparent, #000 30%); }
 .sc-tv .studio .vw::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 55%, rgba(5,9,19,.75)); } /* a clean picture: no dot screen over the photo */
 .sc-tv .studio .wallg { display: none; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(255,255,255,.06) 1px, transparent 1px) 0 0 / 70px 70px, linear-gradient(rgba(255,255,255,.06) 1px, transparent 1px) 0 0 / 70px 70px; mask: linear-gradient(transparent, #000 30%, #000 70%, transparent); }
 .sc-tv .studio .scrn { display: none; position: absolute; right: 70px; top: 90px; width: 300px; height: 190px; border-radius: 6px; background: #111 center / cover; box-shadow: 0 0 0 6px rgba(255,255,255,.08), 0 0 60px color-mix(in srgb, var(--ac) 50%, transparent); }
@@ -122,6 +122,8 @@ css('ticker', `
 .sc-tv .bug span::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #ff3b3b; margin-right: 7px; vertical-align: 1px; }
 .sc-tv .crawl { left: 0; right: 0; bottom: 0; height: 40px; background: #0b0f1a; display: flex; z-index: 4; overflow: hidden; }
 .sc-tv .crawl .cl { flex: none; width: 110px; background: #f2c400; color: #0b0f1a; font: 800 20px/40px ${COND}; text-align: center; letter-spacing: .06em; z-index: 1; }
+.sc-tv .crawl .bw { flex: 1; min-width: 0; overflow: hidden; margin-right: 92px; } /* the headlines run only between the NEWS badge and the clock */
+.sc-tv.vert .crawl .bw { margin-right: 0; }
 .sc-tv .crawl .bt { display: flex; white-space: nowrap; font: 600 19px/40px ${UI}; color: #fff; }
 .sc-tv .crawl .bt span { padding: 0 34px 0 0; }
 .sc-tv .crawl .bt span::after { content: '■'; color: #f2c400; font-size: 11px; margin-left: 34px; vertical-align: 3px; }
@@ -184,7 +186,7 @@ export default function ticker(root, ctx) {
   el('b', null, slBox, 'COMING UP'); const slT = el('span', null, slBox); const slS = el('i', null, slBox); const slC = el('em', null, slate);
   const l3 = el('div', 'l3', scr); const l3Tab = el('div', 'tab', l3); const l3Mn = el('div', 'mn', l3); const l3Box = el('div', null, l3Mn); const l3Sb = el('div', 'sb', l3);
   const bug = el('div', 'bug', scr); el('b', null, bug, NET); el('span', null, bug, 'LIVE');
-  const crawl = el('div', 'crawl', scr); el('div', 'cl', crawl, 'NEWS'); const belt = el('div', 'bt', crawl); const tm = el('div', 'tm', crawl);
+  const crawl = el('div', 'crawl', scr); el('div', 'cl', crawl, 'NEWS'); const belt = el('div', 'bt', el('div', 'bw', crawl)); const tm = el('div', 'tm', crawl);
   const wipe = el('div', 'wipe', scr);
   const sting = el('div', 'sting', scr); el('b', null, sting, 'BREAKING NEWS'); el('span', null, sting, 'THIS IS A K24 SPECIAL REPORT');
 
@@ -255,9 +257,10 @@ export default function ticker(root, ctx) {
     const sw = songPlaces(ctx, ['Midnight', 'Heartbreak', 'Forever'], '').filter((w) => w.length > 3);
     const S = (k) => sw[k % Math.max(1, sw.length)] || 'Midnight';
     const song = ctx.track?.name || 'the single';
-    const fromSong = [`${S(0)} expected after midnight, forecasters warn`, `Crowds gather on ${S(1)} Road`, `Officials refuse to comment on ${S(2).toLowerCase()}`];
+    // obviously made-up stories: nothing that could pass for real news about a real artist
+    const fromSong = [`Forecast: heavy ${S(0).toLowerCase()} after midnight, bring a coat`, `${S(1)} Road closed for an impromptu singalong`, `Scientists still can't explain ${S(2).toLowerCase()}`];
     const b = songBits(ctx);
-    const heads = [`${who()} fans queue round the block`, `“${song}” climbs the charts again`, `“${b.pick(b.phrases, 1)}”: ${who()} speaks out`, `${b.album} tops the album chart`, `Witnesses heard “${b.pick(b.phrases, 2)}”`, `Encore confirmed for ${who()}`];
+    const heads = [`“${song}” stuck in heads citywide, doctors baffled`, `Neighbours report “${b.pick(b.phrases, 1)}” through the wall`, `Kettles reportedly boiling in time with “${song}”`, `Weather: 100% chance of “${b.pick(b.phrases, 2)}”`, `Local cat unmoved by “${song}”`, `Night bus turns into a choir, again`];
     const six = [...fromSong.slice(0, 2), ...heads.sort(() => Math.random() - 0.5).slice(0, 4)].sort(() => Math.random() - 0.5);
     for (let k = 0; k < 2; k++) six.forEach((t) => el('span', '', belt, t));
     beltAnim?.cancel();
@@ -314,9 +317,9 @@ export default function ticker(root, ctx) {
     const dress = () => {
       clearAll();
       l3.classList.toggle('red', !!l.isChorus);
-      l3Tab.textContent = l.isChorus ? 'BREAKING NEWS' : s === 'field' ? 'LIVE' : pick(['BREAKING', 'JUST IN', 'DEVELOPING']);
+      l3Tab.textContent = l.isChorus ? 'BREAKING NEWS' : s === 'field' ? 'ON THE SCENE' : pick(['BREAKING', 'JUST IN', 'DEVELOPING']); // the bug in the corner already says LIVE
       let place = '';
-      if (s === 'field') { place = pick(songPlaces(ctx, PLACES, 'stop').slice(0, 5)); fieldFt.style.backgroundImage = bg(art(randi(1, 4))); fieldLoc.textContent = 'LIVE · ' + place; }
+      if (s === 'field') { place = pick(songPlaces(ctx, PLACES, 'stop').slice(0, 5)); fieldFt.style.backgroundImage = bg(art(randi(1, 4))); fieldLoc.textContent = place; }
       l3Sb.textContent = s === 'field' ? `${place} · ${who()} · live` : `${who()} · ${ctx.track?.name || ''}`;
       LY(l3Box, l, l.isChorus ? { family: COND, weight: 700, upper: true, lineHeight: 1.0, maxSize: 54, entrance: fresh ? 'rise' : 'slide', mix: false } : { family: GROT, weight: 600, lineHeight: 1.05, maxSize: 48, entrance: fresh ? 'rise' : 'slide', mix: false });
       l3.classList.add('on');
