@@ -23,18 +23,19 @@ const stayFor = (l) => {
 // scenes whose first line is a set-up shot (the departure board, the title on the board) always get two
 const TWO = new Set(['subway', 'chat']);
 
+// camera moves, not slide-show effects: the old scene and the new one are two shots of one take
+const EASE = 'cubic-bezier(.6,0,.2,1)';
 const TRANSITIONS = [
-  // iris: the next scene opens from the middle of the screen
-  (n, o) => [anim(n, [{ clipPath: 'circle(0% at 50% 50%)' }, { clipPath: 'circle(75% at 50% 50%)' }], { duration: 750, easing: 'cubic-bezier(.6,0,.2,1)' }),
-    anim(o, [{ transform: 'scale(1)', filter: 'brightness(1)' }, { transform: 'scale(1.06)', filter: 'brightness(.5)' }], { duration: 750, easing: 'ease-in' })],
-  // wipe: a hard diagonal edge sweeps across
-  (n, o) => [anim(n, [{ clipPath: 'polygon(-30% 0, -30% 0, -60% 100%, -60% 100%)' }, { clipPath: 'polygon(-30% 0, 160% 0, 130% 100%, -60% 100%)' }], { duration: 650, easing: 'cubic-bezier(.7,0,.25,1)' })],
-  // push: the old scene slides off, the new one follows it in
-  (n, o) => [anim(n, [{ transform: 'translateX(100%)' }, { transform: 'translateX(0)' }], { duration: 700, easing: 'cubic-bezier(.65,0,.25,1)' }),
-    anim(o, [{ transform: 'translateX(0)' }, { transform: 'translateX(-35%)', filter: 'brightness(.4)' }], { duration: 700, easing: 'cubic-bezier(.65,0,.25,1)' })],
-  // rise: the new scene lifts up from below like a curtain
-  (n, o) => [anim(n, [{ clipPath: 'inset(100% 0 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 650, easing: 'cubic-bezier(.7,0,.2,1)' }),
-    anim(o, [{ transform: 'translateY(0)' }, { transform: 'translateY(-8%)', filter: 'brightness(.5)' }], { duration: 650, easing: 'cubic-bezier(.7,0,.2,1)' })],
+  // dolly through: the camera pushes on into the old scene and comes out in the new one
+  (n, o) => [anim(o, [{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(1.22)', opacity: 0 }], { duration: 720, easing: 'cubic-bezier(.5,0,.75,0)' }),
+    anim(n, [{ transform: 'scale(.9)', opacity: 0 }, { opacity: 0, offset: 0.3 }, { transform: 'scale(1)', opacity: 1 }], { duration: 720, easing: EASE })],
+  // whip: a fast pan, the new shot catching the end of the move
+  (n, o) => { const d = Math.random() < 0.5 ? 1 : -1;
+    return [anim(o, [{ transform: 'translateX(0)', opacity: 1 }, { transform: `translateX(${-18 * d}%)`, opacity: 0 }], { duration: 520, easing: 'cubic-bezier(.7,0,.9,.4)' }),
+      anim(n, [{ transform: `translateX(${18 * d}%)`, opacity: 0 }, { transform: 'translateX(0)', opacity: 1 }], { duration: 520, easing: 'cubic-bezier(.1,.6,.3,1)' })]; },
+  // pull back: the new scene was behind the old one all along
+  (n, o) => [anim(o, [{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(.94)', opacity: 0 }], { duration: 640, easing: EASE }),
+    anim(n, [{ transform: 'scale(1.08)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: 640, easing: EASE })],
 ];
 
 export default function mashup(root, ctx) {
