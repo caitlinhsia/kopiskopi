@@ -451,9 +451,10 @@ export function createMoods() {
     },
     fire(kind, chorus) {
       const now = clock;
-      if (now - lastAny < 0.9) return;
+      // one effect on screen at a time: a new one waits until the last has played out, so they never pile up
+      if (now - lastAny < 2.4) return;
       // hearts and rain come back sooner than the rest: they're the moments people wait for
-      const gap = kind === 'shake' || kind === 'break' ? 2.5 : kind === 'love' || kind === 'rain' ? (chorus ? 2.6 : 3.2) : chorus ? 4.5 : 3.5;
+      const gap = kind === 'shake' || kind === 'break' ? 5 : kind === 'love' || kind === 'rain' ? (chorus ? 2.6 : 3.2) : chorus ? 6 : 7;
       if (now - (last[kind] ?? -99) < gap) return;
       lastAny = now; last[kind] = now;
       try { FX[kind]?.(chorus); } catch (e) { console.error('[moods]', e); }
