@@ -1927,6 +1927,7 @@ export default function popups(root, ctx) {
     }
   }
 
+  let mashFirst = !!ctx.mashup;
   async function onLine(l) {
     const alive = seq.next();
     line = l; lyr = null;
@@ -1975,8 +1976,8 @@ export default function popups(root, ctx) {
     if (bsod && !l.isChorus) { bsod.remove(); bsod = null; }
     await fontReady(UI, 400);
     if (!alive()) return;
-    if (chorusIn) return chorusOpen(l, alive);
-    const where = route(l);
+    if (chorusIn && !mashFirst) return chorusOpen(l, alive);
+    const where = mashFirst ? 'mon' : route(l);
     if (where === 'pager') { camDev('pager'); toPager(l, alive); return; }
     if (where === 'phone') { camDev('phone'); toPhone(l, alive, chance(l.isChorus ? 0.65 : 0.55)); return; }
 
@@ -1985,8 +1986,10 @@ export default function popups(root, ctx) {
     camMon(l);
     if (bsod) { bsod.remove(); bsod = null; }
     // windows come off a shuffled deck: every kind gets its turn before any comes back, never twice running
-    let kind = !l.isChorus && br?.w.isConnected && br.state !== 'home' && br.depth < br.maxDepth ? 'web' : (l.isChorus ? chorusBag : verseBag)();
+    // in a mashup this scene may get only a line or two: open on a window that shows the words at once, not a search still being typed
+    let kind = mashFirst ? pick(['error', 'im', 'pad']) : !l.isChorus && br?.w.isConnected && br.state !== 'home' && br.depth < br.maxDepth ? 'web' : (l.isChorus ? chorusBag : verseBag)();
     lastApp = kind;
+    mashFirst = false;
     // now and then, a little housekeeping first: a new wallpaper, or a file dragged to the bin
     if (kind === 'web') return browse(l, alive);
     // deal with the old one first: click it shut, or drag it out of the way

@@ -8,6 +8,7 @@ import { loadScene, READY_SCENES, PARTS } from './index.js';
 css('mashup', `
 .sc-mashup { background: #0b0a09; }
 .sc-mashup > .layer { position: absolute; inset: 0; overflow: hidden; }
+.sc-mashup > .leak { position: absolute; inset: -20%; z-index: 9; pointer-events: none; opacity: 0; mix-blend-mode: screen; background: radial-gradient(40% 60% at 40% 50%, rgba(255,190,120,.95), rgba(255,120,60,.55) 40%, transparent 70%), radial-gradient(30% 50% at 70% 40%, rgba(255,240,210,.8), transparent 70%); }
 `);
 
 // loud, wide scenes that suit a chorus
@@ -36,7 +37,32 @@ const TRANSITIONS = [
   // pull back: the new scene was behind the old one all along
   (n, o) => [anim(o, [{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(.94)', opacity: 0 }], { duration: 640, easing: EASE }),
     anim(n, [{ transform: 'scale(1.08)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: 640, easing: EASE })],
+  // iris: the new scene opens out of the word just sung, as if the camera went through it
+  (n, o) => { const [x, y] = wordAt(o);
+    return [anim(n, [{ clipPath: `circle(0% at ${x}% ${y}%)` }, { clipPath: `circle(150% at ${x}% ${y}%)` }], { duration: 760, easing: 'cubic-bezier(.7,0,.25,1)' }),
+      anim(o, [{ transform: 'scale(1)', transformOrigin: `${x}% ${y}%` }, { transform: 'scale(1.3)', transformOrigin: `${x}% ${y}%` }], { duration: 760, easing: 'cubic-bezier(.6,0,.4,1)' })]; },
+  // match zoom: the camera dives into the old line and comes up out of the new one
+  (n, o) => { const [x, y] = wordAt(o), [x2, y2] = wordAt(n);
+    return [anim(o, [{ transform: 'scale(1)', opacity: 1, transformOrigin: `${x}% ${y}%` }, { transform: 'scale(3)', opacity: 0, transformOrigin: `${x}% ${y}%` }], { duration: 640, easing: 'cubic-bezier(.7,0,1,.6)' }),
+      anim(n, [{ transform: 'scale(.35)', opacity: 0, transformOrigin: `${x2}% ${y2}%` }, { opacity: 1, offset: 0.4 }, { transform: 'scale(1)', opacity: 1, transformOrigin: `${x2}% ${y2}%` }], { duration: 760, easing: 'cubic-bezier(.15,.7,.2,1)' })]; },
+  // swipe up: like flicking to the next video on a phone, the old one carried off the top
+  (n, o) => [anim(o, [{ transform: 'translateY(0) scale(1)', filter: 'brightness(1)' }, { transform: 'translateY(-30%) scale(.92)', filter: 'brightness(.4)' }], { duration: 600, easing: 'cubic-bezier(.65,0,.25,1)' }),
+    anim(n, [{ transform: 'translateY(100%)', borderRadius: '28px' }, { transform: 'translateY(0)', borderRadius: '0' }], { duration: 600, easing: 'cubic-bezier(.65,0,.25,1)' })],
+  // flash: a warm light leak burns across on the beat and the new scene is there when it clears
+  (n, o, root) => { const f = el('div', 'leak', root); setTimeout(() => f.remove(), 900);
+    return [anim(f, [{ opacity: 0, transform: 'translateX(-30%)' }, { opacity: 1, offset: 0.35 }, { opacity: 0, transform: 'translateX(30%)' }], { duration: 820, easing: 'ease-out' }),
+      anim(o, [{ opacity: 1 }, { opacity: 1, offset: 0.3 }, { opacity: 0, offset: 0.45 }, { opacity: 0 }], { duration: 820, easing: 'linear' }),
+      anim(n, [{ opacity: 0 }, { opacity: 0, offset: 0.32 }, { opacity: 1, offset: 0.48 }, { opacity: 1 }], { duration: 820, easing: 'linear' })]; },
 ];
+// where the word just sung sits in a layer, in % of the screen (the middle if there's none)
+function wordAt(layer) {
+  const r = layer.getBoundingClientRect();
+  const w = [...layer.querySelectorAll('.kk-lyric .lw:not(.wait)')].pop() || layer.querySelector('.kk-lyric');
+  if (!w || !r.width) return [50, 50];
+  const b = w.getBoundingClientRect();
+  if (!b.width) return [50, 50];
+  return [clamp(((b.left + b.width / 2 - r.left) / r.width) * 100, 5, 95), clamp(((b.top + b.height / 2 - r.top) / r.height) * 100, 5, 95)];
+}
 
 export default function mashup(root, ctx) {
   root.classList.add('sc-mashup');
@@ -54,6 +80,7 @@ export default function mashup(root, ctx) {
   let said = -1;        // words of the current line already sung
   let latest = null;    // the line playing now (it can move on while a scene loads)
   let paused = false;
+  let lastT = -1;       // the transition used last, never twice running
   const recent = [];    // the last few scenes shown
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -126,7 +153,7 @@ export default function mashup(root, ctx) {
     leaving.push(old);
     const anims = reduce
       ? [anim(layer, [{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: 'linear' })]
-      : pick(TRANSITIONS)(layer, old.layer);
+      : (() => { let k = Math.floor(Math.random() * TRANSITIONS.length); if (k === lastT) k = (k + 1) % TRANSITIONS.length; lastT = k; return TRANSITIONS[k](layer, old.layer, root); })();
     Promise.all(anims.map((a) => a.finished)).catch(() => {}).then(() => {
       drop(old);
       // the new scene is fully in: let go of its clip/transform so it composites normally
