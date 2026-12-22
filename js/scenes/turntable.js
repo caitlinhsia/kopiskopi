@@ -214,6 +214,15 @@ export default function turntable(root, ctx) {
   };
   const arcO = mkArc('hf-arc-o'), arcI = mkArc('hf-arc-i');
   let ringSpans = [];
+  // the words ride the record round: the platter turns at a slowed, readable speed and the words turn with it
+  const RS = 34; // deg/s
+  let ringDeg = 0;
+  ring.style.transformOrigin = '50% 50%';
+  // one face per section, not per line: the verse in one voice, the chorus in another
+  const RING_FONTS = [[F, 800, 'normal'], ["'Playfair Display', serif", 900, 'italic'], ["'Anton', sans-serif", 400, 'normal'], ["'Space Grotesk', sans-serif", 700, 'normal'], ["'Bodoni Moda', serif", 700, 'italic']];
+  useFonts('Playfair+Display:ital,wght@1,900', 'Anton', 'Space+Grotesk:wght@700', 'Bodoni+Moda:ital,wght@1,700');
+  let ringFont = RING_FONTS[0];
+  const pickRingFont = (l) => { const h = [...(ctx.track?.name || '')].reduce((a, c) => a + c.charCodeAt(0), 0); ringFont = RING_FONTS[(h + (l?.isChorus ? 2 : 0)) % RING_FONTS.length]; };
 
   // ---- the receiver ----
   const sVfd = mkSet('vfd');
@@ -472,6 +481,31 @@ export default function turntable(root, ctx) {
     ], { duration: MORPH, easing: EASE });
     return true;
   }
+  // shots with no shape in common: a different move each time, never the same one twice running
+  let lastSwap = -1;
+  const SWAPS = [
+    // turn it over: the shot flips like a sleeve being turned in the hand
+    (inc, out) => { const d = Math.random() < 0.5 ? 1 : -1, T = 820, e = 'cubic-bezier(.5,0,.3,1)';
+      out.animate([{ transform: 'perspective(1400px) rotateY(0)', opacity: 1 }, { transform: `perspective(1400px) rotateY(${88 * d}deg)`, opacity: 1, offset: 0.5 }, { transform: `perspective(1400px) rotateY(${88 * d}deg)`, opacity: 0 }], { duration: T, easing: e });
+      inc.animate([{ transform: `perspective(1400px) rotateY(${-88 * d}deg)`, opacity: 0 }, { transform: `perspective(1400px) rotateY(${-88 * d}deg)`, opacity: 1, offset: 0.5 }, { transform: 'perspective(1400px) rotateY(0)', opacity: 1 }], { duration: T, easing: e });
+      return T; },
+    // spin through: the old shot turns away like the platter speeding up, the new one settles out of the turn
+    (inc, out) => { const T = 760;
+      out.animate([{ transform: 'rotate(0) scale(1)', opacity: 1, easing: 'cubic-bezier(.6,0,.9,.4)' }, { transform: 'rotate(-14deg) scale(1.35)', opacity: 0, offset: 0.7 }, { transform: 'rotate(-14deg) scale(1.35)', opacity: 0 }], { duration: T });
+      inc.animate([{ transform: 'rotate(10deg) scale(.86)', opacity: 0 }, { opacity: 0, offset: 0.3 }, { transform: 'rotate(0) scale(1)', opacity: 1 }], { duration: T, easing: 'cubic-bezier(.2,.7,.2,1)' });
+      return T; },
+    // out of the sleeve: the new shot slides in sideways over the old, which drifts the other way and dims
+    (inc, out) => { const d = Math.random() < 0.5 ? 1 : -1, T = 700, e = 'cubic-bezier(.65,0,.25,1)';
+      out.animate([{ transform: 'translateX(0)', filter: 'brightness(1)' }, { transform: `translateX(${-22 * d}%)`, filter: 'brightness(.35)' }], { duration: T, easing: e });
+      inc.animate([{ transform: `translateX(${100 * d}%)`, boxShadow: '0 0 0 rgba(0,0,0,0)' }, { transform: 'translateX(0)', boxShadow: `${-30 * d}px 0 60px rgba(0,0,0,.6)` }], { duration: T, easing: e });
+      return T; },
+  ];
+  function swap(inc, out) {
+    let k = Math.floor(Math.random() * SWAPS.length);
+    if (k === lastSwap) k = (k + 1) % SWAPS.length;
+    lastSwap = k;
+    return SWAPS[k](inc, out);
+  }
   let goingT = 0;
   function cut(to) {
     const from = where;
@@ -486,12 +520,9 @@ export default function turntable(root, ctx) {
     inc.classList.remove('going'); inc.classList.add('on');
     let ms = CUT;
     if (!reduce.matches && out) {
-      if (morph(from, to, inc, out)) ms = MORPH;
-      else {
-        inc.animate([{ opacity: 0 }, { opacity: 1 }], { duration: CUT, easing: 'cubic-bezier(.3,0,.2,1)' });
-        const h = inc.querySelector('.hold, .rx, .im');
-        h?.animate([{ scale: 1.06 }, { scale: 1 }], { duration: CUT + 180, easing: 'cubic-bezier(.2,.8,.2,1)' });
-      }
+      // the shape-morph is the signature move, so it's kept for some cuts, not every one
+      if (Math.random() < 0.4 && morph(from, to, inc, out)) ms = MORPH;
+      else ms = swap(inc, out);
     }
     goingT = setTimeout(() => { out?.classList.remove('going'); delete root.dataset.cutting; if (from && from !== where) leave(from); }, reduce.matches ? 0 : ms + 40);
   }
@@ -504,7 +535,7 @@ export default function turntable(root, ctx) {
   }
 
   // ---- ring ----
-  const fitSize = (text, r) => { const w10 = measure(text, `800 10px ${F}`) * 1.03; return w10 ? (((2 * SPAN) / 180) * Math.PI * r * 0.94 * 10) / w10 : 99; };
+  const fitSize = (text, r) => { const w10 = measure(text, `${ringFont[2]} ${ringFont[1]} 10px ${ringFont[0]}`) * 1.03; return w10 ? (((2 * SPAN) / 180) * Math.PI * r * 0.88 * 10) / w10 : 99; }; // a margin, so a face that loads late never loses its first letter
   const ringFits = (text) => {
     const words = text.split(/\s+/);
     if (fitSize(text, RO) >= 6.5) return true;
@@ -515,6 +546,7 @@ export default function turntable(root, ctx) {
     arc.p.textContent = '';
     arc.t.setAttribute('font-size', size.toFixed(2));
     arc.t.setAttribute('class', 'kk-say');
+    Object.assign(arc.t.style, { fontFamily: ringFont[0], fontWeight: ringFont[1], fontStyle: ringFont[2] });
     words.forEach((w, k) => {
       const t = document.createElementNS(NS, 'tspan');
       t.textContent = w + (k < words.length - 1 ? ' ' : '');
@@ -524,6 +556,8 @@ export default function turntable(root, ctx) {
   }
   function setRing(l) {
     ringSpans = [];
+    pickRingFont(l);
+    ringDeg = -Math.min(70, ((l.duration || 3000) / 2000) * RS);
     const words = l.words;
     const one = fitSize(l.text, RO);
     if (one >= 6.5 || words.length < 4) { fillArc(arcO, words, 0, Math.min(13, one)); arcI.p.textContent = ''; }
@@ -539,6 +573,7 @@ export default function turntable(root, ctx) {
   const ringWord = (i) => { for (const t of ringSpans) { const k = +t.dataset.i; t.setAttribute('class', k < i ? 'on' : k === i ? 'now' : ''); } };
   function idleRing() {
     ringSpans = [];
+    ringFont = RING_FONTS[0];
     const title = (ctx.track?.name || 'Hi-Fi').toUpperCase();
     fillArc(arcO, [`♪  ${title}  ♪`], 0, Math.min(11, fitSize(`♪  ${title}  ♪`, RO) * 0.8));
     arcO.t.setAttribute('class', 'kk-say idle');
@@ -670,7 +705,10 @@ export default function turntable(root, ctx) {
       t0 += d;
       if (reduce.matches) return;
       if (where === 'phone' && mapOn) drawMap(d);
-      if (where === 'ring') { recDeg = (recDeg + d * 198) % 360; rec.style.transform = `rotate(${recDeg.toFixed(2)}deg)`; } // 33⅓ rpm
+      if (where === 'ring') {
+        recDeg = (recDeg + d * RS) % 360; rec.style.transform = `rotate(${recDeg.toFixed(2)}deg)`;
+        ringDeg += d * RS; ring.style.transform = `rotate(${ringDeg.toFixed(2)}deg)`; // the words are pressed into the record: they go round with it
+      }
       if (where === 'vfd') {
         const e = playing ? (beat?.energy ?? 0.5) : 0;
         for (let k = 0; k < bars.length; k++) {
