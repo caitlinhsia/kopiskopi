@@ -155,11 +155,11 @@
       <button type="button" data-action="playpause" id="play-btn" class="rm-btn round play" aria-label="Pause (space)" aria-pressed="false"><svg class="ic i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.5v13M15.5 5.5v13"/></svg><svg class="ic i-play" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M8 5.5v13l10.5-6.5z"/></svg></button>
       <button type="button" data-action="song-next" class="rm-btn round" aria-label="Next song (])"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 5v14M6 6l8 6-8 6z"/></svg></button>
     </div>
-    <button type="button" data-action="spotify" id="use-spotify" class="rm-btn cta hidden">Use my Spotify</button>
+    <button type="button" data-action="spotify" id="use-spotify" class="rm-btn cta hidden" aria-label="Use my Spotify"><span class="cta-long">Use my </span>Spotify</button>
     <button type="button" data-action="menu" id="menu-btn" class="rm-btn round" aria-label="More controls" aria-expanded="false" aria-controls="menu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" stroke="none"><circle cx="5.5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18.5" cy="12" r="1.6"/></svg></button>
 
     <div id="menu" class="rm-menu hidden">
-      <button type="button" data-action="spotify" id="use-spotify-item" class="menu-item phone-only menu-cta hidden"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M7.5 9.5c3-1 6.5-.7 9 .8M8 12.6c2.4-.7 5.2-.5 7.2.7M8.6 15.5c1.9-.5 3.9-.3 5.5.6"/></svg><span>Use my Spotify</span></button>
+      <button type="button" data-action="spotify" id="use-spotify-item" class="menu-item menu-cta hidden" style="display:none"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M7.5 9.5c3-1 6.5-.7 9 .8M8 12.6c2.4-.7 5.2-.5 7.2.7M8.6 15.5c1.9-.5 3.9-.3 5.5.6"/></svg><span>Use my Spotify</span></button>
       <div class="sync" id="sync" role="group" aria-labelledby="sync-title">
         <span id="sync-title" class="sync-title">Sync the words</span>
         <p class="sync-hint">Words ahead of the singer? Press Later. Behind? Earlier.</p>

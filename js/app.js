@@ -416,7 +416,8 @@ const actions = {
   'offset-up': () => { state.offsetMs += 250; updateOffset(true); },
   'offset-down': () => { state.offsetMs -= 250; updateOffset(true); },
   fullscreen: () => { closeMenu(); toggleFullscreen(); },
-  spotify: () => { location.href = spotify.redirectUri() + '#connect'; },
+  // a demo started from the welcome page sits on the same URL: a hash alone wouldn't reload, so leave a note and load the page fresh
+  spotify: () => { try { sessionStorage.setItem('kk_connect', '1'); } catch {} location.href = spotify.redirectUri(); },
   playpause: () => {
     if (state.mode !== 'demo' || !state.track) return;
     const c = state.clock;
@@ -614,7 +615,9 @@ function showWelcome(error) {
   resetConnect();
   startPreview();
   // Arrived from "Use my Spotify" in the demo: go straight to the slip.
-  if (location.hash === '#connect') {
+  let toConnect = location.hash === '#connect';
+  try { if (sessionStorage.getItem('kk_connect')) { toConnect = true; sessionStorage.removeItem('kk_connect'); } } catch {}
+  if (toConnect) {
     history.replaceState(null, '', spotify.redirectUri());
     $('connect-form').scrollIntoView({ block: 'center' });
     ($('own-app').classList.contains('hidden') ? $('connect-btn') : $('client-id')).focus({ preventScroll: true });

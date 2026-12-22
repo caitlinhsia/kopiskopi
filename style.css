@@ -508,7 +508,9 @@ body.picking .remote:not(:where(#scene *)), body.picking .meta { opacity: 0; poi
   .remote:not(:where(#scene *)) > #shuffle-btn::before { display: none; }
   .remote:not(:where(#scene *)) > .songs { margin: 0 auto; }
   .rm-btn { padding: 0; width: 44px; }
-  .rm-btn.cta { display: none; }
+  /* on a phone the way out of the demo stays on the bar, just shorter */
+  .rm-btn.cta { width: auto; padding: 0 12px; margin-left: 6px; font-size: 16px; }
+  .rm-btn.cta .cta-long { display: none; }
   .menu-item.phone-only:not(.hidden) { display: flex; }
   .rm-menu { width: min(300px, calc(100vw - 16px)); }
   .meta { left: 12px; bottom: 8px; max-width: calc(100vw - 24px); }
