@@ -23,7 +23,7 @@ const CUT = 520; // ms: one move between pieces
 const SLEEVES = [
   ['#f1ece2', '#141414', "'Inter', sans-serif", 800, true, 'normal'],
   ['#121212', '#f4f1ea', "'Instrument Serif', serif", 400, false, 'italic'],
-  ['var(--ac)', '#101010', "'Anton', sans-serif", 400, true, 'normal'],
+  ['var(--ac)', '#101010', "'Bodoni Moda', serif", 700, false, 'italic'],
   ['#e9e4da', '#1b1b1b', "'Instrument Serif', serif", 400, false, 'normal'],
 ];
 // lines that read like talking to someone go to the phone
@@ -147,11 +147,17 @@ css('sc-hifi', `
 .sc-hifi .hmap .sheet span { color: rgba(255,255,255,.62); }
 .sc-hifi .hmap .sheet::before { content: ''; position: absolute; left: 50%; top: 5px; width: 34px; height: 4px; margin-left: -17px; border-radius: 2px; background: rgba(255,255,255,.25); }
 
-/* ---- the cover, full bleed ---- */
+/* ---- the cover: the sleeve itself is the picture, the line sits beside it like a liner note ---- */
 .sc-hifi .s-art .im { position: absolute; inset: -4%; background: var(--ac) center / cover no-repeat; transform-origin: 50% 50%; }
-.sc-hifi .s-art .scrim { position: absolute; inset: 0; z-index: 2; background: radial-gradient(ellipse 80% 70% at 50% 50%, rgba(0,0,0,.68), rgba(0,0,0,.5)); } /* dark enough for white type over the palest cover */
-.sc-hifi .s-art .t { position: absolute; z-index: 4; left: 8%; right: 8%; top: 16%; bottom: 16%; color: #fff; --ghost: .55; --hero: color-mix(in srgb, var(--ac) 55%, #fff);
-  text-shadow: 0 .04em .2em rgba(0,0,0,.6); }
+.sc-hifi .s-art .scrim { position: absolute; inset: 0; z-index: 2; background: linear-gradient(90deg, rgba(8,8,10,.62), rgba(8,8,10,.86) 55%); }
+.sc-hifi .s-art .sq { position: absolute; z-index: 3; left: 7%; top: 50%; height: min(74%, 44vw); aspect-ratio: 1; translate: 0 -50%; background: var(--ac) center / cover no-repeat;
+  box-shadow: 0 2px 0 rgba(255,255,255,.06) inset, 0 34px 70px rgba(0,0,0,.65), 0 8px 18px rgba(0,0,0,.4); border-radius: 2px; }
+.sc-hifi .s-art .t { position: absolute; z-index: 4; left: 57%; right: 6%; top: 20%; bottom: 20%; color: #f4f1ea; --ghost: .4; --hero: color-mix(in srgb, var(--ac) 60%, #fff); justify-content: flex-start; text-align: left; }
+@media (orientation: portrait) {
+  .sc-hifi .s-art .scrim { background: linear-gradient(rgba(8,8,10,.6), rgba(8,8,10,.88) 50%); }
+  .sc-hifi .s-art .sq { left: 50%; top: 9%; height: auto; width: min(76%, 46vh); translate: -50% 0; }
+  .sc-hifi .s-art .t { left: 9%; right: 9%; top: calc(14% + min(76vw, 46vh)); bottom: 8%; }
+}
 @media (prefers-reduced-motion: reduce) { .sc-hifi .s-art .im { transform: none !important; } }
 `);
 
@@ -370,6 +376,7 @@ export default function turntable(root, ctx) {
   const artIm = el('div', 'im', sArt);
   artIm.dataset.prop = 'art';
   el('div', 'scrim', sArt);
+  const artSq = el('div', 'sq', sArt);
   const artT = el('div', 't', sArt);
 
   const SETS = { ring: sRing, vfd: sVfd, sleeve: sSleeve, phone: sPhone, art: sArt };
@@ -393,6 +400,7 @@ export default function turntable(root, ctx) {
     cover = url || '';
     label.style.backgroundImage = url ? `url("${url}")` : '';
     artIm.style.backgroundImage = url ? `url("${url}")` : '';
+    artSq.style.backgroundImage = artIm.style.backgroundImage;
     if (!url) { ambs.forEach((a) => a.classList.remove('on')); return; }
     const im = new Image();
     im.onload = () => {
@@ -622,7 +630,13 @@ export default function turntable(root, ctx) {
   // ---- cover ----
   function setArt(l) {
     const [VW, VH] = view();
-    lyrNow = lyric(artT, l, { family: "'Anton', sans-serif", weight: 400, upper: true, lineHeight: 1.02, mix: false, entrance: 'rise', fill: 0.96, cap: Math.min(VW, VH) * 0.2, maxSize: 260, gap: 0.22 });
+    // a liner-note voice that changes with the song's sections: serif, grotesk, a sharp italic
+    const LINER = [["'Instrument Serif', serif", 400, 'italic', false], ["'Space Grotesk', sans-serif", 700, 'normal', false], ["'Bodoni Moda', serif", 700, 'italic', false], ["'Inter', sans-serif", 800, 'normal', false]];
+    const h = [...(ctx.track?.name || '')].reduce((a, c) => a + c.charCodeAt(0), 0);
+    const [fam, wt, st, up] = LINER[(h + (l.isChorus ? 1 : 0)) % LINER.length];
+    artT.style.fontStyle = st;
+    lyrNow = lyric(artT, l, { family: fam, weight: wt, upper: up, lineHeight: 1.06, mix: false, entrance: 'rise', fill: 0.94, cap: Math.min(VW, VH) * 0.11, maxSize: 110, gap: 0.24 });
+    if (!reduce.matches) artSq.animate([{ transform: 'rotate(-1.2deg) scale(.97)' }, { transform: 'rotate(0deg) scale(1)' }], { duration: 900, easing: 'cubic-bezier(.2,.8,.2,1)' });
     if (!reduce.matches) artIm.animate([{ transform: 'scale(1.02)' }, { transform: 'scale(1.1)' }], { duration: Math.max(2500, l.duration + 1500), easing: 'linear', fill: 'forwards' });
   }
 
