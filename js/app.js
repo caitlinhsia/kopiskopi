@@ -2,6 +2,7 @@ import * as spotify from './spotify.js';
 import { findLyrics, parseLrc } from './lyrics.js';
 import { demoTrack, demoLrc, loadSong, PLAYLIST, coverFor } from './demo.js';
 import { store } from './store.js';
+import { sounds } from './camfx.js';
 
 // Inside the Mac app, the page is told what's playing on the Mac (no login).
 const NATIVE = window.kopiNative || null;
@@ -170,6 +171,16 @@ async function setScene(id) {
   if (PREVIEW) parent.postMessage({ kkPreview: sceneById(id).name }, location.origin);
   else { store.set('scene', id); demoUrl(); }
   updateSceneLabel();
+  // changing mode on a running stage: the screen blinks black and names the new mode, the way a camera does
+  const blink = !PREVIEW && state.mode && state.shownScene && state.shownScene !== id && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  state.shownScene = id;
+  if (blink) {
+    const m = $('mode-blink'), i = READY_SCENES.findIndex((s) => s.id === id);
+    $('mode-blink-code').textContent = String(i + 1).padStart(2, '0');
+    $('mode-blink-name').textContent = sceneById(id).name;
+    m.classList.remove('go'); void m.offsetWidth; m.classList.add('go');
+    await new Promise((ok) => setTimeout(ok, 110));
+  }
   await engine.setScene(id);
 }
 
@@ -452,6 +463,7 @@ const actions = {
   'offset-up': () => { state.offsetMs += 250; updateOffset(true); },
   'offset-down': () => { state.offsetMs -= 250; updateOffset(true); },
   fullscreen: () => { closeMenu(); toggleFullscreen(); },
+  sounds: (b) => { sounds.enabled = !sounds.enabled; b.setAttribute('aria-pressed', String(sounds.enabled)); if (sounds.enabled) sounds.beep(); },
   // a demo started from the welcome page sits on the same URL: a hash alone wouldn't reload, so leave a note and load the page fresh
   spotify: () => { try { sessionStorage.setItem('kk_connect', '1'); } catch {} location.href = spotify.redirectUri(); },
   playpause: () => {
@@ -544,6 +556,7 @@ function pickerNav(e) {
 function bindControls() {
   if (!document.fullscreenEnabled) $('fs-btn').classList.add('hidden'); // e.g. iPhone Safari
   // On phones the caption lifts above the remote while it's showing.
+  $('sounds-btn').setAttribute('aria-pressed', String(sounds.enabled));
   new ResizeObserver(() => document.body.style.setProperty('--remote-h', $('controls').offsetHeight + 'px')).observe($('controls'));
 
   // A tap that only wakes the hidden remote must not also press the button
@@ -559,6 +572,7 @@ function bindControls() {
     if (!e.target.closest('#controls')) closeMenu();
     const btn = e.target.closest('[data-action]');
     const a = btn?.dataset.action;
+    if (e.target.closest('#controls button, #picker button, .keys a, .sticker-x, #setup summary, #connect-btn')) sounds.beep();
     if (a) actions[a](btn);
   }, true);
 
@@ -793,6 +807,7 @@ function wireWelcome() {
   // The telly: the screen and the caption button both open the full demo.
   // the shutter: the screen flashes white and freezes, then the demo opens full size
   const shoot = (id) => {
+    if (!welcome.shooting) sounds.shutter();
     if (welcome.shooting) return;
     welcome.shooting = true;
     $('welcome').classList.add('shot');
@@ -869,8 +884,10 @@ function wireWelcome() {
   turn(0);
   READY_SCENES.forEach((sc, i) => chip(String(i + 1), sc.name, sc.blurb, () => shoot(sc.id)));
   document.querySelectorAll('#teaser-list button').forEach((b, i) => {
-    b.addEventListener('pointerenter', () => turn(i));
-    b.addEventListener('focus', () => turn(i));
+    let last = -1;
+    const go = () => { if (last !== i) sounds.tick(); last = i; turn(i); };
+    b.addEventListener('pointerenter', go);
+    b.addEventListener('focus', go);
   });
 }
 
