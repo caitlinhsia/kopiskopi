@@ -791,8 +791,18 @@ function wireWelcome() {
   });
 
   // The telly: the screen and the caption button both open the full demo.
-  $('demo-btn').addEventListener('click', () => startDemo());
-  $('screen-hit').addEventListener('click', () => startDemo(welcome.previewScene));
+  // the shutter: the screen flashes white and freezes, then the demo opens full size
+  const shoot = (id) => {
+    if (welcome.shooting) return;
+    welcome.shooting = true;
+    const w = $('welcome');
+    w.classList.add('shot');
+    setTimeout(() => { welcome.shooting = false; startDemo(id); }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 380);
+  };
+  welcome.shoot = shoot;
+  addEventListener('pageshow', () => $('welcome').classList.remove('shot'));
+  $('demo-btn').addEventListener('click', () => shoot());
+  $('screen-hit').addEventListener('click', () => shoot(welcome.previewScene));
   $('preview-play').addEventListener('click', () => { $('preview-play').classList.add('hidden'); loadPreview(); });
   addEventListener('message', (e) => {
     if (e.origin !== location.origin || !e.data?.kkPreview) return;
@@ -808,7 +818,7 @@ function wireWelcome() {
 
   // What's in the jukebox: each built scene starts the demo in that scene.
   // every scene, plus a lucky dip
-  welcome.count = `${READY_SCENES.length - 1} scenes and a mashup. Each one opens the demo.`;
+  welcome.count = 'Turn the dial: each mode opens the demo';
   // the camera's read-out: today's date stamp and a REC timer that runs while the page is open
   const d = new Date(), two = (n) => String(n).padStart(2, '0');
   $('osd-date').textContent = `'${two(d.getFullYear() % 100)}  ${two(d.getMonth() + 1)}  ${two(d.getDate())}`;
@@ -820,8 +830,7 @@ function wireWelcome() {
   };
   setInterval(tick, 1000);
   $('teaser-count').textContent = welcome.count;
-  const pickN = READY_SCENES.slice().sort(() => Math.random() - 0.5).slice(0, 11).sort((a, b) => SCENES.indexOf(a) - SCENES.indexOf(b));
-  const chip = (code, name, title, go) => {
+    const chip = (code, name, title, go) => {
     const li = document.createElement('li');
     const b = document.createElement('button');
     b.type = 'button';
@@ -832,7 +841,22 @@ function wireWelcome() {
     li.appendChild(b);
     $('teaser-list').appendChild(li);
   };
-  for (const sc of pickN) chip(sc.code, sc.name, sc.blurb, () => startDemo(sc.id));
+  // the mode dial: one numbered stop per scene; pointing at a mode turns the dial to it
+  const face = document.querySelector('.dial-face');
+  const stops = READY_SCENES.length, step = 300 / stops;
+  READY_SCENES.forEach((sc, i) => {
+    const n = document.createElement('b');
+    n.textContent = String(i + 1);
+    n.style.setProperty('--a', `${-150 + i * step + step / 2}deg`);
+    face.appendChild(n);
+  });
+  const turn = (i) => face.style.setProperty('--turn', `${150 - i * step - step / 2}deg`);
+  turn(0);
+  READY_SCENES.forEach((sc, i) => chip(String(i + 1), sc.name, sc.blurb, () => shoot(sc.id)));
+  document.querySelectorAll('#teaser-list button').forEach((b, i) => {
+    b.addEventListener('pointerenter', () => turn(i));
+    b.addEventListener('focus', () => turn(i));
+  });
 }
 
 welcome.vw = 720;
