@@ -1039,7 +1039,9 @@ export default function turntable(root, ctx) {
     if (where === 'ring' && !lastWhere && performance.now() - idleAt < 4000 && ringFits(l.text)) return 'ring';
     // a piece holds its run of lines; a new section, or a line it can't fit, cuts early
     const fitsNew = (w) => w === 'knob' ? n <= 10 : w === 'edge' ? !!cover && n <= 12 : w === 'arm' ? n <= 9 && l.text.length <= 52 : true;
-    const holds = (w) => w === 'ring' ? ringFits(l.text) : w === 'vfd' ? n <= 9 : w === 'art' ? !!cover && stayed < 1 : w === 'sleeve' ? stayed < 1 : fitsNew(w);
+    // still pieces (the knob, the tonearm) hold two lines at most: a third on an object that doesn't move looks stuck
+    const holds = (w) => w === 'ring' ? ringFits(l.text) : w === 'vfd' ? n <= 9 : w === 'art' ? !!cover && stayed < 1 : w === 'sleeve' ? stayed < 1
+      : (w === 'knob' || w === 'arm') ? stayed < 1 && fitsNew(w) : fitsNew(w);
     if (lastWhere && !l.reprise && !(l.text === prevText && stayed >= 1) && stayed + 1 < runLen && !!l.isChorus === !!prevChorus && holds(lastWhere)) return lastWhere; // a held line's second shot always cuts
     let opts;
     // the phone is the richest piece (texts, notifications, the home screen, a map walk): it gets the most lines;
