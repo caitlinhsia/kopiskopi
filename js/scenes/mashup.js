@@ -125,7 +125,9 @@ export default function mashup(root, ctx) {
   // builds a scene in a new layer and hands it its first line
   function mount({ id, factory }, line, hidden) {
     const layer = el('div', 'layer', root);
-    if (hidden) layer.style.visibility = 'hidden';
+    // hidden two ways: a scene can set visibility: visible on its own parts, which shows through a hidden
+    // parent and flashes a frame of the next scene early; opacity can't be overridden from inside
+    if (hidden) { layer.style.visibility = 'hidden'; layer.style.opacity = '0'; }
     let inst;
     // scenes see ctx.mashup, so their first line can open on something big and readable
     const sctx = Object.create(ctx, { mashup: { value: true } });
@@ -141,6 +143,7 @@ export default function mashup(root, ctx) {
   function reveal(next) {
     const { layer, inst } = next;
     layer.style.visibility = '';
+    layer.style.opacity = '';
     document.body.dataset.meta = inst.meta || 'light';
     recent.unshift(next.id); recent.length = Math.min(recent.length, 4);
     const old = cur;
