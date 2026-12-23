@@ -159,16 +159,16 @@ const CSS = `
 @keyframes kw-shine { 0% { filter: brightness(2.2) drop-shadow(0 0 .4em rgba(255,230,140,.9)); transform: scale(1.06); } 100% { filter: drop-shadow(0 0 .15em rgba(255,220,120,.55)); transform: none; } }
 .kk-lyric .lw.kw-dark:not(.wait) { animation: kw-dark .8s ease-out both; }
 @keyframes kw-dark { 0% { opacity: .45; filter: blur(2px); } 100% { opacity: 1; filter: none; } }
-.kk-lyric .lw.kw-shake:not(.wait) { animation: kw-shake .5s linear both; }
-@keyframes kw-shake { 0%, 100% { transform: none; } 10% { transform: translate(-.06em, .02em) rotate(-3deg) scale(1.08); } 30% { transform: translate(.06em, -.03em) rotate(3deg) scale(1.08); } 50% { transform: translate(-.05em, .02em) rotate(-2deg) scale(1.05); } 70% { transform: translate(.04em, 0) rotate(1deg) scale(1.05); } }
-.kk-lyric .lw.kw-break:not(.wait) { animation: kw-break .7s steps(1) both; }
-@keyframes kw-break { 0% { transform: skewX(-12deg) translateX(-.05em); text-shadow: -.06em 0 rgba(255,0,60,.7), .06em 0 rgba(0,210,255,.7); } 25% { transform: skewX(8deg) translateX(.04em); } 50% { transform: translateY(.04em); clip-path: polygon(0 0, 100% 0, 100% 45%, 0 60%); } 75% { transform: none; clip-path: none; text-shadow: -.02em 0 rgba(255,0,60,.5), .02em 0 rgba(0,210,255,.5); } 100% { transform: none; text-shadow: none; } }
+.kk-lyric .lw.kw-shake:not(.wait) { animation: kw-shake .45s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes kw-shake { 0% { transform: scale(1.12); } 100% { transform: none; } }
+.kk-lyric .lw.kw-break:not(.wait) { animation: kw-break .5s ease-out both; }
+@keyframes kw-break { 0% { opacity: .35; letter-spacing: .06em; } 100% { opacity: 1; letter-spacing: normal; } }
 .kk-lyric .lw.kw-up:not(.wait) { animation: kw-up 1.2s cubic-bezier(.2,.8,.2,1) both; }
 @keyframes kw-up { 0% { transform: translateY(.4em); opacity: .5; } 60% { transform: translateY(-.14em); opacity: 1; } 100% { transform: translateY(-.06em); } }
 .kk-lyric .lw.kw-down:not(.wait) { animation: kw-down 1s cubic-bezier(.5,0,.3,1.4) both; }
 @keyframes kw-down { 0% { transform: translateY(-.5em) rotate(-4deg); opacity: .5; } 100% { transform: translateY(.06em) rotate(1deg); } }
 .kk-lyric .lw.kw-dance:not(.wait) { animation: kw-dance .45s ease-in-out 4 alternate both; }
-@keyframes kw-dance { 0% { transform: rotate(-5deg) translateY(0); } 100% { transform: rotate(5deg) translateY(-.08em); } }
+@keyframes kw-dance { 0% { transform: translateY(0); } 100% { transform: translateY(-.06em); } }
 .kk-lyric .lw.kw-rain:not(.wait) { animation: kw-rain 1.4s ease-out both; }
 @keyframes kw-rain { 0% { transform: translateY(-.3em); filter: blur(1px); opacity: .5; } 100% { transform: none; filter: drop-shadow(0 .08em .06em rgba(140,180,255,.45)); } }
 .kk-lyric .lw.kw-fast:not(.wait) { animation: kw-fast .5s cubic-bezier(.2,.8,.2,1) both; }
@@ -347,22 +347,9 @@ export function createMoods() {
       });
     },
     dark() { tint('radial-gradient(ellipse at 50% 45%, rgba(0,0,0,.2), rgba(0,0,0,.85))', 0.9, 3400); },
-    shake() {
-      // a real jolt: big at first, rattling down, with a tilt and a smear
-      const n = 12;
-      nudge([...Array(n)].map((_, i) => {
-        const k = i === n - 1 ? 0 : (n - i) / n;
-        return { translate: `${(rnd(-1, 1) * 2.6 * k).toFixed(2)}vmin ${(rnd(-1, 1) * 2 * k).toFixed(2)}vmin`, rotate: `${(rnd(-1, 1) * 1.2 * k).toFixed(2)}deg` };
-      }), { duration: 780, easing: 'linear' });
-      tint('rgba(255,255,255,.3)', 1, 220, 'screen');
-      const s = div('split', layer);
-      play(s, [{ opacity: 0.8 }, { opacity: 0 }], { duration: 360, easing: 'steps(3)' }).finished.then(() => s.remove(), () => s.remove());
-    },
-    break() {
-      const s = div('split', layer);
-      play(s, [{ opacity: 1, transform: 'translateX(-1%)' }, { opacity: 0.6, transform: 'translateX(1%)' }, { opacity: 0, transform: 'none' }], { duration: 420, easing: 'steps(3)' }).finished.then(() => s.remove(), () => s.remove());
-      nudge([{ translate: '0 0', rotate: '0deg' }, { translate: '-0.8vmin 0.3vmin', rotate: '-0.4deg' }, { translate: '0.6vmin -0.2vmin', rotate: '0.3deg' }, { translate: '0 0', rotate: '0deg' }], { duration: 260, easing: 'steps(3)' });
-    },
+    // loud words: a clean hit of light, never a shake (a jolting screen reads as a glitch, not a feeling)
+    shake() { tint('rgba(255,255,255,.22)', 1, 260, 'screen'); },
+    break() { tint('rgba(0,0,0,.35)', 1, 320); },
     up() {
       nudge([{ translate: '0 0' }, { translate: '0 -1.4vh' }, { translate: '0 0' }], { duration: 2200, easing: 'ease-in-out' });
       spray('mote', 14, (p) => {
@@ -460,7 +447,7 @@ export function createMoods() {
       try { FX[kind]?.(chorus); } catch (e) { console.error('[moods]', e); }
     },
     beat() {
-      if (dance > 0 && root && !still.matches) { dance--; play(root, [{ scale: BASE }, { scale: BASE + 0.025 }, { scale: BASE }], { duration: 280, easing: 'ease-out' }); }
+      if (dance > 0 && root && !still.matches) { dance--; play(root, [{ scale: BASE }, { scale: BASE + 0.01 }, { scale: BASE }], { duration: 280, easing: 'ease-out' }); }
     },
     tick(dt) { clock += dt; },
     pause(p) {
