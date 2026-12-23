@@ -162,6 +162,16 @@ css('sc-hifi', `
   .sc-hifi .s-art .sq { left: 50%; top: 9%; height: auto; width: min(76%, 46vh); translate: -50% 0; }
   .sc-hifi .s-art .t { left: 9%; right: 9%; top: calc(14% + min(76vw, 46vh)); bottom: 8%; }
 }
+/* the other visit: the cover on the right, the words on the left */
+@media (orientation: landscape) {
+  .sc-hifi .s-art.flip .scrim { background: linear-gradient(270deg, rgba(8,8,10,.62), rgba(8,8,10,.86) 55%); }
+  .sc-hifi .s-art.flip .sq { left: auto; right: 7%; }
+  .sc-hifi .s-art.flip .t { left: 6%; right: 57%; }
+}
+/* the receiver's other visit: the words centred on the glass */
+.sc-hifi .rx.mid .dt { --ljust: center; --lalign: center; }
+/* the display glass: set into the faceplate, with depth */
+.sc-hifi .rx .scr { box-shadow: inset 0 0 0 1px rgba(0,0,0,.9), inset 0 2.4vmin 4vmin rgba(0,0,0,.65), inset 0 -1px 0 rgba(255,255,255,.06), 0 1px 0 rgba(255,255,255,.07) !important; }
 @media (prefers-reduced-motion: reduce) { .sc-hifi .s-art .im { transform: none !important; } }
 `);
 
@@ -253,7 +263,7 @@ export default function turntable(root, ctx) {
   const knob = el('div', 'knob', knobWrap);
   el('div', 'vol', knobWrap, 'VOLUME');
   el('div', 'brand', side, 'KOPI · HI-FI');
-  let freq = 98.7, knobDeg = -100, beatN = 0;
+  let freq = 98.7, knobDeg = -100, beatN = 0, kick = 0, vfdVisit = 0, artVisit = 0;
 
   // ---- the sleeve ----
   const sSleeve = mkSet('sleeve');
@@ -436,8 +446,15 @@ export default function turntable(root, ctx) {
     const sS = (Math.min(VW, VH) * (tall ? 0.94 : 0.9)) / 420;
     place(slHold, sS, (VW - 420 * sS) / 2, (VH - 420 * sS) / 2);
     // the phone: full height (or full width on a narrow screen)
-    const sP = Math.min((VH * 0.97) / 600, (VW * 0.98) / 300);
-    place(phHold, sP, (VW - 300 * sP) / 2, (VH - 600 * sP) / 2);
+    // on a wide screen a full-height phone leaves its words small: the camera moves in close instead,
+    // the top of the phone out of shot and the bottom, where new messages and notifications land, in view
+    if (wide) {
+      const sP = Math.min((VH * 1.34) / 600, (VW * 0.62) / 300);
+      place(phHold, sP, (VW - 300 * sP) / 2, VH - 600 * sP * 0.985);
+    } else {
+      const sP = Math.min((VH * 0.97) / 600, (VW * 0.98) / 300);
+      place(phHold, sP, (VW - 300 * sP) / 2, (VH - 600 * sP) / 2);
+    }
   }
 
   // ---- the cut: things turn into each other ----
@@ -611,7 +628,9 @@ export default function turntable(root, ctx) {
     step();
     dt.classList.remove('idle');
     const [VW, VH] = view();
-    lyrNow = lyric(dt, l, { family: F, weight: 500, lineHeight: 1.12, mix: false, entrance: 'blur', fill: 0.9, cap: Math.min(VW, VH) * 0.13, maxSize: 140, gap: 0.3 });
+    // each visit a different set: words to the left, or centred on the glass
+    if (!stayed) rx.classList.toggle('mid', vfdVisit++ % 2 === 1);
+    lyrNow = lyric(dt, l, { family: F, weight: 500, lineHeight: 1.1, mix: false, entrance: 'blur', fill: 0.94, cap: Math.min(VW, VH) * 0.17, maxSize: 170, gap: 0.3 });
   }
   function idleVfd() {
     lyrNow = null;
@@ -647,7 +666,9 @@ export default function turntable(root, ctx) {
     const h = [...(ctx.track?.name || '')].reduce((a, c) => a + c.charCodeAt(0), 0);
     const [fam, wt, st, up] = LINER[(h + (l.isChorus ? 1 : 0)) % LINER.length];
     artT.style.fontStyle = st;
-    lyrNow = lyric(artT, l, { family: fam, weight: wt, upper: up, lineHeight: 1.06, mix: false, entrance: 'rise', fill: 0.94, cap: Math.min(VW, VH) * 0.11, maxSize: 110, gap: 0.24 });
+    // the cover swaps sides on each visit, so coming back to it never looks the same
+    if (!stayed) sArt.classList.toggle('flip', artVisit++ % 2 === 1);
+    lyrNow = lyric(artT, l, { family: fam, weight: wt, upper: up, lineHeight: 1.04, mix: false, entrance: 'rise', fill: 0.98, cap: Math.min(VW, VH) * 0.15, maxSize: 150, gap: 0.24 });
     if (!reduce.matches) artSq.animate([{ transform: 'rotate(-1.2deg) scale(.97)' }, { transform: 'rotate(0deg) scale(1)' }], { duration: 900, easing: 'cubic-bezier(.2,.8,.2,1)' });
     if (!reduce.matches) artIm.animate([{ transform: 'scale(1.02)' }, { transform: 'scale(1.1)' }], { duration: Math.max(2500, l.duration + 1500), easing: 'linear', fill: 'forwards' });
   }
@@ -727,6 +748,12 @@ export default function turntable(root, ctx) {
       const k = (beatN % 32) / 16;
       knobDeg = -120 + (k <= 1 ? k : 2 - k) * 240;
       if (where === 'vfd') knob.style.transform = `rotate(${knobDeg.toFixed(0)}deg)`;
+      kick = 1;
+      if (reduce.matches) return;
+      const down = b.index % 4 === 0;
+      if (where === 'vfd') dt.animate([{ filter: 'brightness(1.35)' }, { filter: 'brightness(1)' }], { duration: 240, easing: 'ease-out' });
+      if (down && where === 'art') artSq.animate([{ scale: '1.012' }, { scale: '1' }], { duration: 300, easing: 'cubic-bezier(.2,.8,.2,1)', composite: 'add' });
+      if (down && where === 'sleeve') sleeve.animate([{ translate: '0 -0.6%' }, { translate: '0 0' }], { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)' });
     },
     onPause(p) { paused = p; playing = !p; root.classList.toggle('playing', playing); C('onPause', p); },
     onReset() { line = null; C('onReset'); idleRing(); cut('ring'); where = 'ring'; lastWhere = null; },
@@ -742,7 +769,8 @@ export default function turntable(root, ctx) {
         ringDeg = Math.min(ringCap, ringDeg + d * ringV); ring.style.transform = `rotate(${ringDeg.toFixed(2)}deg)`; // the words are pressed into the record: they go round with it
       }
       if (where === 'vfd') {
-        const e = playing ? (beat?.energy ?? 0.5) : 0;
+        const e = playing ? Math.min(1, (beat?.energy ?? 0.5) * (0.65 + 0.55 * kick)) : 0;
+        kick = Math.max(0, kick - d * 4);
         for (let k = 0; k < bars.length; k++) {
           const v = Math.max(0.06, Math.min(1, e * (0.3 + 0.7 * Math.abs(Math.sin(t0 * 3.1 + k * 0.7) * Math.cos(t0 * 1.7 + k * 0.31))) * (1.1 - Math.abs(k - 16) / 28)));
           bars[k].style.transform = `scaleY(${v.toFixed(2)})`;
