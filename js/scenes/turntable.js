@@ -48,12 +48,13 @@ css('sc-hifi', `
 .sc-hifi .set .vig { position: absolute; inset: 0; z-index: 3; pointer-events: none; background: radial-gradient(ellipse 90% 80% at 50% 50%, transparent 55%, rgba(0,0,0,.5)); }
 
 /* ---- the record, from above ---- */
-.sc-hifi .s-ring { background: radial-gradient(70% 60% at 42% 12%, #2b2723, #121110 55%, #070706 100%); }
-.sc-hifi .s-ring::before { content: ''; position: absolute; inset: 0; background: radial-gradient(40% 30% at 40% 8%, rgba(255,236,210,.08), transparent 70%); }
+.sc-hifi .s-ring { background: radial-gradient(75% 65% at 40% 18%, #2a2826, #161514 55%, #0b0a0a 100%); }
+/* the deck fills the frame: a fine satin finish, lit from the top left, no box edge in shot */
+.sc-hifi .s-ring::before { content: ''; position: absolute; inset: 0; background: radial-gradient(45% 35% at 38% 10%, rgba(255,240,220,.07), transparent 70%), repeating-linear-gradient(90deg, rgba(255,255,255,.012) 0 1px, transparent 1px 3px); }
 .sc-hifi .tt { position: absolute; left: 0; top: 0; width: 640px; height: 500px; border-radius: 18px;
   background: linear-gradient(180deg, #2a2a2d 0%, #1c1c1f 55%, #161618 100%);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.09), inset 0 -1px 0 rgba(0,0,0,.6), 0 45px 100px rgba(0,0,0,.55); }
-.sc-hifi.tallrec .tt { background: none; box-shadow: none; }
+.sc-hifi .tt { background: none !important; box-shadow: none !important; }
 .sc-hifi .platter { position: absolute; width: 450px; height: 450px; left: 25px; top: 25px; border-radius: 50%;
   /* a machined aluminium platter: only its rim shows past the record, brushed and lit from the top left */
   background: conic-gradient(from 200deg, #6f7176, #d9dadc 8%, #8b8d91 18%, #b9bbbe 32%, #6c6e72 48%, #c9cacd 62%, #7d7f83 78%, #e2e3e5 90%, #6f7176);
@@ -90,6 +91,7 @@ css('sc-hifi', `
 .sc-hifi svg.ring text { font-family: ${F}; font-weight: 800; letter-spacing: .02em; }
 .sc-hifi svg.ring tspan { fill: rgba(255,255,255,.34); transition: fill .25s ease; }
 .sc-hifi svg.ring tspan.on { fill: #fff; }
+.sc-hifi svg.ring tspan.old { fill: rgba(255,255,255,.2); }
 .sc-hifi svg.ring tspan.now { fill: var(--ac); }
 .sc-hifi svg.ring text.idle tspan { fill: rgba(255,255,255,.62); letter-spacing: .18em; }
 
@@ -806,7 +808,7 @@ export default function turntable(root, ctx) {
   }
   // a piece out of shot is emptied, so coming back it never shows an old line
   function leave(w) {
-    if (w === 'ring') { spTP.textContent = ''; ringSpans = []; }
+    if (w === 'ring') { spTP.textContent = ''; ringSpans = []; allSpans = []; grooveOn = false; }
     else if (w === 'vfd') idleVfd();
     else if (w === 'sleeve') jacket.querySelector('.t')?.replaceChildren();
     else if (w === 'art') artT.replaceChildren();
@@ -876,40 +878,72 @@ export default function turntable(root, ctx) {
       spText.setAttribute('font-size', (parseFloat(spText.getAttribute('font-size')) * Math.max(0.6, (L * 0.96) / w)).toFixed(2));
     }
   }
-  // the angle along the groove of the middle of word i: the record turns that point up to the top
-  function wordAngle(i) {
-    const sp = ringSpans[i];
-    if (!sp) return spGoal;
-    let before = 0, mid = 0;
-    try {
-      for (let k = 0; k < i; k++) before += ringSpans[k].getComputedTextLength();
-      mid = before + sp.getComputedTextLength() * 0.4;
-    } catch { return spGoal; }
-    return angleAt(mid);
-  }
-  const onFonts = () => { if (!dead) trimSpiral(); };
-  document.fonts?.addEventListener?.('loadingdone', onFonts);
-  let recSpin = false, ringZ = 0;
-  ring.style.transformOrigin = '50% 50%'; // between lines the record just turns; on a line it carries each word up to the top
-  function setRing(l) {
+  // ---- the groove: one spiral per side of the record, the lines following on from each other along it ----
+  // A line starts where the last one ended, so the record just keeps turning; only when the groove runs out
+  // (or the record comes back into shot) does a fresh one start at the outer edge.
+  let allSpans = [], lineAt = 0, grooveOn = false, grooveSize = 5;
+  const baseSize = () => (root.clientHeight > root.clientWidth * 1.2 ? 6.2 : 5.2);
+  function grooveTurns(size) { SR0 = 48 - size * 0.82; const pitch = size * 1.32; return { pitch, th: ((SR0 - SR1 - size * 0.5) * 2 * Math.PI) / pitch }; }
+  const usedLen = () => { try { return spTP.textContent ? spText.getComputedTextLength() : 0; } catch { return 0; } };
+  function startGroove(l) {
+    // the side that's full fades away as the new groove starts (a copy of it, with its own path, holding still in the record)
+    if (spTP.textContent && !reduce.matches) {
+      const gh = ring.cloneNode(true), id = 'hf-sp-' + Math.random().toString(36).slice(2, 7);
+      gh.querySelector('path')?.setAttribute('id', id);
+      gh.querySelector('textPath')?.setAttribute('href', '#' + id);
+      ringHost.appendChild(gh);
+      gh.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 700, easing: 'ease-out', fill: 'forwards' }).finished.then(() => gh.remove(), () => gh.remove());
+    }
     pickRingFont(l);
-    const g = plan(l.text) || { size: 3.4, ...(spiral(textW(l.text, 3.4), 3.4) || { th: Math.PI * 5, pitch: 4.5 }) };
-    drawSpiral(g.th, g.pitch);
-    fillSpiral(l.words, g.size);
-    recSpin = false;
-    // the record never jumps: the line is laid into it so its first word sits just right of the top, and the record turns it up
-    const off = 38 - wordAngle(0) - recDeg;
+    let size = baseSize();
+    // a line too long for a whole side at this size gets a smaller face (rare: a very long line on a phone)
+    for (; size > 3.4; size -= 0.2) { const g = grooveTurns(size); drawSpiral(g.th, g.pitch); if (textW(l.text, size) * 1.05 < (spPath.getTotalLength?.() || 0) * 0.95) break; }
+    grooveSize = size;
+    spTP.textContent = ''; allSpans = []; ringSpans = []; grooveOn = true;
+    spText.setAttribute('font-size', size.toFixed(2));
+    spText.setAttribute('class', 'kk-say');
+    Object.assign(spText.style, { fontFamily: ringFont[0], fontWeight: ringFont[1], fontStyle: ringFont[2] });
+    // laid into the record so the start of the groove sits just right of the top: the record turns it up, it never jumps
+    const off = 34 - recDeg;
     ring.style.transform = `rotate(${off.toFixed(2)}deg)`;
     ringZ = -off;
-    spGoal = ringZ - wordAngle(0);
-    if (!l.wordTimes?.length) { ringSpans.forEach((t) => t.setAttribute('class', 'on')); spGoal -= 50; }
+    spGoal = recDeg;
+  }
+  // the angle along the groove of the middle of word i of the current line: the record turns that point up to the top
+  function wordAngle(i) {
+    const g = lineAt + i, sp = allSpans[g];
+    if (!sp) return 0;
+    let before = 0;
+    try { for (let k = 0; k < g; k++) before += allSpans[k].getComputedTextLength(); return angleAt(before + sp.getComputedTextLength() * 0.4); } catch { return 0; }
+  }
+  const onFonts = () => { if (!dead && grooveOn) trimSpiral(); };
+  document.fonts?.addEventListener?.('loadingdone', onFonts);
+  let recSpin = false, ringZ = 0;
+  ring.style.transformOrigin = '50% 50%';
+  function setRing(l) {
+    const L = spPath.getTotalLength?.() || 0;
+    if (!grooveOn || usedLen() + textW(' ' + l.text, grooveSize) * 1.06 > L * 0.97) startGroove(l);
+    // what was sung before stays in the groove, dimmer, behind the line now playing
+    allSpans.forEach((t) => t.setAttribute('class', 'old'));
+    lineAt = allSpans.length;
+    ringSpans = [];
+    l.words.forEach((w, k) => {
+      const t = document.createElementNS(NS, 'tspan');
+      t.textContent = (k === 0 && lineAt ? '  ' : '') + w + (k < l.words.length - 1 ? ' ' : '');
+      t.dataset.i = k;
+      spTP.appendChild(t); ringSpans.push(t); allSpans.push(t);
+    });
+    trimSpiral();
+    recSpin = false;
+    spGoal = Math.min(recDeg, ringZ - wordAngle(0));
+    if (!l.wordTimes?.length) { ringSpans.forEach((t) => t.setAttribute('class', 'on')); spGoal = Math.min(spGoal, ringZ - wordAngle(l.words.length - 1)); }
   }
   const ringWord = (i) => {
     for (const t of ringSpans) { const k = +t.dataset.i; t.setAttribute('class', k < i ? 'on' : k === i ? 'now' : ''); }
     spGoal = Math.min(spGoal, ringZ - wordAngle(i)); // only ever onward: the record never turns back
   };
   function idleRing() {
-    ringSpans = [];
+    ringSpans = []; allSpans = []; grooveOn = false;
     ringFont = RING_FONTS[0]; recSpin = true; ringV = RS; // between lines the title goes round with the record
     const title = `♪  ${(ctx.track?.name || 'Hi-Fi').toUpperCase()}  ♪  ${(ctx.track?.artists || '').toUpperCase()}  ♪`;
     SR0 = 44.5; drawSpiral(Math.PI * 2 * 0.97, 1);
@@ -1000,7 +1034,8 @@ export default function turntable(root, ctx) {
   function onLine(l) {
     line = l; lyrNow = null;
     if (l.isGap || !l.text.trim()) {
-      // between lines: the record spins with the title round it
+      // between lines: the record spins on; on a groove already playing the words stay, otherwise the title goes round
+      if (where === 'ring' && grooveOn) { recSpin = true; ringV = 14; lastWhere = null; stayed = 0; return; }
       idleRing(); cut('ring'); where = 'ring'; lastWhere = null; stayed = 0;
       return;
     }
@@ -1076,7 +1111,7 @@ export default function turntable(root, ctx) {
       if (where === 'phone' && mapOn) drawMap(d);
       if (where === 'ring') {
         // the words are pressed into the record: it turns at an easy pace between lines, and on a line it eases each sung word up to the top
-        if (recSpin) recDeg -= d * ringV;
+        if (recSpin) { recDeg -= d * ringV; ringZ -= d * ringV; }
         else { recDeg += (spGoal - recDeg) * Math.min(1, d * 3.2); spGoal -= d * 2.5; ringZ -= d * 2.5; }
         rec.style.transform = `rotate(${recDeg.toFixed(2)}deg)`;
       }
