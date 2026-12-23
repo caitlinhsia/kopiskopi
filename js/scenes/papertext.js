@@ -7,8 +7,8 @@
    white core of the paper showing along the tear. */
 import { css, rand, pick, useFonts, tornPath } from './lib.js';
 
-useFonts('Anton', 'Bungee', 'Special+Elite', 'Alfa+Slab+One', 'Abril+Fatface', 'Rubik+Mono+One', 'Bebas+Neue',
-  'Big+Shoulders+Stencil+Display:wght@800', 'Permanent+Marker', 'Courier+Prime:wght@700', 'Black+Ops+One', 'Shrikhand');
+useFonts('Anton', 'Special+Elite', 'Alfa+Slab+One', 'Abril+Fatface', 'Bebas+Neue', 'Big+Shoulders+Stencil+Display:wght@800',
+  'Permanent+Marker', 'Courier+Prime:wght@700', 'Black+Ops+One', 'Playfair+Display:ital,wght@0,900;1,900', 'Bodoni+Moda:ital,wght@0,800;1,800', 'Oswald:wght@600', 'Libre+Caslon+Text:ital,wght@0,700;1,400');
 
 const GRAIN = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".95" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .3  0 0 0 0 .25  0 0 0 0 .2  0 0 0 .45 0"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>')}")`;
 // ink that didn't take everywhere: a speckled mask for stamps and stencils
@@ -16,11 +16,12 @@ const SPECK = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://
 
 // ransom scraps: [family, weight, paper, ink]
 const SCRAPS = [
-  ["'Anton', sans-serif", 400, '#111', '#fff'], ["'Abril Fatface', serif", 400, '#f6efe0', '#111'],
-  ["'Bungee', sans-serif", 400, '#ffd23f', '#111'], ["'Special Elite', monospace", 400, '#fff', '#222'],
-  ["'Alfa Slab One', serif", 400, '#ff2e88', '#fff'], ["'Rubik Mono One', sans-serif", 400, '#14a3a0', '#fff'],
-  ["'Bebas Neue', sans-serif", 400, '#e7dcc4', '#c4161c'], ["'Shrikhand', serif", 400, '#1d3f8f', '#ffd23f'],
-  ["'Courier Prime', monospace", 700, '#fdfaf0', '#c4161c'], ["'Black Ops One', sans-serif", 400, '#2e2e2e', '#9be15d'],
+  // words cut from real print: magazine headlines, newsprint, a glossy ad, a cereal box, on the papers they come on
+  ["'Anton', sans-serif", 400, '#121212', '#f4f1ea'], ["'Abril Fatface', serif", 400, '#f3ecdd', '#151515'],
+  ["'Bodoni Moda', serif", 800, '#fbfaf6', '#111'], ["'Special Elite', monospace", 400, '#ece6d6', '#222'],
+  ["'Playfair Display', serif", 900, '#8e1b1b', '#f6efe4'], ["'Oswald', sans-serif", 600, '#d9d2c2', '#1b1b1b'],
+  ["'Bebas Neue', sans-serif", 400, '#e7dcc4', '#9e1418'], ["'Libre Caslon Text', serif", 700, '#f7f2e6', '#2a2a2a'],
+  ["'Courier Prime', monospace", 700, '#fdfaf0', '#9e1418'], ["'Alfa Slab One', serif", 400, '#1f3550', '#efe9dc'],
 ];
 const INKS = ['#c4161c', '#1d3f8f', '#14705a', '#5b2a86', '#111'];
 const TAPES = ['#c4161c', '#1d3f8f', '#111', '#14705a', '#8a5a00', '#c2125f']; // dark enough for white letters to read

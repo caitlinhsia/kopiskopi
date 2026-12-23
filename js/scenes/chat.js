@@ -384,21 +384,21 @@ const EMO_FOR = { love: ['❤️', '😍', '🫶', '🥹'], cry: ['😭', '🥲'
 const ECHO_FACES = [
   { fam: "'Archivo Black'", w: 400, upper: true, cls: '', lh: 0.95 },
   { fam: "'Instrument Serif'", w: 400, italic: true, cls: 'solid', lh: 0.95 },
-  { fam: "'Bungee'", w: 400, upper: true, cls: 'tint', lh: 1 },
+  { fam: "'Bodoni Moda'", w: 800, italic: true, cls: 'tint', lh: 1 },
   { fam: "'Unbounded'", w: 800, cls: '', lh: 1 },
   { fam: "'DM Serif Display'", w: 400, cls: 'shadow', lh: 1 },
-  { fam: "'Rubik Mono One'", w: 400, upper: true, cls: 'tint', lh: 1.02 },
-  { fam: "'Shrikhand'", w: 400, cls: 'shadow', lh: 1.08 },
+  { fam: "'Oswald'", w: 600, upper: true, cls: 'tint', lh: 1.02 },
+  { fam: "'Playfair Display'", w: 900, italic: true, cls: 'shadow', lh: 1.08 },
 ];
 const ECHO_TREATS = ['face', 'face', 'ransom', 'cutout', 'strip', 'stamp', 'marker'];
 const TREAT_FACE = {
   ransom: { fam: "'Archivo Black'", w: 400, lh: 1.32 },
   cutout: { fam: "'Anton'", w: 400, upper: true, lh: 1.22 },
   strip: { fam: "'Special Elite'", w: 400, lh: 1.5 },
-  stamp: { fam: "'Rubik Mono One'", w: 400, upper: true, lh: 1.08 },
+  stamp: { fam: "'Black Ops One'", w: 400, upper: true, lh: 1.08 },
   marker: { fam: "'Permanent Marker'", w: 400, lh: 1.05 },
 };
-const RANSOM_FACES = ["'Archivo Black'", "'Abril Fatface'", "'Special Elite'", "'Anton'", "'Bungee'", "'DM Serif Display'", "'Shrikhand'", "'Rubik Mono One'"];
+const RANSOM_FACES = ["'Archivo Black'", "'Abril Fatface'", "'Special Elite'", "'Anton'", "'Bodoni Moda'", "'DM Serif Display'", "'Playfair Display'", "'Oswald'"];
 const PATHS = {
   phone: 'M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z',
   msg: 'M12 3C6.5 3 2 6.7 2 11.2c0 2.6 1.5 4.9 3.8 6.4L5 21l4-2.1c.9.2 1.9.3 3 .3 5.5 0 10-3.7 10-8.2S17.5 3 12 3z',
@@ -533,7 +533,7 @@ export default function chat(root, ctx) {
   let contacts = [], C = null, view = 'thread', mode = null, modeLines = 0, lastChorus = null, starContact = null, noteFrom = null;
   let paused = false, history = [];
   let appContact = null, lastApp = null, facesReady = false, lastTreat = null, homeTarget = null;
-  useFonts('Instrument+Serif:ital@0;1', 'Bungee', 'Unbounded:wght@800', 'DM+Serif+Display', 'Rubik+Mono+One', 'Shrikhand', 'Special+Elite', 'Permanent+Marker', 'Caveat:wght@700', 'Anton', 'Abril+Fatface')
+  useFonts('Instrument+Serif:ital@0;1', 'Bodoni+Moda:ital,wght@0,800;1,800', 'Unbounded:wght@800', 'DM+Serif+Display', 'Oswald:wght@600', 'Playfair+Display:ital,wght@1,900', 'Black+Ops+One', 'Special+Elite', 'Permanent+Marker', 'Caveat:wght@700', 'Anton', 'Abril+Fatface')
     .then(() => Promise.all(ECHO_FACES.map((f) => fontReady(f.fam, f.w)))).then(() => { facesReady = true; });
   const sent = new Map();
   const timeNow = () => new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });

@@ -264,9 +264,9 @@ css('typewriter-collage', `
 .sc-typewriter .row.dry .ch { opacity: .74 !important; filter: none; }
 /* collage entries in the diary: cut-out magazine letters, embossed label tape */
 .sc-typewriter .dy .entry.clip .txt .lw { display: inline-block; padding: .04em .14em 0; margin: .03em .03em; color: #1a1714; background: #efe6d2; background-image: ${WGRAIN}; background-blend-mode: multiply; rotate: -2deg; clip-path: polygon(3% 5%, 97% 0, 100% 94%, 0 100%); filter: none; }
-.sc-typewriter .dy .entry.clip .txt .lw:nth-child(4n+2) { background-color: #d6336c; color: #fff6ea; rotate: 3deg; font-family: 'Abril Fatface', serif; }
-.sc-typewriter .dy .entry.clip .txt .lw:nth-child(4n+3) { background-color: #1f8a86; color: #fff6ea; rotate: -3.5deg; font-family: 'Special Elite', monospace; }
-.sc-typewriter .dy .entry.clip .txt .lw:nth-child(4n) { background-color: #f2c94c; rotate: 1.5deg; font-family: 'Shrikhand', serif; }
+.sc-typewriter .dy .entry.clip .txt .lw:nth-child(4n+2) { background-color: #8e1b1b; color: #f6efe4; rotate: 3deg; font-family: 'Abril Fatface', serif; }
+.sc-typewriter .dy .entry.clip .txt .lw:nth-child(4n+3) { background-color: #121212; color: #f4f1ea; rotate: -3.5deg; font-family: 'Special Elite', monospace; }
+.sc-typewriter .dy .entry.clip .txt .lw:nth-child(4n) { background-color: #fbfaf6; rotate: 1.5deg; font-family: 'Abril Fatface', serif; font-style: italic; }
 .sc-typewriter .dy .entry.clip .txt .lw.wait { opacity: 0; }
 .sc-typewriter .dy .entry.dymo .txt .lw { display: inline-block; padding: .14em .3em .06em; margin: .06em .02em; color: #fff8ee; background: var(--dymo, #c8302a); letter-spacing: .08em; text-shadow: 0 1px 0 rgba(0,0,0,.25); border-radius: 2px; }
 .sc-typewriter .dy .entry.dymo .txt .lw.wait { opacity: 0; }
@@ -333,7 +333,7 @@ const KIND_STICKER = { love: 'heart', fire: 'flame', light: 'star', dream: 'moon
 export default function typewriter(root, ctx) {
   root.classList.add('sc-typewriter');
   useFonts('Cutive+Mono', 'Indie+Flower', 'Patrick+Hand', 'Gloria+Hallelujah', 'Nanum+Pen+Script', 'Sue+Ellen+Francisco', 'Shadows+Into+Light',
-    'Xanh+Mono', 'Syne+Mono', 'Anonymous+Pro:wght@700', 'IBM+Plex+Mono:wght@500', 'Reenie+Beanie', 'Kalam', 'Covered+By+Your+Grace', 'Nothing+You+Could+Do', 'Archivo+Black', 'Rubik+Mono+One', 'Abril+Fatface', 'Shrikhand', 'Special+Elite', 'Permanent+Marker');
+    'Xanh+Mono', 'Syne+Mono', 'Anonymous+Pro:wght@700', 'IBM+Plex+Mono:wght@500', 'Reenie+Beanie', 'Kalam', 'Covered+By+Your+Grace', 'Nothing+You+Could+Do', 'Archivo+Black', 'Oswald:wght@600', 'Abril+Fatface', 'Abril+Fatface', 'Special+Elite', 'Permanent+Marker');
   const cam = el('div', 'cam', root);
   const world = el('div', 'world', cam);
   const twSt = el('div', 'station tw', world);
@@ -848,7 +848,7 @@ export default function typewriter(root, ctx) {
     // now and then the line is pasted in instead: magazine cut-outs, or label tape
     const paste = l.words.length <= 9 && chance(l.isChorus ? 0.3 : 0.18) ? pick(['clip', 'dymo']) : '';
     const entry = el('div', 'entry' + (l.isChorus ? ' chorus' : '') + (paste ? ' ' + paste : ''), page);
-    const hand = paste === 'clip' ? { fam: "'Archivo Black', sans-serif", w: 400, lh: 1.4 } : paste === 'dymo' ? { fam: "'Rubik Mono One', sans-serif", w: 400, lh: 1.6 } : l.isChorus ? pick([HANDS[0], HANDS[3], HANDS[1]]) : pick(HANDS);
+    const hand = paste === 'clip' ? { fam: "'Archivo Black', sans-serif", w: 400, lh: 1.4 } : paste === 'dymo' ? { fam: "'Oswald', sans-serif", w: 600, lh: 1.5 } : l.isChorus ? pick([HANDS[0], HANDS[3], HANDS[1]]) : pick(HANDS);
     if (paste === 'dymo') entry.style.setProperty('--dymo', pick(['#c8302a', '#1d1d1f', '#2a56b8', '#1f7a4a']));
     const pen = pick(PENS);
     entry.style.setProperty('--pen', pen);
@@ -876,13 +876,8 @@ export default function typewriter(root, ctx) {
       dcur.ringed.add(index);
       const span = dcur.lyr.spans[index];
       if (span) {
+        // the pen circles the word; no sticker on top of the writing (it covered the words and read as clip art)
         if (chance(0.6)) ringWord(dcur.entry, span);
-        const pr = dcur.page.getBoundingClientRect(), sr = span.getBoundingClientRect();
-        if (pr.width) sticker(dcur.page, KIND_STICKER[kind] || 'star', {
-          x: Math.min(86, ((sr.right - pr.left) / pr.width) * 100 + rand(-2, 3)),
-          y: Math.max(0, ((sr.top - pr.top) / pr.height) * 100 - rand(6, 10)),
-          size: 'calc(var(--rule) * 1.7)',
-        });
       }
     }
   }
