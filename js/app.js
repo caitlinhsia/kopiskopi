@@ -808,7 +808,17 @@ function wireWelcome() {
 
   // What's in the jukebox: each built scene starts the demo in that scene.
   // every scene, plus a lucky dip
-  welcome.count = `${READY_SCENES.length - 1} scenes and a mashup. Pick one:`;
+  welcome.count = `${READY_SCENES.length - 1} scenes and a mashup. Each one opens the demo.`;
+  // the camera's read-out: today's date stamp and a REC timer that runs while the page is open
+  const d = new Date(), two = (n) => String(n).padStart(2, '0');
+  $('osd-date').textContent = `'${two(d.getFullYear() % 100)}  ${two(d.getMonth() + 1)}  ${two(d.getDate())}`;
+  const t0 = Date.now();
+  const tick = () => {
+    if ($('welcome').classList.contains('hidden')) return;
+    const s = Math.floor((Date.now() - t0) / 1000);
+    $('osd-clock').textContent = `${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`;
+  };
+  setInterval(tick, 1000);
   $('teaser-count').textContent = welcome.count;
   const pickN = READY_SCENES.slice().sort(() => Math.random() - 0.5).slice(0, 11).sort((a, b) => SCENES.indexOf(a) - SCENES.indexOf(b));
   const chip = (code, name, title, go) => {

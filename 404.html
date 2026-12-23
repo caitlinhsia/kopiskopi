@@ -5,44 +5,58 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Not here: kopiskopi</title>
   <meta name="robots" content="noindex" />
-  <meta name="theme-color" content="#f3efe6" />
+  <meta name="theme-color" content="#d9dadd" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&family=Instrument+Sans:wght@500;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Michroma&family=Instrument+Sans:wght@400;600&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
   <style>
-    :root { --paper: #f3efe6; --ink: #111014; --ink-2: #4a4650; --teal: #14a3a0; --mag: #ff2e88; --mag-ink: #c2125f; }
+    :root { --body: #dcdde0; --ink: #17181b; --ink-2: #4f5158; --osd: #f4f5f6; --osd-2: rgba(244, 245, 246, .7); --amber: #ff9426; }
     * { box-sizing: border-box; }
     html, body { margin: 0; min-height: 100%; }
-    body { min-height: 100vh; display: grid; place-items: center; padding: 32px 20px; overflow: hidden;
-      background: var(--paper); color: var(--ink); font: 500 17px/1.5 'Instrument Sans', system-ui, sans-serif; position: relative; }
-    .slab { position: absolute; pointer-events: none; mix-blend-mode: multiply; }
-    .t { left: -10%; top: 58%; width: 70%; height: 30%; background: var(--teal); rotate: 8deg; }
-    .m { right: 12%; top: -6%; width: 11%; height: 112%; background: var(--mag); rotate: 12deg; opacity: .92; }
-    main { position: relative; z-index: 2; max-width: 560px; }
-    .code { margin: 0; font: 500 13px/1 'JetBrains Mono', monospace; letter-spacing: .12em; text-transform: uppercase; color: var(--mag-ink); }
-    h1 { margin: 22px 0 0; font: 900 clamp(64px, 14vw, 132px)/.82 'Big Shoulders Display', sans-serif; text-transform: uppercase; letter-spacing: -.02em; rotate: -4deg; transform-origin: left; }
-    h1 span { display: block; color: var(--mag); mix-blend-mode: multiply; }
-    p.say { margin: 28px 0 26px; max-width: 38ch; background: var(--paper); padding: 12px 16px; box-shadow: 0 14px 24px -18px rgba(17, 16, 20, .5); }
-    .links { display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: center; }
-    a.go { display: inline-block; padding: 16px 24px 14px; background: var(--ink); color: var(--paper); text-decoration: none;
-      font: 800 30px/1 'Big Shoulders Display', sans-serif; text-transform: uppercase; letter-spacing: .02em; box-shadow: 0 18px 28px -16px rgba(17, 16, 20, .7); }
-    a.go:hover { background: var(--mag); color: var(--ink); }
-    a.home { color: var(--ink); font-weight: 700; text-decoration-color: var(--mag); text-decoration-thickness: 2px; text-underline-offset: 4px; }
-    a:focus-visible { outline: 3px solid var(--mag); outline-offset: 3px; }
+    body { min-height: 100vh; display: grid; place-items: center; padding: 28px 18px; color: var(--ink); font: 400 17px/1.5 'Instrument Sans', system-ui, sans-serif;
+      background: linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,0) 38%, rgba(0,0,0,.05)), repeating-linear-gradient(90deg, rgba(255,255,255,.07) 0 1px, rgba(0,0,0,.018) 1px 3px), var(--body); }
+    ::selection { background: var(--amber); color: var(--ink); }
+    main { width: min(720px, 100%); }
+    .mark { margin: 0 0 18px; font: 400 14px/1 'Michroma', sans-serif; letter-spacing: .32em; color: var(--ink-2); }
+    .bezel { padding: 16px; border-radius: 22px; background: linear-gradient(160deg, #2a2c31, #101114 55%);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 1px 0 rgba(255,255,255,.8), 0 22px 40px -22px rgba(23,24,27,.55); }
+    .screen { position: relative; aspect-ratio: 16 / 10; border-radius: 6px; background: #08090b; color: var(--osd); display: grid; place-items: center; text-align: center; padding: 24px; overflow: hidden; }
+    .screen .top { position: absolute; left: 4%; right: 4%; top: 6%; display: flex; justify-content: space-between; font: 600 13px/1 'JetBrains Mono', monospace; letter-spacing: .06em; }
+    .screen .top b { padding: 4px 7px; border: 1.5px solid currentColor; border-radius: 4px; font-weight: 700; }
+    .screen .date { position: absolute; right: 4%; bottom: 6%; color: var(--amber); font: 700 18px/1 'JetBrains Mono', monospace; letter-spacing: .06em; white-space: pre; }
+    .screen svg { width: 48px; height: 48px; fill: none; stroke: var(--osd-2); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+    h1 { margin: 14px 0 6px; font: 400 clamp(24px, 4vw, 38px)/1.1 'Michroma', sans-serif; letter-spacing: -.03em; }
+    .screen p { margin: 0; color: var(--osd-2); font-size: 15px; max-width: 34ch; }
+    .links { margin-top: 28px; display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; }
+    a.go { display: inline-flex; align-items: center; gap: 12px; padding: 10px 24px 10px 10px; border-radius: 999px; text-decoration: none;
+      background: linear-gradient(180deg, #2b2d32, #141518); color: var(--osd); font: 600 17px/1 'Instrument Sans', sans-serif;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.16), 0 1px 0 rgba(255,255,255,.7), 0 14px 24px -14px rgba(23,24,27,.8); }
+    a.go i { width: 30px; height: 30px; border-radius: 50%; background: radial-gradient(circle at 50% 35%, #ffb35c, var(--amber) 55%, #d8700f); box-shadow: inset 0 -2px 3px rgba(0,0,0,.25), inset 0 2px 2px rgba(255,255,255,.45); }
+    a.home { color: var(--ink); font-weight: 600; text-decoration-color: var(--amber); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+    a:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+    @media (max-width: 520px) { .screen p { display: none; } .screen .top span { display: none; } }
   </style>
 </head>
 <body>
-  <div class="slab t" aria-hidden="true"></div>
-  <div class="slab m" aria-hidden="true"></div>
   <main>
-    <p class="code">404 · missed the cue</p>
-    <h1>Not on<span>the setlist</span></h1>
-    <p class="say">This page isn’t here. It may have moved, or the link has a typo. The songs are still playing back on the main page.</p>
+    <p class="mark" aria-hidden="true">kopiskopi</p>
+    <div class="bezel">
+      <div class="screen">
+        <div class="top" aria-hidden="true"><b>404</b><span>CARD 0/0</span></div>
+        <div>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 15 5-5 4 4 3-3 6 6M4 4l16 16"/></svg>
+          <h1>No image</h1>
+          <p>This page isn’t on the card. It may have moved, or the link has a typo.</p>
+        </div>
+        <span class="date" id="d" aria-hidden="true"></span>
+      </div>
+    </div>
     <div class="links">
-      <a class="go" href="/?demo">Try the demo</a>
+      <a class="go" href="/?demo"><i aria-hidden="true"></i>Try the demo</a>
       <a class="home" href="/">Back to kopiskopi</a>
     </div>
   </main>
+  <script>const d = new Date(), t = (n) => String(n).padStart(2, '0'); document.getElementById('d').textContent = `'${t(d.getFullYear() % 100)}  ${t(d.getMonth() + 1)}  ${t(d.getDate())}`;</script>
 </body>
 </html>
