@@ -150,117 +150,114 @@ function originalLyrics(key) {
 const coverCache = new Map();
 async function originalCover(song) {
   if (coverCache.has(song.original)) return coverCache.get(song.original);
-  await Promise.all(['700 40px "Barlow Semi Condensed"', '400 20px "Michroma"'].map((f) => document.fonts?.load(f).catch(() => {})));
+  await Promise.all(['600 25px "Barlow Semi Condensed"', '400 20px "Michroma"'].map((f) => document.fonts?.load(f).catch(() => {})));
   const S = 600, c = document.createElement('canvas');
   c.width = c.height = S;
   const g = c.getContext('2d');
   let seed = [...song.original].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7);
   const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
   const glow = (x, y, r, col) => { const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, col); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, S, S); };
-  const cup = (x, y, r, fill) => {
-    // a kopitiam cup from above: saucer, thick white rim, the coffee inside
-    g.fillStyle = 'rgba(0,0,0,.35)'; g.filter = 'blur(14px)'; g.beginPath(); g.ellipse(x + 18, y + 22, r * 1.55, r * 1.5, 0, 0, 7); g.fill(); g.filter = 'none';
-    const sau = g.createRadialGradient(x - r * 0.4, y - r * 0.5, r * 0.2, x, y, r * 1.5); sau.addColorStop(0, '#fbfaf6'); sau.addColorStop(1, '#cfcac0');
-    g.fillStyle = sau; g.beginPath(); g.arc(x, y, r * 1.5, 0, 7); g.fill();
-    g.strokeStyle = 'rgba(40,90,60,.55)'; g.lineWidth = 3; g.beginPath(); g.arc(x, y, r * 1.38, 0, 7); g.stroke();
-    g.fillStyle = '#f6f3ec'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
-    g.fillStyle = 'rgba(0,0,0,.12)'; g.beginPath(); g.arc(x + 2, y + 3, r * 0.84, 0, 7); g.fill();
-    const cf = g.createRadialGradient(x - r * 0.25, y - r * 0.3, 2, x, y, r * 0.82); cf.addColorStop(0, fill[0]); cf.addColorStop(1, fill[1]);
-    g.fillStyle = cf; g.beginPath(); g.arc(x, y, r * 0.8, 0, 7); g.fill();
-    g.fillStyle = 'rgba(255,255,255,.22)'; g.beginPath(); g.ellipse(x - r * 0.3, y - r * 0.35, r * 0.28, r * 0.1, -0.6, 0, 7); g.fill();
+  // Each cover is one photograph-like image, soft and lit, with the title set small in the corner the way a
+  // real sleeve is: no drawn objects with outlines, nothing cartoon.
+  const blur = (px, fn) => { g.save(); g.filter = `blur(${px}px)`; fn(); g.restore(); };
+  const dot = (x, y, r, col) => { g.fillStyle = col; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+  const lin = (stops, x0 = 0, y0 = 0, x1 = 0, y1 = S) => { const gr = g.createLinearGradient(x0, y0, x1, y1); stops.forEach(([o, col]) => gr.addColorStop(o, col)); return gr; };
+  // a bead of water on glass: dark rim below, bright catch-light above, the scene behind it flipped and brighter
+  const drop = (x, y, r, a = 1) => {
+    blur(Math.max(0.6, r * 0.12), () => { dot(x + r * 0.12, y + r * 0.2, r, `rgba(0,0,0,${0.22 * a})`); });
+    const gr = g.createRadialGradient(x, y + r * 0.35, r * 0.1, x, y, r); gr.addColorStop(0, `rgba(255,255,255,${0.32 * a})`); gr.addColorStop(0.7, `rgba(255,255,255,${0.08 * a})`); gr.addColorStop(1, `rgba(255,255,255,${0.02 * a})`);
+    dot(x, y, r, gr);
+    dot(x - r * 0.32, y - r * 0.36, r * 0.22, `rgba(255,255,255,${0.75 * a})`);
   };
+  let ink = 'rgba(255,255,255,.94)', ink2 = 'rgba(255,255,255,.62)';
   if (song.original === 'round') {
-    // morning: a marble kopitiam table in the sun, kopi with milk, the spoon beside it
-    const tb = g.createLinearGradient(0, 0, S, S); tb.addColorStop(0, '#f4efe6'); tb.addColorStop(1, '#d9d1c3'); g.fillStyle = tb; g.fillRect(0, 0, S, S);
-    for (let k = 0; k < 14; k++) { g.strokeStyle = `rgba(120,110,100,${0.05 + rnd() * 0.08})`; g.lineWidth = 1 + rnd() * 2; g.beginPath(); let x = rnd() * S, y = rnd() * S; g.moveTo(x, y); for (let m = 0; m < 6; m++) { x += (rnd() - 0.3) * 120; y += (rnd() - 0.5) * 90; g.lineTo(x, y); } g.stroke(); }
-    glow(120, 60, 420, 'rgba(255,220,160,.35)');
-    cup(300, 270, 112, ['#c8955e', '#8a5a2e']);
-    g.save(); g.translate(470, 330); g.rotate(0.5); g.fillStyle = '#c9ccd1'; g.beginPath(); g.roundRect(-8, -110, 16, 150, 8); g.fill(); g.beginPath(); g.ellipse(0, -118, 20, 30, 0, 0, 7); g.fill(); g.restore();
-    g.fillStyle = 'rgba(20,16,12,.18)'; g.fillRect(0, 470, S, 130);
+    // morning on a marble table: the rings left by cups of kopi, one after another, in low sun
+    g.fillStyle = lin([[0, '#f3eee5'], [1, '#d8d0c2']], 0, 0, S, S); g.fillRect(0, 0, S, S);
+    blur(2, () => { for (let k = 0; k < 9; k++) { g.strokeStyle = `rgba(120,112,104,${0.05 + rnd() * 0.06})`; g.lineWidth = 0.8 + rnd() * 1.6; g.beginPath(); let x = rnd() * S, y = rnd() * S; g.moveTo(x, y); for (let m = 0; m < 7; m++) { x += (rnd() - 0.3) * 120; y += (rnd() - 0.5) * 90; g.lineTo(x, y); } g.stroke(); } });
+    const rings = [[300, 290, 112], [372, 352, 108], [214, 360, 98], [330, 196, 70]];
+    rings.forEach(([x, y, r], k) => {
+      blur(10, () => dot(x, y, r * 0.98, `rgba(150,92,40,${0.05 + k * 0.01})`));
+      for (let m = 0; m < 5; m++) { // a stain's edge is darker and never quite round
+        blur(1.2 + m * 0.6, () => { g.strokeStyle = `rgba(118,70,28,${0.16 - m * 0.025})`; g.lineWidth = 3 + m * 2.2; g.beginPath(); g.ellipse(x + (rnd() - 0.5) * 3, y + (rnd() - 0.5) * 3, r + m * 1.4, r * (0.985 + rnd() * 0.02) + m * 1.4, rnd(), 0.15 + rnd() * 0.3, 6.1 + rnd() * 0.15); g.stroke(); });
+      }
+    });
+    glow(90, 40, 520, 'rgba(255,214,150,.30)');
+    g.fillStyle = lin([[0, 'rgba(0,0,0,0)'], [1, 'rgba(60,40,20,.18)']], 0, 0, S, S); g.fillRect(0, 0, S, S);
+    ink = 'rgba(46,32,20,.88)'; ink2 = 'rgba(46,32,20,.55)';
   } else if (song.original === 'peng') {
-    // a hot afternoon: iced kopi in a tied plastic bag, a red straw, beads of water
-    const bg = g.createLinearGradient(0, 0, 0, S); bg.addColorStop(0, '#7fc4b0'); bg.addColorStop(1, '#3f8f86'); g.fillStyle = bg; g.fillRect(0, 0, S, S);
-    glow(420, 120, 360, 'rgba(255,246,210,.45)');
-    g.fillStyle = 'rgba(0,30,30,.25)'; g.filter = 'blur(16px)'; g.beginPath(); g.ellipse(330, 470, 150, 40, 0, 0, 7); g.fill(); g.filter = 'none';
-    const bag = new Path2D('M 220 150 C 200 260 180 360 205 430 C 230 490 390 490 415 430 C 440 360 420 260 400 150 Z');
-    const liq = g.createLinearGradient(0, 200, 0, 480); liq.addColorStop(0, '#b98552'); liq.addColorStop(1, '#6e4524');
-    g.save(); g.clip(bag); g.fillStyle = liq; g.fillRect(150, 215, 320, 300);
-    for (let k = 0; k < 16; k++) { g.fillStyle = `rgba(255,255,255,${0.12 + rnd() * 0.18})`; g.beginPath(); g.roundRect(210 + rnd() * 160, 230 + rnd() * 200, 34 + rnd() * 20, 30 + rnd() * 20, 8); g.fill(); }
-    g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(230, 150, 26, 320); g.restore();
-    g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 3; g.stroke(bag);
-    g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.moveTo(230, 150); g.quadraticCurveTo(310, 110, 390, 150); g.lineTo(380, 165); g.quadraticCurveTo(310, 130, 240, 165); g.fill();
-    g.strokeStyle = '#d8342f'; g.lineWidth = 12; g.lineCap = 'round'; g.beginPath(); g.moveTo(330, 300); g.lineTo(380, 60); g.stroke();
-    for (let k = 0; k < 40; k++) { g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.arc(215 + rnd() * 190, 180 + rnd() * 280, 1.5 + rnd() * 2.5, 0, 7); g.fill(); }
-    g.fillStyle = 'rgba(0,20,20,.22)'; g.fillRect(0, 470, S, 130);
+    // iced kopi seen through a cold glass: the drink a soft blur behind, the glass beaded with water
+    g.fillStyle = lin([[0, '#8fc9bd'], [0.34, '#79b2a4'], [0.6, '#a9784c'], [1, '#4e2c13']]); g.fillRect(0, 0, S, S);
+    blur(30, () => { for (let k = 0; k < 9; k++) dot(80 + rnd() * 440, 300 + rnd() * 260, 30 + rnd() * 50, `rgba(255,236,210,${0.12 + rnd() * 0.12})`); dot(420, 110, 160, 'rgba(255,250,225,.45)'); });
+    for (let k = 0; k < 420; k++) drop(rnd() * S, rnd() * S, 0.8 + rnd() * rnd() * rnd() * 18, 0.85);
+    for (let k = 0; k < 3; k++) { // a few drops have run, wavering as they go
+      const x = 80 + rnd() * 440, y0 = rnd() * 220, len = 140 + rnd() * 200;
+      blur(2.2, () => { g.strokeStyle = 'rgba(255,255,255,.16)'; g.lineWidth = 7; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y0); g.bezierCurveTo(x + 8, y0 + len * 0.3, x - 8, y0 + len * 0.7, x + (rnd() - 0.5) * 8, y0 + len); g.stroke(); });
+      drop(x, y0 + len, 10 + rnd() * 5);
+    }
   } else if (song.original === 'kaya') {
-    // breakfast: kaya toast on a plate, butter slabs, a kopi at the edge, warm morning light
-    const bg = g.createLinearGradient(0, 0, S, S); bg.addColorStop(0, '#f6d98c'); bg.addColorStop(1, '#e0a94e'); g.fillStyle = bg; g.fillRect(0, 0, S, S);
-    glow(140, 90, 380, 'rgba(255,250,225,.5)');
-    g.fillStyle = 'rgba(90,50,10,.25)'; g.filter = 'blur(16px)'; g.beginPath(); g.ellipse(280, 300, 205, 190, 0, 0, 7); g.fill(); g.filter = 'none';
-    g.fillStyle = '#fbf8f1'; g.beginPath(); g.arc(270, 280, 195, 0, 7); g.fill();
-    g.strokeStyle = 'rgba(40,90,60,.5)'; g.lineWidth = 4; g.beginPath(); g.arc(270, 280, 178, 0, 7); g.stroke();
-    const toast = (x, y, rot) => { g.save(); g.translate(x, y); g.rotate(rot);
-      g.fillStyle = '#b8783a'; g.beginPath(); g.roundRect(-112, -46, 224, 92, 12); g.fill();
-      g.fillStyle = '#e8b878'; g.beginPath(); g.roundRect(-104, -38, 208, 76, 8); g.fill();
-      g.fillStyle = '#7f9a3c'; g.fillRect(-104, -6, 208, 12);
-      g.fillStyle = '#f7e7a8'; g.beginPath(); g.roundRect(-70, -14, 46, 10, 3); g.fill(); g.beginPath(); g.roundRect(20, -14, 52, 10, 3); g.fill();
-      g.restore(); };
-    toast(250, 230, -0.12); toast(285, 335, 0.08);
-    cup(490, 110, 62, ['#c8955e', '#8a5a2e']);
-    g.fillStyle = 'rgba(60,30,0,.2)'; g.fillRect(0, 470, S, 130);
+    // eight in the morning: sun through a shophouse window falling across a cream wall
+    g.fillStyle = lin([[0, '#f2dcae'], [1, '#d9b47a']], 0, 0, S, S); g.fillRect(0, 0, S, S);
+    blur(18, () => {
+      g.fillStyle = 'rgba(255,246,214,.75)';
+      g.save(); g.translate(300, 300); g.transform(1, 0.34, -0.42, 1, 0, 0);
+      [[-230, -200], [-40, -200], [-230, 0], [-40, 0]].forEach(([x, y]) => { g.beginPath(); g.rect(x, y, 170, 180); g.fill(); });
+      g.restore();
+    });
+    blur(26, () => { g.strokeStyle = 'rgba(90,60,20,.22)'; g.lineWidth = 34; g.beginPath(); g.moveTo(470, 0); g.bezierCurveTo(430, 160, 520, 300, 610, 380); g.stroke(); });
+    g.fillStyle = lin([[0, 'rgba(255,255,255,0)'], [1, 'rgba(110,60,10,.28)']]); g.fillRect(0, 0, S, S);
+    ink = 'rgba(70,44,16,.88)'; ink2 = 'rgba(70,44,16,.55)';
+  } else if (song.original === 'kosong') {
+    // late, through a wet window: the street's lights gone to soft circles behind the rain
+    g.fillStyle = lin([[0, '#070a12'], [0.55, '#101626'], [1, '#05060a']]); g.fillRect(0, 0, S, S);
+    const cols = ['255,170,90', '255,226,170', '255,96,80', '120,200,210', '255,200,120'];
+    blur(14, () => { for (let k = 0; k < 26; k++) { const r = 18 + rnd() * 46; dot(rnd() * S, 300 + rnd() * 300, r, `rgba(${cols[k % cols.length]},${0.18 + rnd() * 0.3})`); } });
+    blur(40, () => dot(140, 520, 200, 'rgba(255,170,90,.18)'));
+    for (let k = 0; k < 260; k++) drop(rnd() * S, rnd() * S, 0.8 + rnd() * rnd() * 10, 0.5);
+    for (let k = 0; k < 3; k++) { const x = rnd() * S, y = rnd() * 200, len = 160 + rnd() * 220; blur(2.4, () => { g.strokeStyle = 'rgba(200,220,255,.09)'; g.lineWidth = 6; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x + 10, y + len * 0.35, x - 10, y + len * 0.7, x + (rnd() - 0.5) * 10, y + len); g.stroke(); }); drop(x, y + len, 8, 0.6); }
   } else if (song.original === 'uncle') {
-    // the pull: kopi poured high from one mug to another, in the stall's red light
-    const bg = g.createLinearGradient(0, 0, 0, S); bg.addColorStop(0, '#c2372b'); bg.addColorStop(1, '#6e1610'); g.fillStyle = bg; g.fillRect(0, 0, S, S);
-    glow(300, 260, 300, 'rgba(255,200,120,.3)');
-    const mug = (x, y, w, h) => { const m = g.createLinearGradient(x - w / 2, 0, x + w / 2, 0); m.addColorStop(0, '#7b8088'); m.addColorStop(0.35, '#eef0f2'); m.addColorStop(0.6, '#a9aeb5'); m.addColorStop(1, '#5d6168');
-      g.fillStyle = m; g.beginPath(); g.moveTo(x - w / 2, y); g.lineTo(x + w / 2, y); g.lineTo(x + w * 0.42, y + h); g.lineTo(x - w * 0.42, y + h); g.closePath(); g.fill();
-      g.fillStyle = '#4a4e55'; g.beginPath(); g.ellipse(x, y, w / 2, 9, 0, 0, 7); g.fill(); };
-    mug(220, 80, 110, 120);
-    const st = g.createLinearGradient(0, 120, 0, 380); st.addColorStop(0, '#9b6532'); st.addColorStop(1, '#c48a4f');
-    g.strokeStyle = st; g.lineWidth = 11; g.lineCap = 'round'; g.beginPath(); g.moveTo(270, 110); g.bezierCurveTo(330, 160, 360, 260, 372, 360); g.stroke();
-    g.strokeStyle = 'rgba(255,230,190,.45)'; g.lineWidth = 3; g.beginPath(); g.moveTo(272, 112); g.bezierCurveTo(330, 162, 356, 262, 368, 360); g.stroke();
-    mug(380, 360, 120, 110);
-    g.fillStyle = '#e9d2b0'; g.beginPath(); g.ellipse(380, 360, 52, 7, 0, 0, 7); g.fill();
-    g.fillStyle = 'rgba(30,5,0,.3)'; g.fillRect(0, 470, S, 130);
+    // the stall at six: steam off a fresh pour, caught in the warm light against the dark
+    g.fillStyle = lin([[0, '#1b0b07'], [1, '#3b130b']]); g.fillRect(0, 0, S, S);
+    glow(330, 520, 420, 'rgba(255,128,60,.38)');
+    glow(330, 600, 200, 'rgba(255,190,120,.5)');
+    for (let k = 0; k < 14; k++) {
+      const x0 = 260 + rnd() * 140, a = (0.03 + rnd() * 0.06);
+      blur(8 + rnd() * 14, () => { g.strokeStyle = `rgba(255,238,222,${a})`; g.lineWidth = 14 + rnd() * 30; g.lineCap = 'round'; g.beginPath(); g.moveTo(x0, 600); let x = x0, y = 600; for (let m = 0; m < 5; m++) { const nx = x + (rnd() - 0.5) * 160, ny = y - 90 - rnd() * 60; g.quadraticCurveTo(x + (rnd() - 0.5) * 180, (y + ny) / 2, nx, ny); x = nx; y = ny; } g.stroke(); });
+    }
+    blur(3, () => { g.strokeStyle = 'rgba(255,214,170,.45)'; g.lineWidth = 3; g.beginPath(); g.ellipse(330, 612, 170, 36, 0, Math.PI * 1.05, Math.PI * 1.95); g.stroke(); });
   } else if (song.original === 'siewdai') {
-    // less sweet: a pale kopi on a pink table, an empty chair's shadow, one spoon of sugar left aside
-    const bg = g.createLinearGradient(0, 0, S, S); bg.addColorStop(0, '#f4d6d6'); bg.addColorStop(1, '#d9a9ae'); g.fillStyle = bg; g.fillRect(0, 0, S, S);
-    glow(420, 120, 340, 'rgba(255,245,240,.5)');
-    g.fillStyle = 'rgba(80,30,40,.16)'; g.filter = 'blur(20px)'; g.beginPath(); g.roundRect(60, 60, 170, 230, 30); g.fill(); g.filter = 'none';
-    cup(330, 270, 100, ['#dcb48a', '#a8784a']);
-    g.save(); g.translate(150, 380); g.rotate(-0.35); g.fillStyle = '#d4d7dc'; g.beginPath(); g.roundRect(-6, -10, 12, 130, 6); g.fill(); g.beginPath(); g.ellipse(0, -22, 22, 30, 0, 0, 7); g.fill();
-    g.fillStyle = '#fbfaf7'; for (let k = 0; k < 30; k++) { g.fillRect(-12 + rnd() * 24, -38 + rnd() * 30, 3, 3); } g.restore();
-    g.fillStyle = 'rgba(70,20,30,.2)'; g.fillRect(0, 470, S, 130);
-  } else if (song.original === 'gao') {
-    // three a.m.: a kopi gao beside an old monitor's blue glow
-    g.fillStyle = '#07090f'; g.fillRect(0, 0, S, S);
-    glow(220, 230, 340, 'rgba(70,120,255,.3)');
-    g.fillStyle = '#c9c2b0'; g.beginPath(); g.roundRect(60, 90, 320, 260, 18); g.fill();
-    g.fillStyle = '#a69f8c'; g.fillRect(150, 350, 140, 40); g.fillRect(110, 385, 220, 16);
-    const scr = g.createRadialGradient(220, 210, 10, 220, 215, 170); scr.addColorStop(0, '#9fc2ff'); scr.addColorStop(0.7, '#2c58c7'); scr.addColorStop(1, '#0f2463');
-    g.fillStyle = scr; g.beginPath(); g.roundRect(88, 116, 264, 196, 14); g.fill();
-    for (let y = 116; y < 312; y += 3) { g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(88, y, 264, 1.5); }
-    g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(112, 150, 130, 10); g.fillRect(112, 172, 90, 10); g.fillRect(206, 172, 6, 22);
-    cup(470, 330, 72, ['#2a1a10', '#0d0704']);
+    // less sweet: a little sugar spilt on a pink table, the cup just out of frame
+    g.fillStyle = lin([[0, '#f3d9d6'], [1, '#d7aeb0']], 0, 0, S, S); g.fillRect(0, 0, S, S);
+    blur(36, () => dot(620, -20, 300, 'rgba(90,40,50,.22)'));
+    glow(160, 120, 420, 'rgba(255,248,244,.55)');
+    for (let k = 0; k < 320; k++) {
+      const a = rnd() * 6.283, d = Math.pow(rnd(), 1.15) * 240, x = 250 + Math.cos(a) * d * 1.3, y = 380 + Math.sin(a) * d * 0.7, sz = 1.4 + rnd() * 2.8;
+      g.save(); g.translate(x, y); g.rotate(rnd() * 3);
+      g.fillStyle = 'rgba(90,40,50,.18)'; g.fillRect(-sz / 2 + 1, -sz / 2 + 1.4, sz, sz);
+      g.fillStyle = `rgba(255,255,255,${0.75 + rnd() * 0.25})`; g.fillRect(-sz / 2, -sz / 2, sz, sz);
+      g.restore();
+    }
+    ink = 'rgba(80,34,44,.86)'; ink2 = 'rgba(80,34,44,.52)';
   } else {
-    // late night: the last kopitiam open, one black kopi under the tube light, rain beyond
-    g.fillStyle = '#0c0d10'; g.fillRect(0, 0, S, S);
-    glow(300, 40, 420, 'rgba(200,235,230,.22)');
-    g.fillStyle = 'rgba(220,245,240,.9)'; g.filter = 'blur(3px)'; g.fillRect(150, 26, 300, 10); g.filter = 'none';
-    g.fillStyle = '#1b1d20'; g.beginPath(); g.ellipse(300, 330, 330, 170, 0, 0, 7); g.fill();
-    glow(300, 300, 250, 'rgba(180,210,205,.12)');
-    cup(300, 300, 96, ['#2a1a10', '#0d0704']);
-    g.filter = 'blur(1px)';
-    for (let k = 0; k < 120; k++) { const x = rnd() * S, y = rnd() * 180; g.strokeStyle = `rgba(190,215,230,${0.08 + rnd() * 0.12})`; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.lineTo(x - 6, y + 30 + rnd() * 30); g.stroke(); }
-    g.filter = 'none';
+    // three in the morning: a screen's blue glow in a dark room, out of focus, its light on the desk
+    g.fillStyle = '#04050a'; g.fillRect(0, 0, S, S);
+    blur(30, () => { g.fillStyle = 'rgba(70,120,255,.75)'; g.fillRect(140, 120, 340, 230); });
+    blur(10, () => { g.fillStyle = 'rgba(170,200,255,.55)'; g.fillRect(170, 150, 280, 170); });
+    blur(11, () => { g.fillStyle = 'rgba(235,242,255,.6)'; for (let k = 0; k < 4; k++) g.fillRect(200, 180 + k * 24, 90 + rnd() * 120, 9); });
+    g.fillStyle = lin([[0, 'rgba(80,120,255,.0)'], [1, 'rgba(80,120,255,.32)']], 0, 380, 0, S); g.fillRect(0, 380, S, 220);
+    blur(22, () => { g.fillStyle = 'rgba(120,160,255,.35)'; g.fillRect(150, 430, 320, 60); });
+    for (let y = 0; y < S; y += 3) { g.fillStyle = 'rgba(0,0,0,.08)'; g.fillRect(0, y, S, 1); }
   }
-  // grain, and the sleeve's small type
+  // grain, then the sleeve's small type in the top corner
   const img = g.getImageData(0, 0, S, S), d = img.data;
-  for (let k = 0; k < d.length; k += 4) { const n = (rnd() - 0.5) * 18; d[k] += n; d[k + 1] += n; d[k + 2] += n; }
+  for (let k = 0; k < d.length; k += 4) { const n = (rnd() - 0.5) * 16; d[k] += n; d[k + 1] += n; d[k + 2] += n; }
   g.putImageData(img, 0, 0);
-  g.textAlign = 'left'; g.fillStyle = 'rgba(255,255,255,.92)';
-  g.font = '700 34px "Barlow Semi Condensed", sans-serif'; g.fillText(song.name.toUpperCase(), 36, S - 58);
-  g.fillStyle = 'rgba(255,255,255,.6)'; g.font = '400 13px "Michroma", sans-serif'; g.fillText('k o p i s k o p i', 38, S - 32);
+  g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+  g.fillStyle = ink; g.font = '600 25px "Barlow Semi Condensed", sans-serif';
+  if ('letterSpacing' in g) g.letterSpacing = '4px';
+  g.fillText(song.name.toUpperCase(), 40, 62);
+  g.fillStyle = ink2; g.font = '400 11px "Michroma", sans-serif';
+  if ('letterSpacing' in g) g.letterSpacing = '3px';
+  g.fillText('KOPISKOPI', 41, 86);
   const url = c.toDataURL('image/jpeg', 0.88);
   coverCache.set(song.original, url);
   return url;
