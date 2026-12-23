@@ -14,6 +14,14 @@
         "rule": "overused-font",
         "value": "inter tight",
         "createdAt": "2026-12-12T23:59:31.978Z"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "style.css"
+        ],
+        "createdAt": "2026-12-23T05:16:20.084Z"
       }
     ]
   }
