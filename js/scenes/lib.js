@@ -325,7 +325,7 @@ css('kk-room', `
 @keyframes kk-hold { from { -webkit-mask-position: 100% 0; mask-position: 100% 0; } to { -webkit-mask-position: 0 0; mask-position: 0 0; } }
 @media (prefers-reduced-motion: reduce) { .kk-lyric .lw.held { animation: none; -webkit-mask-image: none; mask-image: none; } }
 .kk-lyric .lw.hero { transform-origin: 50% 80%; transition: opacity .16s ease-out, filter .24s ease-out, transform .24s cubic-bezier(.2,.8,.2,1), color .2s, scale .5s cubic-bezier(.2,1.4,.4,1); }
-.kk-lyric .lw.hero:not(.wait) { color: var(--hero, inherit); } /* emphasis by colour only: a scaled or re-weighted word would push into its neighbours after the line was laid out */
+.kk-lyric .lw.hero:not(.wait):not(:has(> .core)), .kk-lyric .lw.hero:not(.wait) > .core { color: var(--hero, inherit); } /* emphasis by colour only: a scaled or re-weighted word would push into its neighbours after the line was laid out */
 @media (prefers-reduced-motion: reduce) { .kk-lyric[data-in] .lw.wait { transform: none; filter: none; } }
 .kk-lyric.kk-fitting .lw { transform: none !important; translate: none !important; rotate: none !important; scale: none !important; animation: none !important; transition: none !important; }
 `);
@@ -538,6 +538,9 @@ export function lyric(box, line, opts = {}) {
   const spans = words.map((w, i) => {
     const kw = line?.kw?.[i];
     const s = el('span', 'lw' + (timed && i > 0 ? ' wait' : '') + (kw ? ` kw kw-${kw}` : '') + (i === hero ? ' hero' : ''), box, w); // the first word is up when the line arrives, so a prop never lands empty
+    // the hero's colour is for the word, not its quote marks or commas: "heaven" with only the closing quote lit looks like a mistake
+    const pm = (i === hero || kw) && /^([^\p{L}\p{N}]*)(.*?)([^\p{L}\p{N}]*)$/u.exec(w);
+    if (pm && (pm[1] || pm[3]) && pm[2]) { s.textContent = ''; if (pm[1]) s.append(pm[1]); el('span', 'core', s, pm[2]); if (pm[3]) s.append(pm[3]); }
     if (i < words.length - 1) s.style.marginRight = gap + 'em';
     return s;
   });

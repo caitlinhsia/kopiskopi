@@ -141,7 +141,7 @@ css('magnets', `
 .sc-magnets .txt .lw.wait { opacity: 0; transform: translateY(-.6em) scale(1.15) rotate(var(--r, 0deg)); filter: none; }
 .sc-magnets .txt .lw:not(.wait) { transform: rotate(var(--r, 0deg)); transition: opacity .1s, transform .3s cubic-bezier(.3,1.7,.5,1); }
 .sc-magnets .txt.tiles .lw { padding: .1em .32em .14em; margin-bottom: .32em; background: linear-gradient(#fff, #f0eee8); box-shadow: 0 .04em 0 rgba(0,0,0,.2), 0 .12em .2em rgba(0,0,0,.26); }
-.sc-magnets .txt.poetry .lw.hero:not(.wait), .sc-magnets .txt.dymo .lw.hero:not(.wait) { color: #fff; }
+.sc-magnets .txt.poetry .lw.hero:not(.wait), .sc-magnets .txt.dymo .lw.hero:not(.wait), .sc-magnets .txt.poetry .lw.hero > .core, .sc-magnets .txt.dymo .lw.hero > .core { color: #fff; }
 .sc-magnets .txt.poetry .lw { padding: .12em .34em .16em; margin-bottom: .3em; color: #f4f1ea; background: linear-gradient(#262626, #111); box-shadow: 0 .05em 0 #000, 0 .14em .22em rgba(0,0,0,.35); }
 .sc-magnets .txt.dymo .lw { padding: .16em .4em; margin-bottom: .34em; color: #fff; letter-spacing: .08em; background: var(--tape, #c4161c); border-radius: .08em;
   text-shadow: 0 -1px 0 rgba(0,0,0,.45), 0 1px 0 rgba(255,255,255,.35); box-shadow: 0 .06em .14em rgba(0,0,0,.35), inset 0 .05em 0 rgba(255,255,255,.25); }
@@ -227,7 +227,8 @@ css('magnets', `
 .sc-magnets .item .sh { background: radial-gradient(closest-side, rgba(20,40,55,.5), rgba(20,40,55,0)); }
 .sc-magnets .paper .pin { width: 9%; top: -3.5%; left: 50%; }
 .sc-magnets .pad .pin { width: 11%; top: -3%; left: 82%; }
-.sc-magnets .take .lw.hero:not(.wait) { scale: 1; color: #c4161c; }
+.sc-magnets .take .lw.hero:not(.wait) { scale: 1; }
+.sc-magnets .take .lw.hero:not(.wait):not(:has(> .core)), .sc-magnets .take .lw.hero:not(.wait) > .core { color: #c4161c; }
 @media (prefers-reduced-motion: reduce) { .sc-magnets .item-l .strike { transition: none; } }
 `);
 
