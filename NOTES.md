@@ -20,7 +20,8 @@ working branch, so every push updates https://kopiskopi.vercel.app/ (and the dem
   scene hooks: `onTrack, onLine, onWord, onBeat, onTick, onPause, onReset, destroy`.
 - `demo.js`: the demo playlist (iTunes cover + LRCLIB synced lyrics, fetched live)
   and a stand-in song when lookups fail.
-- `lyrics.js`: LRCLIB lookup. `spotify.js`: PKCE auth + now-playing poll.
+- `store.js`: saved settings and sign-in; falls back to memory when the browser blocks storage.
+- `lyrics.js`: LRCLIB lookup. Throws when the service can't be reached (the app retries); `none` means it really found nothing. `spotify.js`: PKCE auth + now-playing poll.
 - `beat.js`: infers a beat grid from line timings. `moods.js`: song mood, word
   reactions (hearts, rain, …) laid over every scene, and song words for names.
 

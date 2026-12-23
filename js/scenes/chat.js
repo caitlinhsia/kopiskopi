@@ -930,7 +930,7 @@ export default function chat(root, ctx) {
     im.style.backgroundImage = img ? `url("${img}")` : `linear-gradient(${pick(COLORS).join(',')})`;
     if (img) im.style.filter = pick(Object.values(GRADES));
     const lt = el('div', 'lt', b);
-    el('b', null, lt, ctx.track?.name ? `${ctx.track.name} · ${(ctx.track.artists || '').split(',')[0]}` : 'listen to this');
+    el('b', null, lt, ctx.track?.name ? `${ctx.track.name} · ${songBits(ctx).artist}` : 'listen to this');
     el('span', null, lt, pick(['kopi.fm', 'listen.kopi.fm', 'kopiskopi.app/s/' + Math.random().toString(36).slice(2, 7)]));
     slideList(C.list.scrollHeight - before);
     C.lastBubble = null;
@@ -1230,7 +1230,7 @@ export default function chat(root, ctx) {
     const ctl = el('div', 'pl-ctl', app); el('span', null, ctl, '♡   ⤓   ⋯'); el('b', null, ctl, '▶');
     const past = history.slice(0, -1).slice(-5);
     const titles = past.length >= 3 ? past : past.concat(shuffle(ASIDES.slice()).slice(0, 4 - past.length));
-    const artist = (ctx.track?.artists || 'Unknown').split(',')[0];
+    const artist = songBits(ctx).artist;
     const plRow = (now) => {
       const r = el('div', 'pl-row' + (now ? ' now' : ''), app);
       paint(el('i', null, r), imgs);
@@ -1391,7 +1391,7 @@ export default function chat(root, ctx) {
         const mt = el('div', 'mt', w);
         const b = el('b', null, mt);
         if (lyr) { b.classList.add('big'); spans = words(b, line, wt(line)); } else b.textContent = ctx.track?.name || 'Now Playing';
-        el('span', null, mt, (ctx.track?.artists || '').split(',')[0] || 'Music');
+        el('span', null, mt, (ctx.track?.artists ? songBits(ctx).artist : 'Music'));
       }
       if (k === 'music' && i === 0) wrow.appendChild(w);
     });
@@ -1638,7 +1638,7 @@ export default function chat(root, ctx) {
     echo.getAnimations().forEach((a) => a.cancel());
     echo.style.opacity = '0';
     clearCompose();
-    openContact(makeContact((ctx.track?.artists || 'Unknown').split(',')[0], { art: ctx.track?.artUrl || null }), 'none');
+    openContact(makeContact(songBits(ctx).artist, { art: ctx.track?.artUrl || null }), 'none');
     // before the first line: the phone's locked on the table and buzzing with friends going on about this song
     show('lock');
     camera({ x: 0.5, y: 0.5, zoom: 1.12, zoomTall: 1.03 });

@@ -43,9 +43,9 @@ export function parseLrc(lrc) {
 }
 
 async function getJson(url) {
-  const res = await fetch(url);
+  const res = await fetch(url, { signal: AbortSignal.timeout(8000) }); // a stalled lookup gives up instead of leaving the screen waiting
   if (res.status === 404) return null;
-  if (!res.ok) throw new Error(`Lyrics service error ${res.status}`);
+  if (!res.ok) throw Object.assign(new Error(`Lyrics service error ${res.status}`), { answered: true });
   return res.json();
 }
 
@@ -59,26 +59,46 @@ function toResult(rec) {
   return null;
 }
 
+/** Names to look a song up under: the main artist alone, else the full credit, then its first name. */
+function artistNames(track) {
+  if (track.artist) return [track.artist];
+  const all = track.artists || '';
+  return [...new Set([all, all.split(',')[0].trim()])].filter(Boolean); // "Tyler, The Creator" is one name, "A, B" is two
+}
+
 /**
  * Finds lyrics for a track. Returns { kind: 'synced'|'plain'|'instrumental'|'none', lines }.
+ * Throws when the service can't be reached, so "no lyrics" always means it looked and found none.
  */
 export async function findLyrics(track) {
   const key = track.id || `${track.artists}|${track.name}`;
   if (cache.has(key)) return cache.get(key);
 
+  let result = null, failed = null;
+  const ask = async (path, query) => {
+    try {
+      return await getJson(`${LRCLIB}/${path}?${new URLSearchParams(query)}`);
+    } catch (e) {
+      if (!e.answered) throw e; // stalled or offline: asking again right away would only double the wait
+      failed = e;
+      return null;
+    }
+  };
+  const good = () => result && result.kind !== 'plain';
+
   // 1) Exact match on title/artist/album/duration.
-  const exact = new URLSearchParams({
-    track_name: track.name,
-    artist_name: track.artists.split(',')[0],
-    album_name: track.album,
-    duration: String(Math.round(track.durationMs / 1000)),
-  });
-  let result = toResult(await getJson(`${LRCLIB}/get?${exact}`));
+  for (const artist of artistNames(track)) {
+    if (good()) break;
+    result = toResult(await ask('get', {
+      track_name: track.name, artist_name: artist, album_name: track.album || '', duration: String(Math.round(track.durationMs / 1000)),
+    })) || result;
+    if (failed) break;
+  }
 
   // 2) Fuzzy search, preferring synced results with a close duration.
-  if (!result || result.kind === 'plain') {
-    const q = new URLSearchParams({ track_name: track.name, artist_name: track.artists.split(',')[0] });
-    const hits = (await getJson(`${LRCLIB}/search?${q}`)) || [];
+  for (const artist of artistNames(track)) {
+    if (good()) break;
+    const hits = (await ask('search', { track_name: track.name, artist_name: artist })) || [];
     const secs = track.durationMs / 1000;
     const best = hits
       .filter((h) => h.syncedLyrics && Math.abs((h.duration || secs) - secs) < 8)
@@ -86,7 +106,8 @@ export async function findLyrics(track) {
     result = toResult(best) || result || toResult(hits.find((h) => h.plainLyrics));
   }
 
+  if (!result && failed) throw failed;
   result ||= { kind: 'none', lines: [] };
-  cache.set(key, result);
+  if (!failed || result.kind === 'synced') cache.set(key, result);
   return result;
 }

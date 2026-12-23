@@ -200,7 +200,7 @@ export default function ticker(root, ctx) {
   root.style.setProperty('--ac', ctx.accent || '#3a6bff');
   const art = (k = 0) => (covers.length ? covers[k % covers.length] : cover);
   const bg = (u) => (u ? `url("${u}")` : '');
-  const who = () => (ctx.track?.artists || 'The band').split(',')[0];
+  const who = () => (ctx.track?.artists ? songBits(ctx).artist : 'The band');
 
   // ---------- camera: from the sofa ----------
   const R = { room: { x: 0, y: 140, w: WW, h: 1160 }, tv: { x: SX - 40, y: SY - 40, w: SW + 80, h: SH + 80 }, l3: { x: SX + 50, y: SY + SH - 248, w: 720, h: 200 }, left: { x: SX + 40, y: SY + 80, w: 760, h: 440 }, qt: { x: SX + 60, y: SY + 50, w: 1000, h: 430 } };

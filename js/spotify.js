@@ -2,17 +2,19 @@
 // No client secret and no server are needed; tokens live in localStorage.
 
 import { CLIENT_ID as BUILTIN_ID } from './config.js';
+import { store } from './store.js';
 
 const AUTH_URL = 'https://accounts.spotify.com/authorize';
 const TOKEN_URL = 'https://accounts.spotify.com/api/token';
 const API = 'https://api.spotify.com/v1';
 const SCOPES = 'user-read-currently-playing user-read-playback-state';
 
-const store = {
-  get: (k) => localStorage.getItem('kk_' + k),
-  set: (k, v) => localStorage.setItem('kk_' + k, v),
-  del: (k) => localStorage.removeItem('kk_' + k),
-};
+/** fetch that gives up after 10s, and says so in words rather than "Failed to fetch". */
+async function ask(url, options) {
+  try { return await fetch(url, { ...options, signal: AbortSignal.timeout(10000) }); } catch {
+    throw new Error(navigator.onLine === false ? 'You\u2019re offline. Check your connection.' : 'Can\u2019t reach Spotify right now. Check your connection.');
+  }
+}
 
 export function redirectUri() {
   // Strip query/hash and a trailing index.html, so /, /index.html and
@@ -50,7 +52,7 @@ async function sha256base64url(text) {
 
 export async function login() {
   const clientId = getClientId();
-  if (!clientId) throw new Error('Paste your Client ID first.');
+  if (!clientId) throw new Error('Paste your setup code first.');
   const verifier = randomString(64);
   const state = randomString(16);
   store.set('verifier', verifier);
@@ -68,7 +70,7 @@ export async function login() {
 }
 
 export function logout() {
-  ['access_token', 'refresh_token', 'expires_at', 'verifier', 'state'].forEach(store.del);
+  ['access_token', 'refresh_token', 'expires_at', 'verifier', 'state'].forEach((k) => store.del(k));
 }
 
 function saveTokens(data) {
@@ -78,7 +80,7 @@ function saveTokens(data) {
 }
 
 async function tokenRequest(body) {
-  const res = await fetch(TOKEN_URL, {
+  const res = await ask(TOKEN_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({ client_id: getClientId(), ...body }),
@@ -122,7 +124,7 @@ async function accessToken() {
  * { id, name, artists, album, artUrl, durationMs, progressMs, isPlaying, fetchedAt }
  */
 export async function currentlyPlaying() {
-  const res = await fetch(`${API}/me/player/currently-playing?additional_types=episode`, {
+  const res = await ask(`${API}/me/player/currently-playing?additional_types=episode`, {
     headers: { Authorization: `Bearer ${await accessToken()}` },
   });
   if (res.status === 204) return null;
@@ -131,15 +133,20 @@ export async function currentlyPlaying() {
     throw new Error('Reconnecting to Spotify…');
   }
   if (res.status === 403) throw Object.assign(new Error(friendlyError('not_on_list')), { auth: true });
-  if (res.status === 429) throw new Error('Spotify asked us to slow down. Catching up in a moment…');
+  if (res.status === 429) {
+    // wait as long as Spotify says (when the browser may read it), at least half a minute otherwise
+    const wait = Number(res.headers.get('Retry-After')) || 30;
+    throw Object.assign(new Error('Spotify asked us to slow down. Catching up in a moment…'), { retryMs: Math.min(wait, 600) * 1000 });
+  }
   if (!res.ok) throw new Error('Spotify isn\u2019t answering right now. Trying again…');
   const data = await res.json();
   const item = data.item;
   if (!item) return null;
   const images = item.album?.images || item.images || [];
   return {
-    id: item.id,
+    id: item.id || item.uri, // files on your own computer have no id
     name: item.name,
+    artist: item.artists?.[0]?.name || '', // the main one on its own: names can hold commas (Tyler, The Creator)
     artists: (item.artists || []).map((a) => a.name).join(', ') || item.show?.name || '',
     album: item.album?.name || '',
     artUrl: images[0]?.url || '',
@@ -159,7 +166,7 @@ export function friendlyError(code, description = '', status = 0) {
     case 'state_mismatch':
       return 'That sign-in started in a different browser or tab. Open kopiskopi in your usual browser (not inside a chat app) and connect again.';
     case 'invalid_client':
-      return 'Spotify doesn\'t recognise that Client ID. Copy it again from your app\'s Settings page.';
+      return 'Spotify doesn\'t recognise that setup code. Copy the Client ID again from your app\'s Settings page.';
     case 'invalid_grant':
       return d.includes('redirect')
         ? 'The Redirect URI in your Spotify app doesn\'t match this page. Copy it again from step 2.'

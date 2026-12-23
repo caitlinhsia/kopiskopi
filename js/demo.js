@@ -21,7 +21,7 @@ const loaded = new Map();
 export async function coverFor(song) {
   // the store search chokes on a '?' in the term ("oh yeah?"), so punctuation goes
   const q = new URLSearchParams({ term: `${song.artists} ${song.name}`.replace(/[?!#&]/g, ' '), entity: 'song', limit: '15' });
-  const res = await fetch(`https://itunes.apple.com/search?${q}`);
+  const res = await fetch(`https://itunes.apple.com/search?${q}`, { signal: AbortSignal.timeout(6000) });
   if (!res.ok) return null;
   const { results = [] } = await res.json();
   // the title without its "(feat. …)", by the artist, on the album the playlist names: a soundtrack or another
@@ -37,15 +37,15 @@ export async function coverFor(song) {
 
 /**
  * Looks one playlist song up. Resolves to { track, lyrics } with lyrics in
- * findLyrics' shape, or null if the words couldn't be found.
+ * findLyrics' shape, or null if the words couldn't be found. Rejects when the lyrics service can't be reached.
  */
 export function loadSong(i) {
   const song = PLAYLIST[((i % PLAYLIST.length) + PLAYLIST.length) % PLAYLIST.length];
   if (!loaded.has(song)) {
     loaded.set(song, (async () => {
       const id = `demo:${norm(song.artists)}:${norm(song.name)}`;
-      const track = { id, name: song.name, artists: song.artists, album: song.album, durationMs: song.durationMs, artUrl: '' };
-      const [cover, lyrics] = await Promise.all([coverFor(song).catch(() => null), findLyrics(track).catch(() => null)]);
+      const track = { id, name: song.name, artist: song.artists, artists: song.artists, album: song.album, durationMs: song.durationMs, artUrl: '' };
+      const [cover, lyrics] = await Promise.all([coverFor(song).catch(() => null), findLyrics(track)]);
       if (!lyrics || lyrics.kind !== 'synced' || !lyrics.lines.some((l) => l.text)) return null;
       // the playlist's own album name wins: the store search sometimes matches a different release
       if (cover) Object.assign(track, { artUrl: cover.artUrl, album: track.album || cover.album, itunesArtistId: cover.artistId });
@@ -56,7 +56,7 @@ export function loadSong(i) {
     })());
   }
   const p = loaded.get(song);
-  p.then((r) => { if (!r) loaded.delete(song); });
+  p.then((r) => { if (!r) loaded.delete(song); }, () => loaded.delete(song));
   return p;
 }
 

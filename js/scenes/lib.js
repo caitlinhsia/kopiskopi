@@ -414,7 +414,7 @@ export function songBits(ctx) {
   const words = (ctx?.song?.own || ctx?.song?.words || []).filter(ok).slice(0, 14);
   const phrases = (ctx?.song?.phrases || []).filter((p) => ok(p) && p.split(/\s+/).some((w) => w.length > 3 && !ADLIB.test(w)));
   if (!phrases.length) phrases.push(title);
-  const first = artist.split(/\s+/)[0];
+  const first = artist.split(/\s+/)[0].replace(/[,;:]+$/, '') || artist;
   let h = 7; for (const c of title + artist) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   const pick = (list, salt = 0) => list.length ? list[(h + salt * 2654435761) % list.length >>> 0] : '';
   return { title, artist, first, album, words, phrases, pick, hash: h };
