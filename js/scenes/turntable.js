@@ -137,19 +137,25 @@ css('sc-hifi', `
 .sc-hifi .sc-chat .ground, .sc-hifi .sc-chat .scraps, .sc-hifi .sc-chat .echo, .sc-hifi .sc-chat .mount, .sc-hifi .sc-chat .kk-tape { display: none !important; }
 .sc-hifi .phone::before { content: ''; position: absolute; left: 9%; right: 9%; top: 6%; bottom: 2%; border-radius: 40px; box-shadow: 0 30px 70px rgba(0,0,0,.55); }
 
-/* ---- the phone's map: walking directions, the line in a card over the dot ---- */
-.sc-hifi .hmap { position: absolute; inset: 0; z-index: 30; background: #141b28; opacity: 0; visibility: hidden; transition: opacity .35s ease, visibility 0s .35s; overflow: hidden; border-radius: inherit; }
+/* ---- the phone's map: night-mode walking directions; the line is the turn instruction in the banner ---- */
+.sc-hifi .hmap { position: absolute; inset: 0; z-index: 30; background: #1b1f27; opacity: 0; visibility: hidden; transition: opacity .35s ease, visibility 0s .35s; overflow: hidden; border-radius: inherit; }
 .sc-hifi .hmap.on { opacity: 1; visibility: visible; transition: opacity .35s ease; }
 .sc-hifi .hmap svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.sc-hifi .hmap .sb { position: absolute; left: 0; right: 0; top: 0; height: 9%; display: flex; align-items: center; justify-content: space-between; padding: 0 10% 0 11%; font: 600 13px/1 'Inter', system-ui, sans-serif; color: #fff; z-index: 3; }
+.sc-hifi .hmap .sb { position: absolute; left: 0; right: 0; top: 0; height: 7.5%; display: flex; align-items: center; justify-content: space-between; padding: 0 10% 0 11%; font: 600 13px/1 'Inter', system-ui, sans-serif; color: #fff; z-index: 3; }
 .sc-hifi .hmap .sb i { width: 22px; height: 10px; border-radius: 3px; border: 1.5px solid rgba(255,255,255,.8); }
-.sc-hifi .hmap .card { position: absolute; left: 5%; right: 5%; z-index: 3; padding: 12px 14px; border-radius: 16px; background: rgba(22,26,34,.86); box-shadow: 0 10px 30px rgba(0,0,0,.45); color: #fff; --ghost: 0; --hero: #8ec5ff; }
-.sc-hifi .hmap .card::after { content: ''; position: absolute; left: 50%; bottom: -7px; width: 14px; height: 14px; margin-left: -7px; background: rgba(22,26,34,.86); transform: rotate(45deg); }
-.sc-hifi .hmap .card .t { position: relative; height: 150px; } /* the line is the star of the map, not a street label */
-.sc-hifi .hmap .sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; padding: 12px 18px 20px; background: #1f2633; border-radius: 18px 18px 0 0; color: #fff; font: 600 12px/1.3 'Inter', system-ui, sans-serif; }
-.sc-hifi .hmap .sheet b { display: block; font: 800 22px/1.1 'Inter', system-ui, sans-serif; color: #5ee08a; }
-.sc-hifi .hmap .sheet span { color: rgba(255,255,255,.62); }
-.sc-hifi .hmap .sheet::before { content: ''; position: absolute; left: 50%; top: 5px; width: 34px; height: 4px; margin-left: -17px; border-radius: 2px; background: rgba(255,255,255,.25); }
+.sc-hifi .hmap .ban { position: absolute; left: 3.5%; right: 3.5%; top: 7.5%; z-index: 3; display: grid; grid-template-columns: 44px 1fr; column-gap: 12px; align-items: start;
+  padding: 14px 16px 16px 12px; border-radius: 18px; background: linear-gradient(#262c37, #20252e); color: #fff;
+  box-shadow: 0 1px 0 rgba(255,255,255,.07) inset, 0 12px 28px rgba(0,0,0,.5); --ghost: .3; --gy: 0; --hero: #7fb6ff; }
+.sc-hifi .hmap .ban svg.turn { position: relative; width: 44px; height: 44px; inset: auto; }
+.sc-hifi .hmap .ban .dist { font: 700 15px/1 'Inter', system-ui, sans-serif; color: rgba(255,255,255,.7); letter-spacing: .01em; margin: 4px 0 6px; }
+.sc-hifi .hmap .ban .t { position: relative; grid-column: 2; text-align: left; justify-content: flex-start; }
+.sc-hifi .hmap .ban .t .kk-lyric { text-align: left; justify-content: flex-start; }
+.sc-hifi .hmap .next { position: absolute; left: 3.5%; z-index: 3; padding: 7px 12px; border-radius: 0 0 12px 12px; background: #171b22; color: rgba(255,255,255,.75); font: 600 11.5px/1.2 'Inter', system-ui, sans-serif; box-shadow: 0 8px 18px rgba(0,0,0,.35); }
+.sc-hifi .hmap .sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 16px 18px 26px; background: #20252e; border-radius: 20px 20px 0 0; color: #fff; font: 600 12px/1.3 'Inter', system-ui, sans-serif; box-shadow: 0 -10px 30px rgba(0,0,0,.35); }
+.sc-hifi .hmap .sheet b { display: block; font: 700 22px/1.05 'Inter', system-ui, sans-serif; color: #fff; }
+.sc-hifi .hmap .sheet span { color: rgba(255,255,255,.56); }
+.sc-hifi .hmap .sheet em { font-style: normal; flex: none; padding: 9px 16px; border-radius: 999px; background: #e5484d; color: #fff; font: 700 13px/1 'Inter', system-ui, sans-serif; }
+.sc-hifi .hmap .sheet::before { content: ''; position: absolute; left: 50%; top: 6px; width: 34px; height: 4px; margin-left: -17px; border-radius: 2px; background: rgba(255,255,255,.22); }
 
 /* ---- the cover: the sleeve itself is the picture, the line sits beside it like a liner note ---- */
 .sc-hifi .s-art .im { position: absolute; inset: -4%; background: var(--ac) center / cover no-repeat; transform-origin: 50% 50%; }
@@ -177,6 +183,7 @@ css('sc-hifi', `
 .sc-hifi .ptxt tspan { fill: rgba(255,255,255,.42); transition: fill .18s ease; }
 .sc-hifi .ptxt tspan.on { fill: #f4f2ec; }
 .sc-hifi .ptxt tspan.now { fill: color-mix(in srgb, var(--ac) 70%, #fff); }
+.sc-hifi .ptxt tspan.now > .pq, .sc-hifi .ptxt tspan.on > .pq { fill: #f4f2ec; }
 
 /* ---- the volume knob, close up: brushed aluminium in a dark brushed faceplate ---- */
 .sc-hifi .s-knob { background:
@@ -333,8 +340,17 @@ export default function turntable(root, ctx) {
   const mapSvg = svg('svg', {}, hmap);
   const mapG = svg('g', {}, mapSvg);
   const sb = el('div', 'sb', hmap); const sbT = el('span', null, sb); el('i', null, sb);
-  const mCard = el('div', 'card', hmap); const mText = el('div', 't', mCard);
-  const sheet = el('div', 'sheet', hmap); const shEta = el('b', null, sheet); const shTo = el('span', null, sheet);
+  const mCard = el('div', 'ban', hmap);
+  const turnSvg = svg('svg', { class: 'turn', viewBox: '0 0 44 44' }, mCard);
+  const turnP = svg('path', { d: '', fill: 'none', stroke: '#fff', 'stroke-width': 4.2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, turnSvg);
+  const mBody = el('div', null, mCard);
+  const mDist = el('div', 'dist', mBody);
+  const mText = el('div', 't', mBody);
+  const mNext = el('div', 'next', hmap);
+  const sheet = el('div', 'sheet', hmap); const shL = el('div', null, sheet); const shEta = el('b', null, shL); const shTo = el('span', null, shL); el('em', null, sheet, 'End');
+  // the turn arrows: straight on, or a bend to the left or right
+  const ARROW = { s: 'M22 38 V8 M12 18 L22 8 L32 18', l: 'M28 38 V22 Q28 14 20 14 H8 M15 7 L8 14 L15 21', r: 'M16 38 V22 Q16 14 24 14 H36 M29 7 L36 14 L29 21' };
+  let streets = { h: [], v: [] }, labels = [], labelQ = null;
   let mapOn = false, mapSong = null, route = [], cum = [], walked = 0, camX = 0, camY = 0, camR = 0, mapW = 300, mapH = 600, dotG = null, aheadP = null;
   function mapScreen() {
     const sc = chatBox.querySelector('.screen');
@@ -347,46 +363,66 @@ export default function turntable(root, ctx) {
     mapG.replaceChildren();
     const rnd = (() => { let h = songBits(ctx).hash || 1; return () => ((h = (h * 1103515245 + 12345) >>> 0) / 4294967296); })();
     const X = [], Y = [];
-    for (let i = 0; i < 16; i++) X.push(i * 130 + (rnd() - 0.5) * 30);
-    for (let j = 0; j < 22; j++) Y.push(j * 112 + (rnd() - 0.5) * 24);
+    for (let i = 0; i < 16; i++) X.push(i * 150 + (rnd() - 0.5) * 26);
+    for (let j = 0; j < 22; j++) Y.push(j * 120 + (rnd() - 0.5) * 20);
     const g = (tag, at, parent = mapG) => svg(tag, at, parent);
-    g('rect', { x: -200, y: -200, width: 2500, height: 2900, fill: '#141b28' });
+    const major = (k) => k % 4 === 1;
+    // the ground, then parks and a river, then quiet building footprints, then the streets over them
+    g('rect', { x: -400, y: -400, width: 3200, height: 3400, fill: '#1b1f27' });
     for (let i = 0; i < X.length - 1; i++) for (let j = 0; j < Y.length - 1; j++) {
-      const wide = (k) => (k % 4 === 0 ? 11 : 7);
-      const x0 = X[i] + wide(i), x1 = X[i + 1] - wide(i + 1), y0 = Y[j] + wide(j), y1 = Y[j + 1] - wide(j + 1);
-      const r = rnd();
-      if (r < 0.07) { g('rect', { x: x0, y: y0, width: x1 - x0, height: y1 - y0, rx: 6, fill: '#183a33' }); continue; }
-      if (r < 0.1) { g('rect', { x: x0, y: y0, width: x1 - x0, height: y1 - y0, rx: 6, fill: '#173250' }); continue; }
-      // two or three buildings to a block
-      const n = 1 + Math.floor(rnd() * 3), cut = (x1 - x0) / n;
-      for (let k = 0; k < n; k++) g('rect', { x: x0 + k * cut + (k ? 2.5 : 0), y: y0, width: cut - (k < n - 1 ? 2.5 : 0) - (k ? 2.5 : 0), height: y1 - y0, rx: 4, fill: rnd() < 0.5 ? '#222c3d' : '#273246' });
+      const x0 = X[i], x1 = X[i + 1], y0 = Y[j], y1 = Y[j + 1], r = rnd();
+      if (r < 0.06) { g('rect', { x: x0, y: y0, width: x1 - x0, height: y1 - y0, fill: '#1d3027' }); continue; }
+      const pad = 14, n = 2 + Math.floor(rnd() * 3), cut = (x1 - x0 - pad * 2) / n;
+      for (let k = 0; k < n; k++) for (const half of [0, 1]) {
+        if (rnd() < 0.18) continue;
+        const hy = (y1 - y0 - pad * 2) / 2;
+        g('rect', { x: x0 + pad + k * cut + 2, y: y0 + pad + half * hy + 2, width: cut - 4, height: hy - 4, rx: 2, fill: rnd() < 0.5 ? '#232833' : '#262c38' });
+      }
     }
-    // street names come from the song
+    const riv = `M -400 ${Y[4] + 30} C 300 ${Y[3]}, 700 ${Y[7]}, 1200 ${Y[5]} S 2000 ${Y[2]}, 2800 ${Y[4]}`;
+    g('path', { d: riv, fill: 'none', stroke: '#1a2a3d', 'stroke-width': 90 });
+    const line = (x1, y1, x2, y2, w, c) => g('line', { x1, y1, x2, y2, stroke: c, 'stroke-width': w, 'stroke-linecap': 'square' });
+    for (const pass of [0, 1]) {
+      X.forEach((x, i) => line(x, -400, x, 3000, major(i) ? (pass ? 13 : 17) : (pass ? 7 : 10), pass ? (major(i) ? '#4a5263' : '#363d4a') : '#15181e'));
+      Y.forEach((y, j) => line(-400, y, 2800, y, major(j) ? (pass ? 13 : 17) : (pass ? 7 : 10), pass ? (major(j) ? '#4a5263' : '#363d4a') : '#15181e'));
+    }
+    // street names come from the song, set along the street like a real map's labels
     const names = songPlaces(ctx, [songBits(ctx).title], 'street');
-    let ni = 0;
-    for (let j = 1; j < Y.length - 1; j += 2) { const t = g('text', { x: X[(j * 3) % 12 + 1] + 16, y: Y[j] + 4, fill: '#7d8799', 'font-size': 13, 'font-family': 'Inter, sans-serif', 'font-weight': 600 }); t.textContent = names[ni++ % names.length]; }
-    for (let i = 1; i < X.length - 1; i += 2) { const yy = Y[(i * 5) % 16 + 2]; const t = g('text', { x: X[i] + 4, y: yy, fill: '#7d8799', 'font-size': 13, 'font-family': 'Inter, sans-serif', 'font-weight': 600, transform: `rotate(90 ${X[i] + 4} ${yy})` }); t.textContent = names[ni++ % names.length]; }
+    streets = { h: Y.map((_, j) => names[(j * 3) % names.length]), v: X.map((_, i) => names[(i * 5 + 1) % names.length]) };
+    const lab = { fill: '#9aa3b4', 'font-size': 12, 'font-family': 'Inter, sans-serif', 'font-weight': 600, 'letter-spacing': '.04em', 'paint-order': 'stroke', stroke: '#1b1f27', 'stroke-width': 3 };
+    // each label remembers its street's direction, so it can turn to read upright whichever way the map faces
+    labels = [];
+    const label = (x, y, base, txt) => { const t = g('text', { ...lab, x, y, 'text-anchor': 'middle', 'dominant-baseline': 'central' }); t.textContent = txt; labels.push({ t, x, y, base }); };
+    for (let j = 1; j < Y.length - 1; j++) for (let i = (j % 3) + 1; i < X.length - 1; i += 4) label(X[i] + 75, Y[j], 0, streets.h[j]);
+    for (let i = 1; i < X.length - 1; i++) for (let j = (i % 4) + 2; j < Y.length - 1; j += 5) label(X[i], Y[j] + 60, 90, streets.v[i]);
+    labelQ = null;
     // the walk: mostly onward, turning at corners now and then
     let i = 7, j = 19, dir = [0, -1];
-    route = [[X[i], Y[j]]];
+    route = [[X[i], Y[j]]]; const corner = [[i, j]];
     for (let k = 0; k < 60; k++) {
-      const len = 1 + Math.floor(rnd() * 3);
+      const len = 2 + Math.floor(rnd() * 3);
       for (let m = 0; m < len; m++) {
         const ni2 = i + dir[0], nj = j + dir[1];
         if (ni2 < 1 || ni2 > X.length - 2 || nj < 1 || nj > Y.length - 2) { dir = dir[1] ? [i < X.length / 2 ? 1 : -1, 0] : [0, j < Y.length / 2 ? 1 : -1]; break; }
         i = ni2; j = nj;
       }
-      route.push([X[i], Y[j]]);
+      route.push([X[i], Y[j]]); corner.push([i, j]);
       dir = dir[1] ? [rnd() < 0.5 ? 1 : -1, 0] : [0, rnd() < 0.75 ? -1 : 1];
     }
+    route.corner = corner;
     cum = [0];
     for (let k = 1; k < route.length; k++) cum.push(cum[k - 1] + Math.hypot(route[k][0] - route[k - 1][0], route[k][1] - route[k - 1][1]));
     const d = 'M' + route.map((p) => p.map((v) => v.toFixed(1)).join(' ')).join(' L');
-    g('path', { d, fill: 'none', stroke: '#1b4d9e', 'stroke-width': 15, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
-    aheadP = g('path', { d, fill: 'none', stroke: '#3d8bff', 'stroke-width': 9, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'stroke-dasharray': `0 ${cum[cum.length - 1]}` });
+    // the route: walked part grey, the rest blue with a white casing
+    g('path', { d, fill: 'none', stroke: '#5c6370', 'stroke-width': 9, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+    const casing = g('path', { d, fill: 'none', stroke: '#e8f1ff', 'stroke-width': 14, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'stroke-dasharray': `0 ${cum[cum.length - 1]}` });
+    aheadP = g('path', { d, fill: 'none', stroke: '#2f7cf6', 'stroke-width': 9, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'stroke-dasharray': `0 ${cum[cum.length - 1]}` });
+    aheadP.casing = casing;
     dotG = g('g', {});
-    g('circle', { r: 26, fill: 'rgba(61,139,255,.22)', class: 'halo' }, dotG);
-    g('circle', { r: 11, fill: '#3d8bff', stroke: '#fff', 'stroke-width': 4 }, dotG);
+    g('path', { d: 'M0 0 L-34 -70 A 76 76 0 0 1 34 -70 Z', fill: 'url(#hf-beam)', class: 'beam' }, dotG);
+    const defs = g('defs', {}, mapSvg); const rg = g('radialGradient', { id: 'hf-beam', cx: '50%', cy: '100%', r: '100%' }, defs);
+    g('stop', { offset: '0', 'stop-color': 'rgba(47,124,246,.45)' }, rg); g('stop', { offset: '1', 'stop-color': 'rgba(47,124,246,0)' }, rg);
+    g('circle', { r: 13, fill: '#2f7cf6', stroke: '#fff', 'stroke-width': 4.5 }, dotG);
     walked = 0;
     const p0 = route[0]; camX = p0[0]; camY = p0[1]; camR = 0;
     const b = songBits(ctx);
@@ -406,13 +442,30 @@ export default function turntable(root, ctx) {
     let dr = ((want - camR + 540) % 360) - 180;
     const e = reduce.matches ? 1 : Math.min(1, dt * 2.2);
     camR += dr * e; camX += (p.x - camX) * Math.min(1, dt * 6); camY += (p.y - camY) * Math.min(1, dt * 6);
-    const z = mapW / 360;
+    const z = mapW / 620;
     mapG.setAttribute('transform', `translate(${(mapW / 2).toFixed(1)} ${(mapH * 0.66).toFixed(1)}) rotate(${camR.toFixed(2)}) scale(${z.toFixed(3)}) translate(${(-camX).toFixed(1)} ${(-camY).toFixed(1)})`);
-    dotG.setAttribute('transform', `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`);
+    dotG.setAttribute('transform', `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${(p.ang * 180 / Math.PI + 90).toFixed(1)})`);
+    const q = Math.round(camR / 90);
+    if (q !== labelQ) {
+      labelQ = q;
+      for (const L of labels) { const eff = ((((L.base + q * 90) % 360) + 540) % 360) - 180; L.t.setAttribute('transform', `rotate(${L.base + (eff > 90 || eff <= -90 ? 180 : 0)} ${L.x} ${L.y})`); }
+    }
     const total = cum[cum.length - 1];
     aheadP.setAttribute('stroke-dasharray', `0 ${walked.toFixed(1)} ${total} 0`);
+    aheadP.casing.setAttribute('stroke-dasharray', `0 ${walked.toFixed(1)} ${total} 0`);
     const left = Math.max(1, Math.round((total - walked) / 46 / 60));
-    shEta.textContent = `${left} min`;
+    shEta.textContent = `${left} min · ${(((total - walked) / 46) * 1.3 / 1609).toFixed(1)} mi`;
+    // the next corner: which way, how far, onto which street
+    let k = 1; while (k < cum.length - 1 && cum[k] <= walked) k++;
+    const a = route[k - 1], c = route[k], n2 = route[k + 1] || c;
+    const cr = (c[0] - a[0]) * (n2[1] - c[1]) - (c[1] - a[1]) * (n2[0] - c[0]);
+    const turn = Math.abs(cr) < 1 ? 's' : cr > 0 ? 'r' : 'l';
+    if (turnP.dataset.k !== turn) { turnP.dataset.k = turn; turnP.setAttribute('d', ARROW[turn]); }
+    const ft = Math.max(20, Math.round(((cum[k] - walked) * 1.3 / 46 * 3.28) / 10) * 10);
+    mDist.textContent = `${ft} ft`;
+    const [ci, cj] = route.corner[k + 1] || route.corner[k], [pi, pj] = route.corner[k];
+    const st = ci !== pi ? streets.h[pj] : streets.v[pi];
+    mNext.textContent = turn === 's' ? `Then continue on ${st}` : `Then turn ${turn === 'r' ? 'right' : 'left'} onto ${st}`;
   }
   function showMap(l) {
     const sc = mapScreen();
@@ -420,14 +473,18 @@ export default function turntable(root, ctx) {
     if (mapSong !== ctx.song) buildMap();
     mapW = sc.clientWidth || 260; mapH = sc.clientHeight || 560;
     mapSvg.setAttribute('viewBox', `0 0 ${mapW} ${mapH}`);
-    mCard.style.bottom = (mapH * 0.34 + 30) + 'px';
+    // a short line gets a short banner; a long one up to a fifth of the screen
+    mText.style.height = Math.round(mapH * Math.min(0.2, 0.07 + l.text.length * 0.0028)) + 'px';
     sbT.textContent = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).replace(/\s?[AP]M/i, '');
+    const was = mapOn;
     hmap.classList.add('on'); mapOn = true;
-    lyrNow = lyric(mText, l, { family: F, weight: 700, lineHeight: 1.12, mix: false, entrance: 'rise', fill: 0.98, cap: 52, maxSize: 52, gap: 0.24 });
+    if (!was) fit();
+    lyrNow = lyric(mText, l, { family: "'Inter', system-ui, sans-serif", weight: 700, lineHeight: 1.08, mix: false, entrance: 'rise', fill: 0.98, cap: 40, maxSize: 40, minSize: 12, gap: 0.24 });
     drawMap(0);
+    requestAnimationFrame(() => { mNext.style.top = (mCard.offsetTop + mCard.offsetHeight - 2) + 'px'; });
     return true;
   }
-  const hideMap = () => { hmap.classList.remove('on'); mapOn = false; };
+  const hideMap = () => { const was = mapOn; hmap.classList.remove('on'); mapOn = false; if (was) fit(); };
 
   // ---- the cover ----
   const sArt = mkSet('art');
@@ -443,7 +500,14 @@ export default function turntable(root, ctx) {
   function pathSet(t, words, from, path, max) {
     const tp = t.firstChild;
     tp.textContent = '';
-    words.forEach((w, k) => { const sp = document.createElementNS(NS, 'tspan'); sp.textContent = w + (k < words.length - 1 ? ' ' : ''); sp.dataset.i = from + k; tp.appendChild(sp); pathSpans.push(sp); });
+    words.forEach((w, k) => {
+      const sp = document.createElementNS(NS, 'tspan'); sp.dataset.i = from + k;
+      const m = /^([^\p{L}\p{N}]*)(.*?)([^\p{L}\p{N}]*)$/u.exec(w);
+      if (m && m[2] && (m[1] || m[3])) for (const [txt, cls] of [[m[1], 'pq'], [m[2], ''], [m[3], 'pq']]) { if (!txt) continue; const c = document.createElementNS(NS, 'tspan'); if (cls) c.setAttribute('class', cls); c.textContent = txt; sp.appendChild(c); }
+      else sp.textContent = w;
+      if (k < words.length - 1) sp.append(' ');
+      tp.appendChild(sp); pathSpans.push(sp);
+    });
     const L = path.getTotalLength();
     let size = max;
     t.setAttribute('font-size', size);
@@ -486,26 +550,22 @@ export default function turntable(root, ctx) {
   const eWrap = el('div', 'ewrap', sEdge);
   const eCover = el('div', 'ecover', eWrap);
   const eSvg = svg('svg', { class: 'eline', viewBox: '0 0 100 100' }, eWrap);
-  const ePath = mkPath(eSvg, 'hf-edge', 'M 9 4.6 H 91 A 4.4 4.4 0 0 1 95.4 9 V 91 A 4.4 4.4 0 0 1 91 95.4 H 9 A 4.4 4.4 0 0 1 4.6 91 V 9 A 4.4 4.4 0 0 1 9 4.6');
-  const eText = mkText(eSvg, 'hf-edge');
-  eText.setAttribute('text-anchor', 'start');
-  let eGlide = null;
+  // two straight runs, along the top and down the right side, each clear of the corner: letters never bunch round a bend
+  const eTopP = mkPath(eSvg, 'hf-edge-t', 'M 11 5.2 H 89');
+  const eSideP = mkPath(eSvg, 'hf-edge-s', 'M 94.8 11 V 89');
+  const eTop = mkText(eSvg, 'hf-edge-t'), eSide = mkText(eSvg, 'hf-edge-s');
+  for (const t of [eTop, eSide]) { t.setAttribute('text-anchor', 'start'); t.firstChild.setAttribute('startOffset', '0'); }
   function setEdge(l) {
     pathSpans = [];
-    // the line has the top and the right-hand side (about half the way round): past that it would be upside down
-    const half = ePath.getTotalLength() * 0.47;
-    eText.firstChild.setAttribute('startOffset', '0');
-    pathSet(eText, l.words, 0, { getTotalLength: () => half }, 7.5);
-    let tl = 0; try { tl = eText.getComputedTextLength(); } catch {}
-    const room = Math.max(0, half - tl);
-    eGlide?.cancel();
-    // glide on round the corner while the line plays, as if the words were being drawn round the sleeve
-    if (!reduce.matches) {
-      const t1 = performance.now(), dur = Math.max(1800, (l.duration || 3000) + 600), from = 0.02 * half, to = from + room * 0.9;
-      const tick = () => { if (dead || where !== 'edge') return; const k = Math.min(1, (performance.now() - t1) / dur); eText.firstChild.setAttribute('startOffset', (from + (to - from) * (1 - (1 - k) ** 2)).toFixed(2)); if (k < 1) eGlide = { id: requestAnimationFrame(tick), cancel() { cancelAnimationFrame(this.id); } }; };
-      tick();
-    } else eText.firstChild.setAttribute('startOffset', (room / 2).toFixed(2));
+    const w = l.words;
+    // as many words along the top as read at a good size, the rest down the side
+    let cut = w.length;
+    if (w.length > 3) { const tot = l.text.length; let run = 0; cut = 0; for (; cut < w.length && run + w[cut].length < tot * 0.55; cut++) run += w[cut].length + 1; cut = Math.max(2, cut); }
+    const a = pathSet(eTop, w.slice(0, cut), 0, eTopP, 7.2);
+    if (cut < w.length) { const b2 = pathSet(eSide, w.slice(cut), cut, eSideP, 7.2); const m = Math.min(a, b2).toFixed(2); eTop.setAttribute('font-size', m); eSide.setAttribute('font-size', m); }
+    else eSide.firstChild.textContent = '';
     if (!l.wordTimes?.length) pathAll();
+    if (!reduce.matches) eWrap.animate([{ transform: 'scale(.97)' }, { transform: 'scale(1)' }], { duration: Math.max(1600, (l.duration || 3000)), easing: 'cubic-bezier(.2,.7,.2,1)' });
   }
 
   // the tonearm, close up, resting on the record: the line runs along it, following its curve
@@ -616,7 +676,8 @@ export default function turntable(root, ctx) {
     // the top of the phone out of shot and the bottom, where new messages and notifications land, in view
     if (wide) {
       const sP = Math.min((VH * 1.34) / 600, (VW * 0.62) / 300);
-      place(phHold, sP, (VW - 300 * sP) / 2, VH - 600 * sP * 0.985);
+      // (on the map the turn banner is at the top: the camera frames the top of the phone instead)
+      place(phHold, sP, (VW - 300 * sP) / 2, mapOn ? -600 * sP * 0.015 : VH - 600 * sP * 0.985);
     } else {
       const sP = Math.min((VH * 0.97) / 600, (VW * 0.98) / 300);
       place(phHold, sP, (VW - 300 * sP) / 2, (VH - 600 * sP) / 2);
@@ -752,7 +813,7 @@ export default function turntable(root, ctx) {
     else if (w === 'sleeve') jacket.querySelector('.t')?.replaceChildren();
     else if (w === 'art') artT.replaceChildren();
     else if (w === 'knob') { kTop.firstChild.textContent = ''; kBot.firstChild.textContent = ''; }
-    else if (w === 'edge') { eGlide?.cancel(); eText.firstChild.textContent = ''; }
+    else if (w === 'edge') { eTop.firstChild.textContent = ''; eSide.firstChild.textContent = ''; }
     else if (w === 'arm') aText.firstChild.textContent = '';
   }
 

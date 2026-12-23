@@ -611,7 +611,7 @@ export default function chat(root, ctx) {
   }
   function buzz() {
     if (reduce) return;
-    A(phone, [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => ({ transform: i === 0 || i === 8 ? 'none' : `translateX(${i % 2 ? -1.2 : 1.2}%) rotate(${i % 2 ? -0.8 : 0.8}deg)` })), { duration: 420, easing: 'linear', fill: 'none' });
+    A(phone, [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => ({ transform: i === 0 || i === 8 ? 'none' : `translateX(${i % 2 ? -0.35 : 0.35}%)` })), { duration: 360, easing: 'linear', fill: 'none' });
   }
 
   // ---- taps: no hand, just the press: a soft ripple where the screen is touched
