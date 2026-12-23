@@ -398,14 +398,14 @@ body.idle:not(.preview):not(.wall) .remote:not(:where(#scene *)):not(.hidden):no
 .rm-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 40px; white-space: nowrap; padding: 0 11px; background: transparent; font-size: 14px; font-weight: 500; transition: background-color .15s, color .15s; }
 .sel-arrow:hover, .rm-btn:hover { background: rgba(243, 239, 230, .1); color: var(--paper); }
 .rm-btn.round { width: 40px; padding: 0; }
-.rm-btn.play .i-play, .rm-btn.play[aria-pressed="true"] .i-pause { display: none; }
-.rm-btn.play[aria-pressed="true"] .i-play { display: block; }
+.rm-btn.play .i-play, body.paused .rm-btn.play .i-pause { display: none; }
+body.paused .rm-btn.play .i-play { display: block; }
 .songs { display: flex; gap: 2px; }
 /* shuffle on: magenta, the active-layer colour */
 #shuffle-btn[aria-pressed='true'] { color: var(--mag); }
 #shuffle-btn::after { content: ''; position: absolute; left: 11px; right: 11px; bottom: 4px; height: 3px; background: var(--mag); opacity: 0; }
 #shuffle-btn[aria-pressed='true']::after { opacity: 1; }
-.rm-btn.cta { margin-left: 9px; padding: 0 16px; background: var(--paper); color: var(--ink); font: 800 19px/1 var(--display); text-transform: uppercase; letter-spacing: .02em; }
+.rm-btn.cta { margin-left: 9px; padding: 0 16px; gap: .22em; background: var(--paper); color: var(--ink); font: 800 19px/1 var(--display); text-transform: uppercase; letter-spacing: .02em; }
 .rm-btn.cta:hover { background: var(--mag); color: var(--ink); }
 .remote:not(:where(#scene *)) :focus-visible, .rm-menu :focus-visible { outline: 2px solid var(--mag); outline-offset: 2px; }
 
@@ -594,7 +594,7 @@ body.wall .meta { pointer-events: none; }
 }
 .key-hint kbd { display: inline-block; min-width: 1.6em; padding: 3px 5px; margin-right: 4px; border-radius: 3px; background: var(--paper); color: var(--ink); font: 700 11px/1 var(--mono); text-align: center; }
 .key-hint.leaving { animation: sticker-out .5s ease-in both; }
-@media (max-width: 640px) { .demo-sticker { right: 10px; top: 10px; max-width: 210px; font-size: 12.5px; } }
+@media (max-width: 640px) { .key-hint { display: none; } .demo-sticker { right: 10px; top: 10px; max-width: 210px; font-size: 12.5px; } }
 @media (prefers-reduced-motion: reduce) { .demo-sticker, .key-hint, .demo-sticker.leaving, .key-hint.leaving { animation-duration: .01s; } }
 
 /* ---------- jukebox, demo: the songs above the scenes ---------- */

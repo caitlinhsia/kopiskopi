@@ -1357,7 +1357,7 @@ export default function popups(root, ctx) {
     const sg = web.sugg = el('div', 'sugg', web.box);
     const typedText = text.trim().toLowerCase();
     // suggestions are other searches (the song, the artist), not the typed line again
-    const song = (ctx.track?.name || 'this song').toLowerCase(), artist = (ctx.track?.artists?.split(',')[0] || '').toLowerCase();
+    const song = (ctx.track?.name || 'this song').toLowerCase(), artist = (ctx.track?.artists ? songBits(ctx).artist : '').toLowerCase();
     const base = text.trim();
     const rows = [song + ' lyrics', artist ? artist + ' ' + song : song + ' live', ...TAILS.slice().sort(() => Math.random() - 0.5).slice(0, 2).map((t) => song + t)];
     rows.forEach((r, i) => {

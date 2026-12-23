@@ -1,6 +1,7 @@
 import * as spotify from './spotify.js';
 import { findLyrics, parseLrc } from './lyrics.js';
 import { demoTrack, demoLrc, loadSong, PLAYLIST, coverFor } from './demo.js';
+import { store } from './store.js';
 
 // Inside the Mac app, the page is told what's playing on the Mac (no login).
 const NATIVE = window.kopiNative || null;
@@ -22,9 +23,9 @@ const state = {
   mode: null,
   track: null,
   clock: { baseMs: 0, at: 0, playing: false },
-  offsetMs: Number(localStorage.getItem('kk_offset') || 0), // speaker/Bluetooth delay is per device, so it's kept
-  sceneId: params.get('scene') || localStorage.getItem('kk_scene') || (params.has('demo') ? 'mashup' : 'turntable'), // the demo opens on the Mashup: every scene in a minute
-  shuffle: params.has('wall') || localStorage.getItem('kk_shuffle') === '1',
+  offsetMs: Number(store.get('offset') || 0), // speaker/Bluetooth delay is per device, so it's kept
+  sceneId: params.get('scene') || store.get('scene') || (params.has('demo') ? 'mashup' : 'turntable'), // the demo opens on the Mashup: every scene in a minute
+  shuffle: params.has('wall') || store.get('shuffle') === '1',
   pollTimer: null,
   note: '',
 };
@@ -81,6 +82,7 @@ function loop() {
     $('track-note').textContent = !playing && shown ? (live ? `Paused in ${state.track?.source === 'music' ? 'Music' : 'Spotify'}` : 'Paused') : state.note;
     const pb = $('play-btn');
     pb.setAttribute('aria-label', playing ? 'Pause (space)' : 'Play (space)');
+    keepAwake();
   }
   const pos = positionMs();
   // the demo plays the playlist through, one song after another
@@ -91,6 +93,24 @@ function loop() {
   engine.frame(pos - state.offsetMs, playing);
   if (state.mode === 'demo') drawScrub(pos);
 }
+
+/* ---------- the screen stays on while a song plays (nobody touches the page while watching) ---------- */
+let wakeLock = null;
+async function keepAwake() {
+  const want = !!state.mode && state.clock.playing && !PREVIEW && !document.hidden;
+  if (!want) { wakeLock?.release().catch(() => {}); wakeLock = null; return; }
+  if (wakeLock || !navigator.wakeLock) return;
+  try {
+    const lock = await navigator.wakeLock.request('screen');
+    lock.addEventListener('release', () => { if (wakeLock === lock) wakeLock = null; });
+    wakeLock = lock;
+    if (!state.mode || !state.clock.playing) keepAwake(); // paused while we were asking
+  } catch { /* low battery or not allowed: the screen dims as usual */ }
+}
+document.addEventListener('visibilitychange', () => {
+  keepAwake();
+  if (!document.hidden && state.mode === 'spotify') poll(); // back on the tab: catch up at once
+});
 
 /* ---------- ui bits ---------- */
 
@@ -148,7 +168,7 @@ async function setScene(id) {
   if (!sceneById(id)?.ready) return;
   state.sceneId = id;
   if (PREVIEW) parent.postMessage({ kkPreview: sceneById(id).name }, location.origin);
-  else { localStorage.setItem('kk_scene', id); demoUrl(); }
+  else { store.set('scene', id); demoUrl(); }
   updateSceneLabel();
   await engine.setScene(id);
 }
@@ -165,7 +185,7 @@ function stepScene(dir) {
 
 /* ---------- tracks ---------- */
 
-async function loadTrack(track, lrcOverride, found) {
+async function loadTrack(track, lrcOverride, found, attempt = 0) {
   state.track = track;
   ctx.track = track;
   $('track-name').textContent = track.name;
@@ -175,9 +195,10 @@ async function loadTrack(track, lrcOverride, found) {
   watchChip();
   document.title = `${track.name} · ${track.artists}`;
   if (track.artUrl) { $('meta-art').crossOrigin = 'anonymous'; $('meta-art').src = track.artUrl; }
-  if (state.mode === 'demo' && !PREVIEW) nowPlaying(track);
+  else $('meta-art').removeAttribute('src'); // never the last song's cover beside this one's name
+  if (state.mode === 'demo' && !PREVIEW && !attempt) nowPlaying(track);
 
-  if (state.shuffle && state.mode) await setScene(randomScene());
+  if (state.shuffle && state.mode && !attempt) await setScene(randomScene());
 
   engine.setLyrics([]);
   setStatus('Finding the words…', { stay: true });
@@ -185,10 +206,19 @@ async function loadTrack(track, lrcOverride, found) {
   try {
     lyr = found || (lrcOverride ? { kind: 'synced', lines: parseLrc(lrcOverride) } : await findLyrics(track));
   } catch (e) {
-    console.error(e);
-    lyr = { kind: 'none', lines: [] };
+    console.warn(e);
+    lyr = { kind: 'unreachable', lines: [] };
   }
   if (state.track !== track) return;
+  if (lyr.kind === 'unreachable' && attempt < 3) {
+    // the lookup failed, which isn't the same as the song having no words: try again while it's still on
+    setTimeout(async () => {
+      if (state.track !== track || !state.mode) return;
+      const again = await findLyrics(track).catch(() => null);
+      if (again && state.track === track) loadTrack(track, null, again, 3);
+      else if (state.track === track) loadTrack(track, null, { kind: 'unreachable', lines: [] }, attempt + 1);
+    }, 6000 * (attempt + 1));
+  }
   ctx.lyricsKind = lyr.kind;
 
   let lines = lyr.lines;
@@ -198,8 +228,8 @@ async function loadTrack(track, lrcOverride, found) {
     const start = track.durationMs * 0.06, span = track.durationMs * 0.9;
     lines = real.map((l, i) => ({ text: l.text, time: start + (span * i) / real.length }));
   }
-  const notes = { none: 'No lyrics found for this one', instrumental: 'Instrumental', plain: 'Lyrics without timings, so they’re spread out evenly' };
-  setStatus(lyr.kind === 'none' ? 'Couldn’t find lyrics for this song.' : lyr.kind === 'instrumental' ? 'This one’s instrumental.' : '');
+  const notes = { none: 'No lyrics found for this one', unreachable: 'Lyrics service isn’t answering', instrumental: 'Instrumental', plain: 'Lyrics without timings, so they’re spread out evenly' };
+  setStatus(lyr.kind === 'none' ? 'Couldn’t find lyrics for this song.' : lyr.kind === 'unreachable' ? (attempt < 3 ? 'The lyrics service isn’t answering. Trying again…' : 'Couldn’t reach the lyrics service. The next song will try again.') : lyr.kind === 'instrumental' ? 'This one’s instrumental.' : '');
   setNote(notes[lyr.kind] || '');
   engine.setLyrics(prepareLines(lines, track.durationMs));
   buildScrub(lines, track.durationMs);
@@ -269,11 +299,15 @@ function drawScrub(pos) {
   if (sc.getAttribute('aria-valuenow') !== String(pct)) { sc.setAttribute('aria-valuenow', String(pct)); sc.setAttribute('aria-valuetext', `${fmtTime(pos)} of ${fmtTime(dur)}`); }
 }
 
+let polling = false;
 async function poll() {
   clearTimeout(state.pollTimer);
+  if (polling) return; // one at a time: coming back to the tab can ask while a check is still out
+  polling = true;
   let delay = 3000;
   try {
     const now = await spotify.currentlyPlaying();
+    if (state.mode !== 'spotify') return;
     if (!now) {
       state.clock.playing = false;
       setStatus('Nothing’s playing. Put a song on in Spotify, on any device.', { stay: true });
@@ -283,7 +317,7 @@ async function poll() {
       const est = state.clock.baseMs + (state.clock.playing ? now.fetchedAt - state.clock.at : 0);
       if (now.id !== state.track?.id || now.isPlaying !== state.clock.playing || Math.abs(est - now.progressMs) > 350)
         state.clock = { baseMs: now.progressMs, at: now.fetchedAt, playing: now.isPlaying };
-      if (now.id !== state.track?.id) await loadTrack(now);
+      if (now.id !== state.track?.id) loadTrack(now); // not awaited: a slow lyrics lookup never holds up following the song
       else if (/^Nothing/.test($('status').textContent)) setStatus('');
       const remaining = now.durationMs - now.progressMs;
       if (now.isPlaying && remaining < delay) delay = remaining + 400;
@@ -297,8 +331,10 @@ async function poll() {
       return showWelcome(e.message);
     }
     setStatus(e.message);
-    delay = 10000;
-  }
+    delay = e.retryMs || 10000;
+  } finally { polling = false; }
+  // Spotify limits how often an app may ask, so a tab nobody can see asks far less
+  if (document.hidden) delay = Math.max(delay, 20000);
   state.pollTimer = setTimeout(poll, delay);
 }
 
@@ -309,7 +345,7 @@ function updateOffset(announce) {
   // offsetMs is subtracted from the position: negative = words appear sooner.
   const label = ms === 0 ? 'on time' : `${(Math.abs(ms) / 1000).toFixed(2).replace(/0$/, '')}s ${ms < 0 ? 'earlier' : 'later'}`;
   $('offset-label').textContent = label;
-  localStorage.setItem('kk_offset', String(ms));
+  store.set('offset', String(ms));
   if (announce) setStatus(ms === 0 ? 'Words back on time' : `Words ${label}`);
 }
 
@@ -391,7 +427,7 @@ const actions = {
   prev: () => setScene(stepScene(-1)),
   shuffle: () => {
     state.shuffle = !state.shuffle;
-    localStorage.setItem('kk_shuffle', state.shuffle ? '1' : '0');
+    store.set('shuffle', state.shuffle ? '1' : '0');
     updateSceneLabel();
     setStatus(state.shuffle ? 'Shuffle on: a new scene every song' : 'Shuffle off');
   },
@@ -457,7 +493,7 @@ function buildPicker() {
       if (state.shuffle) {
         // Picking a scene means "this one": shuffle would replace it at the next song.
         state.shuffle = false;
-        localStorage.setItem('kk_shuffle', '0');
+        store.set('shuffle', '0');
         setStatus(`Shuffle off, staying on ${s.name}`);
       }
       setScene(s.id);
@@ -474,7 +510,12 @@ function buildPicker() {
     const r = $('picker').getBoundingClientRect();
     if (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right) closePicker();
   });
-  addEventListener('popstate', () => closePicker(true));
+  addEventListener('popstate', () => {
+    // Back out of a demo that was started from the welcome page: return to it
+    if (state.mode === 'demo' && !new URLSearchParams(location.search).has('demo')) return location.reload();
+    closePicker(true);
+    demoUrl(); // the entry under the jukebox still holds the scene and song from before the pick
+  });
 }
 
 // Arrow keys move to the nearest strip in that direction, by where the strips
@@ -575,10 +616,11 @@ function bindControls() {
 
 /* ---------- screens ---------- */
 
-async function showStage(mode) {
+async function showStage(mode, ready) {
   state.mode = mode;
   $('welcome').classList.add('hidden');
-  $('preview-frame').removeAttribute('src');
+  // replaced, not unset: unloading a frame the ordinary way leaves a dead step for the Back button
+  try { if ($('preview-frame').getAttribute('src')) $('preview-frame').contentWindow.location.replace('about:blank'); } catch {}
   if (!PREVIEW) $('controls').classList.remove('hidden');
   $('use-spotify').classList.toggle('hidden', mode !== 'demo' || !!NATIVE);
   $('use-spotify-item').classList.toggle('hidden', mode !== 'demo' || !!NATIVE);
@@ -588,7 +630,7 @@ async function showStage(mode) {
   $('speed').classList.toggle('hidden', mode !== 'demo');
   resetLogout();
   updateOffset();
-  await loadSceneFonts();
+  await Promise.all([loadSceneFonts(), ready]);
   await setScene(state.sceneId);
 }
 
@@ -606,6 +648,7 @@ function leaveStage() {
 const welcome = { wired: false };
 
 function showWelcome(error) {
+  document.title = 'kopiskopi: every song, acted out';
   $('welcome').classList.remove('hidden');
   // On a Mac (not inside the app), the download is the easy way in
   const mac = !NATIVE && /Macintosh|Mac OS X/.test(navigator.userAgent) && !('ontouchend' in document);
@@ -715,7 +758,7 @@ function wireWelcome() {
   input.addEventListener('input', () => { setFieldError(''); $('welcome-error').textContent = ''; });
   input.addEventListener('blur', () => {
     const v = spotify.cleanClientId(input.value);
-    if (v && !spotify.looksLikeClientId(v)) setFieldError('That doesn’t look like a Client ID. It’s a long string of letters and numbers on your app’s Settings page.');
+    if (v && !spotify.looksLikeClientId(v)) setFieldError('That doesn’t look like a setup code. It’s the long string of letters and numbers called Client ID on your Spotify app’s Settings page.');
   });
 
   $('connect-form').addEventListener('submit', async (e) => {
@@ -724,11 +767,11 @@ function wireWelcome() {
     const typed = spotify.cleanClientId(input.value);
     const needsOwn = welcome.view === 'own';
     if (typed && !spotify.looksLikeClientId(typed)) {
-      setFieldError('That doesn’t look like a Client ID. It’s a long string of letters and numbers on your app’s Settings page (not the Client secret).');
+      setFieldError('That doesn’t look like a setup code. It’s the long string of letters and numbers called Client ID on your Spotify app’s Settings page (not the Client secret).');
       return input.focus();
     }
     if (!typed && needsOwn) {
-      setFieldError('Paste your Client ID first. The steps below show where to find it.');
+      setFieldError('Paste your setup code first. The steps below show where to find it.');
       $('setup').open = true;
       return input.focus();
     }
@@ -818,9 +861,11 @@ async function playSong(i, startMs, { manual = false } = {}) {
   const run = !(manual && state.clock && !state.clock.playing);
   const n = PLAYLIST.length;
   let got = null, tries = 0;
-  // a song whose words can't be found is skipped; give up after a full lap
+  // a song whose words can't be found is skipped; give up after a full lap, or at once if the lookup itself is down
   while (!got && tries < n) {
-    got = await loadSong(i).catch(() => null);
+    let down = false;
+    got = await loadSong(i).catch(() => { down = true; return null; });
+    if (down) break;
     if (!got) { i += 1; tries += 1; }
   }
   if (state.mode !== 'demo') return;
@@ -837,7 +882,7 @@ async function playSong(i, startMs, { manual = false } = {}) {
   state.clock = { baseMs: startMs ?? Math.max(0, first - 1200), at: performance.now(), playing: run };
   loadTrack(got.track, null, got.lyrics);
   demoUrl();
-  loadSong(demo.i + 1); // warm the next one up
+  loadSong(demo.i + 1).catch(() => {}); // warm the next one up
 }
 
 function demoHelpers() {
@@ -885,8 +930,8 @@ function demoHelpers() {
   }
 
   // first visit only: the keys, for five seconds
-  let hinted = true;
-  try { hinted = !!localStorage.getItem('kk_hint'); localStorage.setItem('kk_hint', '1'); } catch {}
+  const hinted = !!store.get('hint');
+  store.set('hint', '1');
   if (!hinted && matchMedia('(hover: hover) and (pointer: fine)').matches) {
     const h = $('key-hint');
     h.classList.remove('hidden');
@@ -897,8 +942,15 @@ function demoHelpers() {
 
 async function startDemo(sceneId) {
   if (sceneById(sceneId)?.ready) state.sceneId = sceneId;
-  await showStage('demo');
-  const song = params.has('song') ? Number(params.get('song')) : PREVIEW ? CLEAN_SONGS[Math.floor(Math.random() * CLEAN_SONGS.length)] : (welcome.previewSong ?? 0);
+  const asked = params.has('song') ? Math.trunc(Number(params.get('song'))) || 0 : PREVIEW ? CLEAN_SONGS[Math.floor(Math.random() * CLEAN_SONGS.length)] : (welcome.previewSong ?? 0);
+  const song = ((asked % PLAYLIST.length) + PLAYLIST.length) % PLAYLIST.length;
+  demo.i = song; // the address and the jukebox name the right song from the start
+  // started from the welcome page: a step in the history, so Back returns to it
+  if (welcome.wired && !params.has('demo')) history.pushState({ kkDemo: true }, '', `${spotify.redirectUri()}?demo&song=${song}&scene=${encodeURIComponent(state.sceneId)}`);
+  if (!PREVIEW) setStatus('Finding the words…', { stay: true });
+  // the scene is built once it knows the song, so its signs and names never start as placeholders
+  const known = loadSong(song).then((r) => { if (r) ctx.track = r.track; }).catch(() => {});
+  await showStage('demo', Promise.race([known, new Promise((ok) => setTimeout(ok, 3000))]));
   await playSong(song, params.has('t') && !PREVIEW ? Number(params.get('t')) * 1000 : undefined);
   if (!PREVIEW) demoHelpers();
   if (PREVIEW) {
