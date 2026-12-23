@@ -689,7 +689,7 @@ export default function typewriter(root, ctx) {
     if (tall) {
       // a phone: frame the typed columns edge to edge so the line reads large,
       // with the type point a little below the middle and only the top of the keys showing
-      s = Math.min((W * 0.9) / (MAX_COLS * cw), avail / 760);
+      s = Math.min((W * 0.8) / (MAX_COLS * cw), avail / 760); // a clear margin either side: the rows run a little wider than the columns
       cx = target.x + cw * (3 + MAX_COLS / 2);
       top = avail * 0.6 - 535 * s;
     } else {
