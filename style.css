@@ -427,24 +427,27 @@ body.on-mac #connect-btn:hover { background: #fff; color: #000; text-shadow: non
    type, and the glossy blue bar for whatever is chosen.
    ================================================================= */
 
-/* now playing: the playback info in the corner */
+/* now playing: a small titanium plate, the cover set into it like a thumbnail on a screen */
 .meta {
   position: fixed; left: 16px; bottom: 16px; z-index: 6;
   display: flex; align-items: center; gap: 10px;
-  max-width: min(30vw, 320px); padding: 6px 14px 6px 6px;
-  background: rgba(0, 0, 0, .72); color: #fff; border: 1.5px solid rgba(255, 255, 255, .85);
-  box-shadow: 0 0 0 1px #000;
+  max-width: min(30vw, 320px); padding: 7px 16px 7px 7px; border-radius: 14px / 13px;
+  color: var(--ink);
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, .08) 0 1px, rgba(0, 0, 0, .025) 1px 2px),
+    linear-gradient(180deg, #f3f5f8 0%, #d9dde3 30%, var(--ti) 70%, #b5bcc6 100%);
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .95), inset 0 -2px 0 rgba(0, 0, 0, .14), 0 0 0 1px rgba(0, 0, 0, .35), 0 14px 26px -12px rgba(0, 0, 0, .7);
   font: 500 14px/1.25 var(--osdf);
   transition: opacity .5s, transform .4s var(--ease);
   pointer-events: none;
 }
 .meta.dodge { opacity: .14; }
-.meta img { width: 40px; height: 40px; object-fit: cover; outline: 1px solid rgba(255, 255, 255, .3); }
+.meta img { width: 40px; height: 40px; object-fit: cover; border-radius: 3px; box-shadow: 0 0 0 2px #15181d, 0 1px 0 3px rgba(255, 255, 255, .7); }
 .meta img:not([src]) { display: none; }
 .meta b { display: block; font: 700 15px/1.15 var(--osdf); letter-spacing: .01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.meta span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--osd-2); }
+.meta span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink-2); }
 .meta .note:empty { display: none; }
-.meta .note { font: 700 12px var(--osdf); color: var(--yellow); text-transform: uppercase; letter-spacing: .08em; }
+.meta .note { font: 700 10px var(--osdf); color: var(--blue-ink); text-transform: uppercase; letter-spacing: .14em; }
 body[data-meta='none'] .meta { display: none; }
 /* once the panel steps away the chip folds down to its cover; paused, it stays open (it says Paused) */
 .meta > div { max-width: 260px; transition: max-width .45s var(--ease), opacity .3s; }
