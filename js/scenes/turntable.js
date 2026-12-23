@@ -179,7 +179,7 @@ css('sc-hifi', `
 /* the display glass: set into the faceplate, with depth */
 .sc-hifi .rx .scr { box-shadow: inset 0 0 0 1px rgba(0,0,0,.9), inset 0 2.4vmin 4vmin rgba(0,0,0,.65), inset 0 -1px 0 rgba(255,255,255,.06), 0 1px 0 rgba(255,255,255,.07) !important; }
 /* ---- words on a path (round the knob, round the cover, along the arm) ---- */
-.sc-hifi .ptxt { font-family: 'Space Grotesk', ${F}; font-weight: 700; letter-spacing: .04em; }
+.sc-hifi .ptxt { font-family: 'Barlow Semi Condensed', ${F}; font-weight: 600; letter-spacing: .05em; } /* the face of a hi-fi's printed panel labels */
 .sc-hifi .ptxt tspan { fill: rgba(255,255,255,.42); transition: fill .18s ease; }
 .sc-hifi .ptxt tspan.on { fill: #f4f2ec; }
 .sc-hifi .ptxt tspan.now { fill: color-mix(in srgb, var(--ac) 70%, #fff); }
@@ -220,7 +220,7 @@ css('sc-hifi', `
 /* ---- the tonearm, close up ---- */
 .sc-hifi .s-arm { background: #141416; }
 .sc-hifi svg.abig { position: absolute; inset: 0; width: 100%; height: 100%; transform-origin: 60% 45%; }
-.sc-hifi .ptxt.arm { font-family: 'Instrument Serif', serif; font-weight: 400; font-style: italic; letter-spacing: .01em; }
+.sc-hifi .ptxt.arm { font-family: 'Bodoni Moda', serif; font-weight: 700; font-style: italic; letter-spacing: 0; }
 .sc-hifi .ptxt.arm tspan { fill: rgba(255,255,255,.46); }
 .sc-hifi .ptxt.arm tspan.on { fill: #f6f3ec; }
 @media (prefers-reduced-motion: reduce) { .sc-hifi .s-art .im { transform: none !important; } }
