@@ -4,8 +4,8 @@
   "description": "The lyrics of whatever you're playing in Spotify, acted out as scenes.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f3efe6",
-  "theme_color": "#f3efe6",
+  "background_color": "#141a23",
+  "theme_color": "#141a23",
   "icons": [
     { "src": "/icon-180.png", "sizes": "180x180", "type": "image/png" },
     { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
