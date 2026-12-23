@@ -48,22 +48,36 @@ css('sc-hifi', `
 .sc-hifi .set .vig { position: absolute; inset: 0; z-index: 3; pointer-events: none; background: radial-gradient(ellipse 90% 80% at 50% 50%, transparent 55%, rgba(0,0,0,.5)); }
 
 /* ---- the record, from above ---- */
-.sc-hifi .s-ring { background: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--ac) 16%, #0b0b0d), #050506 75%); }
-.sc-hifi .s-ring::before { content: ''; position: absolute; inset: -10%; opacity: .55; filter: blur(3px);
-  background: repeating-radial-gradient(circle at 30% 50%, #18181b 0 2px, #0c0c0e 2px 5px); }
+.sc-hifi .s-ring { background: radial-gradient(70% 60% at 42% 12%, #2b2723, #121110 55%, #070706 100%); }
+.sc-hifi .s-ring::before { content: ''; position: absolute; inset: 0; background: radial-gradient(40% 30% at 40% 8%, rgba(255,236,210,.08), transparent 70%); }
 .sc-hifi .tt { position: absolute; left: 0; top: 0; width: 640px; height: 500px; border-radius: 18px;
   background: linear-gradient(180deg, #2a2a2d 0%, #1c1c1f 55%, #161618 100%);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.09), inset 0 -1px 0 rgba(0,0,0,.6), 0 45px 100px rgba(0,0,0,.55); }
 .sc-hifi.tallrec .tt { background: none; box-shadow: none; }
 .sc-hifi .platter { position: absolute; width: 450px; height: 450px; left: 25px; top: 25px; border-radius: 50%;
-  background: radial-gradient(circle, transparent 0 96.4%, rgba(0,0,0,.35) 96.6%, transparent 97%),
-    repeating-conic-gradient(from 0deg, rgba(20,20,22,.55) 0 1.2deg, transparent 1.2deg 3.6deg), /* the strobe dots on the rim */
-    conic-gradient(from 30deg, #8d8e92, #cfd0d3, #8a8b8f, #c4c5c8, #8d8e92, #d6d7da, #8d8e92); box-shadow: 0 0 0 1px #0d0d0f, 0 3px 8px rgba(0,0,0,.65), 0 14px 30px rgba(0,0,0,.4); }
-.sc-hifi .rec { position: absolute; inset: 2.2%; border-radius: 50%; will-change: transform;
-  background: radial-gradient(circle, transparent 0 41%, rgba(255,255,255,.035) 41.4% 42%, transparent 42.4% 88%, rgba(255,255,255,.04) 88.4% 89%, transparent 89.4%),
-    repeating-radial-gradient(circle, #141416 0 .9px, #08080a .9px 1.9px); box-shadow: inset 0 0 0 5px #060607, inset 0 0 0 6px #1c1c1f; }
-.sc-hifi .label { position: absolute; left: 31%; top: 31%; width: 38%; height: 38%; border-radius: 50%; background: var(--ac) center / cover no-repeat; box-shadow: 0 0 0 3px rgba(0,0,0,.5); }
-.sc-hifi .spindle { position: absolute; left: 50%; top: 50%; width: 2.6%; height: 2.6%; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(circle at 35% 35%, #f2f2f2, #77787c); }
+  /* a machined aluminium platter: only its rim shows past the record, brushed and lit from the top left */
+  background: conic-gradient(from 200deg, #6f7176, #d9dadc 8%, #8b8d91 18%, #b9bbbe 32%, #6c6e72 48%, #c9cacd 62%, #7d7f83 78%, #e2e3e5 90%, #6f7176);
+  box-shadow: 0 0 0 1px #0b0b0c, 0 2px 3px rgba(0,0,0,.7), 0 18px 40px rgba(0,0,0,.55); }
+.sc-hifi .platter::after { content: ''; position: absolute; inset: .6%; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0,0,0,.35); }
+/* the record: fine grooves, the quiet bands between tracks, a glossy run-out round the label */
+.sc-hifi .rec { position: absolute; inset: 2.4%; border-radius: 50%; will-change: transform;
+  background:
+    radial-gradient(circle, transparent 0 40.6%, #050506 40.8% 45.6%, transparent 45.8%),
+    radial-gradient(circle, transparent 0 58.6%, rgba(255,255,255,.05) 58.8% 59.4%, transparent 59.6% 70.6%, rgba(255,255,255,.05) 70.8% 71.4%, transparent 71.6% 82.6%, rgba(255,255,255,.05) 82.8% 83.4%, transparent 83.6% 96.4%, #0a0a0b 96.6%),
+    repeating-radial-gradient(circle, #121214 0 .55px, #070708 .55px 1.3px);
+  box-shadow: inset 0 0 0 1px #000, inset 0 0 0 3px #19191b; }
+/* a printed paper label, not the cover: the song set small, the way a pressing is labelled */
+.sc-hifi .label { position: absolute; left: 31%; top: 31%; width: 38%; height: 38%; border-radius: 50%; overflow: hidden; font-size: 8px;
+  background: radial-gradient(circle, transparent 0 86%, rgba(0,0,0,.18) 86.5% 87.2%, transparent 87.6%),
+    radial-gradient(120% 120% at 30% 25%, color-mix(in srgb, var(--ac) 55%, #f2ead9), color-mix(in srgb, var(--ac) 70%, #8f8370));
+  box-shadow: 0 0 0 2px rgba(0,0,0,.55), inset 0 0 12px rgba(0,0,0,.18);
+  color: rgba(20,16,12,.82); font-family: 'Barlow Semi Condensed', 'Barlow', sans-serif; text-align: center; }
+.sc-hifi .label .lt { position: absolute; left: 0; right: 0; top: 17%; font: 600 1em/1 'Michroma', sans-serif; letter-spacing: .32em; text-transform: lowercase; }
+.sc-hifi .label .ln { position: absolute; left: 12%; right: 12%; top: 60%; font-weight: 700; font-size: 1.55em; line-height: 1; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sc-hifi .label .lb { position: absolute; left: 0; right: 0; top: 76%; font-weight: 600; font-size: .95em; letter-spacing: .18em; opacity: .75; }
+.sc-hifi .label .ls { position: absolute; left: 14%; top: 47%; font-weight: 700; font-size: 1em; letter-spacing: .1em; }
+.sc-hifi .label .lr { position: absolute; right: 14%; top: 47%; font-weight: 700; font-size: 1em; letter-spacing: .06em; }
+.sc-hifi .spindle { position: absolute; left: 50%; top: 50%; width: 2.2%; height: 2.2%; box-shadow: 0 1px 2px rgba(0,0,0,.6); transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(circle at 35% 35%, #f2f2f2, #77787c); }
 .sc-hifi .sheen { position: absolute; inset: 2.2%; border-radius: 50%; pointer-events: none;
   background: conic-gradient(from -20deg, transparent 0 22deg, rgba(255,255,255,.04) 32deg, rgba(255,255,255,.13) 44deg, rgba(255,255,255,.04) 56deg, transparent 66deg 202deg, rgba(255,255,255,.035) 212deg, rgba(255,255,255,.1) 224deg, rgba(255,255,255,.035) 236deg, transparent 246deg);
   -webkit-mask: radial-gradient(circle, transparent 19.5%, #000 20.5%); mask: radial-gradient(circle, transparent 19.5%, #000 20.5%); }
@@ -72,9 +86,9 @@ css('sc-hifi', `
 .sc-hifi.playing svg.arm .swing { transform: rotate(23deg); }
 .sc-hifi .led { position: absolute; left: 28px; bottom: 22px; width: 8px; height: 8px; border-radius: 50%; background: #3a1a12; }
 .sc-hifi.playing .led { background: var(--ac); box-shadow: 0 0 10px var(--ac); }
-.sc-hifi svg.ring { position: absolute; width: 680px; height: 680px; left: -90px; top: -90px; overflow: visible; pointer-events: none; }
+.sc-hifi svg.ring { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; } /* in the record: the words turn with it */
 .sc-hifi svg.ring text { font-family: ${F}; font-weight: 800; letter-spacing: .02em; }
-.sc-hifi svg.ring tspan { fill: rgba(255,255,255,.5); transition: fill .18s ease; }
+.sc-hifi svg.ring tspan { fill: rgba(255,255,255,.34); transition: fill .25s ease; }
 .sc-hifi svg.ring tspan.on { fill: #fff; }
 .sc-hifi svg.ring tspan.now { fill: var(--ac); }
 .sc-hifi svg.ring text.idle tspan { fill: rgba(255,255,255,.62); letter-spacing: .18em; }
@@ -242,7 +256,11 @@ export default function turntable(root, ctx) {
   const platter = el('div', 'platter', tt);
   platter.dataset.prop = 'record';
   const rec = el('div', 'rec', platter);
+  const ringHost = el('div', null, rec); // the words go in the grooves, under the label and the arm
+  Object.assign(ringHost.style, { position: 'absolute', inset: '0' });
   const label = el('div', 'label', rec);
+  const lbT = el('i', 'lt', label, 'kopiskopi'), lbS = el('i', 'ls', label, 'A'), lbR = el('i', 'lr', label, '33⅓');
+  const lbN = el('b', 'ln', label, ''), lbB = el('i', 'lb', label, 'STEREO');
   el('div', 'spindle', rec);
   el('div', 'sheen', platter);
   el('div', 'led', tt);
@@ -269,26 +287,18 @@ export default function turntable(root, ctx) {
   svg('rect', { x: 139, y: 12, width: 22, height: 38, rx: 6, fill: 'url(#hf-base)', stroke: '#55575b', 'stroke-width': 1.2 }, arm); // counterweight
   svg('path', { d: 'M141 22 h18 M141 28 h18 M141 34 h18 M141 40 h18', stroke: 'rgba(255,255,255,.14)', 'stroke-width': 1 }, arm);
   el('div', 'vig', sRing);
-  // the words round the record: two arcs over the top (outer, inner), read left to right, never upside down
-  const ring = svg('svg', { class: 'ring kk-zone', viewBox: '-100 -100 200 200' }, tt);
-  const RO = 47, RI = 34;
-  // the arcs run from 10 to 2 o'clock (±SPAN° from the top): beyond that the letters lean on their side
-  const SPAN = 68, arcD = (r) => { const a = (SPAN * Math.PI) / 180, x = r * Math.sin(a), y = -r * Math.cos(a); return `M ${(-x).toFixed(2)} ${y.toFixed(2)} A ${r} ${r} 0 0 1 ${x.toFixed(2)} ${y.toFixed(2)}`; };
-  const pathO = svg('path', { id: 'hf-arc-o', d: arcD(RO), fill: 'none' }, ring);
-  const pathI = svg('path', { id: 'hf-arc-i', d: arcD(RI), fill: 'none' }, ring);
-  const mkArc = (id) => {
-    const t = svg('text', { 'text-anchor': 'middle', class: 'kk-say' }, ring);
-    const p = document.createElementNS(NS, 'textPath');
-    p.setAttribute('href', '#' + id); p.setAttribute('startOffset', '50%');
-    t.appendChild(p);
-    return { t, p };
-  };
-  const arcO = mkArc('hf-arc-o'), arcI = mkArc('hf-arc-i');
+  // the words round the record: laid along a spiral groove from the outside in, read where the record turns them to the top
+  const ring = svg('svg', { class: 'ring kk-zone', viewBox: '-50 -50 100 100' }, ringHost);
+  const SR1 = 22.5; let SR0 = 44; // the groove band: from just inside the rim (less a letter's height, so tall letters stay on the vinyl) to just past the label
+  const spPath = svg('path', { id: 'hf-spiral', fill: 'none' }, ring);
+  const spText = svg('text', { class: 'kk-say' }, ring);
+  const spTP = document.createElementNS(NS, 'textPath');
+  spTP.setAttribute('href', '#hf-spiral'); spText.appendChild(spTP);
+  let spTable = [], spGoal = 0; // [length along the path, angle] samples; the angle the record is turning to
   let ringSpans = [];
   // the words ride the record round: the platter turns at a slowed, readable speed and the words turn with it
   const RS = 34; // deg/s
-  let ringDeg = 0, ringV = 12, ringCap = 30;
-  ring.style.transformOrigin = '50% 50%';
+  let ringV = 12; // idle spin, deg/s
   // one face per section, not per line: the verse in one voice, the chorus in another
   const RING_FONTS = [[F, 800, 'normal'], ["'Playfair Display', serif", 900, 'italic'], ["'Anton', sans-serif", 400, 'normal'], ["'Space Grotesk', sans-serif", 700, 'normal'], ["'Bodoni Moda', serif", 700, 'italic']];
   useFonts('Playfair+Display:ital,wght@1,900', 'Anton', 'Space+Grotesk:wght@700', 'Bodoni+Moda:ital,wght@1,700');
@@ -640,7 +650,7 @@ export default function turntable(root, ctx) {
   }
   function setCover(url) {
     cover = url || '';
-    label.style.backgroundImage = url ? `url("${url}")` : '';
+    lbN.textContent = ctx.track?.name || ''; lbT.textContent = (ctx.track?.artists || 'kopiskopi').toLowerCase().slice(0, 18);
     artIm.style.backgroundImage = url ? `url("${url}")` : '';
     artSq.style.backgroundImage = artIm.style.backgroundImage;
     eCover.style.backgroundImage = eBg.style.backgroundImage = artIm.style.backgroundImage;
@@ -661,11 +671,12 @@ export default function turntable(root, ctx) {
     const [VW, VH] = view();
     const wide = VW / VH > 1.15, tall = VH / VW > 1.15;
     // the record: on a wide screen so big its edge runs off top and bottom; the arm stays in on the right
-    const D = wide ? Math.max(VH * 1.06, VW * 0.56) : tall ? Math.min(VW * 1.06, VH * 0.7) : Math.min(VW, VH) * 0.98;
+    // (the words are read at the top of the record, so on a wide screen its top stays in shot and its foot runs off)
+    const D = wide ? Math.max(VH * 1.02, VW * 0.5) : tall ? Math.min(VW * 0.97, VH * 0.7) : Math.min(VW, VH) * 0.98;
     // on a tall screen the deck's plinth would be a thin band across the middle: drop it, the record sits on the dark
     root.classList.toggle('tallrec', tall);
     const sR = D / 450;
-    place(ttHold, sR, VW / 2 - 250 * sR - (wide ? D * 0.07 : 0), VH / 2 - 250 * sR);
+    place(ttHold, sR, VW / 2 - 250 * sR - (wide ? D * 0.07 : 0), wide ? VH * 0.045 - 36 * sR : VH / 2 - 250 * sR);
     // the receiver lays itself out to the screen: display beside the knob, or above it
     rx.classList.toggle('tall', VH / VW > 0.9);
     // the sleeve: a square as big as the short side allows
@@ -706,7 +717,7 @@ export default function turntable(root, ctx) {
     phone: { vfd: () => phoneEl, sleeve: () => phoneEl, art: () => phoneEl },
     art: { ring: () => artIm, vfd: () => artIm, sleeve: () => artIm, phone: () => artIm, edge: () => artSq },
   };
-  const MORPH = 760, EASE = 'cubic-bezier(.65,0,.2,1)';
+  const MORPH = 1050, EASE = 'cubic-bezier(.45,0,.15,1)';
   function morph(from, to, inc, out) {
     const ao = ANCH[from]?.[to]?.(), ai = ANCH[to]?.[from]?.();
     if (!ao || !ai) return false;
@@ -753,31 +764,18 @@ export default function turntable(root, ctx) {
   }
   // shots with no shape in common: a different move each time, never the same one twice running
   let lastSwap = -1;
+  // one calm language for every other cut: the camera eases forward as one shot dissolves into the next
+  // (no flips, spins or slides: they read as effects, not as one continuous film)
   const SWAPS = [
-    // turn it over: the shot flips like a sleeve being turned in the hand
-    (inc, out) => { const d = Math.random() < 0.5 ? 1 : -1, T = 820, e = 'cubic-bezier(.5,0,.3,1)';
-      out.animate([{ transform: 'perspective(1400px) rotateY(0)', opacity: 1 }, { transform: `perspective(1400px) rotateY(${88 * d}deg)`, opacity: 1, offset: 0.5 }, { transform: `perspective(1400px) rotateY(${88 * d}deg)`, opacity: 0 }], { duration: T, easing: e });
-      inc.animate([{ transform: `perspective(1400px) rotateY(${-88 * d}deg)`, opacity: 0 }, { transform: `perspective(1400px) rotateY(${-88 * d}deg)`, opacity: 1, offset: 0.5 }, { transform: 'perspective(1400px) rotateY(0)', opacity: 1 }], { duration: T, easing: e });
-      return T; },
-    // spin through: the old shot turns away like the platter speeding up, the new one settles out of the turn
-    (inc, out) => { const T = 760;
-      out.animate([{ transform: 'rotate(0) scale(1)', opacity: 1, easing: 'cubic-bezier(.6,0,.9,.4)' }, { transform: 'rotate(-14deg) scale(1.35)', opacity: 0, offset: 0.7 }, { transform: 'rotate(-14deg) scale(1.35)', opacity: 0 }], { duration: T });
-      inc.animate([{ transform: 'rotate(10deg) scale(.86)', opacity: 0 }, { opacity: 0, offset: 0.3 }, { transform: 'rotate(0) scale(1)', opacity: 1 }], { duration: T, easing: 'cubic-bezier(.2,.7,.2,1)' });
-      return T; },
-    // out of the sleeve: the new shot slides in sideways over the old, which drifts the other way and dims
-    (inc, out) => { const d = Math.random() < 0.5 ? 1 : -1, T = 700, e = 'cubic-bezier(.65,0,.25,1)';
-      out.animate([{ transform: 'translateX(0)', filter: 'brightness(1)' }, { transform: `translateX(${-22 * d}%)`, filter: 'brightness(.35)' }], { duration: T, easing: e });
-      inc.animate([{ transform: `translateX(${100 * d}%)`, boxShadow: '0 0 0 rgba(0,0,0,0)' }, { transform: 'translateX(0)', boxShadow: `${-30 * d}px 0 60px rgba(0,0,0,.6)` }], { duration: T, easing: e });
+    // dissolve through: the old shot drifts on and fades, the new one settles out of a slight push
+    (inc, out) => { const T = 1000, e = 'cubic-bezier(.4,0,.2,1)';
+      out.animate([{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(1.06)', opacity: 0 }], { duration: T, easing: e });
+      inc.animate([{ transform: 'scale(.965)', opacity: 0 }, { opacity: 1, offset: 0.55 }, { transform: 'scale(1)', opacity: 1 }], { duration: T, easing: e });
       return T; },
     // focus pull: the old shot goes soft and the new one sharpens out of it, like a lens racking between two things
-    (inc, out) => { const T = 820, e = 'cubic-bezier(.45,0,.2,1)';
-      out.animate([{ filter: 'blur(0px) brightness(1)', transform: 'scale(1)', opacity: 1 }, { filter: 'blur(18px) brightness(.7)', transform: 'scale(1.04)', opacity: 0 }], { duration: T, easing: e });
-      inc.animate([{ filter: 'blur(22px)', transform: 'scale(.97)', opacity: 0 }, { filter: 'blur(8px)', opacity: 1, offset: 0.45 }, { filter: 'blur(0px)', transform: 'scale(1)', opacity: 1 }], { duration: T, easing: e });
-      return T; },
-    // dolly across: the camera slides sideways past the old shot and settles on the new one, with depth between them
-    (inc, out) => { const d = Math.random() < 0.5 ? 1 : -1, T = 900, e = 'cubic-bezier(.6,0,.2,1)';
-      out.animate([{ transform: 'translateX(0) scale(1)', opacity: 1 }, { transform: `translateX(${-34 * d}%) scale(.9)`, opacity: 0 }], { duration: T, easing: e });
-      inc.animate([{ transform: `translateX(${40 * d}%) scale(1.12)`, opacity: 0 }, { opacity: 1, offset: 0.35 }, { transform: 'translateX(0) scale(1)', opacity: 1 }], { duration: T, easing: e });
+    (inc, out) => { const T = 1000, e = 'cubic-bezier(.45,0,.2,1)';
+      out.animate([{ filter: 'blur(0px)', transform: 'scale(1)', opacity: 1 }, { filter: 'blur(14px)', transform: 'scale(1.03)', opacity: 0 }], { duration: T, easing: e });
+      inc.animate([{ filter: 'blur(16px)', transform: 'scale(.98)', opacity: 0 }, { filter: 'blur(6px)', opacity: 1, offset: 0.5 }, { filter: 'blur(0px)', transform: 'scale(1)', opacity: 1 }], { duration: T, easing: e });
       return T; },
   ];
   function swap(inc, out) {
@@ -808,7 +806,7 @@ export default function turntable(root, ctx) {
   }
   // a piece out of shot is emptied, so coming back it never shows an old line
   function leave(w) {
-    if (w === 'ring') { arcO.p.textContent = ''; arcI.p.textContent = ''; ringSpans = []; }
+    if (w === 'ring') { spTP.textContent = ''; ringSpans = []; }
     else if (w === 'vfd') idleVfd();
     else if (w === 'sleeve') jacket.querySelector('.t')?.replaceChildren();
     else if (w === 'art') artT.replaceChildren();
@@ -818,67 +816,106 @@ export default function turntable(root, ctx) {
   }
 
   // ---- ring ----
-  const fitSize = (text, r) => { const w10 = measure(text, `${ringFont[2]} ${ringFont[1]} 10px ${ringFont[0]}`) * 1.03; return w10 ? (((2 * SPAN) / 180) * Math.PI * r * 0.88 * 10) / w10 : 99; }; // a margin, so a face that loads late never loses its first letter
-  const ringFits = (text) => {
-    const words = text.split(/\s+/);
-    // on a tall phone the record is only as wide as the screen: a long line round it comes out in tiny letters
-    if (root.clientHeight > root.clientWidth * 1.2 && words.length > 5) return false;
-    if (fitSize(text, RO) >= 6.5) return true;
-    const h = Math.ceil(words.length / 2);
-    return Math.min(fitSize(words.slice(0, h).join(' '), RO), fitSize(words.slice(h).join(' '), RI)) >= 5.4;
+  // a spiral of `turns` turns from SR0 inward, `pitch` apart, starting at the top and running clockwise
+  function spiral(len, size) {
+    SR0 = 48 - size * 0.82;
+    const pitch = size * 1.32;
+    // length of an Archimedean spiral r = SR0 - pitch·θ/2π over θ: θ·(SR0 - pitch·θ/4π); solve for the θ that holds the text
+    const a = pitch / (4 * Math.PI), disc = SR0 * SR0 - 4 * a * len;
+    if (disc < 0) return null;
+    const th = (SR0 - Math.sqrt(disc)) / (2 * a);
+    if (SR0 - (pitch * th) / (2 * Math.PI) < SR1 + size * 0.5) return null;
+    return { th, pitch };
+  }
+  const textW = (text, size) => (measure(text, `${ringFont[2]} ${ringFont[1]} 10px ${ringFont[0]}`) * size) / 10;
+  // the biggest size whose spiral stays in the groove band; a short line still at most this big (it then goes only part way round)
+  const MAXS = () => (root.clientHeight > root.clientWidth * 1.2 ? 7.4 : 6.6);
+  function plan(text) {
+    for (let sz = MAXS(); sz >= 3.4; sz -= 0.2) { const g = spiral(textW(text, sz) * 1.05 + sz, sz); if (g) return { size: sz, ...g }; }
+    return null;
+  }
+  const ringFits = (text) => !!plan(text);
+  function drawSpiral(th, pitch) {
+    let d = '', len = 0, px = 0, py = 0;
+    spTable = [];
+    const steps = Math.max(24, Math.ceil((th * 180) / Math.PI / 4));
+    for (let k = 0; k <= steps; k++) {
+      const t = (th * k) / steps, r = SR0 - (pitch * t) / (2 * Math.PI), x = r * Math.sin(t), y = -r * Math.cos(t);
+      if (k) len += Math.hypot(x - px, y - py);
+      spTable.push([len, (t * 180) / Math.PI]);
+      d += (k ? ' L ' : 'M ') + x.toFixed(2) + ' ' + y.toFixed(2);
+      px = x; py = y;
+    }
+    spPath.setAttribute('d', d);
+  }
+  const angleAt = (s) => { // degrees round from the top for a length along the spiral
+    for (let k = 1; k < spTable.length; k++) if (spTable[k][0] >= s) { const [l0, a0] = spTable[k - 1], [l1, a1] = spTable[k]; return a0 + ((s - l0) / Math.max(1e-6, l1 - l0)) * (a1 - a0); }
+    return spTable.length ? spTable[spTable.length - 1][1] : 0;
   };
-  function fillArc(arc, words, from, size) {
-    arc.p.textContent = '';
-    arc.t.setAttribute('font-size', size.toFixed(2));
-    arc.t.setAttribute('class', 'kk-say');
-    Object.assign(arc.t.style, { fontFamily: ringFont[0], fontWeight: ringFont[1], fontStyle: ringFont[2] });
+  function fillSpiral(words, size, idle = false) {
+    spTP.textContent = '';
+    ringSpans = [];
+    spText.setAttribute('font-size', size.toFixed(2));
+    spText.setAttribute('class', 'kk-say' + (idle ? ' idle' : ''));
+    Object.assign(spText.style, { fontFamily: ringFont[0], fontWeight: ringFont[1], fontStyle: ringFont[2] });
     words.forEach((w, k) => {
       const t = document.createElementNS(NS, 'tspan');
       t.textContent = w + (k < words.length - 1 ? ' ' : '');
-      t.dataset.i = from + k;
-      arc.p.appendChild(t); ringSpans.push(t);
+      t.dataset.i = k;
+      spTP.appendChild(t); ringSpans.push(t);
     });
-    trimArc(arc);
+    trimSpiral();
   }
-  // text that runs past the end of its curve is silently dropped by the browser (a missing last word):
-  // measure what was really set, in the real font, and shrink until it fits; again once the font arrives
-  function trimArc(arc) {
-    const path = arc === arcO ? pathO : pathI, L = path.getTotalLength?.() || 0;
-    if (!L || !arc.p.textContent) return;
+  // text that runs past the end of its path is dropped by the browser (a missing last word): measure what was set and shrink to fit
+  function trimSpiral() {
+    const L = spPath.getTotalLength?.() || 0;
+    if (!L || !spTP.textContent) return;
     for (let k = 0; k < 8; k++) {
-      let w = 0; try { w = arc.t.getComputedTextLength(); } catch {}
-      if (!w || w <= L * 0.95) break;
-      arc.t.setAttribute('font-size', (parseFloat(arc.t.getAttribute('font-size')) * Math.max(0.6, (L * 0.93) / w)).toFixed(2));
+      let w = 0; try { w = spText.getComputedTextLength(); } catch {}
+      if (!w || w <= L * 0.98) break;
+      spText.setAttribute('font-size', (parseFloat(spText.getAttribute('font-size')) * Math.max(0.6, (L * 0.96) / w)).toFixed(2));
     }
   }
-  const onFonts = () => { if (!dead) { trimArc(arcO); trimArc(arcI); } };
+  // the angle along the groove of the middle of word i: the record turns that point up to the top
+  function wordAngle(i) {
+    const sp = ringSpans[i];
+    if (!sp) return spGoal;
+    let before = 0, mid = 0;
+    try {
+      for (let k = 0; k < i; k++) before += ringSpans[k].getComputedTextLength();
+      mid = before + sp.getComputedTextLength() * 0.4;
+    } catch { return spGoal; }
+    return angleAt(mid);
+  }
+  const onFonts = () => { if (!dead) trimSpiral(); };
   document.fonts?.addEventListener?.('loadingdone', onFonts);
+  let recSpin = false, ringZ = 0;
+  ring.style.transformOrigin = '50% 50%'; // between lines the record just turns; on a line it carries each word up to the top
   function setRing(l) {
-    ringSpans = [];
     pickRingFont(l);
-    // the line turns through 50° while it's sung, centred on the top, so its ends never leave the frame
-    ringV = 50 / Math.max(1.2, (l.duration || 3000) / 1000); ringDeg = -25; ringCap = 30;
-    const words = l.words;
-    const one = fitSize(l.text, RO);
-    if (one >= 6.5 || words.length < 4) { fillArc(arcO, words, 0, Math.min(13, one)); arcI.p.textContent = ''; }
-    else {
-      // too long for one arc over the top: split it, the rest on an inner arc (same size, so it reads as one line)
-      const h = Math.ceil(words.length / 2);
-      const a = words.slice(0, h), b = words.slice(h);
-      const size = Math.min(13, fitSize(a.join(' '), RO), fitSize(b.join(' '), RI));
-      fillArc(arcO, a, 0, size); fillArc(arcI, b, h, size);
-    }
-    if (!l.wordTimes?.length) ringSpans.forEach((t) => t.setAttribute('class', 'on'));
+    const g = plan(l.text) || { size: 3.4, ...(spiral(textW(l.text, 3.4), 3.4) || { th: Math.PI * 5, pitch: 4.5 }) };
+    drawSpiral(g.th, g.pitch);
+    fillSpiral(l.words, g.size);
+    recSpin = false;
+    // the record never jumps: the line is laid into it so its first word sits just right of the top, and the record turns it up
+    const off = 38 - wordAngle(0) - recDeg;
+    ring.style.transform = `rotate(${off.toFixed(2)}deg)`;
+    ringZ = -off;
+    spGoal = ringZ - wordAngle(0);
+    if (!l.wordTimes?.length) { ringSpans.forEach((t) => t.setAttribute('class', 'on')); spGoal -= 50; }
   }
-  const ringWord = (i) => { for (const t of ringSpans) { const k = +t.dataset.i; t.setAttribute('class', k < i ? 'on' : k === i ? 'now' : ''); } };
+  const ringWord = (i) => {
+    for (const t of ringSpans) { const k = +t.dataset.i; t.setAttribute('class', k < i ? 'on' : k === i ? 'now' : ''); }
+    spGoal = Math.min(spGoal, ringZ - wordAngle(i)); // only ever onward: the record never turns back
+  };
   function idleRing() {
     ringSpans = [];
-    ringFont = RING_FONTS[0]; ringDeg = 0; ringV = RS; ringCap = Infinity; // between lines the title goes all the way round with the record
-    const title = (ctx.track?.name || 'Hi-Fi').toUpperCase();
-    fillArc(arcO, [`♪  ${title}  ♪`], 0, Math.min(11, fitSize(`♪  ${title}  ♪`, RO) * 0.8));
-    arcO.t.setAttribute('class', 'kk-say idle');
-    arcI.p.textContent = '';
+    ringFont = RING_FONTS[0]; recSpin = true; ringV = RS; // between lines the title goes round with the record
+    const title = `♪  ${(ctx.track?.name || 'Hi-Fi').toUpperCase()}  ♪  ${(ctx.track?.artists || '').toUpperCase()}  ♪`;
+    SR0 = 44.5; drawSpiral(Math.PI * 2 * 0.97, 1);
+    fillSpiral([title], Math.min(4.2, (spPath.getTotalLength?.() || 280) / Math.max(1, textW(title, 1)) * 0.92), true);
   }
+
 
   // ---- receiver ----
   function setVfd(l) {
@@ -1038,8 +1075,10 @@ export default function turntable(root, ctx) {
       if (reduce.matches) return;
       if (where === 'phone' && mapOn) drawMap(d);
       if (where === 'ring') {
-        recDeg = (recDeg + d * RS) % 360; rec.style.transform = `rotate(${recDeg.toFixed(2)}deg)`;
-        ringDeg = Math.min(ringCap, ringDeg + d * ringV); ring.style.transform = `rotate(${ringDeg.toFixed(2)}deg)`; // the words are pressed into the record: they go round with it
+        // the words are pressed into the record: it turns at an easy pace between lines, and on a line it eases each sung word up to the top
+        if (recSpin) recDeg -= d * ringV;
+        else { recDeg += (spGoal - recDeg) * Math.min(1, d * 3.2); spGoal -= d * 2.5; ringZ -= d * 2.5; }
+        rec.style.transform = `rotate(${recDeg.toFixed(2)}deg)`;
       }
       if (where === 'vfd') {
         const e = playing ? Math.min(1, (beat?.energy ?? 0.5) * (0.65 + 0.55 * kick)) : 0;
