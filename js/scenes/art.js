@@ -39,6 +39,7 @@ export function coversFor(track) {
   const own = track.artUrl ? [track.artUrl] : [];
   const artist = (track.artists || '').split(/,|&| feat\.? | x /i)[0].trim();
   if (!artist) return Promise.resolve(own);
+  if (track.original) return Promise.resolve(own); // kopiskopi's own songs: there are no other records to show
   const key = artist + '|' + (track.itunesArtistId || track.name || '');
   if (!byArtist.has(key)) {
     byArtist.set(key, artistIdFor(track, artist)
