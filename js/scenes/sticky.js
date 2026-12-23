@@ -95,9 +95,6 @@ css('sticky', `
 .sc-sticky .strings path { fill: none; stroke-linecap: round; }
 .sc-sticky .strings .s { stroke: #c4161c; stroke-width: 4; }
 .sc-sticky .strings .sh { stroke: rgba(0,0,0,.18); stroke-width: 6; }
-.sc-sticky .under { position: absolute; left: 7%; width: 80%; height: 5px; bottom: 9%; pointer-events: none; border-radius: 4px 6px 3px 5px; background: #1d1b2b; opacity: .88;
-  transform-origin: 0 50%; transform: rotate(-1.6deg) scaleX(0); clip-path: polygon(0 20%, 100% 0, 100% 100%, 0 80%); }
-.sc-sticky .under.go { transition: transform .5s ease-out; transform: rotate(-1.6deg) scaleX(1); }
 .sc-sticky .clip .face { background: #ece6d4; clip-path: polygon(0 2%, 6% 0, 21% 1.5%, 38% 0, 55% 2%, 73% .5%, 100% 1.5%, 99% 30%, 100% 62%, 98.5% 100%, 70% 98.5%, 44% 100%, 18% 98%, 0 100%, 1.5% 66%, 0 33%);
   background-image: radial-gradient(rgba(0,0,0,.07) 1px, transparent 1.3px), linear-gradient(175deg, rgba(255,255,255,.35), transparent 40%, rgba(120,90,40,.12)); background-size: 4px 4px, 100% 100%; }
 .sc-sticky .clip .mast { position: absolute; left: 6%; right: 6%; top: 5%; display: flex; justify-content: space-between; border-bottom: 3px double #2a2620; padding-bottom: 6px; font: 700 22px/1 'Old Standard TT', serif; letter-spacing: .12em; color: #2a2620; text-transform: uppercase; }
@@ -711,16 +708,12 @@ export default function sticky(root, ctx) {
       it.lyr = lyric(it.txt, line, tr ? { ...treatOpts(tr, base), entrance: false } : base);
       if (tr) dress(it.txt, tr);
       refit(it.txt);
-      if (said >= 0) it.lyr.light(said);
+      it.isChorus = !!line.isChorus && !it.el.classList.contains('pol');
+    if (said >= 0) it.lyr.light(said);
     };
     const loaded = document.fonts.check(`${wgt} 20px ${fam}`);
     build();
     if (!loaded) fontReady(fam.split(',')[0], wgt).then(() => { if (alive() && cur === it) build(); }, () => {});
-    if (line.isChorus && !it.el.classList.contains('pol')) {
-      const u = el('div', 'under', null);
-      it.el.appendChild(u);
-      it.under = u;
-    }
     if (said >= 0) it.lyr.light(said);
     // the magnifying glass comes over headlines, and some other clues
     lensOn = !still.matches && !!it.lensy; // only over newspaper headlines, whose body columns give it somewhere to rest
@@ -738,7 +731,7 @@ export default function sticky(root, ctx) {
       want.x = focus.x; want.y = focus.y + (focus.h || N) * 0.04;
       want.r = -(parseFloat(focus.el.style.rotate) || 0) * 0.35;
     }
-    const chorus = cur?.under ? 1 : 0;
+    const chorus = cur?.isChorus ? 1 : 0;
     want.zoom = wide ? 0.42 : burst > 0 ? (W < H ? 0.9 : 0.62) : chorus ? 1.06 : 1;
     const onTrip = trip && t < trip.until && focus && !wide && burst <= 0;
     if (onTrip) { // midway along the thread, stepped back far enough to see both ends
@@ -784,7 +777,6 @@ export default function sticky(root, ctx) {
     onWord({ index, line }) {
       said = index;
       cur?.lyr?.light(index);
-      if (cur?.under && index === line.words.length - 1) cur.under.classList.add('go');
     },
     onBeat(b) {
       const p = cur?.el.querySelector('.pin');
