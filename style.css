@@ -704,24 +704,39 @@ body.wall .meta { pointer-events: none; }
 
 /* ---------- demo notice: the camera's warning box until the first tap or key ---------- */
 .demo-sticker {
-  position: fixed; right: 18px; top: 18px; z-index: 8; max-width: 270px; padding: 12px 38px 12px 14px;
-  background: rgba(0, 0, 0, .82); color: #fff; border: 1.5px solid #fff; box-shadow: 0 0 0 1px #000, 0 16px 30px -16px rgba(0, 0, 0, .8);
-  font: 400 14px/1.4 var(--text);
+  position: fixed; right: 18px; top: 18px; z-index: 8; max-width: 280px; padding: 12px 40px 13px 14px; border-radius: 14px / 13px;
+  color: var(--ink); font: 400 14px/1.4 var(--text);
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, .08) 0 1px, rgba(0, 0, 0, .025) 1px 2px),
+    linear-gradient(180deg, #f3f5f8 0%, #d9dde3 30%, var(--ti) 70%, #b5bcc6 100%);
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .95), inset 0 -2px 0 rgba(0, 0, 0, .14), 0 0 0 1px rgba(0, 0, 0, .35), 0 16px 30px -14px rgba(0, 0, 0, .7);
   animation: sticker-in .25s steps(3) both .6s;
 }
-.demo-sticker b { display: flex; align-items: center; gap: 8px; font: 700 16px/1.2 var(--osdf); color: var(--yellow); margin-bottom: 4px; text-shadow: var(--line); }
-.demo-sticker b::before {
-  content: '!'; display: grid; place-items: center; width: 18px; height: 16px; flex: none; padding-top: 2px;
-  font: 700 12px/1 var(--osdf); color: #000; text-shadow: none; background: var(--yellow); clip-path: polygon(50% 0, 100% 100%, 0 100%);
+/* the heading sits in a little status screen, the way the camera shows a warning */
+.demo-sticker b {
+  display: flex; align-items: center; gap: 8px; width: fit-content; margin-bottom: 7px; padding: 5px 10px 5px 8px; border-radius: 3px;
+  font: 700 14px/1.2 var(--osdf); letter-spacing: .02em; color: var(--yellow); background: #07080a;
+  box-shadow: inset 0 2px 3px rgba(0, 0, 0, .8), 0 0 0 2px #2a2e35, 0 1px 0 3px rgba(255, 255, 255, .7);
 }
-.demo-sticker p { margin: 0; color: var(--osd-2); }
-.demo-sticker em { font-style: normal; font-weight: 600; color: #fff; }
-.demo-sticker .sticker-go { all: unset; cursor: pointer; font-weight: 600; color: #fff; text-decoration: underline; text-decoration-color: var(--yellow); text-decoration-thickness: 2px; text-underline-offset: 3px; }
-.demo-sticker .sticker-go:hover { color: var(--yellow); }
-.demo-sticker .sticker-go:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
-.sticker-x { position: absolute; right: 4px; top: 4px; width: 30px; height: 30px; border: 0; background: none; color: #fff; font: 700 20px/1 var(--osdf); cursor: pointer; }
-.sticker-x:hover { background: rgba(255, 255, 255, .15); }
-.sticker-x:focus-visible { outline: 2px solid var(--yellow); outline-offset: -4px; }
+.demo-sticker b::before {
+  content: '!'; display: grid; place-items: center; width: 16px; height: 14px; flex: none; padding-top: 2px;
+  font: 700 11px/1 var(--osdf); color: #000; background: var(--yellow); clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.demo-sticker p { margin: 0; color: var(--ink-2); }
+.demo-sticker em { font-style: normal; font-weight: 600; color: var(--ink); }
+.demo-sticker .sticker-go { all: unset; cursor: pointer; font-weight: 600; color: var(--blue-ink); text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+.demo-sticker .sticker-go:hover { color: #0d2f8c; }
+.demo-sticker .sticker-go:focus-visible { outline: 2px solid #2f6bff; outline-offset: 2px; }
+/* close: a small round chrome key */
+.sticker-x {
+  position: absolute; right: 9px; top: 9px; width: 24px; height: 24px; display: grid; place-items: center; border: 0; border-radius: 50%; padding: 0 0 2px;
+  color: var(--ink); font: 700 15px/1 var(--osdf); cursor: pointer;
+  background: radial-gradient(120% 90% at 50% 15%, #ffffff 0%, #e6e9ee 45%, #b9c0ca 100%);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .22), inset 0 1px 0 #fff, 0 2px 0 #9aa3ae, 0 3px 4px rgba(0, 0, 0, .25);
+}
+.sticker-x:hover { background: radial-gradient(120% 90% at 50% 15%, #ffffff 0%, #f1f3f6 50%, #c6ccd5 100%); }
+.sticker-x:active { translate: 0 2px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .25), inset 0 2px 3px rgba(0, 0, 0, .2); }
+.sticker-x:focus-visible { outline: 2px solid #2f6bff; outline-offset: 2px; }
 .demo-sticker.leaving { animation: sticker-out .2s steps(2) both; }
 @keyframes sticker-in { from { opacity: 0; } }
 @keyframes sticker-out { to { opacity: 0; } }
