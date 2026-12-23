@@ -123,9 +123,9 @@ css('sc-hifi', `
 .sc-hifi .jk { position: absolute; inset: 0; border-radius: 3px; overflow: hidden; box-sizing: border-box;
   box-shadow: inset 0 0 0 1px rgba(0,0,0,.08), 0 10px 20px rgba(0,0,0,.4), 0 40px 90px rgba(0,0,0,.55); }
 .sc-hifi .jk .t { position: absolute; left: 34px; right: 34px; top: 40px; bottom: 70px; --ghost: 0; }
-.sc-hifi .jk .t .hero { color: var(--ac); }
-.sc-hifi .jk.light .t .hero { color: color-mix(in srgb, var(--ac) 42%, #121212); } /* the accent darkened enough to read on a pale sleeve */
-.sc-hifi .jk.acc .t .hero, .sc-hifi .jk.acc-ink .t .hero { color: inherit; }
+.sc-hifi .jk .t .hero:not(:has(> .core)), .sc-hifi .jk .t .hero > .core { color: var(--ac); }
+.sc-hifi .jk.light .t .hero:not(:has(> .core)), .sc-hifi .jk.light .t .hero > .core { color: color-mix(in srgb, var(--ac) 42%, #121212); } /* the accent darkened enough to read on a pale sleeve */
+.sc-hifi .jk.acc .t .hero, .sc-hifi .jk.acc-ink .t .hero, .sc-hifi .jk.acc .t .hero > .core, .sc-hifi .jk.acc-ink .t .hero > .core { color: inherit; }
 .sc-hifi .jk .ft { position: absolute; left: 34px; right: 34px; bottom: 26px; display: flex; justify-content: space-between; align-items: end;
   font: 600 12px/1.2 ${F}; letter-spacing: .14em; text-transform: uppercase; opacity: .65; }
 .sc-hifi .jk .ft s { width: 36px; height: 36px; border-radius: 2px; background: center / cover no-repeat; text-decoration: none; }
@@ -172,6 +172,50 @@ css('sc-hifi', `
 .sc-hifi .rx.mid .dt { --ljust: center; --lalign: center; }
 /* the display glass: set into the faceplate, with depth */
 .sc-hifi .rx .scr { box-shadow: inset 0 0 0 1px rgba(0,0,0,.9), inset 0 2.4vmin 4vmin rgba(0,0,0,.65), inset 0 -1px 0 rgba(255,255,255,.06), 0 1px 0 rgba(255,255,255,.07) !important; }
+/* ---- words on a path (round the knob, round the cover, along the arm) ---- */
+.sc-hifi .ptxt { font-family: 'Space Grotesk', ${F}; font-weight: 700; letter-spacing: .04em; }
+.sc-hifi .ptxt tspan { fill: rgba(255,255,255,.42); transition: fill .18s ease; }
+.sc-hifi .ptxt tspan.on { fill: #f4f2ec; }
+.sc-hifi .ptxt tspan.now { fill: color-mix(in srgb, var(--ac) 70%, #fff); }
+
+/* ---- the volume knob, close up: brushed aluminium in a dark brushed faceplate ---- */
+.sc-hifi .s-knob { background:
+    radial-gradient(70% 70% at 50% 45%, rgba(255,255,255,.07), transparent 70%),
+    repeating-linear-gradient(0deg, rgba(255,255,255,.018) 0 1px, rgba(0,0,0,.05) 1px 3px),
+    linear-gradient(180deg, #232327, #121214); }
+.sc-hifi .kwrap { position: absolute; z-index: 2; }
+.sc-hifi .kface { position: absolute; left: 24%; top: 24%; width: 52%; height: 52%; border-radius: 50%;
+  transition: transform .28s cubic-bezier(.3,.8,.2,1);
+  background:
+    radial-gradient(circle, transparent 0 86%, rgba(0,0,0,.35) 87%, transparent 90%),
+    conic-gradient(from 20deg, #7d7f84, #e3e4e7, #8e9095, #f4f5f6, #85878c, #d7d8db, #7d7f84);
+  box-shadow: 0 0 0 .6vmin #1a1a1d, 0 0 0 .75vmin rgba(255,255,255,.08), 0 2.4vmin 4vmin rgba(0,0,0,.7), inset 0 .4vmin .6vmin rgba(255,255,255,.5), inset 0 -.6vmin 1vmin rgba(0,0,0,.35); }
+.sc-hifi .kface::before { content: ''; position: absolute; inset: 0; border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, rgba(0,0,0,.22) 0 1deg, transparent 1deg 3deg);
+  -webkit-mask: radial-gradient(circle, transparent 0 88%, #000 89%); mask: radial-gradient(circle, transparent 0 88%, #000 89%); } /* knurled rim */
+.sc-hifi .kface::after { content: ''; position: absolute; inset: 14%; border-radius: 50%;
+  background: repeating-radial-gradient(circle, rgba(255,255,255,.05) 0 1px, transparent 1px 3px), radial-gradient(circle at 40% 30%, rgba(255,255,255,.35), transparent 60%);
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.18); } /* the cap, spun-finished */
+.sc-hifi .kdot { position: absolute; z-index: 2; left: 50%; top: 6%; width: 2.4%; height: 13%; margin-left: -1.2%; border-radius: 1vmin; background: var(--ac); box-shadow: 0 0 1.2vmin var(--ac); }
+.sc-hifi svg.kring { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.sc-hifi svg.kring .tk { stroke: rgba(255,255,255,.28); stroke-width: .6; }
+.sc-hifi svg.kring .tk.big { stroke: rgba(255,255,255,.55); stroke-width: .9; }
+
+/* ---- the cover with its line round the edge ---- */
+.sc-hifi .s-edge { background: #0b0b0d; }
+.sc-hifi .ebg { position: absolute; inset: -6%; background: var(--ac) center / cover no-repeat; filter: blur(40px) saturate(1.1) brightness(.45); transform: scale(1.1); }
+.sc-hifi .ewrap { position: absolute; z-index: 2; }
+.sc-hifi .ecover { position: absolute; inset: 11%; background: var(--ac) center / cover no-repeat; border-radius: .6%;
+  box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 3vmin 6vmin rgba(0,0,0,.6), 0 1vmin 2vmin rgba(0,0,0,.4); }
+.sc-hifi svg.eline { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.sc-hifi svg.eline .ptxt { letter-spacing: .08em; text-transform: uppercase; font-weight: 700; }
+
+/* ---- the tonearm, close up ---- */
+.sc-hifi .s-arm { background: #141416; }
+.sc-hifi svg.abig { position: absolute; inset: 0; width: 100%; height: 100%; transform-origin: 60% 45%; }
+.sc-hifi .ptxt.arm { font-family: 'Instrument Serif', serif; font-weight: 400; font-style: italic; letter-spacing: .01em; }
+.sc-hifi .ptxt.arm tspan { fill: rgba(255,255,255,.46); }
+.sc-hifi .ptxt.arm tspan.on { fill: #f6f3ec; }
 @media (prefers-reduced-motion: reduce) { .sc-hifi .s-art .im { transform: none !important; } }
 `);
 
@@ -203,7 +247,7 @@ export default function turntable(root, ctx) {
   [['0', '#6e7075'], ['.35', '#f4f5f6'], ['.55', '#b4b6ba'], ['1', '#55575b']].forEach(([o, c]) => svg('stop', { offset: o, 'stop-color': c }, chrome));
   const knurl = svg('radialGradient', { id: 'hf-base', cx: '.4', cy: '.35', r: '.7' }, defs);
   [['0', '#5a5b60'], ['.7', '#222326'], ['1', '#141416']].forEach(([o, c]) => svg('stop', { offset: o, 'stop-color': c }, knurl));
-  const tube = 'M150 70 L150 280 L118 330';
+  const tube = 'M150 70 C 150 170 166 236 144 292 S 124 322 118 330';
   svg('path', { d: tube, fill: 'none', stroke: 'rgba(0,0,0,.45)', 'stroke-width': 9, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', transform: 'translate(7 9)', style: 'filter: blur(3px)' }, swing);
   svg('circle', { cx: 150, cy: 70, r: 30, fill: 'url(#hf-base)', stroke: '#45464a', 'stroke-width': 1.5 }, arm);
   svg('circle', { cx: 150, cy: 70, r: 30, fill: 'none', stroke: 'rgba(255,255,255,.12)', 'stroke-width': 1, 'stroke-dasharray': '1.5 2.5' }, arm);
@@ -223,8 +267,8 @@ export default function turntable(root, ctx) {
   const RO = 47, RI = 34;
   // the arcs run from 10 to 2 o'clock (±SPAN° from the top): beyond that the letters lean on their side
   const SPAN = 68, arcD = (r) => { const a = (SPAN * Math.PI) / 180, x = r * Math.sin(a), y = -r * Math.cos(a); return `M ${(-x).toFixed(2)} ${y.toFixed(2)} A ${r} ${r} 0 0 1 ${x.toFixed(2)} ${y.toFixed(2)}`; };
-  svg('path', { id: 'hf-arc-o', d: arcD(RO), fill: 'none' }, ring);
-  svg('path', { id: 'hf-arc-i', d: arcD(RI), fill: 'none' }, ring);
+  const pathO = svg('path', { id: 'hf-arc-o', d: arcD(RO), fill: 'none' }, ring);
+  const pathI = svg('path', { id: 'hf-arc-i', d: arcD(RI), fill: 'none' }, ring);
   const mkArc = (id) => {
     const t = svg('text', { 'text-anchor': 'middle', class: 'kk-say' }, ring);
     const p = document.createElementNS(NS, 'textPath');
@@ -393,8 +437,129 @@ export default function turntable(root, ctx) {
   const artSq = el('div', 'sq', sArt);
   const artT = el('div', 't', sArt);
 
-  const SETS = { ring: sRing, vfd: sVfd, sleeve: sSleeve, phone: sPhone, art: sArt };
-  const HERO = { ring: platter, vfd: rx, sleeve, phone: phoneEl, art: artIm };
+  // ---- three close-ups where the line runs round or along the gear itself ----
+  // words set on a path: lit as they're sung, and shrunk until the whole line fits its path (never a dropped word)
+  let pathSpans = [];
+  function pathSet(t, words, from, path, max) {
+    const tp = t.firstChild;
+    tp.textContent = '';
+    words.forEach((w, k) => { const sp = document.createElementNS(NS, 'tspan'); sp.textContent = w + (k < words.length - 1 ? ' ' : ''); sp.dataset.i = from + k; tp.appendChild(sp); pathSpans.push(sp); });
+    const L = path.getTotalLength();
+    let size = max;
+    t.setAttribute('font-size', size);
+    for (let k = 0; k < 10; k++) {
+      let w = 0; try { w = t.getComputedTextLength(); } catch {}
+      if (!w || w <= L * 0.94) break;
+      size *= Math.max(0.6, (L * 0.92) / w); t.setAttribute('font-size', size.toFixed(2));
+    }
+    return size;
+  }
+  const mkPath = (parent, id, d) => svg('path', { id, d, fill: 'none' }, parent);
+  const mkText = (parent, id, cls = 'ptxt') => { const t = svg('text', { class: cls, 'text-anchor': 'middle' }, parent); const tp = document.createElementNS(NS, 'textPath'); tp.setAttribute('href', '#' + id); tp.setAttribute('startOffset', '50%'); t.appendChild(tp); return t; };
+  const pathWord = (i) => { for (const t of pathSpans) { const k = +t.dataset.i; t.setAttribute('class', k < i ? 'on' : k === i ? 'now' : ''); } };
+  const pathAll = () => pathSpans.forEach((t) => t.setAttribute('class', 'on'));
+
+  // the volume knob, filling the screen: the line printed round it, over the top and under the bottom
+  const sKnob = mkSet('knob');
+  const kWrap = el('div', 'kwrap', sKnob);
+  const kFace = el('div', 'kface', kWrap);
+  el('i', 'kdot', kFace);
+  const kSvg = svg('svg', { class: 'kring', viewBox: '-100 -100 200 200' }, kWrap);
+  for (let k = 0; k <= 30; k++) { const a = (-135 + k * 9) * Math.PI / 180, r0 = k % 5 ? 64 : 61; svg('line', { x1: (Math.sin(a) * r0).toFixed(2), y1: (-Math.cos(a) * r0).toFixed(2), x2: (Math.sin(a) * 67).toFixed(2), y2: (-Math.cos(a) * 67).toFixed(2), class: k % 5 ? 'tk' : 'tk big' }, kSvg); }
+  const kA = 74 * Math.PI / 180;
+  const kTopP = mkPath(kSvg, 'hf-k-top', `M ${(-79 * Math.sin(kA)).toFixed(2)} ${(-79 * Math.cos(kA)).toFixed(2)} A 79 79 0 0 1 ${(79 * Math.sin(kA)).toFixed(2)} ${(-79 * Math.cos(kA)).toFixed(2)}`);
+  // the bottom arc runs left to right the short way round, so its letters stand upright
+  const kBotP = mkPath(kSvg, 'hf-k-bot', `M ${(-88 * Math.sin(kA)).toFixed(2)} ${(88 * Math.cos(kA)).toFixed(2)} A 88 88 0 0 0 ${(88 * Math.sin(kA)).toFixed(2)} ${(88 * Math.cos(kA)).toFixed(2)}`);
+  const kTop = mkText(kSvg, 'hf-k-top'), kBot = mkText(kSvg, 'hf-k-bot');
+  function setKnob(l) {
+    pathSpans = [];
+    const w = l.words, two = w.length > 4, h = two ? Math.ceil(w.length * 0.55) : w.length;
+    const a = pathSet(kTop, w.slice(0, h), 0, kTopP, 15);
+    if (two) { const b = pathSet(kBot, w.slice(h), h, kBotP, 15); const m = Math.min(a, b); kTop.setAttribute('font-size', m.toFixed(2)); kBot.setAttribute('font-size', m.toFixed(2)); }
+    else kBot.firstChild.textContent = '';
+    if (!l.wordTimes?.length) pathAll();
+  }
+
+  // the cover, with the line running round its edge: along the top and on down the right side, gliding as it's sung
+  const sEdge = mkSet('edge');
+  const eBg = el('div', 'ebg', sEdge);
+  const eWrap = el('div', 'ewrap', sEdge);
+  const eCover = el('div', 'ecover', eWrap);
+  const eSvg = svg('svg', { class: 'eline', viewBox: '0 0 100 100' }, eWrap);
+  const ePath = mkPath(eSvg, 'hf-edge', 'M 9 4.6 H 91 A 4.4 4.4 0 0 1 95.4 9 V 91 A 4.4 4.4 0 0 1 91 95.4 H 9 A 4.4 4.4 0 0 1 4.6 91 V 9 A 4.4 4.4 0 0 1 9 4.6');
+  const eText = mkText(eSvg, 'hf-edge');
+  eText.setAttribute('text-anchor', 'start');
+  let eGlide = null;
+  function setEdge(l) {
+    pathSpans = [];
+    // the line has the top and the right-hand side (about half the way round): past that it would be upside down
+    const half = ePath.getTotalLength() * 0.47;
+    eText.firstChild.setAttribute('startOffset', '0');
+    pathSet(eText, l.words, 0, { getTotalLength: () => half }, 7.5);
+    let tl = 0; try { tl = eText.getComputedTextLength(); } catch {}
+    const room = Math.max(0, half - tl);
+    eGlide?.cancel();
+    // glide on round the corner while the line plays, as if the words were being drawn round the sleeve
+    if (!reduce.matches) {
+      const t1 = performance.now(), dur = Math.max(1800, (l.duration || 3000) + 600), from = 0.02 * half, to = from + room * 0.9;
+      const tick = () => { if (dead || where !== 'edge') return; const k = Math.min(1, (performance.now() - t1) / dur); eText.firstChild.setAttribute('startOffset', (from + (to - from) * (1 - (1 - k) ** 2)).toFixed(2)); if (k < 1) eGlide = { id: requestAnimationFrame(tick), cancel() { cancelAnimationFrame(this.id); } }; };
+      tick();
+    } else eText.firstChild.setAttribute('startOffset', (room / 2).toFixed(2));
+    if (!l.wordTimes?.length) pathAll();
+  }
+
+  // the tonearm, close up, resting on the record: the line runs along it, following its curve
+  const sArm = mkSet('arm');
+  const aSvg = svg('svg', { class: 'abig', viewBox: '0 0 1600 1000', preserveAspectRatio: 'xMidYMid slice' }, sArm);
+  const ad = svg('defs', {}, aSvg);
+  const grad = (id, stops, at = {}) => { const g = svg(at.r ? 'radialGradient' : 'linearGradient', { id, ...at }, ad); stops.forEach(([o, c]) => svg('stop', { offset: o, 'stop-color': c }, g)); return g; };
+  grad('hfa-rec', [['0', '#1a1a1d'], ['.55', '#0e0e10'], ['1', '#050506']], { r: 1, cx: '.18', cy: '1.05', r: '1.1' });
+  grad('hfa-steel', [['0', '#4a4c51'], ['.28', '#e9eaec'], ['.42', '#ffffff'], ['.6', '#9c9ea3'], ['1', '#3b3d41']], { x1: 0, y1: 0, x2: 0, y2: 1 });
+  grad('hfa-base', [['0', '#6b6d72'], ['.6', '#27282b'], ['1', '#121214']], { r: 1, cx: '.38', cy: '.32', r: '.75' });
+  grad('hfa-cw', [['0', '#2a2b2e'], ['.3', '#8f9196'], ['.5', '#d9dadd'], ['.7', '#7a7c80'], ['1', '#202123']], { x1: 0, y1: 0, x2: 1, y2: 0 });
+  const blur = svg('filter', { id: 'hfa-soft', x: '-20%', y: '-20%', width: '140%', height: '140%' }, ad); svg('feGaussianBlur', { stdDeviation: 14 }, blur);
+  // the plinth and the record under the needle, with its grooves catching a sweep of light
+  svg('rect', { x: 0, y: 0, width: 1600, height: 1000, fill: '#141416' }, aSvg);
+  svg('circle', { cx: 380, cy: 1250, r: 1120, fill: 'url(#hfa-rec)' }, aSvg);
+  for (let k = 0; k < 46; k++) svg('circle', { cx: 380, cy: 1250, r: 1110 - k * 9.5, fill: 'none', stroke: k % 7 ? 'rgba(255,255,255,.025)' : 'rgba(255,255,255,.055)', 'stroke-width': 1.2 }, aSvg);
+  svg('path', { d: 'M 380 1250 L 1300 260 A 1120 1120 0 0 1 1470 520 Z', fill: 'rgba(255,255,255,.045)', filter: 'url(#hfa-soft)' }, aSvg);
+  // the arm: an S-shaped tube from the pivot down to the headshell
+  const TUBE = 'M 1330 205 C 1318 420 1210 560 1010 640 S 760 720 655 745';
+  svg('path', { d: TUBE, fill: 'none', stroke: 'rgba(0,0,0,.55)', 'stroke-width': 34, 'stroke-linecap': 'round', transform: 'translate(26 34)', filter: 'url(#hfa-soft)' }, aSvg);
+  // the counterweight behind the pivot, knurled
+  const cw = svg('g', { transform: 'rotate(-8 1345 120)' }, aSvg);
+  svg('rect', { x: 1300, y: 40, width: 92, height: 120, rx: 12, fill: 'url(#hfa-cw)' }, cw);
+  for (let k = 0; k < 14; k++) svg('line', { x1: 1300, x2: 1392, y1: 52 + k * 7.5, y2: 52 + k * 7.5, stroke: 'rgba(0,0,0,.28)', 'stroke-width': 1.4 }, cw);
+  svg('rect', { x: 1300, y: 40, width: 92, height: 120, rx: 12, fill: 'none', stroke: 'rgba(0,0,0,.5)', 'stroke-width': 2 }, cw);
+  // the pivot: a gimbal on a round base
+  svg('circle', { cx: 1330, cy: 205, r: 78, fill: 'url(#hfa-base)', stroke: '#3c3d41', 'stroke-width': 2 }, aSvg);
+  svg('circle', { cx: 1330, cy: 205, r: 78, fill: 'none', stroke: 'rgba(255,255,255,.1)', 'stroke-width': 1.5, 'stroke-dasharray': '2 4' }, aSvg);
+  svg('circle', { cx: 1330, cy: 205, r: 40, fill: 'url(#hfa-cw)', stroke: '#2b2c2f', 'stroke-width': 2 }, aSvg);
+  // the tube itself: dark core, polished body, a line of light down its length
+  svg('path', { d: TUBE, fill: 'none', stroke: '#2b2c30', 'stroke-width': 26, 'stroke-linecap': 'round' }, aSvg);
+  svg('path', { d: TUBE, fill: 'none', stroke: '#b9bbbf', 'stroke-width': 20, 'stroke-linecap': 'round' }, aSvg);
+  svg('path', { d: TUBE, fill: 'none', stroke: '#eef0f2', 'stroke-width': 7, 'stroke-linecap': 'round', transform: 'translate(-3 -4)' }, aSvg);
+  svg('path', { d: TUBE, fill: 'none', stroke: 'rgba(0,0,0,.35)', 'stroke-width': 3, 'stroke-linecap': 'round', transform: 'translate(5 7)' }, aSvg);
+  svg('circle', { cx: 1330, cy: 205, r: 15, fill: '#d8d9dc', stroke: '#45464a', 'stroke-width': 2 }, aSvg);
+  // the headshell and cartridge, set down in the groove
+  const hs = svg('g', { transform: 'translate(655 745) rotate(18)' }, aSvg);
+  svg('rect', { x: -120, y: -38, width: 150, height: 76, rx: 10, fill: '#1c1d20', stroke: '#6d6f73', 'stroke-width': 2.5 }, hs);
+  svg('rect', { x: -104, y: -26, width: 96, height: 52, rx: 6, fill: '#0b0b0c' }, hs);
+  svg('rect', { x: -98, y: 20, width: 84, height: 10, rx: 3, fill: '#c9a24a' }, hs);
+  svg('path', { d: 'M -118 -30 L -170 -58', stroke: '#c9cbcf', 'stroke-width': 7, 'stroke-linecap': 'round' }, hs);
+  svg('circle', { cx: -40, cy: 44, r: 3, fill: '#e9eaec' }, hs);
+  // the line rides just above the tube, along its curve
+  const aTextP = mkPath(aSvg, 'hf-arm-t', 'M 640 690 C 760 662 900 620 990 588 S 1240 460 1262 250');
+  const aText = mkText(aSvg, 'hf-arm-t', 'ptxt arm');
+  function setArm(l) {
+    pathSpans = [];
+    pathSet(aText, l.words, 0, aTextP, 76);
+    if (!l.wordTimes?.length) pathAll();
+    if (!reduce.matches) aSvg.animate([{ transform: 'scale(1.06) translate(1%, -1%)' }, { transform: 'scale(1) translate(0, 0)' }], { duration: Math.max(2400, (l.duration || 3000) + 800), easing: 'cubic-bezier(.3,.1,.2,1)', fill: 'forwards' });
+  }
+
+  const SETS = { ring: sRing, vfd: sVfd, sleeve: sSleeve, phone: sPhone, art: sArt, knob: sKnob, edge: sEdge, arm: sArm };
+  const HERO = { ring: platter, vfd: rx, sleeve, phone: phoneEl, art: artIm, knob: kFace, edge: eCover, arm: aSvg };
 
   // ---- state ----
   let line = null, where = null, lastWhere = null, stayed = 0, playing = false, paused = false;
@@ -418,6 +583,7 @@ export default function turntable(root, ctx) {
     label.style.backgroundImage = url ? `url("${url}")` : '';
     artIm.style.backgroundImage = url ? `url("${url}")` : '';
     artSq.style.backgroundImage = artIm.style.backgroundImage;
+    eCover.style.backgroundImage = eBg.style.backgroundImage = artIm.style.backgroundImage;
     if (!url) { ambs.forEach((a) => a.classList.remove('on')); return; }
     const im = new Image();
     im.onload = () => {
@@ -455,6 +621,12 @@ export default function turntable(root, ctx) {
       const sP = Math.min((VH * 0.97) / 600, (VW * 0.98) / 300);
       place(phHold, sP, (VW - 300 * sP) / 2, (VH - 600 * sP) / 2);
     }
+    // the knob close-up and the cover with its edge line: squares as big as the screen's short side allows
+    // (kept clear of the control strip along the bottom: the lower arc of words sits low)
+    const kS = Math.min(VW * (tall ? 0.98 : 1), VH * 0.84);
+    Object.assign(kWrap.style, { width: kS + 'px', height: kS + 'px', left: (VW - kS) / 2 + 'px', top: (VH * 0.94 - kS) / 2 + 'px' });
+    const eS = Math.min(VW * 0.92, VH * (tall ? 0.6 : 0.88));
+    Object.assign(eWrap.style, { width: eS + 'px', height: eS + 'px', left: (VW - eS) / 2 + 'px', top: (VH - eS) / 2 + 'px' });
   }
 
   // ---- the cut: things turn into each other ----
@@ -465,11 +637,13 @@ export default function turntable(root, ctx) {
   // while the old piece zooms on through that shape and fades. Pairs with no shared shape crossfade.
   const sleeveCover = () => jacket.querySelector('.ft s');
   const ANCH = {
-    ring: { vfd: () => platter, art: () => label, sleeve: () => label },
-    vfd: { ring: () => knob, sleeve: () => scr, phone: () => scr, art: () => scr },
+    ring: { vfd: () => platter, art: () => label, sleeve: () => label, knob: () => platter, edge: () => label },
+    vfd: { ring: () => knob, sleeve: () => scr, phone: () => scr, art: () => scr, knob: () => knob },
+    knob: { vfd: () => kFace, ring: () => kFace, edge: () => kFace },
+    edge: { art: () => eCover, ring: () => eCover, sleeve: () => eCover, knob: () => eCover, phone: () => eCover },
     sleeve: { ring: sleeveCover, vfd: () => sleeve, phone: () => sleeve, art: sleeveCover },
     phone: { vfd: () => phoneEl, sleeve: () => phoneEl, art: () => phoneEl },
-    art: { ring: () => artIm, vfd: () => artIm, sleeve: () => artIm, phone: () => artIm },
+    art: { ring: () => artIm, vfd: () => artIm, sleeve: () => artIm, phone: () => artIm, edge: () => artSq },
   };
   const MORPH = 760, EASE = 'cubic-bezier(.65,0,.2,1)';
   function morph(from, to, inc, out) {
@@ -534,6 +708,16 @@ export default function turntable(root, ctx) {
       out.animate([{ transform: 'translateX(0)', filter: 'brightness(1)' }, { transform: `translateX(${-22 * d}%)`, filter: 'brightness(.35)' }], { duration: T, easing: e });
       inc.animate([{ transform: `translateX(${100 * d}%)`, boxShadow: '0 0 0 rgba(0,0,0,0)' }, { transform: 'translateX(0)', boxShadow: `${-30 * d}px 0 60px rgba(0,0,0,.6)` }], { duration: T, easing: e });
       return T; },
+    // focus pull: the old shot goes soft and the new one sharpens out of it, like a lens racking between two things
+    (inc, out) => { const T = 820, e = 'cubic-bezier(.45,0,.2,1)';
+      out.animate([{ filter: 'blur(0px) brightness(1)', transform: 'scale(1)', opacity: 1 }, { filter: 'blur(18px) brightness(.7)', transform: 'scale(1.04)', opacity: 0 }], { duration: T, easing: e });
+      inc.animate([{ filter: 'blur(22px)', transform: 'scale(.97)', opacity: 0 }, { filter: 'blur(8px)', opacity: 1, offset: 0.45 }, { filter: 'blur(0px)', transform: 'scale(1)', opacity: 1 }], { duration: T, easing: e });
+      return T; },
+    // dolly across: the camera slides sideways past the old shot and settles on the new one, with depth between them
+    (inc, out) => { const d = Math.random() < 0.5 ? 1 : -1, T = 900, e = 'cubic-bezier(.6,0,.2,1)';
+      out.animate([{ transform: 'translateX(0) scale(1)', opacity: 1 }, { transform: `translateX(${-34 * d}%) scale(.9)`, opacity: 0 }], { duration: T, easing: e });
+      inc.animate([{ transform: `translateX(${40 * d}%) scale(1.12)`, opacity: 0 }, { opacity: 1, offset: 0.35 }, { transform: 'translateX(0) scale(1)', opacity: 1 }], { duration: T, easing: e });
+      return T; },
   ];
   function swap(inc, out) {
     let k = Math.floor(Math.random() * SWAPS.length);
@@ -567,6 +751,9 @@ export default function turntable(root, ctx) {
     else if (w === 'vfd') idleVfd();
     else if (w === 'sleeve') jacket.querySelector('.t')?.replaceChildren();
     else if (w === 'art') artT.replaceChildren();
+    else if (w === 'knob') { kTop.firstChild.textContent = ''; kBot.firstChild.textContent = ''; }
+    else if (w === 'edge') { eGlide?.cancel(); eText.firstChild.textContent = ''; }
+    else if (w === 'arm') aText.firstChild.textContent = '';
   }
 
   // ---- ring ----
@@ -590,7 +777,21 @@ export default function turntable(root, ctx) {
       t.dataset.i = from + k;
       arc.p.appendChild(t); ringSpans.push(t);
     });
+    trimArc(arc);
   }
+  // text that runs past the end of its curve is silently dropped by the browser (a missing last word):
+  // measure what was really set, in the real font, and shrink until it fits; again once the font arrives
+  function trimArc(arc) {
+    const path = arc === arcO ? pathO : pathI, L = path.getTotalLength?.() || 0;
+    if (!L || !arc.p.textContent) return;
+    for (let k = 0; k < 8; k++) {
+      let w = 0; try { w = arc.t.getComputedTextLength(); } catch {}
+      if (!w || w <= L * 0.95) break;
+      arc.t.setAttribute('font-size', (parseFloat(arc.t.getAttribute('font-size')) * Math.max(0.6, (L * 0.93) / w)).toFixed(2));
+    }
+  }
+  const onFonts = () => { if (!dead) { trimArc(arcO); trimArc(arcI); } };
+  document.fonts?.addEventListener?.('loadingdone', onFonts);
   function setRing(l) {
     ringSpans = [];
     pickRingFont(l);
@@ -677,14 +878,18 @@ export default function turntable(root, ctx) {
   function choose(l) {
     const n = l.words.length;
     // a piece holds its run of lines; a new section, or a line it can't fit, cuts early
-    const holds = (w) => w === 'ring' ? ringFits(l.text) : w === 'vfd' ? n <= 9 : w === 'art' ? !!cover && stayed < 1 : true;
+    const fitsNew = (w) => w === 'knob' ? n <= 10 : w === 'edge' ? !!cover && n <= 12 : w === 'arm' ? n <= 9 && l.text.length <= 52 : true;
+    const holds = (w) => w === 'ring' ? ringFits(l.text) : w === 'vfd' ? n <= 9 : w === 'art' ? !!cover && stayed < 1 : w === 'sleeve' ? stayed < 1 : fitsNew(w);
     if (lastWhere && !l.reprise && !(l.text === prevText && stayed >= 1) && stayed + 1 < runLen && !!l.isChorus === !!prevChorus && holds(lastWhere)) return lastWhere; // a held line's second shot always cuts
     let opts;
-    if (l.isChorus) opts = ['art', 'ring', 'vfd'];
-    else if (n <= 5) opts = ['vfd', 'sleeve'];
-    else if (TALK.test(l.text)) opts = ['phone', 'phone', 'sleeve'];
-    else opts = ['phone', 'sleeve', 'vfd', 'ring'];
-    const ok = (w) => w !== lastWhere && (w !== 'ring' || ringFits(l.text)) && (w !== 'art' || cover);
+    // the phone is the richest piece (texts, notifications, the home screen, a map walk): it gets the most lines;
+    // the sleeve is a plain card, so it comes round rarely
+    if (l.isChorus) opts = ['art', 'ring', 'knob', 'edge', 'vfd'];
+    else if (n <= 5) opts = ['knob', 'phone', 'vfd', 'arm'];
+    else if (TALK.test(l.text)) opts = ['phone', 'phone', 'phone', 'edge'];
+    else opts = ['phone', 'phone', 'arm', 'edge', 'vfd', 'ring', 'sleeve'];
+    const ok = (w) => w !== lastWhere && (w !== 'ring' || ringFits(l.text)) && (w !== 'art' || cover) && fitsNew(w)
+      && (w !== 'sleeve' || performance.now() - used.sleeve > 40000);
     opts = opts.filter(ok);
     if (!opts.length) opts = Object.keys(SETS).filter(ok);
     // the one away longest wins a tie, so every piece gets its turn
@@ -703,6 +908,9 @@ export default function turntable(root, ctx) {
     if (w === lastWhere) stayed++;
     else { stayed = 0; runI = (runI + 1) % RUNS.length; runLen = RUNS[runI]; }
     if (w === 'ring') setRing(l);
+    else if (w === 'knob') setKnob(l);
+    else if (w === 'edge') setEdge(l);
+    else if (w === 'arm') setArm(l);
     else if (w === 'vfd') setVfd(l);
     else if (w === 'sleeve') setSleeve(l);
     else if (w === 'art') setArt(l);
@@ -738,6 +946,7 @@ export default function turntable(root, ctx) {
     onWord(wd) {
       const { index } = wd;
       if (where === 'ring' && ringSpans.length) ringWord(index);
+      else if ((where === 'knob' || where === 'edge' || where === 'arm') && pathSpans.length) pathWord(index);
       else if (where === 'phone' && !mapOn) C('onWord', wd);
       else lyrNow?.light(index);
     },
@@ -748,12 +957,10 @@ export default function turntable(root, ctx) {
       const k = (beatN % 32) / 16;
       knobDeg = -120 + (k <= 1 ? k : 2 - k) * 240;
       if (where === 'vfd') knob.style.transform = `rotate(${knobDeg.toFixed(0)}deg)`;
+      if (where === 'knob') kFace.style.transform = `rotate(${knobDeg.toFixed(0)}deg)`;
       kick = 1;
       if (reduce.matches) return;
-      const down = b.index % 4 === 0;
       if (where === 'vfd') dt.animate([{ filter: 'brightness(1.35)' }, { filter: 'brightness(1)' }], { duration: 240, easing: 'ease-out' });
-      if (down && where === 'art') artSq.animate([{ scale: '1.012' }, { scale: '1' }], { duration: 300, easing: 'cubic-bezier(.2,.8,.2,1)', composite: 'add' });
-      if (down && where === 'sleeve') sleeve.animate([{ translate: '0 -0.6%' }, { translate: '0 0' }], { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)' });
     },
     onPause(p) { paused = p; playing = !p; root.classList.toggle('playing', playing); C('onPause', p); },
     onReset() { line = null; C('onReset'); idleRing(); cut('ring'); where = 'ring'; lastWhere = null; },
@@ -777,6 +984,6 @@ export default function turntable(root, ctx) {
         }
       }
     },
-    destroy() { dead = true; ro.disconnect(); C('destroy'); },
+    destroy() { dead = true; ro.disconnect(); document.fonts?.removeEventListener?.('loadingdone', onFonts); C('destroy'); },
   };
 }
