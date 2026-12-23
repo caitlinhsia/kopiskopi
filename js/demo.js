@@ -15,62 +15,60 @@ export const PLAYLIST = [
   { name: 'Passionfruit', artists: 'Drake', album: 'More Life', durationMs: 299000, from: 75000 },
   { name: 'Nobody Gets Me', artists: 'SZA', album: 'SOS', durationMs: 180853 },
   // kopiskopi's own songs: words and timing written here, so they play with nothing to look up
-  { name: 'Read at 2:14', artists: 'kopiskopi', album: 'Kopi Hours', original: 'read' },
-  { name: 'Last Train Home', artists: 'kopiskopi', album: 'Kopi Hours', original: 'train' },
-  { name: 'Evening News', artists: 'kopiskopi', album: 'Kopi Hours', original: 'news' },
+  { name: 'One More Round', artists: 'kopiskopi', album: 'Kopi Hours', original: 'round' },
+  { name: 'Kopi Peng', artists: 'kopiskopi', album: 'Kopi Hours', original: 'peng' },
+  { name: 'Kopi O Kosong', artists: 'kopiskopi', album: 'Kopi Hours', original: 'kosong' },
 ];
 
 // Each original: a tempo, then its lines in order. A number is a pause of that many beats;
 // a line can end with |n to hold it n beats (the default is 4, one bar).
 const ORIGINALS = {
-  read: { bpm: 92, lines: [
+  round: { bpm: 96, lines: [
     4,
-    'I typed it out and then I let it sit', 'Thumb on the button, couldn\'t send it yet',
-    'You\'re online, then you\'re not, then you are again', 'Three little dots and then nothing again',
-    'I keep the phone face up on the bed', 'Every buzz is somebody else instead|6', 2,
-    'Read at 2:14, and still no reply', 'I watched it say delivered all night',
-    'Read at 2:14, I know that you saw', 'Say something, say anything at all|6', 4,
-    'I scrolled back up to where we used to laugh', 'Screenshots of a summer I can\'t get back',
-    'You liked a photo from a year ago', 'Was that an accident? I\'ll never know',
-    'I keep the phone face up on the bed', 'Every buzz is somebody else instead|6', 2,
-    'Read at 2:14, and still no reply', 'I watched it say delivered all night',
-    'Read at 2:14, I know that you saw', 'Say something, say anything at all|6', 2,
-    'Maybe you\'re asleep, maybe you\'re out', 'Maybe you\'re typing it all out right now',
-    'Maybe it\'s nothing, maybe it\'s me', 'Maybe I\'ll just put the phone on the sheets|6', 2,
-    'Read at 2:14, and still no reply', 'I watched it say delivered all night',
-    'Read at 2:14, I know that you saw', 'Say something, say anything at all|8', 4,
+    'Steam is rising from the cup', 'Morning light is coming up',
+    'Condensed milk and coffee black', 'Stir it slow, no turning back',
+    'Kopi, kopi, one more round', 'Best seat\'s in the corner, sit down',
+    'Uncle\'s humming, radio low', 'Nowhere else we need to go|6', 2,
+    'Toast with kaya, butter thick', 'Soft-boiled eggs, a pepper flick',
+    'Newspapers fold, the fans go round', 'Coffee shop\'s the best in town',
+    'Kopi, kopi, one more round', 'Best seat\'s in the corner, sit down',
+    'Kopi, kopi, don\'t you go', 'Stay a little, take it slow|6', 4,
+    'Kopi siew dai, kopi gao', 'Say it like you mean it now',
+    'Kopi, kopi, kopi, kopi', 'Pour it high and pour it slowly|6', 2,
+    'Kopi, kopi, one more round', 'Best seat\'s in the corner, sit down',
+    'Kopi, kopi, don\'t you go', 'Stay a little, take it slow|8', 4,
   ] },
-  train: { bpm: 84, lines: [
+  peng: { bpm: 104, lines: [
     4,
-    'Platform four, the board says ten past one', 'Rain on the tracks, the last of everyone',
-    'I count the stops, I know them all by heart', 'Same seat, same window, same old start',
-    'The doors slide shut, the city slides away', 'And all the things I didn\'t get to say|6', 2,
-    'Take the last train home, through the rain tonight', 'Every station that we pass is a different light',
-    'Take the last train home, I\'ll be fine alone', 'Wake me up when we get to the end of the line|6', 4,
-    'A stranger\'s headphones playing our old song', 'The carriage hums, the tunnel runs too long',
-    'Your stop goes by, I don\'t look up this time', 'I let it go, I let it go by',
-    'The doors slide shut, the city slides away', 'And all the things I didn\'t get to say|6', 2,
-    'Take the last train home, through the rain tonight', 'Every station that we pass is a different light',
-    'Take the last train home, I\'ll be fine alone', 'Wake me up when we get to the end of the line|6', 2,
-    'Mind the gap, mind the gap between', 'Who I was and who I\'ve been|6', 2,
-    'Take the last train home, through the rain tonight', 'Every station that we pass is a different light',
-    'Take the last train home, I\'ll be fine alone', 'Wake me up when we get to the end of the line|8', 4,
+    'Afternoon and the sun won\'t quit', 'Plastic bag with a straw in it',
+    'Kopi peng, the ice is clinking', 'You still haven\'t texted, what you thinking',
+    'Condensation running down my hand', 'Phone face up like we had a plan|6', 2,
+    'Kopi peng, kopi peng, cold and sweet', 'Saving you the stool across from me',
+    'Kopi peng, kopi peng, ice melting slow', 'Read at two and I still don\'t know|6', 4,
+    'Three little dots and then they\'re gone', 'Uncle asks if I want another one',
+    'Kopi peng, I\'ll take it to go', 'If you\'re not coming, just let me know',
+    'Condensation running down my hand', 'Phone face up like we had a plan|6', 2,
+    'Kopi peng, kopi peng, cold and sweet', 'Saving you the stool across from me',
+    'Kopi peng, kopi peng, ice melting slow', 'Read at two and I still don\'t know|6', 2,
+    'Kopi, kopi, kopi, kopi', 'Kopi, kopi, come and find me|6', 2,
+    'Kopi peng, kopi peng, cold and sweet', 'Saving you the stool across from me',
+    'Kopi peng, kopi peng, ice melting slow', 'Read at two and I still don\'t know|8', 4,
   ] },
-  news: { bpm: 100, lines: [
+  kosong: { bpm: 84, lines: [
     4,
-    'Breaking news, the weatherman was wrong', 'Clear skies, he said, it\'s been raining all along',
-    'Turn the volume down, the kettle\'s on', 'The headline scrolls, and you\'re already gone',
-    'Live at six, the traffic and the scores', 'Nobody\'s reporting you walked out the door|6', 2,
-    'And it\'s all over the evening news', 'Sports and the weather and the stocks too',
-    'Everybody\'s talking, but not about you', 'There\'s nothing about us on the evening news|6', 4,
-    'Channel nine is showing reruns of the rain', 'I fall asleep with the lights on again',
-    'The anchor smiles like she knows how I feel', 'Tomorrow\'s forecast says it\'s no big deal',
-    'Live at six, the traffic and the scores', 'Nobody\'s reporting you walked out the door|6', 2,
-    'And it\'s all over the evening news', 'Sports and the weather and the stocks too',
-    'Everybody\'s talking, but not about you', 'There\'s nothing about us on the evening news|6', 2,
-    'This just in, this just in', 'I miss you more than I did|6', 2,
-    'And it\'s all over the evening news', 'Sports and the weather and the stocks too',
-    'Everybody\'s talking, but not about you', 'There\'s nothing about us on the evening news|8', 4,
+    'Last train\'s gone, the shutters coming down', 'One kopitiam still open in this town',
+    'Kopi O kosong, no sugar, no milk', 'Bitter like the things we never fixed',
+    'The TV in the corner plays the news', 'Rain on the zinc roof, and I think of you|6', 2,
+    'Kopi O kosong, black as the night', 'No sugar for me, I\'ll be alright',
+    'Kopi O kosong, one more cup', 'Stay till the morning, till the sun comes up|6', 4,
+    'Uncle wipes the table, stacks the chairs', 'The fan keeps turning like nobody cares',
+    'A taxi light goes by, it isn\'t you', 'The headline scrolls, there\'s nothing new',
+    'The TV in the corner plays the news', 'Rain on the zinc roof, and I think of you|6', 2,
+    'Kopi O kosong, black as the night', 'No sugar for me, I\'ll be alright',
+    'Kopi O kosong, one more cup', 'Stay till the morning, till the sun comes up|6', 2,
+    'Kopi, kopi, kopi O', 'Kopi, kopi, let it go|6', 2,
+    'Kopi O kosong, black as the night', 'No sugar for me, I\'ll be alright',
+    'Kopi O kosong, one more cup', 'Stay till the morning, till the sun comes up|8', 4,
   ] },
 };
 
@@ -100,45 +98,52 @@ async function originalCover(song) {
   let seed = [...song.original].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7);
   const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
   const glow = (x, y, r, col) => { const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, col); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, S, S); };
-  if (song.original === 'read') {
-    // a dark bedroom, lit only by a phone face up on the sheets
-    g.fillStyle = '#120d16'; g.fillRect(0, 0, S, S);
-    glow(360, 270, 330, 'rgba(120,150,255,.38)');
-    for (let k = 0; k < 9; k++) { g.strokeStyle = `rgba(160,170,220,${0.05 + rnd() * 0.05})`; g.lineWidth = 30 + rnd() * 40; g.beginPath(); g.moveTo(-50, 120 + k * 70 + rnd() * 30); g.bezierCurveTo(200, 80 + k * 70, 400, 200 + k * 60, 700, 140 + k * 70); g.stroke(); }
-    g.save(); g.translate(370, 260); g.rotate(-0.22); g.scale(0.9, 0.9);
-    g.fillStyle = '#0b0c10'; g.beginPath(); g.roundRect(-78, -150, 156, 300, 22); g.fill();
-    const sc = g.createLinearGradient(0, -140, 0, 140); sc.addColorStop(0, '#dfe7ff'); sc.addColorStop(1, '#a9b8f0');
-    g.fillStyle = sc; g.beginPath(); g.roundRect(-70, -142, 140, 284, 16); g.fill();
-    g.fillStyle = '#2f7cf6'; g.beginPath(); g.roundRect(-8, -40, 66, 26, 13); g.fill();
-    g.fillStyle = '#c9d2ee'; g.beginPath(); g.roundRect(-58, -2, 80, 26, 13); g.fill();
-    g.fillStyle = 'rgba(40,50,80,.7)'; g.font = '600 11px "Barlow Semi Condensed", sans-serif'; g.textAlign = 'right'; g.fillText('Read 2:14 AM', 58, 40);
-    g.restore();
-  } else if (song.original === 'train') {
-    // a carriage window at night: rain on the glass, the city streaking past
-    const sky = g.createLinearGradient(0, 0, 0, S); sky.addColorStop(0, '#0a1222'); sky.addColorStop(1, '#03060c'); g.fillStyle = sky; g.fillRect(0, 0, S, S);
-    // the city outside, smeared by speed and soft through wet glass
-    g.filter = 'blur(6px)';
-    for (let k = 0; k < 55; k++) { const y = 150 + rnd() * 320, hue = [40, 28, 205, 345][k % 4], w = 80 + rnd() * 300, h = 3 + rnd() * 8, x = rnd() * S - 120;
-      const gr = g.createLinearGradient(x, 0, x + w, 0); const col = `hsla(${hue},85%,${62 + rnd() * 18}%,`; const a = 0.25 + rnd() * 0.45;
-      gr.addColorStop(0, col + '0)'); gr.addColorStop(0.3, col + a + ')'); gr.addColorStop(1, col + '0)'); g.fillStyle = gr; g.fillRect(x, y, w, h); }
-    g.filter = 'blur(28px)';
-    for (let k = 0; k < 6; k++) { g.fillStyle = `hsla(${[40, 205, 345][k % 3]},80%,60%,.16)`; g.beginPath(); g.ellipse(rnd() * S, 220 + rnd() * 200, 90, 40, 0, 0, 7); g.fill(); }
-    g.filter = 'none';
-    glow(420, 300, 260, 'rgba(255,170,90,.14)');
-    for (let k = 0; k < 260; k++) { const x = rnd() * S, y = rnd() * S, r = 1 + rnd() * 3.5; g.fillStyle = `rgba(200,220,255,${0.1 + rnd() * 0.3})`; g.beginPath(); g.ellipse(x, y, r * 0.8, r, 0, 0, 7); g.fill(); if (rnd() < 0.12) { g.fillStyle = 'rgba(200,220,255,.12)'; g.fillRect(x - 0.6, y, 1.2, 20 + rnd() * 60); } }
-    g.strokeStyle = '#1a1f29'; g.lineWidth = 34; g.strokeRect(-10, -10, S + 20, S + 20);
+  const cup = (x, y, r, fill) => {
+    // a kopitiam cup from above: saucer, thick white rim, the coffee inside
+    g.fillStyle = 'rgba(0,0,0,.35)'; g.filter = 'blur(14px)'; g.beginPath(); g.ellipse(x + 18, y + 22, r * 1.55, r * 1.5, 0, 0, 7); g.fill(); g.filter = 'none';
+    const sau = g.createRadialGradient(x - r * 0.4, y - r * 0.5, r * 0.2, x, y, r * 1.5); sau.addColorStop(0, '#fbfaf6'); sau.addColorStop(1, '#cfcac0');
+    g.fillStyle = sau; g.beginPath(); g.arc(x, y, r * 1.5, 0, 7); g.fill();
+    g.strokeStyle = 'rgba(40,90,60,.55)'; g.lineWidth = 3; g.beginPath(); g.arc(x, y, r * 1.38, 0, 7); g.stroke();
+    g.fillStyle = '#f6f3ec'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+    g.fillStyle = 'rgba(0,0,0,.12)'; g.beginPath(); g.arc(x + 2, y + 3, r * 0.84, 0, 7); g.fill();
+    const cf = g.createRadialGradient(x - r * 0.25, y - r * 0.3, 2, x, y, r * 0.82); cf.addColorStop(0, fill[0]); cf.addColorStop(1, fill[1]);
+    g.fillStyle = cf; g.beginPath(); g.arc(x, y, r * 0.8, 0, 7); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.22)'; g.beginPath(); g.ellipse(x - r * 0.3, y - r * 0.35, r * 0.28, r * 0.1, -0.6, 0, 7); g.fill();
+  };
+  if (song.original === 'round') {
+    // morning: a marble kopitiam table in the sun, kopi with milk, the spoon beside it
+    const tb = g.createLinearGradient(0, 0, S, S); tb.addColorStop(0, '#f4efe6'); tb.addColorStop(1, '#d9d1c3'); g.fillStyle = tb; g.fillRect(0, 0, S, S);
+    for (let k = 0; k < 14; k++) { g.strokeStyle = `rgba(120,110,100,${0.05 + rnd() * 0.08})`; g.lineWidth = 1 + rnd() * 2; g.beginPath(); let x = rnd() * S, y = rnd() * S; g.moveTo(x, y); for (let m = 0; m < 6; m++) { x += (rnd() - 0.3) * 120; y += (rnd() - 0.5) * 90; g.lineTo(x, y); } g.stroke(); }
+    glow(120, 60, 420, 'rgba(255,220,160,.35)');
+    cup(300, 270, 112, ['#c8955e', '#8a5a2e']);
+    g.save(); g.translate(470, 330); g.rotate(0.5); g.fillStyle = '#c9ccd1'; g.beginPath(); g.roundRect(-8, -110, 16, 150, 8); g.fill(); g.beginPath(); g.ellipse(0, -118, 20, 30, 0, 0, 7); g.fill(); g.restore();
+    g.fillStyle = 'rgba(20,16,12,.18)'; g.fillRect(0, 470, S, 130);
+  } else if (song.original === 'peng') {
+    // a hot afternoon: iced kopi in a tied plastic bag, a red straw, beads of water
+    const bg = g.createLinearGradient(0, 0, 0, S); bg.addColorStop(0, '#7fc4b0'); bg.addColorStop(1, '#3f8f86'); g.fillStyle = bg; g.fillRect(0, 0, S, S);
+    glow(420, 120, 360, 'rgba(255,246,210,.45)');
+    g.fillStyle = 'rgba(0,30,30,.25)'; g.filter = 'blur(16px)'; g.beginPath(); g.ellipse(330, 470, 150, 40, 0, 0, 7); g.fill(); g.filter = 'none';
+    const bag = new Path2D('M 220 150 C 200 260 180 360 205 430 C 230 490 390 490 415 430 C 440 360 420 260 400 150 Z');
+    const liq = g.createLinearGradient(0, 200, 0, 480); liq.addColorStop(0, '#b98552'); liq.addColorStop(1, '#6e4524');
+    g.save(); g.clip(bag); g.fillStyle = liq; g.fillRect(150, 215, 320, 300);
+    for (let k = 0; k < 16; k++) { g.fillStyle = `rgba(255,255,255,${0.12 + rnd() * 0.18})`; g.beginPath(); g.roundRect(210 + rnd() * 160, 230 + rnd() * 200, 34 + rnd() * 20, 30 + rnd() * 20, 8); g.fill(); }
+    g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(230, 150, 26, 320); g.restore();
+    g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 3; g.stroke(bag);
+    g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.moveTo(230, 150); g.quadraticCurveTo(310, 110, 390, 150); g.lineTo(380, 165); g.quadraticCurveTo(310, 130, 240, 165); g.fill();
+    g.strokeStyle = '#d8342f'; g.lineWidth = 12; g.lineCap = 'round'; g.beginPath(); g.moveTo(330, 300); g.lineTo(380, 60); g.stroke();
+    for (let k = 0; k < 40; k++) { g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.arc(215 + rnd() * 190, 180 + rnd() * 280, 1.5 + rnd() * 2.5, 0, 7); g.fill(); }
+    g.fillStyle = 'rgba(0,20,20,.22)'; g.fillRect(0, 470, S, 130);
   } else {
-    // a television left on in a dark living room
-    g.fillStyle = '#140c08'; g.fillRect(0, 0, S, S);
-    glow(300, 270, 360, 'rgba(255,140,60,.18)');
-    glow(300, 270, 220, 'rgba(90,200,220,.22)');
-    g.fillStyle = '#1c1612'; g.beginPath(); g.roundRect(130, 140, 340, 260, 26); g.fill();
-    const tv = g.createRadialGradient(300, 260, 10, 300, 270, 190); tv.addColorStop(0, '#bfeef2'); tv.addColorStop(0.6, '#4fa3b4'); tv.addColorStop(1, '#183843');
-    g.fillStyle = tv; g.beginPath(); g.roundRect(152, 160, 296, 210, 30); g.fill();
-    for (let y = 160; y < 370; y += 4) { g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(152, y, 296, 2); }
-    g.fillStyle = 'rgba(190,20,30,.9)'; g.fillRect(152, 318, 296, 22);
-    g.fillStyle = '#fff'; g.font = '700 13px "Barlow Semi Condensed", sans-serif'; g.textAlign = 'left'; g.fillText('THIS JUST IN', 162, 334);
-    g.fillStyle = '#0d0907'; g.fillRect(0, 470, S, 130);
+    // late night: the last kopitiam open, one black kopi under the tube light, rain beyond
+    g.fillStyle = '#0c0d10'; g.fillRect(0, 0, S, S);
+    glow(300, 40, 420, 'rgba(200,235,230,.22)');
+    g.fillStyle = 'rgba(220,245,240,.9)'; g.filter = 'blur(3px)'; g.fillRect(150, 26, 300, 10); g.filter = 'none';
+    g.fillStyle = '#1b1d20'; g.beginPath(); g.ellipse(300, 330, 330, 170, 0, 0, 7); g.fill();
+    glow(300, 300, 250, 'rgba(180,210,205,.12)');
+    cup(300, 300, 96, ['#2a1a10', '#0d0704']);
+    g.filter = 'blur(1px)';
+    for (let k = 0; k < 120; k++) { const x = rnd() * S, y = rnd() * 180; g.strokeStyle = `rgba(190,215,230,${0.08 + rnd() * 0.12})`; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.lineTo(x - 6, y + 30 + rnd() * 30); g.stroke(); }
+    g.filter = 'none';
   }
   // grain, and the sleeve's small type
   const img = g.getImageData(0, 0, S, S), d = img.data;
