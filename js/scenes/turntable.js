@@ -489,10 +489,13 @@ export default function turntable(root, ctx) {
     ], { duration: MORPH, easing: EASE });
     // outgoing: zooms on through its shape, so it seems to become the new piece
     const so = 1 / si;
+    // ...and closes down to its own shape as it goes, so a shrinking shot never shows its square background
+    const ma = ra >= Math.min(a.w, a.h) * 0.45 ? (() => { const d0 = Math.min(a.w, a.h); return { x: a.x + (a.w - d0) / 2, y: a.y + (a.h - d0) / 2, w: d0, h: d0, r: d0 / 2 }; })() : { ...a, r: ra };
+    const clipA = `inset(${ma.y.toFixed(1)}px ${(W - ma.x - ma.w).toFixed(1)}px ${(H - ma.y - ma.h).toFixed(1)}px ${ma.x.toFixed(1)}px round ${ma.r.toFixed(1)}px)`;
     out.animate([
-      { transform: 'none', opacity: 1 },
-      { opacity: 1, offset: 0.55 },
-      { transform: `translate(${(cx(b) - so * cx(a)).toFixed(1)}px, ${(cy(b) - so * cy(a)).toFixed(1)}px) scale(${so.toFixed(4)})`, opacity: 0 },
+      { transform: 'none', opacity: 1, clipPath: `inset(0px 0px 0px 0px round 0px)` },
+      { opacity: 1, offset: 0.55, clipPath: clipA },
+      { transform: `translate(${(cx(b) - so * cx(a)).toFixed(1)}px, ${(cy(b) - so * cy(a)).toFixed(1)}px) scale(${so.toFixed(4)})`, opacity: 0, clipPath: clipA },
     ], { duration: MORPH, easing: EASE });
     return true;
   }
