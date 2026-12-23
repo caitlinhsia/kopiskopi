@@ -189,12 +189,12 @@ css('subway', `
 .sc-train .ca .map .ln i { position: absolute; top: 50%; width: 16px; height: 16px; translate: -50% -50%; border-radius: 50%; background: #fff; box-shadow: 0 0 0 4px var(--ln); }
 .sc-train .ca .map .ln i.at { width: 20px; height: 20px; background: var(--ln); box-shadow: 0 0 0 4px #fff, 0 0 0 7px var(--ln); }
 /* the line map as a shot: the words of the line are the stops, each one lit as it's sung */
-.sc-train .ca .map .lyr { position: absolute; left: 16px; right: 16px; top: 30px; bottom: 6px; display: none; }
+.sc-train .ca .map .lyr { position: absolute; left: 16px; right: 16px; top: 30px; bottom: 6px; display: none; --ghost: .5; --gy: 0; }
 .sc-train .ca .map.on .lyr { display: block; }
 .sc-train .ca .map.on .ln { display: none; }
 .sc-train .ca .map.on .lyr .lw { position: relative; padding-top: 20px; color: #55595f !important; }
 .sc-train .ca .map.on .lyr .lw::before { content: ''; position: absolute; left: 50%; top: 3px; width: 11px; height: 11px; translate: -50% 0; border-radius: 50%; background: #fff; box-shadow: 0 0 0 3px var(--ln); z-index: 1; transition: background .15s, scale .2s; }
-.sc-train .ca .map.on .lyr .lw::after { content: ''; position: absolute; top: 7px; left: -.4em; right: -.4em; height: 4px; background: var(--ln); opacity: .9; }
+.sc-train .ca .map.on .lyr .lw::after { content: ''; position: absolute; top: 7px; left: -.75em; right: -.75em; height: 4px; background: var(--ln); opacity: .9; }
 .sc-train .ca .map.on .lyr .lw:not(.wait) { color: #1c1e21 !important; }
 .sc-train .ca .map.on .lyr .lw:not(.wait)::before { background: var(--ln); box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--ln); scale: 1.15; }
 .sc-train .ca .map .ln i span { position: absolute; top: 18px; left: 50%; translate: -50% 0; font: 600 10px/1 ${UI}; color: #55595f; white-space: nowrap; }
