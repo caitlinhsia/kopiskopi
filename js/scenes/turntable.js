@@ -938,6 +938,8 @@ export default function turntable(root, ctx) {
   // ---- which piece gets the line ----
   function choose(l) {
     const n = l.words.length;
+    // the first line after the title card lands on the record already showing, not a cut a second after arriving
+    if (where === 'ring' && !lastWhere && performance.now() - idleAt < 4000 && ringFits(l.text)) return 'ring';
     // a piece holds its run of lines; a new section, or a line it can't fit, cuts early
     const fitsNew = (w) => w === 'knob' ? n <= 10 : w === 'edge' ? !!cover && n <= 12 : w === 'arm' ? n <= 9 && l.text.length <= 52 : true;
     const holds = (w) => w === 'ring' ? ringFits(l.text) : w === 'vfd' ? n <= 9 : w === 'art' ? !!cover && stayed < 1 : w === 'sleeve' ? stayed < 1 : fitsNew(w);
@@ -989,6 +991,7 @@ export default function turntable(root, ctx) {
   setCover(ctx.track?.artUrl);
   fit();
   idleVfd();
+  let idleAt = performance.now();
   idleRing(); cut('ring'); where = 'ring';
 
   const ro = new ResizeObserver(fit);
@@ -1000,8 +1003,10 @@ export default function turntable(root, ctx) {
       setAccent();
       setCover(track?.artUrl);
       C('onTrack', track);
+      // already on the title card (a scene just opened): refresh it in place rather than cutting to it again
+      const fresh = where === 'ring' && !lastWhere;
       lastWhere = null; stayed = 0; prevText = ''; sleeveSection = null;
-      idleRing(); cut('ring'); where = 'ring';
+      idleRing(); if (!fresh) cut('ring'); where = 'ring'; idleAt = performance.now();
     },
     onLine,
     onWord(wd) {
