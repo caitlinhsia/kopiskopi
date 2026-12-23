@@ -326,7 +326,10 @@ css('chat-collage', `
 .sc-chat .wg.lyr .big { font-size: 1.5em; font-weight: 700; line-height: 1.08; letter-spacing: -.01em; }
 .sc-chat .hs-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: calc(var(--w) * .045) calc(var(--w) * .03); }
 .sc-chat .ap { display: flex; flex-direction: column; align-items: center; gap: .25em; min-width: 0; position: relative; }
-.sc-chat .ap i { width: 82%; aspect-ratio: 1; border-radius: 23%; display: grid; place-items: center; font: 700 calc(var(--w) * .07) / 1 'Archivo Black', sans-serif; font-style: normal; color: #fff; }
+.sc-chat .ap i { width: 82%; aspect-ratio: 1; border-radius: 23%; display: grid; place-items: center; font: 700 calc(var(--w) * .07) / 1 'Archivo Black', sans-serif; font-style: normal; color: #fff;
+  background-image: linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,0) 55%, rgba(0,0,0,.12)) !important; box-shadow: inset 0 0 0 .5px rgba(255,255,255,.18), 0 1px 3px rgba(0,0,0,.25); }
+.sc-chat .ap i svg { width: 58%; height: 58%; fill: none; stroke: #fff; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.sc-chat .ap i svg .f { fill: #fff; stroke: none; }
 .sc-chat .ap span { font-size: .5em; max-width: 112%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 3px rgba(0,0,0,.5); }
 .sc-chat .ap span.lw { font-weight: 700; font-size: .6em; transition: opacity .2s, color .2s; } .sc-chat .ap span.lw.wait { opacity: 0; }
 .sc-chat .ap span.lw:not(.wait) { color: #f7e27a; }
@@ -1362,6 +1365,28 @@ export default function chat(root, ctx) {
   // the song on the music widget, or spelled out a word per app across the grid
   const APPS = [['Phone', '#30d158', 'P'], ['Mail', '#14a3a0', 'M'], ['Music', '#ff375f', '♪'], ['Photos', '#ff9f0a', '✿'], ['Camera', '#636366', 'C'], ['Maps', '#30b0c7', 'M'], ['Notes', '#e8b73a', 'N'], ['Clock', '#1c1c1e', '◷'],
     ['Weather', '#3d7bd9', 'W'], ['Calendar', '#e0473c', '31'], ['Wallet', '#141414', 'W'], ['Podcasts', '#9b51e0', 'P'], ['Settings', '#8e8e93', '⚙'], ['Books', '#ff9f0a', 'B'], ['Health', '#ff375f', '♥'], ['Files', '#14a3a0', 'F']];
+  // each app's mark as a line drawing on its tile (a letter on a coloured square reads as a placeholder)
+  const ICONS = {
+    Phone: '<path d="M6.6 3.6l2.6.4 1.2 3.4-1.9 1.4a11 11 0 0 0 6.7 6.7l1.4-1.9 3.4 1.2.4 2.6c-.2 1.3-1.3 2.3-2.6 2.3A15.9 15.9 0 0 1 4.3 6.2c0-1.3 1-2.4 2.3-2.6z" class="f"/>',
+    Mail: '<rect x="3" y="5.5" width="18" height="13" rx="2.4"/><path d="M3.8 7l8.2 6 8.2-6"/>',
+    Music: '<path d="M9 17.5V6.2l10-2v11.3"/><circle cx="6.8" cy="17.6" r="2.4" class="f"/><circle cx="16.8" cy="15.6" r="2.4" class="f"/>',
+    Photos: '<g opacity=".95"><ellipse cx="12" cy="6.6" rx="2.6" ry="3.8" class="f"/><ellipse cx="12" cy="17.4" rx="2.6" ry="3.8" class="f" opacity=".7"/><ellipse cx="6.6" cy="12" rx="3.8" ry="2.6" class="f" opacity=".85"/><ellipse cx="17.4" cy="12" rx="3.8" ry="2.6" class="f" opacity=".6"/></g>',
+    Camera: '<path d="M4 8.5h3.2L8.8 6h6.4l1.6 2.5H20v10H4z"/><circle cx="12" cy="13.2" r="3.3"/>',
+    Maps: '<path d="M12 21s-6-5.6-6-10.4a6 6 0 0 1 12 0C18 15.4 12 21 12 21z"/><circle cx="12" cy="10.4" r="2.2" class="f"/>',
+    Notes: '<rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M8.2 8.5h7.6M8.2 12h7.6M8.2 15.5h5"/>',
+    Clock: '<circle cx="12" cy="12" r="8.2"/><path d="M12 7.2V12l3.2 2"/>',
+    Weather: '<circle cx="9" cy="9" r="3.2"/><path d="M9 3v1.4M3 9h1.4M4.8 4.8l1 1M13.2 4.8l-1 1"/><path d="M8.5 19h9a3.3 3.3 0 0 0 0-6.6 4.8 4.8 0 0 0-9.1 1.4A2.6 2.6 0 0 0 8.5 19z" class="f"/>',
+    Calendar: '<rect x="4" y="5" width="16" height="15" rx="2.4"/><path d="M4 9.5h16M8.5 3.4v3M15.5 3.4v3"/>',
+    Wallet: '<rect x="3.5" y="6" width="17" height="12.5" rx="2.4"/><path d="M3.5 10h17"/><rect x="14" y="12.6" width="4" height="2.6" rx="1" class="f"/>',
+    Podcasts: '<circle cx="12" cy="10" r="2.4" class="f"/><path d="M12 13.5v6.5M7.4 14.8a6.5 6.5 0 1 1 9.2 0M5 17.2a9.6 9.6 0 1 1 14 0"/>',
+    Settings: '<circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.4M12 18.1v2.4M3.5 12h2.4M18.1 12h2.4M6 6l1.7 1.7M16.3 16.3L18 18M6 18l1.7-1.7M16.3 7.7L18 6"/>',
+    Books: '<path d="M4 5.5c2.6-1 5.4-1 8 .8 2.6-1.8 5.4-1.8 8-.8v13c-2.6-1-5.4-1-8 .8-2.6-1.8-5.4-1.8-8-.8z"/><path d="M12 6.3v13"/>',
+    Health: '<path d="M12 19.5s-7-4.3-7-9.4A3.9 3.9 0 0 1 12 8a3.9 3.9 0 0 1 7 2.1c0 5.1-7 9.4-7 9.4z" class="f"/>',
+    Files: '<path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>',
+    Messages: '<path d="M12 4.5c4.7 0 8.5 3 8.5 6.8s-3.8 6.8-8.5 6.8c-1 0-1.9-.1-2.8-.4L5 19.4l1.2-3.4A6.4 6.4 0 0 1 3.5 11.3C3.5 7.5 7.3 4.5 12 4.5z" class="f"/>',
+    Safari: '<circle cx="12" cy="12" r="8.2"/><path d="M15.6 8.4l-2.2 5-5 2.2 2.2-5z" class="f"/>',
+  };
+  const appIcon = (a, name, col) => { const ic = el('i', null, a); ic.style.backgroundColor = col; ic.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ''}</svg>`; return ic; };
   function buildHome(line, alive) {
     hs.textContent = '';
     const bg = el('div', 'hs-bg', hs);
@@ -1410,7 +1435,7 @@ export default function chat(root, ctx) {
     const lw = where === 'apps' ? words(document.createElement('div'), line, wt(line)) : [];
     appsUse.forEach(([name, col, glyph], i) => {
       const a = el('div', 'ap', grid);
-      const ic = el('i', null, a, glyph); ic.style.background = col;
+      appIcon(a, name, col);
       if (i < slots) { a.appendChild(lw[i]); if (i === slots - 1 && line.words.length > n) lw[i].textContent = line.words.slice(n - 1).join(' '); }
       else el('span', null, a, name);
       if (chance(0.22)) el('u', null, a, String(Math.floor(rand(1, 24))));
@@ -1421,7 +1446,7 @@ export default function chat(root, ctx) {
     let msgs = null;
     [['Phone', '#30d158', 'P'], ['Messages', '#30d158', '✉'], ['Safari', '#14a3a0', 'S'], ['Music', '#ff375f', '♪']].forEach(([name, col, glyph]) => {
       const a = el('div', 'ap', dock);
-      el('i', null, a, glyph).style.background = col;
+      appIcon(a, name, col);
       el('span', null, a, name);
       if (name === 'Messages') { msgs = a; el('u', null, a, String(Math.floor(rand(2, 30)))); }
     });

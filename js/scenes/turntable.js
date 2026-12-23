@@ -604,36 +604,48 @@ export default function turntable(root, ctx) {
   grad('hfa-base', [['0', '#6b6d72'], ['.6', '#27282b'], ['1', '#121214']], { r: 1, cx: '.38', cy: '.32', r: '.75' });
   grad('hfa-cw', [['0', '#2a2b2e'], ['.3', '#8f9196'], ['.5', '#d9dadd'], ['.7', '#7a7c80'], ['1', '#202123']], { x1: 0, y1: 0, x2: 1, y2: 0 });
   const blur = svg('filter', { id: 'hfa-soft', x: '-20%', y: '-20%', width: '140%', height: '140%' }, ad); svg('feGaussianBlur', { stdDeviation: 14 }, blur);
-  // the plinth and the record under the needle, with its grooves catching a sweep of light
-  svg('rect', { x: 0, y: 0, width: 1600, height: 1000, fill: '#141416' }, aSvg);
+  grad('hfa-shell', [['0', '#3a3c41'], ['.35', '#d4d6da'], ['.55', '#f5f6f7'], ['.75', '#8e9196'], ['1', '#2e3034']], { x1: 0, y1: 0, x2: 0, y2: 1 });
+  grad('hfa-cart', [['0', '#2a2b2f'], ['.5', '#141518'], ['1', '#060607']], { x1: 0, y1: 0, x2: 0, y2: 1 });
+  grad('hfa-sheen', [['0', 'rgba(255,255,255,0)'], ['.5', 'rgba(255,255,255,.07)'], ['1', 'rgba(255,255,255,0)']], { x1: 0, y1: 0, x2: 1, y2: 0 });
+  const blur2 = svg('filter', { id: 'hfa-s2', x: '-20%', y: '-20%', width: '140%', height: '140%' }, ad); svg('feGaussianBlur', { stdDeviation: 4 }, blur2);
+  // the plinth and the record under the needle: dense grooves, quiet bands between tracks, a soft sweep of light
+  svg('rect', { x: 0, y: 0, width: 1600, height: 1000, fill: '#121214' }, aSvg);
+  svg('circle', { cx: 380, cy: 1250, r: 1128, fill: '#0a0a0b' }, aSvg);
   svg('circle', { cx: 380, cy: 1250, r: 1120, fill: 'url(#hfa-rec)' }, aSvg);
-  for (let k = 0; k < 46; k++) svg('circle', { cx: 380, cy: 1250, r: 1110 - k * 9.5, fill: 'none', stroke: k % 7 ? 'rgba(255,255,255,.025)' : 'rgba(255,255,255,.055)', 'stroke-width': 1.2 }, aSvg);
-  svg('path', { d: 'M 380 1250 L 1300 260 A 1120 1120 0 0 1 1470 520 Z', fill: 'rgba(255,255,255,.045)', filter: 'url(#hfa-soft)' }, aSvg);
+  const grooves = svg('g', { fill: 'none' }, aSvg);
+  for (let k = 0; k < 150; k++) { const r = 1112 - k * 3.4, band = k % 38 === 37; svg('circle', { cx: 380, cy: 1250, r, stroke: band ? 'rgba(255,255,255,.07)' : `rgba(255,255,255,${(0.012 + ((k * 7) % 5) * 0.004).toFixed(3)})`, 'stroke-width': band ? 4 : 1 }, grooves); }
+  svg('path', { d: 'M 380 1250 L 1180 160 A 1120 1120 0 0 1 1500 560 Z', fill: 'url(#hfa-sheen)', filter: 'url(#hfa-soft)', opacity: 0.9 }, aSvg);
+  svg('path', { d: 'M 380 1250 L -300 700 A 1120 1120 0 0 1 120 160 Z', fill: 'rgba(255,255,255,.025)', filter: 'url(#hfa-soft)' }, aSvg);
   // the arm: an S-shaped tube from the pivot down to the headshell
   const TUBE = 'M 1330 205 C 1318 420 1210 560 1010 640 S 760 720 655 745';
-  svg('path', { d: TUBE, fill: 'none', stroke: 'rgba(0,0,0,.55)', 'stroke-width': 34, 'stroke-linecap': 'round', transform: 'translate(26 34)', filter: 'url(#hfa-soft)' }, aSvg);
+  svg('path', { d: TUBE, fill: 'none', stroke: 'rgba(0,0,0,.6)', 'stroke-width': 30, 'stroke-linecap': 'round', transform: 'translate(30 40)', filter: 'url(#hfa-soft)' }, aSvg);
   // the counterweight behind the pivot, knurled
   const cw = svg('g', { transform: 'rotate(-8 1345 120)' }, aSvg);
   svg('rect', { x: 1300, y: 40, width: 92, height: 120, rx: 12, fill: 'url(#hfa-cw)' }, cw);
-  for (let k = 0; k < 14; k++) svg('line', { x1: 1300, x2: 1392, y1: 52 + k * 7.5, y2: 52 + k * 7.5, stroke: 'rgba(0,0,0,.28)', 'stroke-width': 1.4 }, cw);
-  svg('rect', { x: 1300, y: 40, width: 92, height: 120, rx: 12, fill: 'none', stroke: 'rgba(0,0,0,.5)', 'stroke-width': 2 }, cw);
-  // the pivot: a gimbal on a round base
+  for (let k = 0; k < 28; k++) svg('line', { x1: 1302, x2: 1390, y1: 50 + k * 3.8, y2: 50 + k * 3.8, stroke: k % 2 ? 'rgba(255,255,255,.08)' : 'rgba(0,0,0,.3)', 'stroke-width': 1.1 }, cw);
+  svg('rect', { x: 1300, y: 40, width: 92, height: 120, rx: 12, fill: 'none', stroke: 'rgba(0,0,0,.55)', 'stroke-width': 2 }, cw);
+  // the pivot: a gimbal on a round base, and the cue lever beside it
+  svg('circle', { cx: 1338, cy: 214, r: 82, fill: 'rgba(0,0,0,.5)', filter: 'url(#hfa-s2)' }, aSvg);
   svg('circle', { cx: 1330, cy: 205, r: 78, fill: 'url(#hfa-base)', stroke: '#3c3d41', 'stroke-width': 2 }, aSvg);
-  svg('circle', { cx: 1330, cy: 205, r: 78, fill: 'none', stroke: 'rgba(255,255,255,.1)', 'stroke-width': 1.5, 'stroke-dasharray': '2 4' }, aSvg);
+  svg('circle', { cx: 1330, cy: 205, r: 62, fill: 'none', stroke: 'rgba(255,255,255,.08)', 'stroke-width': 1 }, aSvg);
   svg('circle', { cx: 1330, cy: 205, r: 40, fill: 'url(#hfa-cw)', stroke: '#2b2c2f', 'stroke-width': 2 }, aSvg);
-  // the tube itself: dark core, polished body, a line of light down its length
-  svg('path', { d: TUBE, fill: 'none', stroke: '#2b2c30', 'stroke-width': 26, 'stroke-linecap': 'round' }, aSvg);
-  svg('path', { d: TUBE, fill: 'none', stroke: '#b9bbbf', 'stroke-width': 20, 'stroke-linecap': 'round' }, aSvg);
-  svg('path', { d: TUBE, fill: 'none', stroke: '#eef0f2', 'stroke-width': 7, 'stroke-linecap': 'round', transform: 'translate(-3 -4)' }, aSvg);
-  svg('path', { d: TUBE, fill: 'none', stroke: 'rgba(0,0,0,.35)', 'stroke-width': 3, 'stroke-linecap': 'round', transform: 'translate(5 7)' }, aSvg);
-  svg('circle', { cx: 1330, cy: 205, r: 15, fill: '#d8d9dc', stroke: '#45464a', 'stroke-width': 2 }, aSvg);
-  // the headshell and cartridge, set down in the groove
+  svg('rect', { x: 1452, y: 300, width: 18, height: 110, rx: 9, fill: 'url(#hfa-cw)' }, aSvg);
+  svg('circle', { cx: 1461, cy: 300, r: 13, fill: '#1b1c1f', stroke: '#5a5c60', 'stroke-width': 2 }, aSvg);
+  // the tube: shaded as a cylinder, layer by layer, from its dark edge in to a line of light
+  [['#1d1e21', 26, 0, 0], ['#6f7277', 23, 0, 0], ['#aeb1b6', 19, -1, -1], ['#d9dbde', 13, -2, -3], ['#f8f9fa', 5, -3, -5], ['rgba(40,42,46,.7)', 3, 5, 7], ['rgba(255,255,255,.35)', 1.2, 7, 9]]
+    .forEach(([c, w, dx, dy]) => svg('path', { d: TUBE, fill: 'none', stroke: c, 'stroke-width': w, 'stroke-linecap': 'round', transform: `translate(${dx} ${dy})` }, aSvg));
+  svg('circle', { cx: 1330, cy: 205, r: 16, fill: '#e3e4e7', stroke: '#45464a', 'stroke-width': 2 }, aSvg);
+  svg('circle', { cx: 1326, cy: 201, r: 5, fill: '#fff', opacity: 0.8 }, aSvg);
+  // the headshell (a tapered metal plate with a finger lift), the cartridge under it, the stylus in the groove
+  svg('ellipse', { cx: 600, cy: 790, rx: 120, ry: 34, fill: 'rgba(0,0,0,.65)', filter: 'url(#hfa-soft)' }, aSvg);
   const hs = svg('g', { transform: 'translate(655 745) rotate(18)' }, aSvg);
-  svg('rect', { x: -120, y: -38, width: 150, height: 76, rx: 10, fill: '#1c1d20', stroke: '#6d6f73', 'stroke-width': 2.5 }, hs);
-  svg('rect', { x: -104, y: -26, width: 96, height: 52, rx: 6, fill: '#0b0b0c' }, hs);
-  svg('rect', { x: -98, y: 20, width: 84, height: 10, rx: 3, fill: '#c9a24a' }, hs);
-  svg('path', { d: 'M -118 -30 L -170 -58', stroke: '#c9cbcf', 'stroke-width': 7, 'stroke-linecap': 'round' }, hs);
-  svg('circle', { cx: -40, cy: 44, r: 3, fill: '#e9eaec' }, hs);
+  svg('path', { d: 'M -40 -28 L -150 -34 Q -168 -34 -168 -16 L -168 30 Q -168 44 -150 44 L -40 32 Z', fill: 'url(#hfa-cart)' }, hs);
+  svg('path', { d: 'M 18 -20 L -160 -40 Q -176 -40 -176 -26 L -176 -14 Q -176 -4 -160 -4 L 18 6 Z', fill: 'url(#hfa-shell)', stroke: 'rgba(0,0,0,.5)', 'stroke-width': 1.5 }, hs);
+  svg('path', { d: 'M -176 -22 C -200 -26 -218 -40 -228 -62', fill: 'none', stroke: 'url(#hfa-shell)', 'stroke-width': 7, 'stroke-linecap': 'round' }, hs);
+  [[-138, -22], [-78, -16]].forEach(([x, y]) => { svg('circle', { cx: x, cy: y, r: 5, fill: '#2a2b2e' }, hs); svg('circle', { cx: x - 1, cy: y - 1, r: 2.4, fill: '#d0d2d6' }, hs); });
+  svg('rect', { x: -150, y: 8, width: 92, height: 5, rx: 2, fill: '#9a7b3a', opacity: 0.85 }, hs);
+  svg('path', { d: 'M -56 36 L -46 52', stroke: '#c9cbcf', 'stroke-width': 2.4, 'stroke-linecap': 'round' }, hs);
+  svg('circle', { cx: -46, cy: 53, r: 2.2, fill: '#f0f1f3' }, hs);
   // the line rides just above the tube, along its curve
   const aTextP = mkPath(aSvg, 'hf-arm-t', 'M 640 690 C 760 662 900 620 990 588 S 1240 460 1262 250');
   const aText = mkText(aSvg, 'hf-arm-t', 'ptxt arm');
