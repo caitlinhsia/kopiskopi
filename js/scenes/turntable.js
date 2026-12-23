@@ -166,7 +166,7 @@ css('sc-hifi', `
 @media (orientation: portrait) {
   .sc-hifi .s-art .scrim { background: linear-gradient(rgba(8,8,10,.6), rgba(8,8,10,.88) 50%); }
   .sc-hifi .s-art .sq { left: 50%; top: 9%; height: auto; width: min(76%, 46vh); translate: -50% 0; }
-  .sc-hifi .s-art .t { left: 9%; right: 9%; top: calc(14% + min(76vw, 46vh)); bottom: 8%; }
+  .sc-hifi .s-art .t { left: 9%; right: 9%; top: calc(14% + min(76vw, 46vh)); bottom: max(8%, 150px); } /* clear of the control bar at the foot of a phone screen */
 }
 /* the other visit: the cover on the right, the words on the left */
 @media (orientation: landscape) {
