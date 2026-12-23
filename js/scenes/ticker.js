@@ -106,12 +106,16 @@ css('ticker', `
 .sc-tv.vert .slate span { font-size: 40px; }
 .sc-tv.vert .slate em { bottom: auto; top: 7%; right: 9%; } /* the ticker runs along the bottom on a phone: the countdown sits clear of it */
 .sc-tv .slate em { position: absolute; right: 7%; bottom: 9%; font: 600 26px/1 ${UI}; font-style: normal; font-variant-numeric: tabular-nums; color: rgba(255,255,255,.75); }
+/* kopiskopi's own songs have one drawn cover each: a city at night stands in for the big pictures, the cover
+   stays in the small framed spots (the box over the anchor's shoulder, the quote photo) */
+.sc-tv.own .studio .vw, .sc-tv.own .field .ft, .sc-tv.own .fs.lo-full .im, .sc-tv.own .fs.lo-strip .im { background: radial-gradient(3% 4% at 12% 58%, rgba(255,196,120,.75), transparent), radial-gradient(2.4% 3.2% at 21% 66%, rgba(255,230,170,.6), transparent), radial-gradient(4% 5% at 33% 54%, rgba(120,170,255,.5), transparent), radial-gradient(2.6% 3.4% at 41% 70%, rgba(255,120,120,.55), transparent), radial-gradient(3.4% 4.4% at 52% 60%, rgba(255,210,140,.7), transparent), radial-gradient(2% 2.8% at 61% 52%, rgba(255,255,220,.6), transparent), radial-gradient(4.4% 5.6% at 70% 64%, rgba(130,190,255,.45), transparent), radial-gradient(2.8% 3.6% at 79% 57%, rgba(255,170,110,.65), transparent), radial-gradient(3% 4% at 88% 68%, rgba(255,230,170,.55), transparent), radial-gradient(2.2% 3% at 94% 55%, rgba(255,140,140,.5), transparent), radial-gradient(60% 30% at 50% 62%, rgba(255,170,90,.18), transparent), linear-gradient(180deg, #0b1630 0%, #1a2850 45%, #3a2f4a 62%, #120f18 78%, #08080c 100%) !important; background-size: cover !important; }
+.sc-tv.own .field .ft::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(100deg, transparent 0 22px, rgba(190,215,240,.08) 22px 23px); }
 /* lower third: over the studio and the live shot */
 .sc-tv .l3 { left: 50px; bottom: 58px; width: 720px; visibility: hidden; z-index: 3; }
 .sc-tv .l3.on { visibility: visible; }
 .sc-tv .l3 .tab { display: inline-block; font: 700 20px/1 ${COND}; letter-spacing: .14em; color: #fff; background: #d0121e; padding: 7px 14px 6px; }
 .sc-tv .l3 .mn { position: relative; height: 116px; background: linear-gradient(#ffffff, #eceff3); padding: 8px 22px; box-shadow: 0 8px 20px rgba(0,0,0,.3); }
-.sc-tv .l3 .mn > div { position: absolute; inset: 8px 22px; color: #0d1220; }
+.sc-tv .l3 .mn > div { position: absolute; inset: 8px 22px; color: #0d1220; --ghost: .22; --gy: 0; } /* the whole line is set, lit word by word: never one word in an empty bar */
 .sc-tv .l3 .sb { height: 34px; background: #0d1220; color: #fff; font: 600 17px/34px ${UI}; padding: 0 22px; white-space: nowrap; overflow: hidden; }
 .sc-tv .l3.red .mn { background: linear-gradient(160deg, #24262e, #111217); box-shadow: inset 0 -5px 0 #c3121c, 0 8px 20px rgba(0,0,0,.35); }
 .sc-tv .l3.red .mn > div { color: #fff; }
@@ -160,6 +164,7 @@ css('ticker', `
 
 export default function ticker(root, ctx) {
   root.classList.add('sc-tv');
+  root.classList.toggle('own', !!ctx.track?.original);
   useFonts('Inter+Tight:wght@600;700;800', 'Barlow+Condensed:wght@600;700;800', 'Inter:wght@400;500;600;700', 'Newsreader:ital,opsz,wght@1,6..72,500;1,6..72,600');
   const wd = el('div', 'wd', root);
   el('div', 'wall', wd);
@@ -433,7 +438,7 @@ export default function ticker(root, ctx) {
     meta: 'none',
     onTrack(t) {
       clearLater(); chorusOn = false; covers = []; stay = 0;
-      setCover(t?.artUrl); fillBelt();
+      root.classList.toggle('own', !!t?.original); setCover(t?.artUrl); fillBelt();
       clearAll(); cut('studio', () => {}, { wipeIt: false });
       shoot(col || R.tv, { pad: 1.06, ms: 0 });
     },
