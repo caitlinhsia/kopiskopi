@@ -279,11 +279,11 @@ export default function subway(root, ctx) {
     S.w.style.transition = ms && !reduce.matches ? `transform ${ms}ms ${ease}` : 'none';
     S.w.style.transform = `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(${k.toFixed(4)})`;
   }
-  function frame(r, pad) {
+  function frame(r, pad, maxZ = 2.4) {
     const VW = root.clientWidth || 1, VH = root.clientHeight || 1;
     const cover = Math.max(VW / WW, VH / WH);
     let k = r ? Math.min(VW / (r.w * pad), VH / (r.h * pad)) : cover;
-    k = clamp(k, cover, cover * 2.4);
+    k = clamp(k, cover, cover * maxZ);
     // the thing in shot always fits the width, with a small margin (on a portrait screen the room has to cover
     // the height, which can otherwise push a sign past both edges)
     const fit = r ? (VW * 0.94) / r.w : Infinity;
@@ -295,15 +295,15 @@ export default function subway(root, ctx) {
     return { k, tx: clamp(VW / 2 - cx * k, VW - WW * k, 0), ty: clamp(VH / 2 - cy * k, VH - WH * k, top), VW, VH, cover, top, fit };
   }
   let camTok = 0;
-  function shoot(S, r, { pad = 1.7, ms = 1100, drift = 6000 } = {}) {
+  function shoot(S, r, { pad = 1.7, ms = 1100, drift = 6000, maxZ = 2.4 } = {}) {
     const tok = ++camTok;
-    lastShot[S === P ? 'P' : 'C'] = { r, pad };
-    const f = frame(r, pad);
+    lastShot[S === P ? 'P' : 'C'] = { r, pad, maxZ };
+    const f = frame(r, pad, maxZ);
     place(S, f.tx, f.ty, f.k, ms);
     if (!drift || reduce.matches) return;
     later(() => {
       if (tok !== camTok) return;
-      const z = 1.04, k = Math.max(f.k, Math.min(f.k * z, f.cover * 2.5, f.fit)); // the drift never pushes the sign past the edges
+      const z = 1.04, k = Math.max(f.k, Math.min(f.k * z, f.cover * (maxZ + 0.1), f.fit)); // the drift never pushes the sign past the edges
       const tx = clamp(f.VW / 2 - (f.VW / 2 - f.tx) * (k / f.k), f.VW - WW * k, 0), ty = clamp(f.VH / 2 - (f.VH / 2 - f.ty) * (k / f.k), f.VH - WH * k, f.top);
       place(S, tx, ty, k, drift, 'cubic-bezier(.3,0,.4,1)');
     }, ms + 30);
@@ -312,7 +312,7 @@ export default function subway(root, ctx) {
   // so the board hangs a little smaller there and keeps a margin either side
   const slim = () => { const VW = root.clientWidth || 1, VH = root.clientHeight || 1; root.classList.toggle('slim', 460 * Math.max(VW / WW, VH / WH) > VW * 0.9); };
   slim();
-  const ro = new ResizeObserver(() => { slim(); for (const [S, key] of [[P, 'P'], [C, 'C']]) { const sh = lastShot[key]; const f = frame(sh?.r, sh?.pad || 1.7); place(S, f.tx, f.ty, f.k, 0); } });
+  const ro = new ResizeObserver(() => { slim(); for (const [S, key] of [[P, 'P'], [C, 'C']]) { const sh = lastShot[key]; const f = frame(sh?.r, sh?.pad || 1.7, sh?.maxZ); place(S, f.tx, f.ty, f.k, 0); } });
   ro.observe(root);
 
   // ---------- one view leads, the next grows out of a box in it ----------
@@ -743,7 +743,7 @@ export default function subway(root, ctx) {
     map.classList.add('on'); mapLyr.textContent = '';
     LY(mapLyr, l, { family: UI, weight: 700, maxSize: 26, minSize: 13, lineHeight: 1.5, gap: 0.5, fill: 0.98, entrance: false, hero: false, mix: false });
     lastPlace = 'map';
-    shoot(C, R.map, { pad: 1.12 });
+    shoot(C, R.map, { pad: 1.1, maxZ: 3.6 });
   }
   function reflLine(l) {
     refl.textContent = '';
