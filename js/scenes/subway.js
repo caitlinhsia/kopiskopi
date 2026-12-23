@@ -153,7 +153,8 @@ css('subway', `
 .sc-train .ca .refl { left: 1100px; top: 286px; width: 380px; height: 230px; }
 /* the glass is dark behind the reflection even when a lit platform slides past outside */
 .sc-train .ca .refl { z-index: 0; } /* its own layer, so the dark glass sits under the words */
-.sc-train .ca .refl::before { content: ''; position: absolute; z-index: -1; inset: -8% -6%; background: radial-gradient(closest-side, rgba(8,10,16,.72), rgba(8,10,16,.5) 70%, transparent); pointer-events: none; }
+/* the dark glass behind the words: painted on the box itself (a pseudo-element hanging past its edges counted as overflow and shrank every line to the minimum) */
+.sc-train .ca .refl { background: radial-gradient(farthest-side, rgba(8,10,16,.7), rgba(8,10,16,.45) 72%, transparent); }
 .sc-train .ca .refl .kk-lyric { color: rgba(255,255,255,.92); text-shadow: 0 0 18px rgba(255,255,255,.25); }
 .sc-train .ca .refl .kk-lyric .lw.wait { opacity: 0; }
 .sc-train .ca .seat { top: 540px; height: 190px; border-radius: 22px 22px 6px 6px;
@@ -747,7 +748,8 @@ export default function subway(root, ctx) {
   }
   function reflLine(l) {
     refl.textContent = '';
-    LY(refl, l, { family: UI, weight: 400, maxSize: 120, minSize: 34, fill: 0.92, entrance: 'blur' });
+    const tallScr = root.clientHeight > root.clientWidth;
+    LY(refl, l, { family: UI, weight: 400, maxSize: tallScr ? 220 : 120, cap: tallScr ? 220 : 96, minSize: 34, fill: 0.92, entrance: 'blur' });
     lastPlace = 'refl';
     shoot(C, R.refl, { pad: root.clientHeight > root.clientWidth ? 1.06 : root.clientWidth < root.clientHeight * 1.35 ? 1.2 : 1.5 });
   }
@@ -849,10 +851,12 @@ export default function subway(root, ctx) {
       arriving = false;
       return alight(l);
     }
-    // on a tall phone the dot sign and the line map are too narrow for a long line: it goes to the window or a card instead
-    const cramped = root.clientHeight > root.clientWidth && l.words.length > 5;
+    // on a tall phone the line map is wider than the screen (cut off, tiny stops), and the dot sign too narrow for a long line:
+    // the line goes to the window or a card instead
+    const tallScr = root.clientHeight > root.clientWidth;
+    const cramped = tallScr && l.words.length > 5;
     // the window is the big thing in the carriage, so the line goes there most; the dot sign over the doors only on a wide screen, rarely
-    let opts = (l.isChorus ? ['refl', 'refl', 'map'] : ['card', 'refl', 'refl', 'map', ...(cramped ? [] : ['cled'])]).filter((p) => p !== prev && !(cramped && p === 'map'));
+    let opts = (l.isChorus ? ['refl', 'refl', 'map'] : ['card', 'refl', 'refl', 'map', ...(cramped ? [] : ['cled'])]).filter((p) => p !== prev && !(tallScr && p === 'map'));
     if (!opts.length) opts = ['refl', 'card'].filter((p) => p !== prev);
     const p = first ? 'refl' : pick(opts);
     if (p === 'cled') cledLine(l); else if (p === 'card') cardLine(l); else if (p === 'map') mapLine(l); else reflLine(l);
