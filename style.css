@@ -588,19 +588,32 @@ kbd {
   .rm-menu kbd, .menu-item[data-action='help'] { display: none; }
 }
 
-/* ---------- keyboard shortcuts ---------- */
-.help { width: min(92vw, 430px); padding: 54px 26px 22px; border: 1.5px solid #fff; background: #07080a; color: #fff; font: 15px/1.4 var(--text); box-shadow: 0 0 0 1px #000, 0 24px 50px -20px rgba(0, 0, 0, .8); }
+/* ---------- keyboard shortcuts: a titanium plate, the list on the camera's black menu screen ---------- */
+.help { width: min(92vw, 470px); padding: 26px 20px 20px; border: 0; border-radius: 22px / 20px; color: var(--ink); font: 15px/1.4 var(--text);
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, .08) 0 1px, rgba(0, 0, 0, .025) 1px 2px),
+    linear-gradient(180deg, #f3f5f8 0%, #d9dde3 30%, var(--ti) 70%, #b5bcc6 100%);
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .95), inset 0 -2px 0 rgba(0, 0, 0, .14), 0 0 0 1px rgba(0, 0, 0, .35), 0 30px 60px -20px rgba(0, 0, 0, .8); overflow: visible; }
 .help::before {
-  content: 'MENU  \25B8  KEYS'; position: absolute; left: 0; right: 0; top: 0; height: 34px; padding: 0 14px; display: flex; align-items: center; white-space: pre;
-  font: 700 13px/1 var(--osdf); letter-spacing: .1em; text-shadow: var(--line); background: linear-gradient(180deg, #2b2f37, #15181d); border-bottom: 2px solid #2f6bff;
+  content: 'KEYS'; position: absolute; left: 22px; top: -9px; padding: 3px 9px; border-radius: 3px;
+  font: 700 10px/1 var(--osdf); letter-spacing: .16em; background: #07080a; color: #fff;
+  box-shadow: 0 0 0 1.5px #2a2e35, 0 1px 0 2.5px rgba(255, 255, 255, .7);
 }
-.help::backdrop { background: rgba(0, 0, 0, .6); }
-.help h2 { margin: 0 0 16px; font: 700 24px/1.1 var(--osdf); }
-.help dl { display: grid; grid-template-columns: auto 1fr; gap: 10px 16px; margin: 0 0 22px; align-items: center; }
-.help dt { white-space: nowrap; }
-.help dd { margin: 0; color: var(--osd-2); }
-.help-close { min-height: 42px; padding: 0 22px; border: 0; background: var(--sel); color: #fff; font: 700 16px/1 var(--osdf); letter-spacing: .04em; text-transform: uppercase; text-shadow: 0 1px 0 rgba(0, 0, 0, .4); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5); }
-.help-close:hover { filter: brightness(1.12); }
+.help::backdrop { background: rgba(6, 8, 12, .55); backdrop-filter: blur(3px); }
+.help h2 { margin: 0 4px 14px; font: 700 21px/1.1 var(--osdf); letter-spacing: .01em; color: var(--ink); }
+.help-screen { margin: 0 0 18px; padding: 16px 18px; border-radius: 6px; background: #07080a; color: #fff;
+  box-shadow: inset 0 3px 6px rgba(0, 0, 0, .9), 0 0 0 3px #22262d, 0 1px 0 4px rgba(255, 255, 255, .75); }
+.help dl { display: grid; grid-template-columns: auto 1fr; gap: 9px 16px; margin: 0; align-items: center; }
+.help dt { white-space: nowrap; display: flex; gap: 5px; }
+.help dd { margin: 0; color: rgba(255, 255, 255, .78); font: 500 14.5px/1.3 var(--osdf); letter-spacing: .01em; }
+.help kbd { min-width: 30px; height: 26px; padding: 0 8px; display: inline-grid; place-items: center; border-radius: 6px; color: var(--ink); font: 700 12px/1 var(--osdf); letter-spacing: .02em;
+  background: radial-gradient(120% 90% at 50% 15%, #ffffff 0%, #e6e9ee 45%, #b9c0ca 100%);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .22), inset 0 1px 0 #fff, 0 2px 0 #7d858f; }
+.help form { display: flex; justify-content: flex-end; }
+.help-close { min-height: 40px; padding: 0 24px; border: 0; border-radius: 999px; color: #fff; font: 700 15px/1 var(--osdf); letter-spacing: .06em; text-transform: uppercase; cursor: pointer; text-shadow: 0 -1px 0 rgba(0, 0, 0, .35);
+  background: linear-gradient(180deg, #6b9bff 0%, #2f6bff 48%, #1f55e0 52%, #2a63f5 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), inset 0 -2px 0 rgba(0, 0, 0, .2), 0 0 0 1px #173f9e, 0 3px 6px rgba(0, 0, 0, .25); }
+.help-close:hover { filter: brightness(1.1); }
 .help :focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
 
 /* ---------- scene modes: the camera's SCENE menu along the bottom, the scene still playing above it ---------- */
