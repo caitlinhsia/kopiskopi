@@ -755,19 +755,24 @@ export default function subway(root, ctx) {
   }
 
   // ---------- the ride ----------
+  let outAnim = null;
   function trainIn(ms = 2600) {
     trainHere = true;
+    if (outAnim) { outAnim.cancel(); outAnim = null; } // a new train: the old one's departure is over
     tr.classList.remove('away');
     tdr.classList.remove('open');
     if (reduce.matches) return;
     tr.animate([{ transform: 'translateX(1900px)' }, { transform: 'translateX(0)' }], { duration: ms, easing: 'cubic-bezier(.15,.7,.25,1)' });
   }
   function trainOut() {
+    // a train pulling out can't carry the next line on its side sign: it counts as gone from the moment it leaves
+    trainHere = false;
     tdr.classList.remove('open');
     later(() => {
-      if (reduce.matches) { tr.classList.add('away'); trainHere = false; return; }
-      const a = tr.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-2100px)' }], { duration: 3000, easing: 'cubic-bezier(.55,0,.8,.6)', fill: 'forwards' });
-      a.finished.then(() => { a.cancel(); tr.classList.add('away'); trainHere = false; }, () => {});
+      if (reduce.matches) { if (!trainHere) tr.classList.add('away'); return; }
+      if (trainHere) return; // another train came in meanwhile
+      const a = outAnim = tr.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-2100px)' }], { duration: 3000, easing: 'cubic-bezier(.55,0,.8,.6)', fill: 'forwards' });
+      a.finished.then(() => { if (outAnim !== a) return; outAnim = null; a.cancel(); tr.classList.add('away'); }, () => {});
     }, 1100);
   }
   function board(l) {
