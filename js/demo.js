@@ -11,7 +11,8 @@ export const PLAYLIST = [
   { name: 'drop dead', artists: 'Olivia Rodrigo', album: 'you seem pretty sad for a girl so in love', durationMs: 224999 },
   { name: 'White Keys', artists: 'Dominic Fike', album: 'White Keys', durationMs: 144101 },
   { name: 'Earrings', artists: 'Malcolm Todd', album: 'Sweet Boy', durationMs: 151500 },
-  { name: 'Like Him', artists: 'Tyler, The Creator', album: 'CHROMAKOPIA', durationMs: 278015 },
+  // from: the demo skips the spoken intro (mostly swearing) and opens where the singing does
+  { name: 'Passionfruit', artists: 'Drake', album: 'More Life', durationMs: 299000, from: 75000 },
   { name: 'Nobody Gets Me', artists: 'SZA', album: 'SOS', durationMs: 180853 },
 ];
 
@@ -45,7 +46,8 @@ export function loadSong(i) {
     loaded.set(song, (async () => {
       const id = `demo:${norm(song.artists)}:${norm(song.name)}`;
       const track = { id, name: song.name, artist: song.artists, artists: song.artists, album: song.album, durationMs: song.durationMs, artUrl: '' };
-      const [cover, lyrics] = await Promise.all([coverFor(song).catch(() => null), findLyrics(track)]);
+      const [cover, found] = await Promise.all([coverFor(song).catch(() => null), findLyrics(track)]);
+      const lyrics = found && song.from ? { ...found, lines: found.lines.filter((l) => l.time >= song.from) } : found;
       if (!lyrics || lyrics.kind !== 'synced' || !lyrics.lines.some((l) => l.text)) return null;
       // the playlist's own album name wins: the store search sometimes matches a different release
       if (cover) Object.assign(track, { artUrl: cover.artUrl, album: track.album || cover.album, itunesArtistId: cover.artistId });
