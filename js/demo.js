@@ -1,23 +1,18 @@
-// The demo: real songs, played on a silent clock so the app can be tried
-// without a Spotify account. Nothing about the songs is stored here except
-// what to look up: the cover and length come from Apple's public iTunes
-// search and the synced words from LRCLIB, both fetched in the browser.
-// If either is out of reach, a made-up song stands in.
+// The demo: kopiskopi's own songs, played on a silent clock so the app can be
+// tried without a Spotify account. Their words, timing and covers are all made
+// here, so the demo needs nothing from outside. (A playlist entry without
+// `original` would be looked up instead: its cover from Apple's public iTunes
+// search, its synced words from LRCLIB.)
 import { findLyrics } from './lyrics.js';
 
 export const PLAYLIST = [
-  { name: 'Lover Girl', artists: 'Laufey', album: 'A Matter of Time', durationMs: 164400 },
-  { name: 'Good Luck, Babe!', artists: 'Chappell Roan', album: 'Good Luck, Babe!', durationMs: 218000 },
-  { name: 'drop dead', artists: 'Olivia Rodrigo', album: 'you seem pretty sad for a girl so in love', durationMs: 224999 },
-  { name: 'White Keys', artists: 'Dominic Fike', album: 'White Keys', durationMs: 144101 },
-  { name: 'Earrings', artists: 'Malcolm Todd', album: 'Sweet Boy', durationMs: 151500 },
-  // from: the demo skips the spoken intro (mostly swearing) and opens where the singing does
-  { name: 'Passionfruit', artists: 'Drake', album: 'More Life', durationMs: 299000, from: 75000 },
-  { name: 'Nobody Gets Me', artists: 'SZA', album: 'SOS', durationMs: 180853 },
-  // kopiskopi's own songs: words and timing written here, so they play with nothing to look up
   { name: 'One More Round', artists: 'kopiskopi', album: 'Kopi Hours', original: 'round' },
   { name: 'Kopi Peng', artists: 'kopiskopi', album: 'Kopi Hours', original: 'peng' },
+  { name: 'Kaya Toast', artists: 'kopiskopi', album: 'Kopi Hours', original: 'kaya' },
   { name: 'Kopi O Kosong', artists: 'kopiskopi', album: 'Kopi Hours', original: 'kosong' },
+  { name: 'Uncle, One Kopi', artists: 'kopiskopi', album: 'Kopi Hours', original: 'uncle' },
+  { name: 'Kopi Siew Dai', artists: 'kopiskopi', album: 'Kopi Hours', original: 'siewdai' },
+  { name: 'Kopi Gao', artists: 'kopiskopi', album: 'Kopi Hours', original: 'gao' },
 ];
 
 // Each original: a tempo, then its lines in order. A number is a pause of that many beats;
@@ -53,6 +48,70 @@ const ORIGINALS = {
     'Kopi, kopi, kopi, kopi', 'Kopi, kopi, come and find me|6', 2,
     'Kopi peng, kopi peng, cold and sweet', 'Saving you the stool across from me',
     'Kopi peng, kopi peng, ice melting slow', 'Read at two and I still don\'t know|8', 4,
+  ] },
+  kaya: { bpm: 110, lines: [
+    4,
+    'Two slices, butter cold and thick', 'Green kaya, spread it on quick',
+    'You steal the corner piece from me', 'I let you, \'cause it\'s you, you see',
+    'Soft-boiled eggs, a dash of soy', 'Every morning\'s mine to enjoy|6', 2,
+    'You\'re my kaya toast, my favourite thing', 'Sweet in the middle, warm in the morning',
+    'You\'re my kaya toast, with kopi on the side', 'Stay for breakfast, stay all my life|6', 4,
+    'Rain outside the shophouse door', 'We order one more, then one more',
+    'Your hand is sticky, so is mine', 'I don\'t mind, I don\'t mind',
+    'Soft-boiled eggs, a dash of soy', 'Every morning\'s mine to enjoy|6', 2,
+    'You\'re my kaya toast, my favourite thing', 'Sweet in the middle, warm in the morning',
+    'You\'re my kaya toast, with kopi on the side', 'Stay for breakfast, stay all my life|6', 2,
+    'Butter, kaya, kopi, you', 'That\'s my whole menu|6', 2,
+    'You\'re my kaya toast, my favourite thing', 'Sweet in the middle, warm in the morning',
+    'You\'re my kaya toast, with kopi on the side', 'Stay for breakfast, stay all my life|8', 4,
+  ] },
+  uncle: { bpm: 120, lines: [
+    4,
+    'Wake up, wake up, the shutters are rolling', 'Hawker centre, everybody\'s going',
+    'The queue is long but the line is moving', 'Uncle\'s pouring, everybody grooving',
+    'Pull it high, pull it low', 'Froth on top, and here we go|6', 2,
+    'Uncle, one kopi! One kopi!', 'Uncle, one kopi! One kopi!',
+    'Hot or cold, I don\'t mind', 'Uncle, one kopi, take your time|6', 4,
+    'Auntie at the toast stall waving hello', 'Radio playing songs from long ago',
+    'Pigeons on the table, fans on high', 'Morning in the city and the sun in my eyes',
+    'Pull it high, pull it low', 'Froth on top, and here we go|6', 2,
+    'Uncle, one kopi! One kopi!', 'Uncle, one kopi! One kopi!',
+    'Hot or cold, I don\'t mind', 'Uncle, one kopi, take your time|6', 2,
+    'Kopi, kopi, dance with me', 'Kopi, kopi, one, two, three|6', 2,
+    'Uncle, one kopi! One kopi!', 'Uncle, one kopi! One kopi!',
+    'Hot or cold, I don\'t mind', 'Uncle, one kopi, take your time|8', 4,
+  ] },
+  siewdai: { bpm: 88, lines: [
+    4,
+    'I used to take it sweet like you', 'Three spoons of milk, the way you\'d do',
+    'Now I order something new', 'Kopi siew dai, a little less of you',
+    'Same stall, same uncle, same old chair', 'I still look up like you\'d be there|6', 2,
+    'Kopi siew dai, a little less sweet', 'A little less you in the cup in front of me',
+    'Kopi siew dai, I\'m getting by', 'Less sugar, less crying, less asking why|6', 4,
+    'Your number\'s still saved as kopi date', 'I never deleted it, it\'s getting late',
+    'I scroll past your name and let it be', 'Kopi siew dai, this one\'s just for me',
+    'Same stall, same uncle, same old chair', 'I still look up like you\'d be there|6', 2,
+    'Kopi siew dai, a little less sweet', 'A little less you in the cup in front of me',
+    'Kopi siew dai, I\'m getting by', 'Less sugar, less crying, less asking why|6', 2,
+    'Less sweet, less sweet', 'Learning how to like it bitter|6', 2,
+    'Kopi siew dai, a little less sweet', 'A little less you in the cup in front of me',
+    'Kopi siew dai, I\'m getting by', 'Less sugar, less crying, less asking why|8', 4,
+  ] },
+  gao: { bpm: 78, lines: [
+    4,
+    'Three a.m. and the screen\'s still glowing', 'Cursor blinking, nowhere going',
+    'Kopi gao, I need it strong', 'Been staring at this page too long',
+    'Dial-up dreams and a flickering light', 'I type your name and delete it twice|6', 2,
+    'Kopi gao, keep me awake', 'Strong enough for my heart to take',
+    'Kopi gao, eyes open wide', 'Thinking about you all through the night|6', 4,
+    'Inbox empty, nothing new', 'The search bar asking what to do',
+    'I type how do I stop missing you', 'Press enter, and nothing comes through',
+    'Dial-up dreams and a flickering light', 'I type your name and delete it twice|6', 2,
+    'Kopi gao, keep me awake', 'Strong enough for my heart to take',
+    'Kopi gao, eyes open wide', 'Thinking about you all through the night|6', 2,
+    'Refresh, refresh, refresh', 'Kopi, kopi, nothing left|6', 2,
+    'Kopi gao, keep me awake', 'Strong enough for my heart to take',
+    'Kopi gao, eyes open wide', 'Thinking about you all through the night|8', 4,
   ] },
   kosong: { bpm: 84, lines: [
     4,
@@ -133,6 +192,56 @@ async function originalCover(song) {
     g.strokeStyle = '#d8342f'; g.lineWidth = 12; g.lineCap = 'round'; g.beginPath(); g.moveTo(330, 300); g.lineTo(380, 60); g.stroke();
     for (let k = 0; k < 40; k++) { g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.arc(215 + rnd() * 190, 180 + rnd() * 280, 1.5 + rnd() * 2.5, 0, 7); g.fill(); }
     g.fillStyle = 'rgba(0,20,20,.22)'; g.fillRect(0, 470, S, 130);
+  } else if (song.original === 'kaya') {
+    // breakfast: kaya toast on a plate, butter slabs, a kopi at the edge, warm morning light
+    const bg = g.createLinearGradient(0, 0, S, S); bg.addColorStop(0, '#f6d98c'); bg.addColorStop(1, '#e0a94e'); g.fillStyle = bg; g.fillRect(0, 0, S, S);
+    glow(140, 90, 380, 'rgba(255,250,225,.5)');
+    g.fillStyle = 'rgba(90,50,10,.25)'; g.filter = 'blur(16px)'; g.beginPath(); g.ellipse(280, 300, 205, 190, 0, 0, 7); g.fill(); g.filter = 'none';
+    g.fillStyle = '#fbf8f1'; g.beginPath(); g.arc(270, 280, 195, 0, 7); g.fill();
+    g.strokeStyle = 'rgba(40,90,60,.5)'; g.lineWidth = 4; g.beginPath(); g.arc(270, 280, 178, 0, 7); g.stroke();
+    const toast = (x, y, rot) => { g.save(); g.translate(x, y); g.rotate(rot);
+      g.fillStyle = '#b8783a'; g.beginPath(); g.roundRect(-112, -46, 224, 92, 12); g.fill();
+      g.fillStyle = '#e8b878'; g.beginPath(); g.roundRect(-104, -38, 208, 76, 8); g.fill();
+      g.fillStyle = '#7f9a3c'; g.fillRect(-104, -6, 208, 12);
+      g.fillStyle = '#f7e7a8'; g.beginPath(); g.roundRect(-70, -14, 46, 10, 3); g.fill(); g.beginPath(); g.roundRect(20, -14, 52, 10, 3); g.fill();
+      g.restore(); };
+    toast(250, 230, -0.12); toast(285, 335, 0.08);
+    cup(490, 110, 62, ['#c8955e', '#8a5a2e']);
+    g.fillStyle = 'rgba(60,30,0,.2)'; g.fillRect(0, 470, S, 130);
+  } else if (song.original === 'uncle') {
+    // the pull: kopi poured high from one mug to another, in the stall's red light
+    const bg = g.createLinearGradient(0, 0, 0, S); bg.addColorStop(0, '#c2372b'); bg.addColorStop(1, '#6e1610'); g.fillStyle = bg; g.fillRect(0, 0, S, S);
+    glow(300, 260, 300, 'rgba(255,200,120,.3)');
+    const mug = (x, y, w, h) => { const m = g.createLinearGradient(x - w / 2, 0, x + w / 2, 0); m.addColorStop(0, '#7b8088'); m.addColorStop(0.35, '#eef0f2'); m.addColorStop(0.6, '#a9aeb5'); m.addColorStop(1, '#5d6168');
+      g.fillStyle = m; g.beginPath(); g.moveTo(x - w / 2, y); g.lineTo(x + w / 2, y); g.lineTo(x + w * 0.42, y + h); g.lineTo(x - w * 0.42, y + h); g.closePath(); g.fill();
+      g.fillStyle = '#4a4e55'; g.beginPath(); g.ellipse(x, y, w / 2, 9, 0, 0, 7); g.fill(); };
+    mug(220, 80, 110, 120);
+    const st = g.createLinearGradient(0, 120, 0, 380); st.addColorStop(0, '#9b6532'); st.addColorStop(1, '#c48a4f');
+    g.strokeStyle = st; g.lineWidth = 11; g.lineCap = 'round'; g.beginPath(); g.moveTo(270, 110); g.bezierCurveTo(330, 160, 360, 260, 372, 360); g.stroke();
+    g.strokeStyle = 'rgba(255,230,190,.45)'; g.lineWidth = 3; g.beginPath(); g.moveTo(272, 112); g.bezierCurveTo(330, 162, 356, 262, 368, 360); g.stroke();
+    mug(380, 360, 120, 110);
+    g.fillStyle = '#e9d2b0'; g.beginPath(); g.ellipse(380, 360, 52, 7, 0, 0, 7); g.fill();
+    g.fillStyle = 'rgba(30,5,0,.3)'; g.fillRect(0, 470, S, 130);
+  } else if (song.original === 'siewdai') {
+    // less sweet: a pale kopi on a pink table, an empty chair's shadow, one spoon of sugar left aside
+    const bg = g.createLinearGradient(0, 0, S, S); bg.addColorStop(0, '#f4d6d6'); bg.addColorStop(1, '#d9a9ae'); g.fillStyle = bg; g.fillRect(0, 0, S, S);
+    glow(420, 120, 340, 'rgba(255,245,240,.5)');
+    g.fillStyle = 'rgba(80,30,40,.16)'; g.filter = 'blur(20px)'; g.beginPath(); g.roundRect(60, 60, 170, 230, 30); g.fill(); g.filter = 'none';
+    cup(330, 270, 100, ['#dcb48a', '#a8784a']);
+    g.save(); g.translate(150, 380); g.rotate(-0.35); g.fillStyle = '#d4d7dc'; g.beginPath(); g.roundRect(-6, -10, 12, 130, 6); g.fill(); g.beginPath(); g.ellipse(0, -22, 22, 30, 0, 0, 7); g.fill();
+    g.fillStyle = '#fbfaf7'; for (let k = 0; k < 30; k++) { g.fillRect(-12 + rnd() * 24, -38 + rnd() * 30, 3, 3); } g.restore();
+    g.fillStyle = 'rgba(70,20,30,.2)'; g.fillRect(0, 470, S, 130);
+  } else if (song.original === 'gao') {
+    // three a.m.: a kopi gao beside an old monitor's blue glow
+    g.fillStyle = '#07090f'; g.fillRect(0, 0, S, S);
+    glow(220, 230, 340, 'rgba(70,120,255,.3)');
+    g.fillStyle = '#c9c2b0'; g.beginPath(); g.roundRect(60, 90, 320, 260, 18); g.fill();
+    g.fillStyle = '#a69f8c'; g.fillRect(150, 350, 140, 40); g.fillRect(110, 385, 220, 16);
+    const scr = g.createRadialGradient(220, 210, 10, 220, 215, 170); scr.addColorStop(0, '#9fc2ff'); scr.addColorStop(0.7, '#2c58c7'); scr.addColorStop(1, '#0f2463');
+    g.fillStyle = scr; g.beginPath(); g.roundRect(88, 116, 264, 196, 14); g.fill();
+    for (let y = 116; y < 312; y += 3) { g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(88, y, 264, 1.5); }
+    g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(112, 150, 130, 10); g.fillRect(112, 172, 90, 10); g.fillRect(206, 172, 6, 22);
+    cup(470, 330, 72, ['#2a1a10', '#0d0704']);
   } else {
     // late night: the last kopitiam open, one black kopi under the tube light, rain beyond
     g.fillStyle = '#0c0d10'; g.fillRect(0, 0, S, S);
