@@ -90,6 +90,7 @@ css('subway', `
   background: linear-gradient(#202226, #121316); box-shadow: inset 0 0 0 2px #34373d, 0 18px 34px rgba(0,0,0,.55); display: grid; grid-template-rows: 22px 1fr 22px; gap: 10px; }
 .sc-train .pl .bd::before, .sc-train .pl .bd::after { content: ''; position: absolute; top: -108px; width: 6px; height: 108px; background: linear-gradient(90deg, #444, #888, #444); }
 .sc-train .pl .bd::before { left: 60px; } .sc-train .pl .bd::after { right: 60px; }
+.sc-train.slim .pl .bd { scale: .88; transform-origin: 50% 0; }
 .sc-train .pl .bd .hd, .sc-train .pl .bd .ft { display: flex; justify-content: space-between; align-items: center; font: 600 13px/1 ${UI}; letter-spacing: .16em; text-transform: uppercase; color: #f2a93b; }
 .sc-train .pl .bd .ft { color: #9a9ea6; }
 .sc-train .pl .bd .ft b { color: #f2f2f2; font-weight: 700; }
@@ -283,11 +284,15 @@ export default function subway(root, ctx) {
     const cover = Math.max(VW / WW, VH / WH);
     let k = r ? Math.min(VW / (r.w * pad), VH / (r.h * pad)) : cover;
     k = clamp(k, cover, cover * 2.4);
+    // the thing in shot always fits the width, with a small margin (on a portrait screen the room has to cover
+    // the height, which can otherwise push a sign past both edges)
+    const fit = r ? (VW * 0.94) / r.w : Infinity;
+    if (k > fit) k = Math.max(cover, fit);
     const cx = r ? r.x + r.w / 2 : WW / 2, cy = r ? r.y + r.h / 2 : WH / 2;
     // on a tall phone screen the world may drop a little so a sign near the ceiling sits nearer the middle
     // (the dark above reads as more ceiling); it never lifts off the floor
     const top = r && VH / VW > 1.25 ? VH * 0.2 : 0;
-    return { k, tx: clamp(VW / 2 - cx * k, VW - WW * k, 0), ty: clamp(VH / 2 - cy * k, VH - WH * k, top), VW, VH, cover, top };
+    return { k, tx: clamp(VW / 2 - cx * k, VW - WW * k, 0), ty: clamp(VH / 2 - cy * k, VH - WH * k, top), VW, VH, cover, top, fit };
   }
   let camTok = 0;
   function shoot(S, r, { pad = 1.7, ms = 1100, drift = 6000 } = {}) {
@@ -298,12 +303,16 @@ export default function subway(root, ctx) {
     if (!drift || reduce.matches) return;
     later(() => {
       if (tok !== camTok) return;
-      const z = 1.04, k = Math.min(f.k * z, f.cover * 2.5);
+      const z = 1.04, k = Math.max(f.k, Math.min(f.k * z, f.cover * 2.5, f.fit)); // the drift never pushes the sign past the edges
       const tx = clamp(f.VW / 2 - (f.VW / 2 - f.tx) * (k / f.k), f.VW - WW * k, 0), ty = clamp(f.VH / 2 - (f.VH / 2 - f.ty) * (k / f.k), f.VH - WH * k, f.top);
       place(S, tx, ty, k, drift, 'cubic-bezier(.3,0,.4,1)');
     }, ms + 30);
   }
-  const ro = new ResizeObserver(() => { for (const [S, key] of [[P, 'P'], [C, 'C']]) { const sh = lastShot[key]; const f = frame(sh?.r, sh?.pad || 1.7); place(S, f.tx, f.ty, f.k, 0); } });
+  // a narrow portrait screen: the room fills the height, which leaves the departures board as wide as the screen,
+  // so the board hangs a little smaller there and keeps a margin either side
+  const slim = () => { const VW = root.clientWidth || 1, VH = root.clientHeight || 1; root.classList.toggle('slim', 460 * Math.max(VW / WW, VH / WH) > VW * 0.9); };
+  slim();
+  const ro = new ResizeObserver(() => { slim(); for (const [S, key] of [[P, 'P'], [C, 'C']]) { const sh = lastShot[key]; const f = frame(sh?.r, sh?.pad || 1.7); place(S, f.tx, f.ty, f.k, 0); } });
   ro.observe(root);
 
   // ---------- one view leads, the next grows out of a box in it ----------
