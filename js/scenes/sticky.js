@@ -390,8 +390,10 @@ export default function sticky(root, ctx) {
   }
 
   /** A burst of shots pinned round a clue at once, each strung to it. */
+  const prints = () => items.some((x) => x.el.classList.contains('photo')); // a cover print already on the board
   function photoBurst(around) {
-    const n = Math.min(3, Math.max(1, covers.length + 1));
+    // one cover means one print: a burst of the same picture three times reads as a glitch, not a clue
+    const n = covers.length < 2 ? (prints() ? 0 : 1) : Math.min(3, covers.length + 1);
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2 + rand(-0.4, 0.4) - Math.PI / 2;
       const d = (around.w + N) * 0.62;
@@ -522,8 +524,10 @@ export default function sticky(root, ctx) {
 
   function note(line, big) {
     const chorus = !!line.isChorus;
-    const pool = covers.length ? ['square', 'square', 'card', 'torn', 'tape', 'pol', 'pol', 'clip', 'clip', 'bag', 'typed', 'gig', 'stub'] : ['square', 'square', 'card', 'torn', 'tape', 'clip', 'clip', 'bag', 'typed', 'stub'];
-    const kind = big ? 'pol' : chorus ? 'square' : pick(pool.filter((k) => k !== lastKind));
+    // with one cover a second polaroid of it is a repeat: a song with one picture gets one polaroid on show at a time
+    const polOk = covers.length > 1 || !items.some((x) => x.el.classList.contains('pol') || x.el.classList.contains('photo'));
+    const pool = covers.length && polOk ? ['square', 'square', 'card', 'torn', 'tape', 'pol', 'pol', 'clip', 'clip', 'bag', 'typed', 'gig', 'stub'] : ['square', 'square', 'card', 'torn', 'tape', 'clip', 'clip', 'bag', 'typed', 'stub', ...(covers.length ? ['gig'] : [])];
+    const kind = big && polOk ? 'pol' : big ? 'card' : chorus ? 'square' : pick(pool.filter((k) => k !== lastKind));
     lastKind = kind;
     if (kind === 'pol') return polNote(line, big);
     if (kind === 'clip') return clipNote(line);
@@ -686,7 +690,7 @@ export default function sticky(root, ctx) {
     last = it; cur = it;
     if (line.isChorus) lastChorusItem = it;
     // every few lines a photo goes up next to the note, strung to it
-    if (!line.isChorus && ++sinceCover >= 3 && covers.length) {
+    if (!line.isChorus && ++sinceCover >= 3 && covers.length && (covers.length > 1 || !prints())) {
       sinceCover = 0;
       const p = photo(pick(covers));
       string(it, p);

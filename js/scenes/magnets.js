@@ -648,6 +648,7 @@ export default function magnets(root, ctx) {
     });
     // where the words end up, measured before they're jumbled: the camera frames the finished line, not the scatter
     const finalRs = lyr.spans.map((sp) => rectOf(sp));
+    const jumbleRs = []; // ...and where the unsung ones wait, so the shot holds them too (a magnet half off the bottom of the frame looks like a mistake)
     if (!pt && lyr.spans.length > 1) {
       // the letters start as a jumble on the door and slide into the line word by word, like someone rearranging them
       txt.classList.add('jumble');
@@ -668,13 +669,14 @@ export default function magnets(root, ctx) {
         }
         if (!best) best = { dx: 0, dy: 0, c: b };
         taken.push(best.c);
+        jumbleRs.push({ ...finalRs[k], x: finalRs[k].x + best.dx, y: finalRs[k].y + best.dy });
         sp.style.setProperty('--jx', best.dx.toFixed(0) + 'px'); sp.style.setProperty('--jy', best.dy.toFixed(0) + 'px'); sp.style.setProperty('--jr', rand(-16, 16).toFixed(0) + 'deg');
       });
     }
     if (said >= 0) lyr.light(said);
     // right up on the words themselves (their own box, not the space set aside for them)
     {
-      const rs = finalRs;
+      const rs = [...finalRs, ...jumbleRs];
       const x0 = Math.min(...rs.map((r) => r.x)), y0 = Math.min(...rs.map((r) => r.y));
       const x1 = Math.max(...rs.map((r) => r.x + r.w)), y1 = Math.max(...rs.map((r) => r.y + r.h));
       look(rs.length ? { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } : rectOf(txt), 0.16, H > W * 1.2 ? 3.6 : 2.8);
