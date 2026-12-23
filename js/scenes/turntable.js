@@ -158,7 +158,8 @@ css('sc-hifi', `
 .sc-hifi .hmap.on { opacity: 1; visibility: visible; transition: opacity .35s ease; }
 .sc-hifi .hmap svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .sc-hifi .hmap .sb { position: absolute; left: 0; right: 0; top: 0; height: 7.5%; display: flex; align-items: center; justify-content: space-between; padding: 0 10% 0 11%; font: 600 13px/1 'Inter', system-ui, sans-serif; color: #fff; z-index: 3; }
-.sc-hifi .hmap .sb i { width: 22px; height: 10px; border-radius: 3px; border: 1.5px solid rgba(255,255,255,.8); }
+.sc-hifi .hmap .sb i { width: 22px; height: 10px; border-radius: 3px; border: 1.5px solid rgba(255,255,255,.75); background: linear-gradient(90deg, #fff 0 70%, transparent 70%) 1px 1px / calc(100% - 2px) calc(100% - 2px) no-repeat; }
+.sc-hifi .hmap .sb { background: linear-gradient(rgba(18,20,25,.9), rgba(18,20,25,0)); }
 .sc-hifi .hmap .ban { position: absolute; left: 3.5%; right: 3.5%; top: 7.5%; z-index: 3; display: grid; grid-template-columns: 44px 1fr; column-gap: 12px; align-items: start;
   padding: 14px 16px 16px 12px; border-radius: 18px; background: linear-gradient(#262c37, #20252e); color: #fff;
   box-shadow: 0 1px 0 rgba(255,255,255,.07) inset, 0 12px 28px rgba(0,0,0,.5); --ghost: .3; --gy: 0; --hero: #7fb6ff; }
@@ -376,59 +377,72 @@ export default function turntable(root, ctx) {
     const rnd = (() => { let h = songBits(ctx).hash || 1; return () => ((h = (h * 1103515245 + 12345) >>> 0) / 4294967296); })();
     const X = [], Y = [];
     for (let i = 0; i < 16; i++) X.push(i * 150 + (rnd() - 0.5) * 26);
-    for (let j = 0; j < 22; j++) Y.push(j * 120 + (rnd() - 0.5) * 20);
+    for (let j = 0; j < 44; j++) Y.push(j * 120 + (rnd() - 0.5) * 20);
     const g = (tag, at, parent = mapG) => svg(tag, at, parent);
     const major = (k) => k % 4 === 1;
-    // the ground, then parks and a river, then quiet building footprints, then the streets over them
-    g('rect', { x: -400, y: -400, width: 3200, height: 3400, fill: '#1b1f27' });
+    // the ground, then parks and a river, then building footprints of every size with a little depth, then the streets
+    g('rect', { x: -400, y: -400, width: 3200, height: 6200, fill: '#1e2229' });
+    const blockG = g('g', {}), bshade = g('g', { fill: '#16191e' }), bfill = g('g', {}); // blocks under the buildings under the streets
     for (let i = 0; i < X.length - 1; i++) for (let j = 0; j < Y.length - 1; j++) {
-      const x0 = X[i], x1 = X[i + 1], y0 = Y[j], y1 = Y[j + 1], r = rnd();
-      if (r < 0.06) { g('rect', { x: x0, y: y0, width: x1 - x0, height: y1 - y0, fill: '#1d3027' }); continue; }
-      const pad = 14, n = 2 + Math.floor(rnd() * 3), cut = (x1 - x0 - pad * 2) / n;
-      for (let k = 0; k < n; k++) for (const half of [0, 1]) {
-        if (rnd() < 0.18) continue;
-        const hy = (y1 - y0 - pad * 2) / 2;
-        g('rect', { x: x0 + pad + k * cut + 2, y: y0 + pad + half * hy + 2, width: cut - 4, height: hy - 4, rx: 2, fill: rnd() < 0.5 ? '#232833' : '#262c38' });
+      const x0 = X[i] + 10, x1 = X[i + 1] - 10, y0 = Y[j] + 10, y1 = Y[j + 1] - 10, r = rnd();
+      if (r < 0.07) { // a park, with paths across it
+        g('rect', { x: x0, y: y0, width: x1 - x0, height: y1 - y0, rx: 10, fill: '#1f3329' }, blockG);
+        g('path', { d: `M ${x0 + 8} ${y1 - 8} Q ${(x0 + x1) / 2} ${(y0 + y1) / 2 - 20} ${x1 - 8} ${y0 + 8}`, fill: 'none', stroke: '#2a4436', 'stroke-width': 3 }, blockG);
+        continue;
+      }
+      g('rect', { x: x0, y: y0, width: x1 - x0, height: y1 - y0, rx: 5, fill: '#252a32' }, blockG);
+      // split the block into lots of uneven widths; each lot a building set back a little from the next
+      let x = x0 + 4;
+      while (x < x1 - 14) {
+        const w = Math.min(x1 - 4 - x, 18 + rnd() * 44);
+        const front = rnd() < 0.5, h = (y1 - y0) * (0.34 + rnd() * 0.3);
+        for (const top of [true, false]) {
+          if (rnd() < 0.12) continue;
+          const bh = top ? h : (y1 - y0) - h - 12, by = top ? y0 + 4 : y1 - 4 - bh;
+          if (bh < 10 || w < 10) continue;
+          g('rect', { x: x + 2.5, y: by + 3, width: w - 3, height: bh, rx: 2 }, bshade);
+          g('rect', { x, y: by, width: w - 3, height: bh, rx: 2, fill: (front ? rnd() < 0.5 : rnd() < 0.3) ? '#323946' : '#2d333e' }, bfill);
+        }
+        x += w + 1;
       }
     }
-    const riv = `M -400 ${Y[4] + 30} C 300 ${Y[3]}, 700 ${Y[7]}, 1200 ${Y[5]} S 2000 ${Y[2]}, 2800 ${Y[4]}`;
-    g('path', { d: riv, fill: 'none', stroke: '#1a2a3d', 'stroke-width': 90 });
-    const line = (x1, y1, x2, y2, w, c) => g('line', { x1, y1, x2, y2, stroke: c, 'stroke-width': w, 'stroke-linecap': 'square' });
+    const riv = `M -400 ${Y[9] + 30} C 300 ${Y[8]}, 700 ${Y[12]}, 1200 ${Y[10]} S 2000 ${Y[7]}, 2800 ${Y[9]}`;
+    g('path', { d: riv, fill: 'none', stroke: '#1d3550', 'stroke-width': 96, 'stroke-linecap': 'round' });
+    g('path', { d: riv, fill: 'none', stroke: '#183049', 'stroke-width': 80, 'stroke-linecap': 'round' });
+    const line = (x1, y1, x2, y2, w, c) => g('line', { x1, y1, x2, y2, stroke: c, 'stroke-width': w, 'stroke-linecap': 'butt' });
     for (const pass of [0, 1]) {
-      X.forEach((x, i) => line(x, -400, x, 3000, major(i) ? (pass ? 13 : 17) : (pass ? 7 : 10), pass ? (major(i) ? '#4a5263' : '#363d4a') : '#15181e'));
-      Y.forEach((y, j) => line(-400, y, 2800, y, major(j) ? (pass ? 13 : 17) : (pass ? 7 : 10), pass ? (major(j) ? '#4a5263' : '#363d4a') : '#15181e'));
+      X.forEach((x, i) => line(x, -400, x, 5800, major(i) ? (pass ? 14 : 18) : (pass ? 8 : 11), pass ? (major(i) ? '#5a6273' : '#3c4350') : '#171a20'));
+      Y.forEach((y, j) => line(-400, y, 2800, y, major(j) ? (pass ? 14 : 18) : (pass ? 8 : 11), pass ? (major(j) ? '#5a6273' : '#3c4350') : '#171a20'));
     }
     // street names come from the song, set along the street like a real map's labels
     const names = songPlaces(ctx, [songBits(ctx).title], 'street');
     streets = { h: Y.map((_, j) => names[(j * 3) % names.length]), v: X.map((_, i) => names[(i * 5 + 1) % names.length]) };
-    const lab = { fill: '#9aa3b4', 'font-size': 12, 'font-family': 'Inter, sans-serif', 'font-weight': 600, 'letter-spacing': '.04em', 'paint-order': 'stroke', stroke: '#1b1f27', 'stroke-width': 3 };
+    const lab = { fill: '#8c95a6', 'font-size': 11, 'font-family': 'Inter, sans-serif', 'font-weight': 600, 'letter-spacing': '.04em', 'paint-order': 'stroke', stroke: '#1e2229', 'stroke-width': 3 };
     // each label remembers its street's direction, so it can turn to read upright whichever way the map faces
     labels = [];
     const label = (x, y, base, txt) => { const t = g('text', { ...lab, x, y, 'text-anchor': 'middle', 'dominant-baseline': 'central' }); t.textContent = txt; labels.push({ t, x, y, base }); };
     for (let j = 1; j < Y.length - 1; j++) for (let i = (j % 3) + 1; i < X.length - 1; i += 4) label(X[i] + 75, Y[j], 0, streets.h[j]);
     for (let i = 1; i < X.length - 1; i++) for (let j = (i % 4) + 2; j < Y.length - 1; j += 5) label(X[i], Y[j] + 60, 90, streets.v[i]);
     labelQ = null;
-    // the walk: mostly onward, turning at corners now and then
-    let i = 7, j = 19, dir = [0, -1];
+    // the walk: one way up through the town, a block or two across now and then, never back over itself
+    let i = 7, j = Y.length - 3;
     route = [[X[i], Y[j]]]; const corner = [[i, j]];
-    for (let k = 0; k < 60; k++) {
-      const len = 2 + Math.floor(rnd() * 3);
-      for (let m = 0; m < len; m++) {
-        const ni2 = i + dir[0], nj = j + dir[1];
-        if (ni2 < 1 || ni2 > X.length - 2 || nj < 1 || nj > Y.length - 2) { dir = dir[1] ? [i < X.length / 2 ? 1 : -1, 0] : [0, j < Y.length / 2 ? 1 : -1]; break; }
-        i = ni2; j = nj;
-      }
+    while (j > 3) {
+      j = Math.max(2, j - (2 + Math.floor(rnd() * 3)));
       route.push([X[i], Y[j]]); corner.push([i, j]);
-      dir = dir[1] ? [rnd() < 0.5 ? 1 : -1, 0] : [0, rnd() < 0.75 ? -1 : 1];
+      if (j <= 3) break;
+      const step = (1 + Math.floor(rnd() * 2)) * (i > 8 ? -1 : i < 6 ? 1 : rnd() < 0.5 ? 1 : -1);
+      i = Math.max(2, Math.min(X.length - 3, i + step));
+      route.push([X[i], Y[j]]); corner.push([i, j]);
     }
     route.corner = corner;
     cum = [0];
     for (let k = 1; k < route.length; k++) cum.push(cum[k - 1] + Math.hypot(route[k][0] - route[k - 1][0], route[k][1] - route[k - 1][1]));
     const d = 'M' + route.map((p) => p.map((v) => v.toFixed(1)).join(' ')).join(' L');
     // the route: walked part grey, the rest blue with a white casing
-    g('path', { d, fill: 'none', stroke: '#5c6370', 'stroke-width': 9, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
-    const casing = g('path', { d, fill: 'none', stroke: '#e8f1ff', 'stroke-width': 14, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'stroke-dasharray': `0 ${cum[cum.length - 1]}` });
-    aheadP = g('path', { d, fill: 'none', stroke: '#2f7cf6', 'stroke-width': 9, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'stroke-dasharray': `0 ${cum[cum.length - 1]}` });
+    g('path', { d, fill: 'none', stroke: '#6b7280', 'stroke-width': 8, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: 0.7 });
+    const casing = g('path', { d, fill: 'none', stroke: '#1550c2', 'stroke-width': 15, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'stroke-dasharray': `0 ${cum[cum.length - 1]}` });
+    aheadP = g('path', { d, fill: 'none', stroke: '#3b8cff', 'stroke-width': 10, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'stroke-dasharray': `0 ${cum[cum.length - 1]}` });
     aheadP.casing = casing;
     dotG = g('g', {});
     g('path', { d: 'M0 0 L-34 -70 A 76 76 0 0 1 34 -70 Z', fill: 'url(#hf-beam)', class: 'beam' }, dotG);
@@ -447,7 +461,7 @@ export default function turntable(root, ctx) {
   };
   function drawMap(dt) {
     if (!dotG) return;
-    if (!paused) walked = (walked + dt * 46) % (cum[cum.length - 1] - 10);
+    if (!paused) walked = Math.min(walked + dt * 46, cum[cum.length - 1] - 30);
     const p = at(walked);
     // the camera keeps the dot low in the screen, heading up, easing round each corner
     const want = (-90 - (p.ang * 180) / Math.PI);
