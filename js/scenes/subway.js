@@ -567,50 +567,90 @@ export default function subway(root, ctx) {
     doorCv.forEach((dc) => { if (dc.width !== win.cv.width) { dc.width = win.cv.width; dc.height = win.cv.height; } dc.getContext('2d').drawImage(win.cv, 0, 0); });
   }
 
-  // ---------- the tunnel: swirl through the lights ----------
+  // ---------- the tunnel: the driver's view down a lit tube ----------
+  // a horseshoe tunnel seen in perspective: cables run along the walls to the light ahead,
+  // lamps on the wall and sleepers under the rails stream past, and the headlights wash the floor
   let rot = 0, rotV = 0, tz = 0, pulse = 0;
   function drawTun(dt) {
     const { g, w, h } = tun;
     if (!w) return;
-    rotV += ((chorus ? 0.5 : 0.28) - rotV) * Math.min(1, dt * 0.8);
-    rot += rotV * dt;
-    tz += dt * (0.55 + pulse * 0.4);
+    rotV += ((chorus ? 1.25 : 0.8) - rotV) * Math.min(1, dt * 0.8);
+    rot += dt;
+    tz += dt * rotV * (1 + pulse * 0.5);
     pulse *= Math.pow(0.04, dt);
-    const cx = w / 2 + Math.sin(rot * 0.7) * w * 0.06, cy = h / 2 + Math.cos(rot * 0.5) * h * 0.05;
-    g.fillStyle = '#040405'; g.fillRect(0, 0, w, h);
-    const end = g.createRadialGradient(cx, cy, 0, cx, cy, Math.min(w, h) * 0.18);
-    end.addColorStop(0, 'rgba(255,240,215,.55)'); end.addColorStop(1, 'rgba(255,240,215,0)');
-    g.fillStyle = end; g.fillRect(0, 0, w, h);
-    const D = Math.max(w, h) * 0.32, N = 16;
-    g.save(); g.translate(cx, cy); g.rotate(rot);
-    for (let i = N - 1; i >= 0; i--) {
-      const z = ((i + 1 - (tz % 1)) / N);
-      const r = D / (z * 2.2 + 0.08);
-      if (r > Math.max(w, h) * 1.6) continue;
-      const a = Math.min(1, (1 - z) * 1.4);
-      g.strokeStyle = `rgba(${90 + pulse * 120},${92 + pulse * 100},${100 + pulse * 80},${a * 0.55})`;
-      g.lineWidth = Math.max(1, 26 / (z * 6 + 0.4));
-      g.beginPath(); g.ellipse(0, 0, r, r * 0.82, 0, 0, Math.PI * 2); g.stroke();
-      // lamps along the walls
-      for (let k = 0; k < 4; k++) {
-        const ang = k * (Math.PI / 2) + Math.PI / 4 + i * 0.07;
-        const lx = Math.cos(ang) * r, ly = Math.sin(ang) * r * 0.82, ls = Math.max(1.5, 20 / (z * 6 + 0.4));
-        const lg = g.createRadialGradient(lx, ly, 0, lx, ly, ls * 3);
-        lg.addColorStop(0, `rgba(255,214,150,${a})`); lg.addColorStop(1, 'rgba(255,214,150,0)');
-        g.fillStyle = lg; g.fillRect(lx - ls * 3, ly - ls * 3, ls * 6, ls * 6);
-      }
-    }
-    g.restore();
-    // the rails stay on the floor while the walls swirl: both meet at the light ahead, one either side
-    g.save(); g.translate(cx, cy);
-    const grad = g.createLinearGradient(0, 0, 0, h);
-    grad.addColorStop(0, 'rgba(210,210,215,0)'); grad.addColorStop(0.25, 'rgba(210,210,215,.45)'); grad.addColorStop(1, 'rgba(230,230,235,.75)');
-    g.strokeStyle = grad;
+    const F = Math.min(w, h) * 0.62;
+    const cx = w / 2 + Math.sin(rot * 0.45) * w * 0.012, cy = h * 0.46 + Math.sin(rot * 1.7) * h * 0.003;
+    const P = (x, y, z) => [cx + (x * F) / z, cy + (y * F) / z];
+    // the tube's cross-section: an arch over a flat floor, eye at y=0
+    const SEC = []; for (let k = 0; k <= 24; k++) { const t = Math.PI + (k / 24) * Math.PI; SEC.push([Math.cos(t) * 1.15, -0.05 + Math.sin(t) * 1.05]); }
+    const ARCH = SEC.concat([[1.15, 0.72]]); ARCH.unshift([-1.15, 0.72]);
+    g.fillStyle = '#030304'; g.fillRect(0, 0, w, h);
+    // the inside of the tube, darkening into the distance, warm glow at the far end
+    const glow = g.createRadialGradient(cx, cy, 0, cx, cy, Math.max(w, h) * 0.75);
+    glow.addColorStop(0, 'rgba(255,226,180,.55)'); glow.addColorStop(0.035, 'rgba(160,130,95,.35)'); glow.addColorStop(0.2, 'rgba(40,36,34,.6)'); glow.addColorStop(1, 'rgba(14,14,16,1)');
+    g.fillStyle = glow; g.fillRect(0, 0, w, h);
+    // the floor: the ballast bed lit by the headlights, fading out ahead
+    const fl = g.createLinearGradient(0, cy, 0, h);
+    fl.addColorStop(0, 'rgba(60,56,52,0)'); fl.addColorStop(0.35, 'rgba(78,72,64,.55)'); fl.addColorStop(1, 'rgba(120,110,96,.8)');
+    { const [lx, ly] = P(-1.15, 0.72, 0.3), [rx] = P(1.15, 0.72, 0.3); g.fillStyle = fl; g.beginPath(); g.moveTo(cx, cy); g.lineTo(rx, ly); g.lineTo(lx, ly); g.closePath(); g.fill(); }
+    // the walls either side: darker concrete, lit a little toward the floor
     for (const sd of [-1, 1]) {
-      g.lineWidth = 2; g.beginPath(); g.moveTo(sd * 6, 8); g.lineTo(sd * w * 0.34, h); g.stroke();
-      g.lineWidth = 1; g.beginPath(); g.moveTo(sd * 3, 8); g.lineTo(sd * w * 0.2, h); g.stroke();
+      const [ax, ay] = P(sd * 1.15, -0.05, 0.3), [bx, by] = P(sd * 1.15, 0.72, 0.3);
+      const wg = g.createLinearGradient(ax, 0, cx, 0); wg.addColorStop(0, 'rgba(36,33,31,.9)'); wg.addColorStop(1, 'rgba(36,33,31,0)');
+      g.fillStyle = wg; g.beginPath(); g.moveTo(cx, cy); g.lineTo(ax, ay); g.lineTo(bx, by); g.closePath(); g.fill();
     }
-    g.restore();
+    // ribs of the tube lining, faint, sliding toward us
+    const SEG = 0.9, NR = 22, off = tz % SEG;
+    for (let i = NR; i >= 1; i--) {
+      const z = i * SEG - off; if (z < 0.25) continue;
+      const a = Math.min(1, z / 2) * Math.max(0, 1 - z / (NR * SEG)) * 0.5;
+      g.strokeStyle = `rgba(150,140,128,${a * 0.28})`; g.lineWidth = Math.max(0.6, 9 / z);
+      g.beginPath(); ARCH.forEach(([x, y], k) => { const [sx, sy] = P(x, y, z); k ? g.lineTo(sx, sy) : g.moveTo(sx, sy); }); g.stroke();
+      g.strokeStyle = `rgba(0,0,0,${a * 0.35})`; g.lineWidth = Math.max(0.6, 5 / z);
+      g.beginPath(); ARCH.forEach(([x, y], k) => { const [sx, sy] = P(x * 0.985, y * 0.985 + 0.01, z); k ? g.lineTo(sx, sy) : g.moveTo(sx, sy); }); g.stroke();
+    }
+    // cable runs along both walls: fixed lines into the vanishing point
+    g.lineCap = 'round';
+    for (const [x, y, c, lw] of [[-1.14, 0.06, 'rgba(14,14,16,.85)', 5], [-1.14, 0.14, 'rgba(18,18,20,.85)', 4], [-1.14, 0.2, 'rgba(22,22,24,.8)', 3], [1.14, 0.08, 'rgba(14,14,16,.85)', 5], [1.14, 0.16, 'rgba(20,20,22,.8)', 3.5]]) {
+      const [x0, y0] = P(x, y, 0.55); g.strokeStyle = c; g.lineWidth = lw * (F / 400); g.beginPath(); g.moveTo(x0, y0); g.lineTo(cx, cy); g.stroke();
+      const [x1, y1] = P(x, y - 0.02, 0.55); g.strokeStyle = 'rgba(255,230,190,.08)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x1, y1); g.lineTo(cx, cy); g.stroke();
+    }
+    // sleepers and rails
+    const SL = 0.32, NS = 70, so = tz % SL;
+    for (let i = NS; i >= 1; i--) {
+      const z = i * SL - so; if (z < 0.3) continue;
+      const [ax, ay] = P(-0.66, 0.7, z), [bx] = P(0.66, 0.7, z);
+      const a = Math.max(0, 1 - z / (NS * SL)) * Math.min(1, z), th = Math.max(1, 9 * F / 400 / z);
+      g.fillStyle = `rgba(36,31,27,${a})`; g.fillRect(ax, ay, bx - ax, th);
+      g.fillStyle = `rgba(120,108,92,${a * 0.35})`; g.fillRect(ax, ay, bx - ax, Math.max(0.5, th * 0.22));
+    }
+    for (const x of [-0.45, 0.45]) {
+      const [x0, y0] = P(x, 0.68, 0.3);
+      const rg = g.createLinearGradient(0, cy, 0, h); rg.addColorStop(0, 'rgba(220,220,225,.05)'); rg.addColorStop(0.5, 'rgba(225,225,230,.5)'); rg.addColorStop(1, 'rgba(240,240,245,.9)');
+      const [x2, y2] = P(x * 1.04, 0.7, 0.3);
+      g.fillStyle = 'rgba(30,28,26,.9)'; g.beginPath(); g.moveTo(cx, cy); g.lineTo(x0, y0); g.lineTo(x2, y2); g.closePath(); g.fill();
+      g.strokeStyle = rg; g.lineWidth = Math.max(1.5, 3 * F / 400); g.beginPath(); g.moveTo(x0, y0); g.lineTo(cx, cy); g.stroke();
+    }
+    // wall lamps: one every few metres on the left wall, streaking as they pass
+    const LS = 3.2, NL = 9, lo = tz % LS;
+    for (let i = NL; i >= 0; i--) {
+      const z = i * LS - lo + 0.2; if (z < 0.22) continue;
+      const z2 = z + 0.25 + rotV * 0.25;
+      const [x0, y0] = P(-1.08, -0.42, z), [x1, y1] = P(-1.08, -0.42, z2);
+      const a = Math.min(1, (NL * LS - z) / (NL * LS)) * (0.65 + pulse * 0.35);
+      const lw = Math.max(1.2, 14 * F / 400 / z);
+      g.strokeStyle = `rgba(255,214,160,${a})`; g.lineWidth = lw; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+      const hl = g.createRadialGradient(x0, y0, 0, x0, y0, lw * 6);
+      hl.addColorStop(0, `rgba(255,200,140,${a * 0.35})`); hl.addColorStop(1, 'rgba(255,200,140,0)');
+      g.fillStyle = hl; g.fillRect(x0 - lw * 6, y0 - lw * 6, lw * 12, lw * 12);
+    }
+    // the cab glass: a faint reflection band and vignette, so it reads as looking out
+    const vg = g.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.3, w / 2, h / 2, Math.max(w, h) * 0.75);
+    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.7)');
+    g.fillStyle = vg; g.fillRect(0, 0, w, h);
+    const rf = g.createLinearGradient(0, 0, w, h * 0.6);
+    rf.addColorStop(0, 'rgba(255,255,255,0)'); rf.addColorStop(0.42, 'rgba(255,255,255,0)'); rf.addColorStop(0.5, 'rgba(255,255,255,.035)'); rf.addColorStop(0.58, 'rgba(255,255,255,0)');
+    g.fillStyle = rf; g.fillRect(0, 0, w, h);
   }
 
   // ---------- frame loop: only what's on screen is drawn ----------
