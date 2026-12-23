@@ -428,7 +428,7 @@ body.on-mac #connect-btn:hover { background: #fff; color: #000; text-shadow: non
 
 
 
-.welcome .meta{
+.meta{
   position: fixed; left: 16px; bottom: 16px; z-index: 6;
   display: flex; align-items: center; gap: 10px;
   max-width: min(30vw, 320px); padding: 7px 16px 7px 7px; border-radius: 14px / 13px;
@@ -441,32 +441,32 @@ body.on-mac #connect-btn:hover { background: #fff; color: #000; text-shadow: non
   transition: opacity .5s, transform .4s var(--ease);
   pointer-events: none;
 }
-.welcome .meta.dodge{ opacity: .14; }
-.welcome .meta img{ width: 40px; height: 40px; object-fit: cover; border-radius: 3px; box-shadow: 0 0 0 2px #15181d, 0 1px 0 3px rgba(255, 255, 255, .7); }
-.welcome .meta img:not([src]){ display: none; }
-.welcome .meta b{ display: block; font: 700 15px/1.15 var(--osdf); letter-spacing: .01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.welcome .meta span{ display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink-2); }
-.welcome .meta .note:empty{ display: none; }
-.welcome .meta .note{ font: 700 10px var(--osdf); color: var(--blue-ink); text-transform: uppercase; letter-spacing: .14em; }
-.welcome body[data-meta='none'] .meta{ display: none; }/* once the panel steps away the chip folds down to its cover; paused, it stays open (it says Paused) */
+.meta.dodge{ opacity: .14; }
+.meta img{ width: 40px; height: 40px; object-fit: cover; border-radius: 3px; box-shadow: 0 0 0 2px #15181d, 0 1px 0 3px rgba(255, 255, 255, .7); }
+.meta img:not([src]){ display: none; }
+.meta b{ display: block; font: 700 15px/1.15 var(--osdf); letter-spacing: .01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.meta span{ display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink-2); }
+.meta .note:empty{ display: none; }
+.meta .note{ font: 700 10px var(--osdf); color: var(--blue-ink); text-transform: uppercase; letter-spacing: .14em; }
+body[data-meta='none'] .meta{ display: none; }/* once the panel steps away the chip folds down to its cover; paused, it stays open (it says Paused) */
 
-.welcome .meta > div{ max-width: 260px; transition: max-width .45s var(--ease), opacity .3s; }
+.meta > div{ max-width: 260px; transition: max-width .45s var(--ease), opacity .3s; }
 body.idle:not(.paused) .meta { opacity: .85; padding-right: 6px; gap: 0; }
 body.idle:not(.paused) .meta:has(img[src]) > div { max-width: 0; opacity: 0; overflow: hidden; }/* status: a read-out message */
 
 
-.welcome .status{
+.status{
   position: fixed; left: 50%; top: 16px; z-index: 8; transform: translateX(-50%);
   max-width: min(90vw, 46ch); padding: 9px 16px; text-align: center;
   background: rgba(0, 0, 0, .8); color: #fff; border: 1.5px solid #fff; box-shadow: 0 0 0 1px #000;
   font: 600 15px/1.35 var(--osdf);
   transition: opacity .4s;
 }
-.welcome .status.soft{ top: auto; bottom: calc(var(--remote-h, 52px) + 30px); }
+.status.soft{ top: auto; bottom: calc(var(--remote-h, 52px) + 30px); }
 body.idle .status.soft { opacity: 0; }/* paused: the scene holds and dims a little; the chip says so */
 
 
-.welcome .scene{ transition: filter .6s; }
+.scene{ transition: filter .6s; }
 body.paused .scene { filter: brightness(.86) saturate(.9); }
 
 /* ---------- the control strip: a titanium plate of real camera keys ---------- */
