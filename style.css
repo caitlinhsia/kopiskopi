@@ -466,46 +466,83 @@ body.idle .status.soft { opacity: 0; }
 .scene { transition: filter .6s; }
 body.paused .scene { filter: brightness(.86) saturate(.9); }
 
-/* ---------- the control strip ---------- */
+/* ---------- the control strip: a titanium plate of real camera keys ---------- */
 .remote:not(:where(#scene *)) {
-  position: fixed; left: 50%; bottom: 16px; z-index: 7; translate: -50% 0;
-  display: flex; align-items: center; gap: 2px; padding: 5px;
-  background: rgba(0, 0, 0, .78); color: #fff; border: 1.5px solid rgba(255, 255, 255, .85);
-  box-shadow: 0 0 0 1px #000, 0 14px 30px -14px rgba(0, 0, 0, .8);
-  transition: background .3s, box-shadow .3s, transform .3s var(--ease);
+  position: fixed; left: 50%; bottom: 14px; z-index: 7; translate: -50% 0;
+  display: flex; align-items: flex-start; gap: 4px; padding: 9px 14px 6px;
+  border-radius: 22px / 20px; color: var(--ink);
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, .08) 0 1px, rgba(0, 0, 0, .025) 1px 2px),
+    linear-gradient(180deg, #f3f5f8 0%, #d9dde3 30%, var(--ti) 70%, #b5bcc6 100%);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, .95), inset 0 -2px 0 rgba(0, 0, 0, .14),
+    0 0 0 1px rgba(0, 0, 0, .35), 0 18px 30px -12px rgba(0, 0, 0, .7);
+  transition: transform .3s var(--ease), opacity .3s;
 }
-/* idle: the strip tucks away, leaving a small handle so you know where it went */
-body.idle .remote:not(:where(#scene *)):not(:focus-within):not(.open) { transform: translateY(10px); pointer-events: none; background: none; box-shadow: none; border-color: transparent; }
+/* idle: the plate tucks away, leaving a small handle so you know where it went */
+body.idle .remote:not(:where(#scene *)):not(:focus-within):not(.open) { transform: translateY(12px); pointer-events: none; background: none; box-shadow: none; }
 body.idle .remote:not(:where(#scene *)):not(:focus-within):not(.open) > * { opacity: 0; transition: opacity .3s; }
 body.idle:not(.preview):not(.wall) .remote:not(:where(#scene *)):not(.hidden):not(:focus-within):not(.open)::after {
-  content: ''; position: absolute; left: 50%; bottom: -8px; width: 34px; height: 4px; translate: -50% 0;
-  background: #fff; opacity: .45; }
+  content: ''; position: absolute; left: 50%; bottom: -6px; width: 34px; height: 4px; border-radius: 2px; translate: -50% 0; background: #fff; opacity: .45; }
 .remote:not(:where(#scene *)) button { border: 0; font: inherit; color: inherit; }
-.remote:not(:where(#scene *)) .ic { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: square; stroke-linejoin: miter; flex: none; filter: drop-shadow(1px 1px 0 #000); }
-.remote:not(:where(#scene *)) > .songs, .remote:not(:where(#scene *)) > #shuffle-btn { position: relative; margin-left: 9px; }
-.remote:not(:where(#scene *)) > .songs::before, .remote:not(:where(#scene *)) > #shuffle-btn::before { content: ''; position: absolute; left: -6px; top: 9px; bottom: 9px; width: 1px; background: rgba(255, 255, 255, .25); }
-.selector { display: flex; align-items: center; gap: 2px; }
-.sel-arrow { display: grid; place-items: center; width: 32px; height: 40px; background: transparent; transition: background-color .12s; }
-/* the scene mode: always on the blue bar, its number boxed */
-.remote:not(:where(#scene *)) .sel-card {
-  display: flex; align-items: center; gap: 9px; height: 40px; padding: 0 14px 0 8px; overflow: hidden;
-  background: var(--sel); color: #fff; text-align: left; max-width: 260px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), inset 0 0 0 1px rgba(0, 0, 0, .35);
+/* every key: a chrome cap with its icon, and its name printed on the plate below */
+.sel-arrow, .rm-btn {
+  display: inline-flex; flex-direction: column; align-items: center; gap: 4px; height: auto; padding: 0 3px; background: none;
 }
-.sel-card i { display: grid; place-items: center; min-width: 28px; height: 22px; padding: 0 4px; border: 2px solid #fff; font: normal 700 13px/1 var(--osdf); box-shadow: 0 0 0 1px rgba(0, 0, 0, .4); text-shadow: 0 1px 0 rgba(0, 0, 0, .4); }
-.sel-card span { display: block; font: 700 17px/40px var(--osdf); letter-spacing: .02em; text-transform: uppercase; text-shadow: 0 1px 0 rgba(0, 0, 0, .4); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.remote:not(:where(#scene *)) .sel-card:hover { filter: brightness(1.12); }
-.rm-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 40px; white-space: nowrap; padding: 0 11px; background: transparent; font: 600 15px/1 var(--osdf); letter-spacing: .02em; text-shadow: var(--line); transition: background-color .12s; }
-.sel-arrow:hover, .rm-btn:hover { background: rgba(255, 255, 255, .14); }
-.rm-btn.round { width: 40px; padding: 0; }
+.remote:not(:where(#scene *)) .ic {
+  box-sizing: content-box; width: 18px; height: 18px; padding: 7px 12px; border-radius: 16px; flex: none;
+  fill: none; stroke: var(--ink); stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round;
+  background: radial-gradient(120% 90% at 50% 15%, #ffffff 0%, #e6e9ee 45%, #b9c0ca 100%);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .22), inset 0 1px 0 #fff, 0 2px 0 #9aa3ae, 0 3px 4px rgba(0, 0, 0, .25);
+  transition: translate .07s, box-shadow .07s, background .12s;
+}
+.sel-arrow .ic { padding: 7px 6px; border-radius: 12px; }
+#menu-btn .ic { fill: var(--ink); stroke: none; }
+.remote:not(:where(#scene *)) button:hover .ic { background: radial-gradient(120% 90% at 50% 15%, #ffffff 0%, #f1f3f6 50%, #c6ccd5 100%); }
+.remote:not(:where(#scene *)) button:active .ic { translate: 0 2px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .25), inset 0 2px 3px rgba(0, 0, 0, .2), 0 0 0 #9aa3ae, 0 1px 1px rgba(0, 0, 0, .2); }
+.lbl { display: block; font: 700 9.5px/1 var(--osdf); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-2); white-space: nowrap; }
+.remote:not(:where(#scene *)) > .songs, .remote:not(:where(#scene *)) > #shuffle-btn, .remote:not(:where(#scene *)) > #use-spotify, .remote:not(:where(#scene *)) > #menu-btn { position: relative; margin-left: 12px; }
+/* an engraved line between groups */
+.remote:not(:where(#scene *)) > .songs::before, .remote:not(:where(#scene *)) > #shuffle-btn::before, .remote:not(:where(#scene *)) > #use-spotify::before {
+  content: ''; position: absolute; left: -8px; top: 4px; height: 30px; width: 2px; background: linear-gradient(90deg, rgba(0, 0, 0, .2) 50%, rgba(255, 255, 255, .8) 50%);
+}
+/* the scene: a tiny status screen set into the plate, read-out type on black */
+.selector { display: grid; grid-template-columns: auto auto auto; column-gap: 4px; row-gap: 4px; align-items: center; justify-items: center; }
+.selector .sel-lbl { grid-column: 2; grid-row: 2; }
+.remote:not(:where(#scene *)) .sel-card {
+  display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px 0 7px; overflow: hidden; border-radius: 4px;
+  background: #07080a; color: #fff; text-align: left; max-width: 240px; min-width: 150px;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, .8), 0 0 0 2px #2a2e35, 0 1px 0 3px rgba(255, 255, 255, .7);
+}
+.sel-card i { display: grid; place-items: center; min-width: 26px; height: 20px; padding: 0 3px; border: 1.5px solid #fff; font: normal 700 12px/1 var(--osdf); }
+.sel-card span { display: block; font: 700 16px/32px var(--osdf); letter-spacing: .03em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.remote:not(:where(#scene *)) .sel-card:hover { background: #12151a; }
+.remote:not(:where(#scene *)) .sel-card:hover i { background: #2f6bff; border-color: #2f6bff; }
+.rm-btn.round { width: auto; padding: 0 3px; }
 .rm-btn.play .i-play, body.paused .rm-btn.play .i-pause { display: none; }
 body.paused .rm-btn.play .i-play { display: block; }
-.songs { display: flex; gap: 2px; }
-/* shuffle on: lime, the read-out's colour for "set" */
-#shuffle-btn[aria-pressed='true'] { color: var(--lime); }
-.rm-btn.cta { margin-left: 9px; padding: 0 16px; gap: .25em; background: var(--yellow); color: #000; text-shadow: none; font: 700 16px/1 var(--osdf); text-transform: uppercase; letter-spacing: .04em; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), inset 0 0 0 1px rgba(0, 0, 0, .3); }
-.rm-btn.cta:hover { background: #fff07a; }
-.remote:not(:where(#scene *)) :focus-visible, .rm-menu :focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
+.songs { display: flex; gap: 4px; }
+/* shuffle on: a green lamp lights beside its name */
+#shuffle-btn .rm-label { display: flex; align-items: center; gap: 4px; }
+#shuffle-btn .rm-label::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: #8a929c; box-shadow: inset 0 1px 1px rgba(0, 0, 0, .4); }
+#shuffle-btn[aria-pressed='true'] .rm-label::before { background: #4dff6a; box-shadow: 0 0 5px 1px rgba(77, 255, 106, .8); }
+/* the way out of the demo: the one blue key */
+.cta-key {
+  display: inline-flex; align-items: center; gap: .25em; height: 32px; padding: 0 14px; border-radius: 16px;
+  font: 700 14px/1 var(--osdf); letter-spacing: .05em; text-transform: uppercase; color: #fff; text-shadow: 0 1px 0 rgba(0, 0, 0, .35);
+  background: var(--sel); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), inset 0 0 0 1px rgba(0, 0, 0, .3), 0 2px 0 #12379e, 0 3px 4px rgba(0, 0, 0, .3);
+  transition: translate .07s, box-shadow .07s, filter .12s;
+}
+.rm-btn.cta:hover .cta-key { filter: brightness(1.1); }
+.rm-btn.cta:active .cta-key { translate: 0 2px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4), inset 0 0 0 1px rgba(0, 0, 0, .3), 0 0 0 #12379e; }
+.remote:not(:where(#scene *)) :focus-visible, .rm-menu :focus-visible { outline: 2px solid #2f6bff; outline-offset: 2px; border-radius: 8px; }
+.rm-menu :focus-visible { outline-color: var(--yellow); }
+
+/* the camera flash: the shutter's white, then its afterglow lifting off the demo */
+.flash-full { position: fixed; inset: 0; z-index: 60; pointer-events: none; background: radial-gradient(circle at 50% 45%, #fff 0%, #fff 55%, #f2f6ff 100%); opacity: 0; visibility: hidden; }
+.flash-full.on { visibility: visible; opacity: 1; transition: opacity .06s ease-out; }
+.flash-full.off { visibility: hidden; opacity: 0; transition: opacity 1.1s cubic-bezier(.2, .7, .2, 1), visibility 0s 1.1s; }
+@media (prefers-reduced-motion: reduce) { .flash-full { display: none; } }
 
 /* the menu: the camera's menu screen */
 .rm-menu {
@@ -614,26 +651,25 @@ body.picking .remote:not(:where(#scene *)), body.picking .meta { opacity: 0; poi
   body:not(.idle) .meta { transform: translateY(calc(-1 * var(--remote-h, 52px) - 12px)); }
 }
 @media (max-width: 640px) {
-  .remote:not(:where(#scene *)) { left: 8px; right: 8px; bottom: 8px; translate: none; flex-wrap: wrap; row-gap: 6px; }
-  .selector { flex: 1 0 100%; min-width: 0; }
-  .remote:not(:where(#scene *)) .sel-card { flex: 1; min-width: 0; max-width: none; }
-  .sel-arrow { width: 44px; }
-  .rm-label { display: none; }
-  .remote:not(:where(#scene *)) > #shuffle-btn { margin-left: 0; }
-  .remote:not(:where(#scene *)) > #shuffle-btn::before { display: none; }
-  .remote:not(:where(#scene *)) > .songs { margin: 0 auto; }
-  .rm-btn { padding: 0; width: 44px; }
-  /* on a phone the way out of the demo stays on the strip, just shorter */
-  .rm-btn.cta { width: auto; padding: 0 14px; margin-left: 6px; }
+  .remote:not(:where(#scene *)) { left: 8px; right: 8px; bottom: 8px; translate: none; flex-wrap: wrap; justify-content: space-between; row-gap: 8px; padding-inline: 10px; }
+  .selector { flex: 1 0 100%; min-width: 0; grid-template-columns: auto 1fr auto; }
+  .remote:not(:where(#scene *)) .sel-card { width: 100%; max-width: none; min-width: 0; }
+  .remote:not(:where(#scene *)) > .songs, .remote:not(:where(#scene *)) > #shuffle-btn, .remote:not(:where(#scene *)) > #use-spotify, .remote:not(:where(#scene *)) > #menu-btn { margin-left: 0; }
+  .remote:not(:where(#scene *)) > .songs::before, .remote:not(:where(#scene *)) > #shuffle-btn::before, .remote:not(:where(#scene *)) > #use-spotify::before { display: none; }
+  /* on a phone the way out of the demo stays on the plate, just shorter */
   .rm-btn.cta .cta-long { display: none; }
+  .remote:not(:where(#scene *)) { gap: 0; }
+  .remote:not(:where(#scene *)) .ic { padding: 8px 9px !important; }
+  .cta-key { padding: 0 10px; font-size: 13px; }
   .menu-item.phone-only:not(.hidden) { display: flex; }
   .rm-menu { width: min(300px, calc(100vw - 16px)); }
   .meta { left: 12px; bottom: 8px; max-width: calc(100vw - 24px); }
 }
 @media (pointer: coarse) {
-  .sel-arrow, .rm-btn.round { min-width: 44px; }
-  .remote:not(:where(#scene *)) .sel-card, .rm-btn, .sel-arrow { height: 44px; }
-  .sel-card span { line-height: 44px; }
+  .remote:not(:where(#scene *)) .ic { padding: 9px 13px; }
+  .sel-arrow .ic { padding: 9px 9px; }
+  .remote:not(:where(#scene *)) .sel-card { height: 38px; }
+  .cta-key { height: 36px; }
   .menu-item, .sync-row button { min-height: 46px; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -653,14 +689,15 @@ body.preview { cursor: default; }
 body.wall .remote:not(:where(#scene *)), body.wall .status.soft { display: none !important; }
 body.wall .meta { pointer-events: none; }
 
-/* ---------- demo scrubber: the playback bar, a tick per line ---------- */
-.scrub { position: absolute; left: -1.5px; right: -1.5px; top: -11px; height: 5px; z-index: 1; cursor: pointer; touch-action: none; background: rgba(0, 0, 0, .7); border: 1px solid rgba(255, 255, 255, .7); box-sizing: content-box; }
-.scrub::before { content: ''; position: absolute; left: 0; right: 0; top: -9px; bottom: -6px; } /* a fatter target than it looks */
-.scrub-fill { position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--p, 0) * 100%); background: linear-gradient(180deg, #8fb7ff, #2f6bff); }
-.scrub-fill::after { content: ''; position: absolute; right: -4px; top: 50%; width: 8px; height: 13px; translate: 0 -50%; background: #fff; box-shadow: 0 0 0 1px #000; opacity: 0; transition: opacity .15s; }
+/* ---------- demo scrubber: a recessed groove along the plate's top edge, a tick per line ---------- */
+.scrub { position: absolute; left: 18px; right: 18px; top: 3px; height: 3px; z-index: 1; cursor: pointer; touch-action: none; border-radius: 2px; background: #2a2e35; box-shadow: inset 0 1px 1px rgba(0, 0, 0, .6), 0 1px 0 rgba(255, 255, 255, .8); }
+.scrub::before { content: ''; position: absolute; left: 0; right: 0; top: -6px; bottom: -6px; } /* a fatter target than it looks */
+.scrub-fill { position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--p, 0) * 100%); border-radius: 2px; background: linear-gradient(180deg, #8fb7ff, #2f6bff); }
+.scrub-fill::after { content: ''; position: absolute; right: -5px; top: 50%; width: 10px; height: 10px; translate: 0 -50%; border-radius: 50%; background: radial-gradient(circle at 40% 30%, #fff, #b9c0ca); box-shadow: 0 1px 2px rgba(0, 0, 0, .5); opacity: 0; transition: opacity .15s; }
 .scrub:hover .scrub-fill::after, .scrub:focus-visible .scrub-fill::after { opacity: 1; }
-.scrub-marks i { position: absolute; top: 0; bottom: 0; width: 1px; background: rgba(0, 0, 0, .55); }
-.scrub:focus-visible { outline: 2px solid var(--yellow); outline-offset: 3px; }
+.scrub-marks i { position: absolute; top: 0; bottom: 0; width: 1px; background: rgba(255, 255, 255, .18); }
+.scrub:focus-visible { outline: 2px solid #2f6bff; outline-offset: 3px; }
+.remote:not(:where(#scene *)):has(.scrub:not(.hidden)) { padding-top: 14px; }
 
 /* ---------- demo notice: the camera's warning box until the first tap or key ---------- */
 .demo-sticker {

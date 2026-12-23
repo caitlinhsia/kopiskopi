@@ -795,9 +795,24 @@ function wireWelcome() {
   const shoot = (id) => {
     if (welcome.shooting) return;
     welcome.shooting = true;
-    const w = $('welcome');
-    w.classList.add('shot');
-    setTimeout(() => { welcome.shooting = false; startDemo(id); }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 380);
+    $('welcome').classList.add('shot');
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { welcome.shooting = false; startDemo(id); return; }
+    // the flash: the whole window goes white, the demo is built behind it, and the
+    // white fades off it the way a flash's afterglow does once the scene is drawn
+    const f = $('flash');
+    f.classList.remove('off');
+    f.classList.add('on');
+    setTimeout(() => {
+      welcome.shooting = false;
+      startDemo(id);
+      const t0 = performance.now();
+      const wait = () => {
+        const drawn = $('scene').childElementCount > 0 && !$('welcome').checkVisibility?.();
+        if (drawn || performance.now() - t0 > 2600) setTimeout(() => { f.classList.add('off'); f.classList.remove('on'); }, 120);
+        else requestAnimationFrame(wait);
+      };
+      requestAnimationFrame(wait);
+    }, 140);
   };
   welcome.shoot = shoot;
   addEventListener('pageshow', () => $('welcome').classList.remove('shot'));

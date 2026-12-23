@@ -155,6 +155,9 @@
     </div>
   </section>
 
+  <!-- the camera flash: the transition from the shutter into the demo -->
+  <div id="flash" class="flash-full" aria-hidden="true"></div>
+
   <!-- The active scene renders in here -->
   <div id="scene" class="scene" aria-hidden="true"></div>
   <!-- what the scene is singing, for screen readers: the whole line at once, none of the props -->
@@ -184,16 +187,17 @@
       <button type="button" data-action="picker" class="sel-card" aria-haspopup="dialog" aria-label="Choose a scene (S)">
         <i id="scene-code">02</i><span id="scene-name">Hi-Fi</span>
       </button>
+      <span class="lbl sel-lbl" aria-hidden="true">Scene</span>
       <button type="button" data-action="next" class="sel-arrow" aria-label="Next scene (N)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg></button>
     </div>
-    <button type="button" data-action="shuffle" id="shuffle-btn" class="rm-btn" aria-pressed="false" aria-label="New scene every song (R)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3.5c2 0 3 1 4.2 2.8l1.6 2.4C14.5 14 15.5 15 17.5 15H20M4 15h3.5c1.3 0 2.2-.4 3-1.2M13.5 8.2c.8-.8 1.7-1.2 4-1.2H20M17.5 4.5 20 7l-2.5 2.5M17.5 12.5 20 15l-2.5 2.5"/></svg><span class="rm-label">Shuffle</span></button>
+    <button type="button" data-action="shuffle" id="shuffle-btn" class="rm-btn" aria-pressed="false" aria-label="New scene every song (R)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3.5c2 0 3 1 4.2 2.8l1.6 2.4C14.5 14 15.5 15 17.5 15H20M4 15h3.5c1.3 0 2.2-.4 3-1.2M13.5 8.2c.8-.8 1.7-1.2 4-1.2H20M17.5 4.5 20 7l-2.5 2.5M17.5 12.5 20 15l-2.5 2.5"/></svg><span class="lbl rm-label">Shuffle</span></button>
     <div id="songs" class="songs hidden" role="group" aria-label="Demo song">
-      <button type="button" data-action="song-prev" class="rm-btn round" aria-label="Previous song ([)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v14M18 6l-8 6 8 6z"/></svg></button>
-      <button type="button" data-action="playpause" id="play-btn" class="rm-btn round play" aria-label="Pause (space)"><svg class="ic i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.5v13M15.5 5.5v13"/></svg><svg class="ic i-play" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M8 5.5v13l10.5-6.5z"/></svg></button>
-      <button type="button" data-action="song-next" class="rm-btn round" aria-label="Next song (])"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 5v14M6 6l8 6-8 6z"/></svg></button>
+      <button type="button" data-action="song-prev" class="rm-btn round" aria-label="Previous song ([)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v14M18 6l-8 6 8 6z"/></svg><span class="lbl" aria-hidden="true">Prev</span></button>
+      <button type="button" data-action="playpause" id="play-btn" class="rm-btn round play" aria-label="Pause (space)"><svg class="ic i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.5v13M15.5 5.5v13"/></svg><svg class="ic i-play" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M8 5.5v13l10.5-6.5z"/></svg><span class="lbl" aria-hidden="true">Play</span></button>
+      <button type="button" data-action="song-next" class="rm-btn round" aria-label="Next song (])"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 5v14M6 6l8 6-8 6z"/></svg><span class="lbl" aria-hidden="true">Next</span></button>
     </div>
-    <button type="button" data-action="spotify" id="use-spotify" class="rm-btn cta hidden" aria-label="Use my Spotify"><span class="cta-long">Use my </span>Spotify</button>
-    <button type="button" data-action="menu" id="menu-btn" class="rm-btn round" aria-label="More controls" aria-expanded="false" aria-controls="menu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" stroke="none"><circle cx="5.5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18.5" cy="12" r="1.6"/></svg></button>
+    <button type="button" data-action="spotify" id="use-spotify" class="rm-btn cta hidden" aria-label="Use my Spotify"><span class="cta-key"><span class="cta-long">Use my </span>Spotify</span><span class="lbl" aria-hidden="true">Connect</span></button>
+    <button type="button" data-action="menu" id="menu-btn" class="rm-btn round" aria-label="More controls" aria-expanded="false" aria-controls="menu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" stroke="none"><circle cx="5.5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18.5" cy="12" r="1.6"/></svg><span class="lbl" aria-hidden="true">Menu</span></button>
 
     <div id="menu" class="rm-menu hidden">
       <button type="button" data-action="spotify" id="use-spotify-item" class="menu-item menu-cta hidden" style="display:none"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M7.5 9.5c3-1 6.5-.7 9 .8M8 12.6c2.4-.7 5.2-.5 7.2.7M8.6 15.5c1.9-.5 3.9-.3 5.5.6"/></svg><span>Use my Spotify</span></button>
