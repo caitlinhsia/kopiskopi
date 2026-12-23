@@ -62,11 +62,12 @@ button { font: inherit; color: inherit; cursor: pointer; }
   overflow: auto; overflow-x: clip; scroll-behavior: smooth;
   color: var(--ink); font: 400 16px/1.5 var(--text);
   caret-color: var(--blue-ink);
-  scrollbar-color: #7d8aa0 var(--sky-2);
-  /* a seamless studio sweep, lit from above */
+  scrollbar-color: #4a5566 #0c1016;
+  /* a dark studio sweep with one soft key light behind the camera: the silver body reads bright against it */
   background:
-    radial-gradient(120% 80% at 50% 0%, #fff 0%, transparent 60%),
-    linear-gradient(180deg, var(--sky) 0%, #d6e2f0 55%, var(--sky-2) 100%);
+    radial-gradient(60% 55% at 50% 42%, rgba(120, 150, 196, .34) 0%, rgba(60, 80, 112, .14) 45%, transparent 75%),
+    radial-gradient(140% 70% at 50% 105%, rgba(0, 0, 0, .55), transparent 60%),
+    linear-gradient(180deg, #1d2430 0%, #141a23 55%, #0c1016 100%);
   background-attachment: fixed;
 }
 .welcome ::selection { background: #2f6bff; color: #fff; }
