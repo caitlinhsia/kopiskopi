@@ -145,6 +145,13 @@ css('chat', `
 .sc-chat .note .nh span { color: rgba(255,255,255,.55); font-weight: 400; flex: none; }
 .sc-chat .note .nb { line-height: 1.24; margin-top: .08em; }
 .sc-chat .note.lyr .nb { font-size: 1.42em; font-weight: 600; line-height: 1.16; letter-spacing: -.01em; margin-top: .18em; } /* the line, not the chatter around it, reads first */
+/* a lyric on the lock screen: the clock steps back and the line is the biggest thing on the phone */
+.sc-chat .lk-time, .sc-chat .lk-date { transition: font-size .5s cubic-bezier(.3,.8,.2,1), opacity .5s; }
+.sc-chat .lock:has(.note.lyr) .lk-time { font-size: 2.3em; opacity: .85; }
+.sc-chat .lock:has(.note.lyr) .lk-date { opacity: .6; }
+.sc-chat .lock:has(.note.lyr) .lk-notes { width: 94%; margin-bottom: calc(var(--w) * .26); }
+.sc-chat .note.lyr { padding: .7em .8em .8em; }
+.sc-chat .lock .note.lyr .nb { font-size: 2em; line-height: 1.1; text-wrap: balance; }
 .sc-chat .note.lyr .nb > b { display: block; font-size: .6em; font-weight: 600; opacity: .7; margin-bottom: .1em; }
 .sc-chat .note .nb .lw.wait { opacity: 0; }
 .sc-chat .note.old { opacity: .55; scale: .95; }
