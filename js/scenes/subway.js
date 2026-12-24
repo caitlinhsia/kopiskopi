@@ -52,8 +52,20 @@ css('subway', `
 .sc-train .kk-lyric { display: flex; flex-wrap: wrap; align-content: center; justify-content: center; text-align: center; }
 
 /* ---------- platform ---------- */
-.sc-train .pl .ceil { left: 0; top: 0; width: ${WW}px; height: 92px; background: linear-gradient(#0a0b0e, #1b1e23); }
-.sc-train .pl .ceil i { position: absolute; top: 44px; width: 280px; height: 9px; border-radius: 5px; background: linear-gradient(#fff, #efece0); box-shadow: 0 0 26px 7px rgba(255,247,222,.32); }
+.sc-train .pl .ceil { left: 0; top: 0; width: ${WW}px; height: 92px;
+  /* the station roof: steel cross-beams catching the lamp light, a cable tray, and the dark beyond */
+  background:
+    linear-gradient(transparent 70px, #2a2d31 70px 73px, #121418 73px 78px, rgba(0,0,0,.5) 78px 80px, transparent 80px),
+    linear-gradient(90deg, transparent 0 210px, #23262b 210px 214px, #33373c 214px 230px, #15171a 230px 236px, transparent 236px) 0 0 / 440px 100%,
+    radial-gradient(14% 90% at 16% 60%, rgba(255,244,214,.12), transparent 70%), radial-gradient(14% 90% at 43% 60%, rgba(255,244,214,.12), transparent 70%), radial-gradient(14% 90% at 71% 60%, rgba(255,244,214,.12), transparent 70%),
+    linear-gradient(#08090b, #16181c 70%, #1d2025); }
+.sc-train .pl .ceil::after { content: ''; position: absolute; left: 0; right: 0; bottom: -10px; height: 10px; background: linear-gradient(rgba(0,0,0,.35), transparent); }
+/* a fluorescent batten: metal housing with a diffuser that glows, hung on two short rods */
+.sc-train .pl .ceil i { position: absolute; top: 40px; width: 280px; height: 14px; border-radius: 3px;
+  background: linear-gradient(#5b5f64, #2b2e32 30%, transparent 30%), linear-gradient(#ffffff, #f4f1e6 60%, #d9d4c4);
+  box-shadow: 0 0 0 1px #3a3d42, 0 0 22px 6px rgba(255,247,222,.38), 0 18px 60px 18px rgba(255,244,214,.12); }
+.sc-train .pl .ceil i::before, .sc-train .pl .ceil i::after { content: ''; position: absolute; bottom: 100%; width: 3px; height: 40px; background: #3b3f44; }
+.sc-train .pl .ceil i::before { left: 30px; } .sc-train .pl .ceil i::after { right: 30px; }
 .sc-train .pl .wall { left: 0; top: 92px; width: ${WW}px; height: 548px; background-size: 84px 42px; }
 .sc-train .pl .wall::after { content: ''; position: absolute; inset: 0; background:
   radial-gradient(22% 46% at 18% 0%, rgba(255,248,226,.32), transparent 70%), radial-gradient(22% 46% at 52% 0%, rgba(255,248,226,.3), transparent 70%), radial-gradient(22% 46% at 86% 0%, rgba(255,248,226,.3), transparent 70%),
@@ -192,6 +204,8 @@ css('subway', `
     repeating-linear-gradient(90deg, rgba(0,0,0,.18) 0 3px, transparent 3px 9px) 0 76px / 100% 8px no-repeat,
     linear-gradient(90deg, transparent 0 calc(25% - 1px), rgba(0,0,0,.12) calc(25% - 1px) 25%, transparent 25%) 0 0 / 400px 100%,
     linear-gradient(#c2c5c1, #b3b6b2 60%, #8f928e); }
+/* on a tall phone the room drops a little: the curved roof carries on above, darker as it bends away, instead of a flat grey band */
+.sc-train .ca .ceil::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 460px; background: repeating-linear-gradient(90deg, rgba(0,0,0,.1) 0 3px, transparent 3px 9px) 0 calc(100% - 40px) / 100% 8px no-repeat, linear-gradient(#2c2e2d, #6f726e 60%, #b9bcb8); }
 /* the steel grab rail running the length of the car under the ceiling, catching the light along its top */
 .sc-train .ca .ceil::after { content: ''; position: absolute; left: 0; right: 0; top: 102px; height: 7px; border-radius: 4px;
   background: linear-gradient(#ffffff, #b9bdc1 45%, #6f7479 80%, #9ea3a8); box-shadow: 0 3px 4px rgba(0,0,0,.22); }
@@ -882,7 +896,7 @@ export default function subway(root, ctx) {
     const st = posterLook().face;
     LY(cardBox, l, { family: st[0], weight: st[1], upper: st[0] !== SERIF, maxSize: 52, mix: false });
     lastPlace = 'card';
-    shoot(C, R.card, { pad: 1.6 });
+    shoot(C, R.card, { pad: root.clientHeight > root.clientWidth ? 1.08 : 1.6 });
   }
   function mapLine(l) {
     map.classList.add('on'); mapLyr.textContent = '';
