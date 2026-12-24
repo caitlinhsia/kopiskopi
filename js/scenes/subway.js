@@ -297,7 +297,8 @@ export default function subway(root, ctx) {
   const tr = el('div', 'tr away', P.w);
   el('div', 'stripe', tr);
   { const no = el('div', 'no', tr); el('i', null, no); el('span', null, no, 'KS 3' + randi(100, 899)); }
-  [80, 420, 1340, 1680].forEach((x) => { el('div', 'w', tr).style.left = x + 'px'; });
+  // every window sits inside the body (one at 1680 hung past the end of the car and floated on the wall as it moved)
+  [80, 420, 1340].forEach((x) => { el('div', 'w', tr).style.left = x + 'px'; });
   const tdr = el('div', 'dr', tr); el('div', 'pole', tdr); el('div', 'lf l', tdr); el('div', 'lf r', tdr);
   const tled = el('div', 'led', tr); const tledBox = el('div', null, tled);
   const bd = el('div', 'bd', P.w);
@@ -370,15 +371,18 @@ export default function subway(root, ctx) {
     return { k, tx: clamp(VW / 2 - cx * k, VW - WW * k, 0), ty: clamp(VH / 2 - cy * k, VH - WH * k, top), VW, VH, cover, top, fit };
   }
   let camTok = 0;
-  function shoot(S, r, { pad = 1.7, ms = 1100, drift = 6000, maxZ = 2.4 } = {}) {
+  function shoot(S, r, { pad = 1.7, ms = 1500, drift = 8000, maxZ = 2.4 } = {}) {
+    // already on this sign: stay put and let the slow drift carry on, instead of re-zooming for every line
+    const was = lastShot[S === P ? 'P' : 'C'];
+    if (ms && was && was.r === r && S.s.classList.contains('top') === false && !S.s.classList.contains('off') && performance.now() - (was.at || 0) < 9000) return;
     const tok = ++camTok;
-    lastShot[S === P ? 'P' : 'C'] = { r, pad, maxZ };
+    lastShot[S === P ? 'P' : 'C'] = { r, pad, maxZ, at: performance.now() };
     const f = frame(r, pad, maxZ);
     place(S, f.tx, f.ty, f.k, ms);
     if (!drift || reduce.matches) return;
     later(() => {
       if (tok !== camTok) return;
-      const z = 1.04, k = Math.max(f.k, Math.min(f.k * z, f.cover * (maxZ + 0.1), f.fit)); // the drift never pushes the sign past the edges
+      const z = 1.025, k = Math.max(f.k, Math.min(f.k * z, f.cover * (maxZ + 0.1), f.fit)); // the drift never pushes the sign past the edges
       const tx = clamp(f.VW / 2 - (f.VW / 2 - f.tx) * (k / f.k), f.VW - WW * k, 0), ty = clamp(f.VH / 2 - (f.VH / 2 - f.ty) * (k / f.k), f.VH - WH * k, f.top);
       place(S, tx, ty, k, drift, 'cubic-bezier(.3,0,.4,1)');
     }, ms + 30);
@@ -392,7 +396,7 @@ export default function subway(root, ctx) {
 
   // ---------- one view leads, the next grows out of a box in it ----------
   const STG = { pl: P, ca: C, tn: T };
-  function go(v, rect, ms = 820) {
+  function go(v, rect, ms = 1100) {
     const from = STG[view], to = STG[v];
     if (from === to) return;
     Object.values(STG).forEach((S) => S.s.classList.remove('top'));
@@ -889,7 +893,7 @@ export default function subway(root, ctx) {
 
   // ---------- the ride ----------
   let outAnim = null;
-  function trainIn(ms = 2600) {
+  function trainIn(ms = 3600) {
     trainHere = true;
     if (outAnim) { outAnim.cancel(); outAnim = null; } // a new train: the old one's departure is over
     tr.classList.remove('away');
@@ -904,7 +908,7 @@ export default function subway(root, ctx) {
     later(() => {
       if (reduce.matches) { if (!trainHere) tr.classList.add('away'); return; }
       if (trainHere) return; // another train came in meanwhile
-      const a = outAnim = tr.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-2100px)' }], { duration: 3000, easing: 'cubic-bezier(.55,0,.8,.6)', fill: 'forwards' });
+      const a = outAnim = tr.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-2100px)' }], { duration: 4400, easing: 'cubic-bezier(.5,0,.75,.55)', fill: 'forwards' });
       a.finished.then(() => { if (outAnim !== a) return; outAnim = null; a.cancel(); tr.classList.add('away'); }, () => {});
     }, 1100);
   }
@@ -913,7 +917,7 @@ export default function subway(root, ctx) {
     tdr.classList.add('open');
     // the line goes up on the door sign first, so the shot through the doors still carries it
     if (dotOk && !(root.clientHeight > root.clientWidth && l.words.length > 5)) { tledBox.textContent = ''; LY(tledBox, l, { family: DOT, weight: 900, upper: true, maxSize: 38, minSize: 20, lineHeight: 1.05, fill: 0.86, entrance: false, hero: false, mix: false }); }
-    shoot(P, R.tdsign, { pad: 1.08, ms: 480, drift: 0 });
+    shoot(P, R.tdsign, { pad: 1.08, ms: 720, drift: 0 });
     later(() => {
       const rr = tdr.getBoundingClientRect();
       shoot(C, R.cdoor, { pad: 1.05, ms: 0, drift: 0 });
@@ -922,14 +926,14 @@ export default function subway(root, ctx) {
       winMode = 'city'; speed = 0; speedT = 0.05; stationOff = 0;
       later(() => { cdr.classList.remove('open'); later(() => { speedT = chorus ? 1.3 : 0.8; }, 900); }, 500);
       caN = 0; caMax = randi(4, 6); arriving = false; mapRides = 0;
-      later(() => { if (view === 'ca') { trainHere = false; tr.classList.add('away'); } }, 950);
+      later(() => { if (view === 'ca') { trainHere = false; tr.classList.add('away'); } }, 1200);
       carLine(l, true);
-    }, reduce.matches ? 0 : 460);
+    }, reduce.matches ? 0 : 700);
   }
   function alight(l) {
     // the doors open on the platform and we step out; the train pulls away behind us
     cdr.classList.add('open');
-    shoot(C, R.cdoor, { pad: 1.1, ms: 420, drift: 0 });
+    shoot(C, R.cdoor, { pad: 1.1, ms: 650, drift: 0 });
     later(() => {
       const rr = cdr.getBoundingClientRect();
       stopI = (stopI + 1) % STOPS.length;
@@ -940,7 +944,7 @@ export default function subway(root, ctx) {
       cdr.classList.remove('open', 'st'); winMode = 'city';
       plN = 1;
       later(() => { boardLine(l); trainOut(); }, reduce.matches ? 0 : 260);
-    }, reduce.matches ? 0 : 420);
+    }, reduce.matches ? 0 : 650);
   }
   function intoTunnel() {
     const node = view === 'ca' ? winA : mouth;
