@@ -69,15 +69,16 @@ css('subway', `
 /* tunnel lamps receding into the dark */
 .sc-train .pl .mouth::before { content: ''; position: absolute; left: 40%; top: 46%; width: 60%; height: 4px; background: radial-gradient(circle, rgba(255,214,150,.9) 0 1.5px, transparent 2.5px) 0 0 / 22px 4px; filter: blur(.4px); opacity: .55; }
 .sc-train .pl .mouth::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 40px; background: linear-gradient(transparent, rgba(180,180,180,.08)); }
-.sc-train .pl .ad { left: 1040px; top: 228px; width: 400px; height: 270px; border-radius: 3px; padding: 10px; display: grid; grid-template-columns: 38% 1fr;
+.sc-train .pl .ad { left: 1040px; top: 228px; width: 400px; height: 270px; border-radius: 3px; padding: 10px; display: grid; grid-template-columns: 1fr;
   background: linear-gradient(135deg, #c9ccd0, #8d9196 22%, #b9bcc1 50%, #7c8085 78%, #a9adb2); /* brushed aluminium lightbox frame */
   box-shadow: inset 0 1px 0 rgba(255,255,255,.7), inset 0 -1px 0 rgba(0,0,0,.4), 0 2px 3px rgba(0,0,0,.3), 0 14px 30px rgba(0,0,0,.32), 0 0 80px rgba(255,250,235,.22); }
 /* the glass over the print: one soft reflection of the ceiling tubes */
 .sc-train .pl .ad::after { content: ''; position: absolute; inset: 10px; pointer-events: none; background: linear-gradient(104deg, transparent 18%, rgba(255,255,255,.16) 24%, rgba(255,255,255,.04) 34%, transparent 40%), linear-gradient(rgba(255,255,255,.07), transparent 30%); box-shadow: inset 0 0 0 1px rgba(0,0,0,.25), inset 0 0 18px rgba(0,0,0,.18); }
-.sc-train .pl .ad .im { background: #222 center / cover; border-radius: 2px 0 0 2px; }
-.sc-train .pl .ad .tx { position: relative; background: linear-gradient(#fbf8f0, #efe8d8); border-radius: 0 2px 2px 0; padding: 16px 16px 34px; display: grid; }
+/* the whole cover as a small square in the credit line, as on a real album poster (a slice of it read as a broken print) */
+.sc-train .pl .ad .im { position: absolute; left: 26px; bottom: 22px; width: 46px; height: 46px; z-index: 1; background: #222 center / cover; border-radius: 1px; box-shadow: 0 0 0 1px rgba(0,0,0,.15), 0 2px 5px rgba(0,0,0,.28); }
+.sc-train .pl .ad .tx { position: relative; background: linear-gradient(#fbf8f0, #efe8d8); border-radius: 2px; padding: 16px 16px 70px; display: grid; }
 .sc-train .pl .ad .tx .kk-lyric { color: #17171a; }
-.sc-train .pl .ad .tx small { position: absolute; left: 16px; right: 16px; bottom: 12px; font: 600 11px/1 ${UI}; letter-spacing: .14em; text-transform: uppercase; color: #8a8478; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sc-train .pl .ad .tx small { position: absolute; left: 72px; right: 16px; bottom: 30px; font: 600 11px/1 ${UI}; letter-spacing: .14em; text-transform: uppercase; color: #8a8478; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sc-train .pl .ad.ink .tx { background: linear-gradient(#17181b, #0d0d0f); }
 .sc-train .pl .ad.ink .tx .kk-lyric { color: #f3efe5; }
 .sc-train .pl .ad.col .tx { background: color-mix(in srgb, var(--ln) 58%, #000); } /* darkened, so white type holds on a yellow line too */
@@ -131,6 +132,16 @@ css('subway', `
     repeating-linear-gradient(90deg, rgba(255,255,255,.03) 0 1px, transparent 1px 4px),
     linear-gradient(#5e6368, #b6bbbf 5%, #d9dcde 14%, #c3c7ca 36%, #a7acb0 62%, #7e8388 84%, #4c5054);
   box-shadow: inset 0 -40px 50px rgba(0,0,0,.42), inset 0 2px 0 rgba(255,255,255,.35), 0 26px 22px -8px rgba(0,0,0,.65), 0 60px 80px rgba(0,0,0,.35); }
+/* the platform's ceiling lamps caught in the curved, brushed steel near the roof */
+.sc-train .pl .tr::before { content: ''; position: absolute; left: 0; right: 0; top: 8px; height: 70px; pointer-events: none; border-radius: inherit;
+  background: radial-gradient(160px 14px at 50% 30%, rgba(255,255,255,.55), rgba(255,255,255,0) 70%) 0 0 / 460px 100% repeat-x,
+    radial-gradient(260px 34px at 50% 40%, rgba(255,255,250,.18), rgba(255,255,255,0) 70%) 0 0 / 460px 100% repeat-x; mix-blend-mode: screen; }
+/* the underframe: a darker skirt along the bottom with the platform edge's shadow */
+.sc-train .pl .tr::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 46px; pointer-events: none; border-radius: 0 0 4px 4px;
+  background: linear-gradient(rgba(255,255,255,.12) 0 1px, rgba(0,0,0,.25) 1px 2px, transparent 2px), linear-gradient(#55595e, #2b2e32); }
+/* the car number and the line roundel by the door, small and printed, as on a real carriage */
+.sc-train .pl .tr .no { position: absolute; left: 1238px; top: 300px; display: flex; align-items: center; gap: 8px; font: 600 15px/1 'Barlow Condensed', ${UI}; letter-spacing: .12em; color: #2c3035; opacity: .8; }
+.sc-train .pl .tr .no i { width: 16px; height: 16px; border-radius: 50%; box-shadow: inset 0 0 0 3px var(--ln); }
 .sc-train .pl .tr.away { visibility: hidden; }
 .sc-train .pl .tr .stripe { position: absolute; left: 0; right: 0; top: 322px; height: 8px; background: linear-gradient(color-mix(in srgb, var(--ln) 70%, #fff), color-mix(in srgb, var(--ln) 65%, #222)); box-shadow: 0 1px 0 rgba(0,0,0,.35); opacity: .85; }
 .sc-train .pl .tr .w { position: absolute; top: 112px; width: 300px; height: 150px; border-radius: 8px; overflow: hidden;
@@ -256,6 +267,7 @@ export default function subway(root, ctx) {
   el('div', 'edge', P.w);
   const tr = el('div', 'tr away', P.w);
   el('div', 'stripe', tr);
+  { const no = el('div', 'no', tr); el('i', null, no); el('span', null, no, 'KS 3' + randi(100, 899)); }
   [80, 420, 1340, 1680].forEach((x) => { el('div', 'w', tr).style.left = x + 'px'; });
   const tdr = el('div', 'dr', tr); el('div', 'pole', tdr); el('div', 'lf l', tdr); el('div', 'lf r', tdr);
   const tled = el('div', 'led', tr); const tledBox = el('div', null, tled);
@@ -556,12 +568,16 @@ export default function subway(root, ctx) {
     const out = document.createElement('canvas'); out.width = farW; out.height = H;
     const o = out.getContext('2d');
     o.filter = `blur(${blur + 5}px)`; o.globalAlpha = 0.6; o.drawImage(cv, 0, 0);
-    o.filter = `blur(${blur}px)`; o.globalAlpha = 1; o.drawImage(cv, 0, 0);
+    // seen from a moving train: each light smeared a little along the direction of travel
+    o.filter = `blur(${blur}px)`;
+    const smear = near ? 9 : 4;
+    for (let k = 0; k <= smear; k++) { o.globalAlpha = k === 0 ? 1 : 0.5 / smear * (smear - k + 1) / 1.5; o.drawImage(cv, k * 1.6, 0); }
+    o.globalAlpha = 1;
     return out;
   }
   function buildCity() {
     far = skyline(360, 80, 230, 1.6, false);
-    near = skyline(360, 120, 300, 0.5, true);
+    near = skyline(360, 120, 300, 1.1, true);
   }
   let trails = [];
   function drawWin(dt) {
@@ -759,7 +775,7 @@ export default function subway(root, ctx) {
   function adLine(l) {
     ad.className = 'ad ' + posterLook().bg;
     adBox.textContent = ''; adBox.removeAttribute('style');
-    adBox.style.cssText = 'position:absolute; inset:16px 16px 34px;';
+    adBox.style.cssText = 'position:absolute; inset:16px 16px 70px;';
     const st = posterLook().face;
     LY(adBox, l, { family: st[0], weight: st[1], upper: st[0] !== SERIF, maxSize: 64, mix: false });
     lastPlace = 'ad';
