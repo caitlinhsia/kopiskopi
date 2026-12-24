@@ -88,18 +88,38 @@ css('subway', `
 .sc-train .pl .floor { left: 0; top: 724px; width: ${WW}px; height: 276px; background: linear-gradient(#6a6862, #4a4844 40%, #2c2b29); }
 .sc-train .pl .edge { left: 0; top: 724px; width: ${WW}px; height: 46px; background: radial-gradient(circle, rgba(0,0,0,.18) 30%, transparent 34%) 0 0 / 14px 14px, linear-gradient(#f0bf2a, #d7a512); box-shadow: 0 -3px 0 #cfcac0, 0 6px 10px rgba(0,0,0,.35); }
 /* the departures board, hanging from the ceiling */
-.sc-train .pl .bd { left: 120px; top: 108px; width: 460px; height: 252px; border-radius: 8px; z-index: 5; padding: 14px 18px;
-  background: linear-gradient(#202226, #121316); box-shadow: inset 0 0 0 2px #34373d, 0 18px 34px rgba(0,0,0,.55); display: grid; grid-template-rows: 22px 1fr 22px; gap: 10px; }
-.sc-train .pl .bd::before, .sc-train .pl .bd::after { content: ''; position: absolute; top: -108px; width: 6px; height: 108px; background: linear-gradient(90deg, #444, #888, #444); }
+/* a real split-flap board: an anodised aluminium case with screwed corners, a recessed black face behind glass,
+   flaps with a lighter upper leaf, a hinge gap and a darker lower leaf, set in a condensed station face */
+.sc-train .pl .bd { left: 120px; top: 108px; width: 460px; height: 252px; border-radius: 6px; z-index: 5; padding: 16px 20px;
+  background:
+    radial-gradient(circle at 9px 9px, #9aa0a8 1.5px, #3c4046 2.2px, transparent 3px),
+    radial-gradient(circle at calc(100% - 9px) 9px, #9aa0a8 1.5px, #3c4046 2.2px, transparent 3px),
+    radial-gradient(circle at 9px calc(100% - 9px), #9aa0a8 1.5px, #3c4046 2.2px, transparent 3px),
+    radial-gradient(circle at calc(100% - 9px) calc(100% - 9px), #9aa0a8 1.5px, #3c4046 2.2px, transparent 3px),
+    linear-gradient(#4a4e55, #2a2d32 8px, #23262a calc(100% - 8px), #16181b);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.18), inset 0 -1px 0 rgba(0,0,0,.6), 0 2px 0 #0d0e10, 0 22px 40px rgba(0,0,0,.5);
+  display: grid; grid-template-rows: 22px 1fr 22px; gap: 10px; }
+/* the black face, set into the case, and the glass over it catching the station lights */
+.sc-train .pl .bd > .fc { position: absolute; inset: 9px; border-radius: 3px; pointer-events: none; z-index: -1;
+  background: linear-gradient(#0c0d0f, #111215); box-shadow: inset 0 3px 8px rgba(0,0,0,.9), inset 0 0 0 1px rgba(0,0,0,.8), 0 1px 0 rgba(255,255,255,.08); }
+.sc-train .pl .bd > .gl { position: absolute; inset: 9px; border-radius: 3px; pointer-events: none; z-index: 2;
+  background: linear-gradient(118deg, rgba(255,255,255,.07) 0 22%, rgba(255,255,255,0) 22.2% 64%, rgba(255,255,255,.035) 64.2% 72%, rgba(255,255,255,0) 72.2%),
+    linear-gradient(rgba(255,255,255,.05), transparent 30%); }
+.sc-train .pl .bd { isolation: isolate; }
+.sc-train .pl .bd::before, .sc-train .pl .bd::after { content: ''; position: absolute; top: -108px; width: 8px; height: 108px; background: linear-gradient(90deg, #3a3d42, #a3a8af 45%, #5c6066 70%, #2e3135); }
 .sc-train .pl .bd::before { left: 60px; } .sc-train .pl .bd::after { right: 60px; }
 .sc-train.slim .pl .bd { scale: .88; transform-origin: 50% 0; }
-.sc-train .pl .bd .hd, .sc-train .pl .bd .ft { display: flex; justify-content: space-between; align-items: center; font: 600 13px/1 ${UI}; letter-spacing: .16em; text-transform: uppercase; color: #f2a93b; }
-.sc-train .pl .bd .ft { color: #9a9ea6; }
-.sc-train .pl .bd .ft b { color: #f2f2f2; font-weight: 700; }
+.sc-train .pl .bd .hd, .sc-train .pl .bd .ft { display: flex; justify-content: space-between; align-items: center; font: 600 14px/1 'Barlow Condensed', ${UI}; letter-spacing: .14em; text-transform: uppercase; color: #f0f0ea; }
+.sc-train .pl .bd .hd span:last-child { font-variant-numeric: tabular-nums; padding: 3px 6px; border-radius: 2px; background: linear-gradient(#2a2c30 0 49%, #000 49% 51%, #1c1d21 51%); color: #ffb340; letter-spacing: .08em; }
+.sc-train .pl .bd .ft { color: #8d929a; font-weight: 500; }
+.sc-train .pl .bd .ft b { color: #f0f0ea; font-weight: 600; }
 .sc-train .grid { display: grid; gap: 4px 3px; align-content: center; justify-content: center; }
-.sc-train .grid i { position: relative; display: grid; place-items: center; font-style: normal; color: #f4f4f0; font-weight: 700; font-family: ${UI}; border-radius: 2px;
-  background: linear-gradient(#2a2c31 0 49%, #1b1c20 51%); box-shadow: inset 0 -1px 0 rgba(255,255,255,.05); }
-.sc-train .grid i::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: rgba(0,0,0,.75); }
+.sc-train .grid i { position: relative; display: grid; place-items: center; font-style: normal; color: #f1efe6; font-weight: 600; font-family: 'Barlow Condensed', ${UI}; border-radius: 2px;
+  background: linear-gradient(#303237, #26282c 48%, #050506 48% 52%, #1f2024 52%, #18191c);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.08), inset 0 -1px 0 rgba(0,0,0,.6), 0 1px 1px rgba(0,0,0,.7); }
+/* the hinge: a dark gap across the middle, and the pins at each side */
+.sc-train .grid i::after { content: ''; position: absolute; left: -1px; right: -1px; top: calc(50% - .5px); height: 1px; background: rgba(0,0,0,.9); box-shadow: 0 1px 0 rgba(255,255,255,.05); }
+.sc-train .grid i::before { content: ''; position: absolute; left: -2px; right: -2px; top: calc(50% - 2px); height: 4px; background: linear-gradient(90deg, #44474d 0 2px, transparent 2px calc(100% - 2px), #44474d calc(100% - 2px)); }
 .sc-train .grid i.lit { color: #ffb340; }
 .sc-train .grid.amb i { color: #ffcf6a; }
 .sc-train .grid.amb i.lit { color: #fff; }
@@ -114,14 +134,19 @@ css('subway', `
 .sc-train .pl .tr.away { visibility: hidden; }
 .sc-train .pl .tr .stripe { position: absolute; left: 0; right: 0; top: 322px; height: 8px; background: linear-gradient(color-mix(in srgb, var(--ln) 70%, #fff), color-mix(in srgb, var(--ln) 65%, #222)); box-shadow: 0 1px 0 rgba(0,0,0,.35); opacity: .85; }
 .sc-train .pl .tr .w { position: absolute; top: 112px; width: 300px; height: 150px; border-radius: 8px; overflow: hidden;
-  /* tinted glass: the carriage beyond is lit but seen dim and soft, the way a window reads from the platform */
-  background: radial-gradient(70% 30% at 50% 4%, rgba(236,240,232,.55), transparent 70%),
-    linear-gradient(90deg, transparent 22%, rgba(190,196,200,.35) 22% 23%, transparent 23% 76%, rgba(190,196,200,.35) 76% 77%, transparent 77%),
-    linear-gradient(transparent 70%, rgba(40,44,52,.9) 70% 74%, #1c1f25),
-    linear-gradient(180deg, #8f948f, #5f645f 55%, #2c2f33);
+  /* through tinted glass, the lit carriage: the ceiling light, the far side's dark windows with the tunnel wall beyond,
+     grab poles and the tops of the seat backs, all softened the way a window reads from the platform */
+  background:
+    linear-gradient(transparent 7%, rgba(255,252,236,.95) 8% 10%, transparent 11%),
+    radial-gradient(90% 26% at 50% 9%, rgba(255,250,230,.45), transparent 70%),
+    linear-gradient(90deg, transparent 18%, rgba(235,238,240,.75) 18.4% 19.6%, transparent 20% 79%, rgba(235,238,240,.6) 79.4% 80.4%, transparent 80.8%),
+    linear-gradient(transparent 66%, color-mix(in srgb, var(--ln) 32%, #55575c) 68.5%, color-mix(in srgb, var(--ln) 34%, #2a2c30) 71%, color-mix(in srgb, var(--ln) 22%, #15161a)),
+    repeating-linear-gradient(90deg, rgba(34,40,52,0) 0, rgba(34,40,52,.7) 8px 84px, rgba(34,40,52,0) 92px 124px) 14px 30% / 100% 34% no-repeat,
+    linear-gradient(rgba(0,0,0,0) 28%, rgba(0,0,0,.08) 30% 64%, rgba(0,0,0,0) 66%),
+    linear-gradient(#cfccc2, #b9b6ac 60%, #8d8a82);
   box-shadow: inset 0 0 0 5px #1d2023, inset 0 0 0 6px #4a4f54, inset 0 8px 18px rgba(0,0,0,.55); }
 .sc-train .pl .tr .w::before { content: ''; position: absolute; left: 0; right: 0; top: 30px; height: 3px; background: rgba(200,205,208,.45); filter: blur(.6px); }
-.sc-train .pl .tr .w::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 12%, rgba(255,250,235,.35) 13%, transparent 15%), linear-gradient(104deg, rgba(255,255,255,.16), transparent 26%, transparent 64%, rgba(255,255,255,.07) 70%, transparent 80%), linear-gradient(rgba(14,18,24,.25), rgba(14,18,24,.45)); }
+.sc-train .pl .tr .w::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 12%, rgba(255,250,235,.35) 13%, transparent 15%), linear-gradient(104deg, rgba(255,255,255,.16), transparent 26%, transparent 64%, rgba(255,255,255,.07) 70%, transparent 80%), linear-gradient(rgba(20,26,34,.34), rgba(14,18,24,.52)); backdrop-filter: none; }
 .sc-train .pl .tr .dr { position: absolute; left: 1030px; top: 96px; width: 180px; height: 356px; overflow: hidden; border-radius: 6px 6px 0 0;
   background: radial-gradient(80% 26% at 50% 3%, rgba(240,244,236,.8), transparent 70%), linear-gradient(transparent 62%, #2a2d33 62% 64%, #1a1c21), linear-gradient(#c9ccc6, #8a8f8a 50%, #4a4e52); box-shadow: inset 0 0 0 4px #2a2e33, inset 0 30px 40px rgba(0,0,0,.25); }
 .sc-train .pl .tr .dr .pole { position: absolute; left: 50%; top: 0; bottom: 0; width: 10px; translate: -50% 0; background: linear-gradient(90deg, #8c9094, #f2f3f4, #8c9094); }
@@ -213,7 +238,7 @@ css('subway', `
 
 export default function subway(root, ctx) {
   root.classList.add('sc-train');
-  useFonts('Inter+Tight:wght@400;600;700;800', 'Overpass:wght@800', 'Doto:wght@800;900', 'VT323', 'Playfair+Display:ital,wght@0,700;1,700', 'Archivo+Black', 'Anton');
+  useFonts('Inter+Tight:wght@400;600;700;800', 'Overpass:wght@800', 'Doto:wght@800;900', 'VT323', 'Playfair+Display:ital,wght@0,700;1,700', 'Archivo+Black', 'Anton', 'Barlow+Condensed:wght@500;600');
 
   // ---------- stages ----------
   const mk = (cls) => { const s = el('div', 'stg ' + cls, root); const w = el('div', 'wd', s); return { s, w, cam: { tx: 0, ty: 0, k: 1 } }; };
@@ -235,6 +260,7 @@ export default function subway(root, ctx) {
   const tdr = el('div', 'dr', tr); el('div', 'pole', tdr); el('div', 'lf l', tdr); el('div', 'lf r', tdr);
   const tled = el('div', 'led', tr); const tledBox = el('div', null, tled);
   const bd = el('div', 'bd', P.w);
+  el('i', 'fc', bd); el('i', 'gl', bd);
   const bdHd = el('div', 'hd', bd); el('span', null, bdHd, 'Departures'); const bdClk = el('span', null, bdHd, '23:41');
   const grid = el('div', 'grid', bd);
   const bdFt = el('div', 'ft', bd); const ftL = el('span', null, bdFt); const ftR = el('b', null, bdFt);
@@ -459,10 +485,11 @@ export default function subway(root, ctx) {
         cell.tgt = ch;
         cell.n = reduce.matches || quiet ? 0 : randi(2, 5);
         cell.at = quiet ? now : now + x * 14 + r * 40;
+        if (quiet) { cell.ch = ch; cell.e.firstChild.nodeValue = ch; }
       });
       if (inWord) wi++;
     });
-    for (let i = rs.length * c; i < cells.length; i++) { const cell = cells[i]; cell.tgt = ' '; cell.n = quiet ? 0 : 2; cell.at = now; }
+    for (let i = rs.length * c; i < cells.length; i++) { const cell = cells[i]; cell.tgt = ' '; cell.n = quiet ? 0 : 2; cell.at = now; if (quiet) { cell.ch = ' '; cell.e.firstChild.nodeValue = ' '; } }
     flipping = true;
   }
   function stepFlaps(now) {
