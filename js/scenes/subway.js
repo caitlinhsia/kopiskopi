@@ -195,14 +195,24 @@ css('subway', `
 .sc-train .ca .refl { background: radial-gradient(farthest-side, rgba(8,10,16,.7), rgba(8,10,16,.45) 72%, transparent); }
 .sc-train .ca .refl .kk-lyric { color: rgba(255,255,255,.92); text-shadow: 0 0 18px rgba(255,255,255,.25); }
 .sc-train .ca .refl .kk-lyric .lw.wait { opacity: 0; }
-.sc-train .ca .seat { top: 540px; height: 190px; border-radius: 22px 22px 6px 6px;
-  background: repeating-linear-gradient(45deg, rgba(255,255,255,.045) 0 2px, transparent 2px 5px), repeating-linear-gradient(-45deg, rgba(0,0,0,.09) 0 2px, transparent 2px 5px), radial-gradient(120% 60% at 50% 0, rgba(255,255,255,.12), transparent 60%), linear-gradient(color-mix(in srgb, var(--ln) 38%, #3a3d44), color-mix(in srgb, var(--ln) 24%, #181a1f));
-  box-shadow: inset 0 2px 0 rgba(255,255,255,.14), inset 0 10px 14px -6px rgba(255,255,255,.08), inset 0 -26px 34px rgba(0,0,0,.38), 0 18px 26px rgba(0,0,0,.4); }
-/* the cushion is two seats: a sewn seam down the middle, and a rolled, piped top edge catching the ceiling light */
-.sc-train .ca .seat::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+/* a bench seat in three parts: the backrest under the window, the seat pan seen from just above (lighter, foreshortened),
+   its rolled front edge, and the dark gap underneath down to the floor */
+.sc-train .ca .seat { top: 540px; height: 200px; border-radius: 22px 22px 4px 4px;
+  --mq: color-mix(in srgb, var(--ln) 38%, #3a3d44);
+  background:
+    linear-gradient(transparent 0 57%, rgba(0,0,0,.35) 57% 58%, transparent 58%),
+    linear-gradient(transparent 0 58%, rgba(255,255,255,.16) 58%, rgba(255,255,255,.05) 70%, rgba(0,0,0,.25) 71.5%, rgba(0,0,0,.05) 74%, rgba(0,0,0,.28) 85%, #111215 86% 100%),
+    repeating-linear-gradient(45deg, rgba(255,255,255,.045) 0 2px, transparent 2px 5px), repeating-linear-gradient(-45deg, rgba(0,0,0,.09) 0 2px, transparent 2px 5px),
+    radial-gradient(120% 40% at 50% 0, rgba(255,255,255,.12), transparent 60%),
+    linear-gradient(var(--mq), color-mix(in srgb, var(--ln) 26%, #1c1e23) 56%, color-mix(in srgb, var(--ln) 46%, #50535a) 59%, color-mix(in srgb, var(--ln) 30%, #2a2c31) 84%);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.14), inset 0 10px 14px -6px rgba(255,255,255,.08), 0 14px 20px rgba(0,0,0,.35); }
+/* two seats: a sewn seam down the backrest and the pan, and the piped top edge catching the ceiling light */
+.sc-train .ca .seat::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 86%; border-radius: 22px 22px 0 0; pointer-events: none;
   background: linear-gradient(90deg, transparent calc(50% - 2px), rgba(0,0,0,.32) calc(50% - 1px), rgba(255,255,255,.07) calc(50% + 1px), transparent calc(50% + 2px)),
     linear-gradient(rgba(255,255,255,.16), rgba(255,255,255,0) 7px, rgba(0,0,0,.22) 9px, rgba(0,0,0,0) 16px); }
-.sc-train .ca .seat::after { content: ''; position: absolute; left: -10px; right: -10px; bottom: -24px; height: 34px; border-radius: 10px; background: repeating-linear-gradient(45deg, rgba(255,255,255,.04) 0 2px, transparent 2px 5px), linear-gradient(color-mix(in srgb, var(--ln) 30%, #2a2c31), color-mix(in srgb, var(--ln) 18%, #0e0f12)); }
+/* the steel kick plate under the seat, catching a little floor light */
+.sc-train .ca .seat::after { content: ''; position: absolute; left: 6%; right: 6%; bottom: 0; height: 9%; border-radius: 2px;
+  background: linear-gradient(#2a2c30, #3c3f44 60%, #222428); box-shadow: inset 0 1px 0 rgba(255,255,255,.08); }
 .sc-train .ca .floor { left: 0; top: 740px; width: ${WW}px; height: 260px; background: radial-gradient(60% 50% at 50% 0, rgba(230,240,240,.12), transparent 70%), radial-gradient(circle, rgba(255,255,255,.035) 30%, transparent 34%) 0 0 / 12px 12px, linear-gradient(#45484b, #26282a); }
 .sc-train .ca .pole { top: 0; width: 20px; height: ${WH}px; border-radius: 10px; background: linear-gradient(transparent 38%, rgba(255,255,255,.18) 44% 56%, transparent 62%), linear-gradient(90deg, #5d6166, #c9ccce 30%, #ffffff 38%, #a9adb1 55%, #4d5156); box-shadow: 8px 0 14px rgba(0,0,0,.28); z-index: 4; }
 .sc-train .ca .rail { left: 0; top: 240px; width: ${WW}px; height: 12px; border-radius: 7px; background: linear-gradient(#f4f5f6, #8d9195); box-shadow: 0 6px 8px rgba(0,0,0,.18); z-index: 4; }
@@ -219,7 +229,8 @@ css('subway', `
 .sc-train .ca .dr .gl canvas { position: absolute; top: -26px; height: 360px; width: 1480px; }
 .sc-train .ca .led { left: 580px; top: 122px; width: 440px; height: 112px; }
 .sc-train .ca .card { left: 80px; top: 118px; width: 450px; height: 118px; border-radius: 4px; padding: 10px 14px 22px; display: grid; position: absolute;
-  background: linear-gradient(#fbf8f0, #ece5d4); box-shadow: inset 0 0 0 3px #8e9296, 0 4px 8px rgba(0,0,0,.15); }
+  background: linear-gradient(#fbf8f0, #ece5d4); box-shadow: inset 0 0 0 3px #8e9296, 0 4px 8px rgba(0,0,0,.15); color: #18181a; } /* ink set here: the scene's cream text colour left idle ads cream on cream */
+.sc-train .ca .card.ink, .sc-train .ca .card.col { color: #f2eee4; }
 .sc-train .ca .card .kk-lyric { color: #18181a; }
 .sc-train .ca .card small { position: absolute; left: 14px; right: 14px; bottom: 6px; font: 600 10px/1 ${UI}; letter-spacing: .14em; text-transform: uppercase; color: #8a8478; display: flex; justify-content: space-between; }
 .sc-train .ca .card.ink { background: linear-gradient(#18191c, #0e0e10); } .sc-train .ca .card.ink .kk-lyric { color: #f2eee4; }
@@ -428,7 +439,8 @@ export default function subway(root, ctx) {
   function idleCled() { lyrClear(cledBox); cledBox.textContent = ''; el('div', 'idle', cledBox, 'Next: ' + stopName(1)); }
   function idleCard() {
     lyrClear(cardBox); cardBox.textContent = ''; card.className = 'card';
-    const c = pick(ads()); cardSm.innerHTML = `<span>${c[0]}</span><span>${c[1]}</span>`;
+    // the credit line names the album, not the tagline again (it's already the headline)
+    const c = pick(ads()); cardSm.textContent = ''; el('span', null, cardSm, ctx.track?.album || 'Now playing'); el('span', null, cardSm, c[1]);
     el('div', null, cardBox, c[0]).style.cssText = `font: 700 italic 40px/1 ${SERIF}; align-self:center; text-align:center;`; cardBox.style.cssText = 'display:grid; height:100%;';
   }
   function renderMap() {
