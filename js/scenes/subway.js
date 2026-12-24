@@ -43,6 +43,10 @@ css('subway', `
 .sc-train .stg { position: absolute; inset: 0; overflow: hidden; background: #07080b; }
 .sc-train .stg.off { visibility: hidden; }
 .sc-train .stg.top { z-index: 3; }
+/* the lens: light falls off toward the corners and a fine grain sits over everything, so the stations read as photographed, not drawn */
+.sc-train .stg::after { content: ''; position: absolute; inset: 0; z-index: 6; pointer-events: none;
+  background: radial-gradient(130% 110% at 50% 45%, transparent 52%, rgba(6,5,4,.42) 100%), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 180px 180px; opacity: .9; }
+.sc-train .stg.tn::after { background: radial-gradient(130% 110% at 50% 45%, transparent 40%, rgba(0,0,0,.5) 100%), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 180px 180px; }
 .sc-train .wd { position: absolute; left: 0; top: 0; width: ${WW}px; height: ${WH}px; transform-origin: 0 0; will-change: transform; }
 .sc-train .wd > * { position: absolute; }
 .sc-train .kk-lyric { display: flex; flex-wrap: wrap; align-content: center; justify-content: center; text-align: center; }
@@ -56,10 +60,11 @@ css('subway', `
   linear-gradient(rgba(20,16,10,.42), transparent 18%, transparent 62%, rgba(40,32,22,.28) 86%, rgba(10,8,6,.6)),
   radial-gradient(120% 80% at 50% 0%, transparent 40%, rgba(0,0,0,.38)); }
 .sc-train .pl .band { left: 0; top: 156px; width: ${WW}px; height: 12px; background: linear-gradient(color-mix(in srgb, var(--ln) 88%, #fff), color-mix(in srgb, var(--ln) 80%, #000)); box-shadow: 0 2px 0 rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.25); }
-.sc-train .pl .nm { left: 640px; top: 214px; width: 360px; height: 92px; border-radius: 10px; display: grid; place-items: center;
-  background: linear-gradient(#26324a, #182238); box-shadow: inset 0 0 0 5px #f4f2ea, inset 0 0 0 8px #182238, 0 8px 16px rgba(0,0,0,.35);
+.sc-train .pl .nm { left: 640px; top: 214px; width: 360px; height: 92px; border-radius: 3px; display: grid; place-items: center;
+  background: linear-gradient(172deg, rgba(255,255,255,.09) 0 38%, transparent 38%), linear-gradient(#22304a, #172137 60%, #121a2c);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.12), 0 0 0 5px #a9adb0, 0 0 0 6px #6c7074, 0 -1px 0 6px rgba(255,255,255,.5), 0 14px 22px -6px rgba(0,0,0,.5), 0 3px 4px rgba(0,0,0,.3);
   color: #f4f2ea; font: 800 40px/1 ${ENAMEL}; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
-.sc-train .pl .nm::before { content: ''; position: absolute; left: 22px; top: 50%; width: 30px; height: 30px; translate: 0 -50%; border-radius: 50%; border: 6px solid var(--ln); }
+.sc-train .pl .nm::before { content: ''; position: absolute; left: 22px; top: 50%; width: 30px; height: 30px; translate: 0 -50%; border-radius: 50%; border: 5px solid var(--ln); box-shadow: 0 0 8px color-mix(in srgb, var(--ln) 60%, transparent); }
 .sc-train .pl .nm { overflow: hidden; padding: 0 20px 0 68px; }
 .sc-train .pl .nm span { display: block; text-align: center; line-height: 1; max-width: 100%; }
 .sc-train .pl .nm span.two { white-space: normal; text-wrap: balance; }
@@ -86,7 +91,7 @@ css('subway', `
 .sc-train .pl .pit { left: 0; top: 640px; width: ${WW}px; height: 84px; background: linear-gradient(#0c0c0d, #19191a 60%, #0e0e0f); }
 .sc-train .pl .pit::before, .sc-train .pl .pit::after { content: ''; position: absolute; left: 0; right: 0; height: 7px; border-radius: 3px; background: linear-gradient(#d9dadb, #6e7072); }
 .sc-train .pl .pit::before { top: 36px; } .sc-train .pl .pit::after { top: 64px; }
-.sc-train .pl .floor { left: 0; top: 724px; width: ${WW}px; height: 276px; background: linear-gradient(#6a6862, #4a4844 40%, #2c2b29); }
+.sc-train .pl .floor { left: 0; top: 724px; width: ${WW}px; height: 276px; background: radial-gradient(9% 60% at 14% 22%, rgba(255,246,222,.16), transparent 70%), radial-gradient(9% 60% at 40% 22%, rgba(255,246,222,.16), transparent 70%), radial-gradient(9% 60% at 66% 22%, rgba(255,246,222,.16), transparent 70%), radial-gradient(9% 60% at 92% 22%, rgba(255,246,222,.16), transparent 70%), linear-gradient(rgba(0,0,0,.45), transparent 20%), linear-gradient(#5f5d58, #45433f 40%, #262523); }
 .sc-train .pl .edge { left: 0; top: 724px; width: ${WW}px; height: 46px; background: radial-gradient(circle, rgba(0,0,0,.18) 30%, transparent 34%) 0 0 / 14px 14px, linear-gradient(#f0bf2a, #d7a512); box-shadow: 0 -3px 0 #cfcac0, 0 6px 10px rgba(0,0,0,.35); }
 /* the departures board, hanging from the ceiling */
 /* a real split-flap board: an anodised aluminium case with screwed corners, a recessed black face behind glass,
@@ -194,7 +199,7 @@ css('subway', `
 .sc-train .ca.flick .ceil i { opacity: .25; }
 .sc-train .ca .cv { left: 60px; top: 252px; width: 1480px; height: 360px; }
 .sc-train .ca .cv canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.sc-train .ca .pil { top: 240px; height: 380px; background: linear-gradient(90deg, #c9c5ba, #e4e1d8 40%, #bcb8ad); }
+.sc-train .ca .pil { top: 240px; height: 380px; background: linear-gradient(rgba(255,255,255,.18), transparent 30%, rgba(0,0,0,.16)), linear-gradient(90deg, #a9a59b, #d6d3ca 22%, #e6e3da 45%, #c4c0b5 75%, #9e9a90); box-shadow: inset 6px 0 10px -6px rgba(0,0,0,.35), inset -6px 0 10px -6px rgba(0,0,0,.35); }
 .sc-train .ca .fr { top: 252px; height: 360px; border-radius: 18px; box-shadow: inset 0 0 0 10px #3a3e43, inset 0 0 0 13px #6b7076, inset 0 14px 30px rgba(0,0,0,.45); pointer-events: none; }
 .sc-train .ca .fr::after { content: ''; position: absolute; inset: 13px; border-radius: 8px; background: linear-gradient(110deg, rgba(255,255,255,.1) 0 10%, transparent 10% 40%, rgba(255,255,255,.05) 40% 43%, transparent 43%); }
 .sc-train .ca .refl { left: 1100px; top: 286px; width: 380px; height: 230px; }
@@ -228,16 +233,18 @@ css('subway', `
   background:
     linear-gradient(90deg, transparent 590px, #8a8f94 590px 1010px, transparent 1010px) 0 0 / 100% 14px no-repeat,
     linear-gradient(90deg, transparent 590px, #e2b021 590px 1010px, transparent 1010px) 0 14px / 100% 5px no-repeat,
+    linear-gradient(rgba(0,0,0,.55), rgba(0,0,0,.18) 8%, transparent 22%),
     radial-gradient(48% 22% at 50% 12%, rgba(240,248,248,.16), transparent 70%),
     radial-gradient(circle, rgba(255,255,255,.07) 0 .8px, transparent 1.2px) 0 0 / 7px 9px,
     radial-gradient(circle, rgba(0,0,0,.22) 0 .9px, transparent 1.3px) 3px 4px / 11px 8px,
     linear-gradient(#4a4d50, #303235 40%, #1e1f21); }
 .sc-train .ca .pole { top: 0; width: 20px; height: ${WH}px; border-radius: 10px; background: linear-gradient(transparent 38%, rgba(255,255,255,.18) 44% 56%, transparent 62%), linear-gradient(90deg, #5d6166, #c9ccce 30%, #ffffff 38%, #a9adb1 55%, #4d5156); box-shadow: 8px 0 14px rgba(0,0,0,.28); z-index: 4; }
 .sc-train .ca .rail { left: 0; top: 240px; width: ${WW}px; height: 12px; border-radius: 7px; background: linear-gradient(#f4f5f6, #8d9195); box-shadow: 0 6px 8px rgba(0,0,0,.18); z-index: 4; }
-.sc-train .ca .dr { left: 590px; top: 238px; width: 420px; height: 502px; overflow: hidden; border-radius: 10px 10px 0 0; background: linear-gradient(#26282c, #0b0b0c); box-shadow: inset 0 0 0 4px #4a4e53; }
+.sc-train .ca .dr { left: 590px; top: 238px; width: 420px; height: 502px; overflow: hidden; border-radius: 10px 10px 0 0; background: linear-gradient(#26282c, #0b0b0c); box-shadow: inset 0 0 0 4px #4a4e53, 0 0 0 6px #8d9296, 0 0 0 7px #5d6266, 0 0 30px 8px rgba(0,0,0,.18); }
+.sc-train .ca .dr::after { content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none; box-shadow: inset 0 18px 24px -12px rgba(0,0,0,.45), inset 0 -30px 30px -20px rgba(0,0,0,.3); }
 .sc-train .ca .dr .out { position: absolute; inset: 0; background-size: 120px 60px; opacity: 0; transition: opacity .3s; }
 .sc-train .ca .dr.st .out { opacity: 1; }
-.sc-train .ca .dr .lf { position: absolute; top: 0; bottom: 0; width: 50%; background: linear-gradient(#cdd1d4, #a9aeb2); transition: transform .9s cubic-bezier(.6,0,.3,1); }
+.sc-train .ca .dr .lf { position: absolute; top: 0; bottom: 0; width: 50%; background: radial-gradient(120% 40% at 50% 0, rgba(255,255,255,.28), transparent 70%), repeating-linear-gradient(90deg, rgba(255,255,255,.035) 0 1px, transparent 1px 3px), linear-gradient(#c3c7ca, #aab0b4 50%, #858b90); transition: transform .9s cubic-bezier(.6,0,.3,1); }
 .sc-train .ca .dr .lf.l { left: 0; box-shadow: inset -2px 0 0 #50555a; } .sc-train .ca .dr .lf.r { right: 0; box-shadow: inset 2px 0 0 #50555a; }
 .sc-train .ca .dr .lf::before { content: ''; position: absolute; left: 30px; right: 30px; top: 40px; height: 250px; border-radius: 12px; background: transparent; box-shadow: inset 0 0 0 7px #3a3e43, 0 0 0 999px transparent; }
 .sc-train .ca .dr .lf::after { content: ''; position: absolute; left: 30px; right: 30px; top: 40px; height: 250px; border-radius: 12px; pointer-events: none;
