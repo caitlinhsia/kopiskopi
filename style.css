@@ -532,7 +532,7 @@ body.paused .rm-btn.play .i-play { display: block; }
 #shuffle-btn[aria-pressed='true'] .rm-label::before { background: #4dff6a; box-shadow: 0 0 5px 1px rgba(77, 255, 106, .8); }
 /* the way out of the demo: the one blue key */
 .cta-key {
-  display: inline-flex; align-items: center; gap: .25em; height: 32px; padding: 0 14px; border-radius: 16px;
+  display: inline-flex; align-items: center; gap: .25em; height: 32px; padding: 0 14px; border-radius: 16px; white-space: nowrap;
   font: 700 14px/1 var(--osdf); letter-spacing: .05em; text-transform: uppercase; color: #fff; text-shadow: 0 1px 0 rgba(0, 0, 0, .35);
   background: var(--sel); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), inset 0 0 0 1px rgba(0, 0, 0, .3), 0 2px 0 #12379e, 0 3px 4px rgba(0, 0, 0, .3);
   transition: translate .07s, box-shadow .07s, filter .12s;
