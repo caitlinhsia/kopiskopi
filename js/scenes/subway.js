@@ -936,8 +936,7 @@ export default function subway(root, ctx) {
   function board(l) {
     // through the train doors and into the carriage
     tdr.classList.add('open');
-    // the line goes up on the door sign first, so the shot through the doors still carries it
-    if (dotOk && !(root.clientHeight > root.clientWidth && l.words.length > 5)) { tledBox.textContent = ''; LY(tledBox, l, { family: DOT, weight: 900, upper: true, maxSize: 38, minSize: 20, lineHeight: 1.05, fill: 0.86, entrance: false, hero: false, mix: false }); }
+    // the line goes straight to the carriage: on the door sign it only showed mid-zoom, half cut off
     shoot(P, R.tdsign, { pad: 1.08, ms: 720, drift: 0 });
     later(() => {
       const rr = tdr.getBoundingClientRect();
