@@ -201,7 +201,8 @@ css('subway', `
 /* the glass is dark behind the reflection even when a lit platform slides past outside */
 .sc-train .ca .refl { z-index: 0; } /* its own layer, so the dark glass sits under the words */
 /* the dark glass behind the words: painted on the box itself (a pseudo-element hanging past its edges counted as overflow and shrank every line to the minimum) */
-.sc-train .ca .refl { background: radial-gradient(farthest-side, rgba(8,10,16,.7), rgba(8,10,16,.45) 72%, transparent); }
+.sc-train .ca .refl { background: radial-gradient(farthest-side, rgba(8,10,16,.7), rgba(8,10,16,.45) 72%, transparent); transition: opacity .3s; }
+.sc-train .ca .refl:empty { opacity: 0; } /* no smudge on the glass when there are no words on it */
 .sc-train .ca .refl .kk-lyric { color: rgba(255,255,255,.92); text-shadow: 0 0 18px rgba(255,255,255,.25); }
 .sc-train .ca .refl .kk-lyric .lw.wait { opacity: 0; }
 /* a bench seat in three parts: the backrest under the window, the seat pan seen from just above (lighter, foreshortened),
@@ -608,6 +609,17 @@ export default function subway(root, ctx) {
     far = skyline(360, 80, 230, 1.6, false);
     near = skyline(360, 120, 300, 1.1, true);
   }
+  // the tile pattern as a canvas pattern, rasterised once per colourway
+  const tilePats = new Map();
+  function tilePat(t) {
+    const key = t.join();
+    if (tilePats.has(key)) return tilePats.get(key);
+    tilePats.set(key, null);
+    const im = new Image();
+    im.onload = () => { const c = document.createElement('canvas'); c.width = 120; c.height = 60; c.getContext('2d').drawImage(im, 0, 0); tilePats.set(key, win.g.createPattern(c, 'repeat')); };
+    im.src = tileSvg(t).slice(5, -2);
+    return null;
+  }
   let trails = [];
   function drawWin(dt) {
     const { g, w, h } = win;
@@ -617,11 +629,14 @@ export default function subway(root, ctx) {
     if (winMode === 'station') {
       // tiles slide in and come to rest
       stationOff += (stationStop - stationOff) * Math.min(1, dt * 1.4);
+      // the platform's own glazed tiles (bevel, grout, sheen), lit from the station ceiling and darker low down
       const t = TILES[stopI % TILES.length];
-      g.fillStyle = t[2]; g.fillRect(0, 0, w, h);
-      const off = -(stationOff * 3) % 60;
-      for (let y = 0; y < h; y += 30) for (let x = off - 60 + ((y / 30) % 2 ? 30 : 0); x < w; x += 60) { g.fillStyle = y % 60 ? t[1] : t[0]; g.fillRect(x + 1.5, y + 1.5, 57, 27); }
-      g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(0, 0, w, h);
+      const pat = tilePat(t);
+      const off = -(stationOff * 3) % 120;
+      if (pat) { g.save(); g.translate(off, 0); g.fillStyle = pat; g.fillRect(-off, 0, w + 120, h); g.restore(); }
+      else { g.fillStyle = t[1]; g.fillRect(0, 0, w, h); }
+      const lit = g.createLinearGradient(0, 0, 0, h); lit.addColorStop(0, 'rgba(255,250,235,.10)'); lit.addColorStop(0.5, 'rgba(0,0,0,.08)'); lit.addColorStop(1, 'rgba(0,0,0,.38)');
+      g.fillStyle = lit; g.fillRect(0, 0, w, h);
       g.fillStyle = lnCol; g.fillRect(0, 40, w, 16);
       const sx = 1040 + (stationStop - stationOff) * 3;
       g.fillStyle = '#1c263c'; g.fillRect(sx, 120, 380, 90);
@@ -671,6 +686,15 @@ export default function subway(root, ctx) {
   // a horseshoe tunnel seen in perspective: cables run along the walls to the light ahead,
   // lamps on the wall and sleepers under the rails stream past, and the headlights wash the floor
   let rot = 0, rotV = 0, tz = 0, pulse = 0;
+  // a tile of crushed stone, made once: specks of light and shadow
+  let gravelPat = null;
+  function gravel() {
+    if (gravelPat) return gravelPat;
+    const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+    for (let k = 0; k < 260; k++) { const r = rand(0.6, 1.8); x.fillStyle = chance(0.5) ? `rgba(160,150,135,${rand(0.15, 0.45)})` : `rgba(0,0,0,${rand(0.25, 0.55)})`; x.beginPath(); x.ellipse(rand(0, 64), rand(0, 64), r * 1.3, r, rand(0, 3), 0, 7); x.fill(); }
+    gravelPat = tun.g.createPattern(c, 'repeat');
+    return gravelPat;
+  }
   function drawTun(dt) {
     const { g, w, h } = tun;
     if (!w) return;
@@ -691,8 +715,16 @@ export default function subway(root, ctx) {
     g.fillStyle = glow; g.fillRect(0, 0, w, h);
     // the floor: the ballast bed lit by the headlights, fading out ahead
     const fl = g.createLinearGradient(0, cy, 0, h);
-    fl.addColorStop(0, 'rgba(60,56,52,0)'); fl.addColorStop(0.35, 'rgba(78,72,64,.55)'); fl.addColorStop(1, 'rgba(120,110,96,.8)');
-    { const [lx, ly] = P(-1.15, 0.72, 0.3), [rx] = P(1.15, 0.72, 0.3); g.fillStyle = fl; g.beginPath(); g.moveTo(cx, cy); g.lineTo(rx, ly); g.lineTo(lx, ly); g.closePath(); g.fill(); }
+    // dark ballast rather than a pale slab: crushed stone, its grain catching the headlights nearer the train
+    fl.addColorStop(0, 'rgba(40,37,34,0)'); fl.addColorStop(0.4, 'rgba(50,46,41,.7)'); fl.addColorStop(1, 'rgba(72,66,58,.92)');
+    { const [lx, ly] = P(-1.15, 0.72, 0.3), [rx] = P(1.15, 0.72, 0.3);
+      g.save(); g.beginPath(); g.moveTo(cx, cy); g.lineTo(rx, ly); g.lineTo(lx, ly); g.closePath(); g.fillStyle = fl; g.fill(); g.clip();
+      const gp = gravel(); if (gp) { g.globalAlpha = 0.55; g.fillStyle = gp; g.translate(0, (tz * 260) % 64); g.fillRect(0, cy - 64, w, h - cy + 64); g.globalAlpha = 1; }
+      g.setTransform(tun.dpr, 0, 0, tun.dpr, 0, 0);
+      // far off, the stones blur into the dark (a flat pattern there reads as carpet)
+      const fade = g.createLinearGradient(0, cy, 0, cy + (h - cy) * 0.55); fade.addColorStop(0, 'rgba(10,9,8,1)'); fade.addColorStop(1, 'rgba(10,9,8,0)');
+      g.fillStyle = fade; g.fillRect(0, cy, w, h - cy);
+      g.restore(); }
     // the walls either side: darker concrete, lit a little toward the floor
     for (const sd of [-1, 1]) {
       const [ax, ay] = P(sd * 1.15, -0.05, 0.3), [bx, by] = P(sd * 1.15, 0.72, 0.3);
@@ -720,7 +752,7 @@ export default function subway(root, ctx) {
     for (let i = NS; i >= 1; i--) {
       const z = i * SL - so; if (z < 0.3) continue;
       const [ax, ay] = P(-0.66, 0.7, z), [bx] = P(0.66, 0.7, z);
-      const a = Math.max(0, 1 - z / (NS * SL)) * Math.min(1, z), th = Math.max(1, 9 * F / 400 / z);
+      const a = Math.max(0, 1 - z / (NS * SL)) * Math.min(1, z), th = Math.max(1, 15 * F / 400 / z);
       g.fillStyle = `rgba(36,31,27,${a})`; g.fillRect(ax, ay, bx - ax, th);
       g.fillStyle = `rgba(120,108,92,${a * 0.35})`; g.fillRect(ax, ay, bx - ax, Math.max(0.5, th * 0.22));
     }
@@ -729,7 +761,9 @@ export default function subway(root, ctx) {
       const rg = g.createLinearGradient(0, cy, 0, h); rg.addColorStop(0, 'rgba(220,220,225,.05)'); rg.addColorStop(0.5, 'rgba(225,225,230,.5)'); rg.addColorStop(1, 'rgba(240,240,245,.9)');
       const [x2, y2] = P(x * 1.04, 0.7, 0.3);
       g.fillStyle = 'rgba(30,28,26,.9)'; g.beginPath(); g.moveTo(cx, cy); g.lineTo(x0, y0); g.lineTo(x2, y2); g.closePath(); g.fill();
-      g.strokeStyle = rg; g.lineWidth = Math.max(1.5, 3 * F / 400); g.beginPath(); g.moveTo(x0, y0); g.lineTo(cx, cy); g.stroke();
+      // the rail: a dark web underneath and a polished head catching the headlights
+      g.strokeStyle = 'rgba(12,11,10,.9)'; g.lineWidth = Math.max(2.5, 7 * F / 400); g.beginPath(); g.moveTo(x0, y0 + 3); g.lineTo(cx, cy); g.stroke();
+      g.strokeStyle = rg; g.lineWidth = Math.max(1.5, 4 * F / 400); g.beginPath(); g.moveTo(x0, y0); g.lineTo(cx, cy); g.stroke();
     }
     // wall lamps: one every few metres on the left wall, streaking as they pass
     const LS = 3.2, NL = 9, lo = tz % LS;
