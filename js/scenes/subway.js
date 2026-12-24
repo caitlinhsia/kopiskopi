@@ -30,6 +30,8 @@ const CITIES = [
   { sky: ['#03111a', '#0d2c36'], blk: '#061820', win: ['#8ff7e0', '#ffe9a8', '#5fd0ff'], trail: ['#8ff7e0', '#5fd0ff', '#ffffff'] },
   { sky: ['#120a04', '#33200e'], blk: '#1a0f06', win: ['#ffb35c', '#ffd8a0', '#ff7b3a'], trail: ['#ffb35c', '#ff7b3a', '#fff3d6'] },
 ];
+// blend two #rrggbb colours (t = share of a)
+const mixHex = (a, b, t) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * t + parseInt(b.slice(i, i + 2), 16) * (1 - t)).toString(16).padStart(2, '0')).join('');
 const CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 
 // glazed subway tile: thin grout, a soft bevel (light top edge, shadowed bottom) and a glaze sheen, at real scale
@@ -159,7 +161,11 @@ css('subway', `
 .sc-train .ca .refl .kk-lyric .lw.wait { opacity: 0; }
 .sc-train .ca .seat { top: 540px; height: 190px; border-radius: 22px 22px 6px 6px;
   background: repeating-linear-gradient(45deg, rgba(255,255,255,.045) 0 2px, transparent 2px 5px), repeating-linear-gradient(-45deg, rgba(0,0,0,.09) 0 2px, transparent 2px 5px), radial-gradient(120% 60% at 50% 0, rgba(255,255,255,.12), transparent 60%), linear-gradient(color-mix(in srgb, var(--ln) 38%, #3a3d44), color-mix(in srgb, var(--ln) 24%, #181a1f));
-  box-shadow: inset 0 3px 0 rgba(255,255,255,.08), inset 0 -20px 30px rgba(0,0,0,.3), 0 18px 26px rgba(0,0,0,.4); }
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.14), inset 0 10px 14px -6px rgba(255,255,255,.08), inset 0 -26px 34px rgba(0,0,0,.38), 0 18px 26px rgba(0,0,0,.4); }
+/* the cushion is two seats: a sewn seam down the middle, and a rolled, piped top edge catching the ceiling light */
+.sc-train .ca .seat::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(90deg, transparent calc(50% - 2px), rgba(0,0,0,.32) calc(50% - 1px), rgba(255,255,255,.07) calc(50% + 1px), transparent calc(50% + 2px)),
+    linear-gradient(rgba(255,255,255,.16), rgba(255,255,255,0) 7px, rgba(0,0,0,.22) 9px, rgba(0,0,0,0) 16px); }
 .sc-train .ca .seat::after { content: ''; position: absolute; left: -10px; right: -10px; bottom: -24px; height: 34px; border-radius: 10px; background: repeating-linear-gradient(45deg, rgba(255,255,255,.04) 0 2px, transparent 2px 5px), linear-gradient(color-mix(in srgb, var(--ln) 30%, #2a2c31), color-mix(in srgb, var(--ln) 18%, #0e0f12)); }
 .sc-train .ca .floor { left: 0; top: 740px; width: ${WW}px; height: 260px; background: radial-gradient(60% 50% at 50% 0, rgba(230,240,240,.12), transparent 70%), radial-gradient(circle, rgba(255,255,255,.035) 30%, transparent 34%) 0 0 / 12px 12px, linear-gradient(#45484b, #26282a); }
 .sc-train .ca .pole { top: 0; width: 20px; height: ${WH}px; border-radius: 10px; background: linear-gradient(transparent 38%, rgba(255,255,255,.18) 44% 56%, transparent 62%), linear-gradient(90deg, #5d6166, #c9ccce 30%, #ffffff 38%, #a9adb1 55%, #4d5156); box-shadow: 8px 0 14px rgba(0,0,0,.28); z-index: 4; }
@@ -188,6 +194,7 @@ css('subway', `
 .sc-train .ca .map .hd b { color: var(--ln); }
 .sc-train .ca .map .ln { position: absolute; left: 30px; right: 30px; top: 66px; height: 6px; border-radius: 3px; background: var(--ln); }
 .sc-train .ca .map .ln i { position: absolute; top: 50%; width: 16px; height: 16px; translate: -50% -50%; border-radius: 50%; background: #fff; box-shadow: 0 0 0 4px var(--ln); }
+.sc-train .ca .map .ln i.at span { top: calc(100% + 11px); color: #1d2024; } /* clear of the current stop's double ring */
 .sc-train .ca .map .ln i.at { width: 20px; height: 20px; background: var(--ln); box-shadow: 0 0 0 4px #fff, 0 0 0 7px var(--ln); }
 /* the line map as a shot: the words of the line are the stops, each one lit as it's sung */
 .sc-train .ca .map .lyr { position: absolute; left: 16px; right: 16px; top: 30px; bottom: 6px; display: none; --ghost: .5; --gy: 0; }
@@ -198,7 +205,7 @@ css('subway', `
 .sc-train .ca .map.on .lyr .lw::after { content: ''; position: absolute; top: 7px; left: -.75em; right: -.75em; height: 4px; background: var(--ln); opacity: .9; }
 .sc-train .ca .map.on .lyr .lw:not(.wait) { color: #1c1e21 !important; }
 .sc-train .ca .map.on .lyr .lw:not(.wait)::before { background: var(--ln); box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--ln); scale: 1.15; }
-.sc-train .ca .map .ln i span { position: absolute; top: 18px; left: 50%; translate: -50% 0; font: 600 10px/1 ${UI}; color: #55595f; white-space: nowrap; }
+.sc-train .ca .map .ln i span { position: absolute; top: calc(100% + 8px); left: 50%; translate: -50% 0; font: 600 10px/1 ${UI}; color: #55595f; white-space: nowrap; }
 
 /* ---------- tunnel ---------- */
 .sc-train .tn canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -258,7 +265,7 @@ export default function subway(root, ctx) {
   // ---------- state ----------
   let dead = false, paused = false, view = 'pl', lyr = null, cover = ctx.track?.artUrl || '';
   let STOPS = STOCK_STOPS.slice(), stopI = 0, city = 0, lnCol = LINES[0];
-  let trainHere = false, plN = 0, caN = 0, caMax = 4, arriving = false, lastPlace = '', chorus = false;
+  let reflRun = 0, mapRides = 0, trainHere = false, plN = 0, caN = 0, caMax = 4, arriving = false, lastPlace = '', chorus = false;
   let speed = 0, speedT = 0, winMode = 'city', stationOff = 0, stationStop = 0;
   const seq = sequencer();
   const timers = new Set();
@@ -421,7 +428,7 @@ export default function subway(root, ctx) {
       if (rs.length <= maxRows(c) || c === colsList[colsList.length - 1]) return { c, rs };
     }
   }
-  function flaps(text, { amber = false } = {}) {
+  function flaps(text, { amber = false, quiet = false } = {}) {
     const words = text.toUpperCase().split(/\s+/).filter(Boolean);
     const GW = 424, GH = 170;
     const cellW = (c) => (GW - (c - 1) * 3) / c, cellH = (c) => cellW(c) * 1.4;
@@ -450,12 +457,12 @@ export default function subway(root, ctx) {
         if (ch !== ' ') { if (!inWord) { wordCells[wi] = []; inWord = true; } wordCells[wi].push(cell); } else if (inWord) { inWord = false; wi++; }
         if (cell.tgt === ch && cell.ch === ch) return;
         cell.tgt = ch;
-        cell.n = reduce.matches ? 0 : randi(2, 5);
-        cell.at = now + x * 14 + r * 40;
+        cell.n = reduce.matches || quiet ? 0 : randi(2, 5);
+        cell.at = quiet ? now : now + x * 14 + r * 40;
       });
       if (inWord) wi++;
     });
-    for (let i = rs.length * c; i < cells.length; i++) { const cell = cells[i]; cell.tgt = ' '; cell.n = 2; cell.at = now; }
+    for (let i = rs.length * c; i < cells.length; i++) { const cell = cells[i]; cell.tgt = ' '; cell.n = quiet ? 0 : 2; cell.at = now; }
     flipping = true;
   }
   function stepFlaps(now) {
@@ -474,7 +481,8 @@ export default function subway(root, ctx) {
   // between lines the board is never blank: the song is the train due in, the next stop in the footer
   function idleBoard() {
     const t = (ctx.track?.name || '').replace(/\s*[([].*?[)\]]/g, '').trim();
-    flaps(t && t.length <= 40 ? t : `${stopName(1)} ${randi(2, 6)} MIN`);
+    // quietly: a board rattling through random letters beside the sign that holds the lyric pulls the eye away from it
+    flaps(t && t.length <= 40 ? t : `${stopName(1)} ${randi(2, 6)} MIN`, { quiet: true });
     ftL.textContent = t ? `To ${stopName(1)} · ${randi(2, 6)} min` : 'Platform 2';
     ftR.textContent = lineName();
   }
@@ -483,33 +491,50 @@ export default function subway(root, ctx) {
   let far = null, farW = 2400;
   // two skylines, drawn once: a far one, soft and hazy, and a nearer one with lit windows as soft dots (bokeh, not pixels)
   let near = null;
-  function skyline(H, minH, maxH, blur, dots, dotR, alpha) {
+  // buildings read as silhouettes against the city's glow; their windows sit in rows and columns like real floors,
+  // a few lit, most dark (random dots everywhere read as confetti, not a city)
+  function skyline(H, minH, maxH, blur, near) {
     const c = CITIES[city];
     const cv = document.createElement('canvas'); cv.width = farW; cv.height = H;
     const g = cv.getContext('2d');
     let x = 0;
     while (x < farW) {
-      const w = rand(60, 170), h = rand(minH, maxH);
-      const gr = g.createLinearGradient(0, H - h, 0, H); gr.addColorStop(0, c.blk); gr.addColorStop(1, '#030305');
-      g.fillStyle = gr; g.globalAlpha = alpha; g.fillRect(x, H - h, w, h);
-      for (let k = 0; k < (w * h) / dots; k++) {
-        const px = x + rand(6, w - 6), py = H - h + rand(8, h - 6), r = rand(dotR * 0.6, dotR);
-        const rg = g.createRadialGradient(px, py, 0, px, py, r * 2.2); const col = pick(c.win);
-        rg.addColorStop(0, col); rg.addColorStop(0.4, col); rg.addColorStop(1, 'transparent');
-        g.globalAlpha = alpha * rand(0.25, 0.85); g.fillStyle = rg; g.fillRect(px - r * 2.2, py - r * 2.2, r * 4.4, r * 4.4);
+      const w = rand(near ? 90 : 50, near ? 210 : 140), h = rand(minH, maxH), top = H - h;
+      // the face: a dark tone, a touch lighter at the top where the sky's glow catches the edge
+      let face = c.blk;
+      if (near) { face = g.createLinearGradient(0, top, 0, H); face.addColorStop(0, c.blk); face.addColorStop(1, '#030305'); }
+      g.fillStyle = face; g.globalAlpha = near ? 1 : 0.85; g.fillRect(x, top, w, h);
+      if (near) {
+        g.fillStyle = 'rgba(255,255,255,.05)'; g.fillRect(x, top, w, 2); // lit roof edge
+        if (chance(0.35)) { g.fillStyle = c.blk; g.fillRect(x + w * rand(0.2, 0.7), top - rand(10, 26), rand(14, 30), 30); } // plant room on the roof
+        if (chance(0.2)) { g.fillRect(x + w * rand(0.3, 0.7), top - rand(30, 60), 2, 60); } // aerial
       }
-      x += w + rand(2, 30);
+      // floors: a grid of windows, lit in runs (an office floor left on, a home or two)
+      const fh = near ? rand(13, 17) : rand(8, 11), cw = near ? rand(9, 13) : rand(6, 8), gap = near ? 5 : 3;
+      const cols = Math.floor((w - 10) / (cw + gap)), rows = Math.floor((h - 12) / fh);
+      const ox = x + (w - cols * (cw + gap) + gap) / 2;
+      const litFloor = new Set(); for (let r = 0; r < rows; r++) if (chance(near ? 0.12 : 0.08)) litFloor.add(r);
+      const col = pick(c.win);
+      for (let r = 0; r < rows; r++) for (let k = 0; k < cols; k++) {
+        const on = litFloor.has(r) ? chance(0.8) : chance(near ? 0.07 : 0.05);
+        if (!on) continue;
+        g.globalAlpha = rand(0.45, 0.95) * (near ? 1 : 0.7);
+        g.fillStyle = chance(0.85) ? col : pick(c.win);
+        g.fillRect(ox + k * (cw + gap), top + 8 + r * fh, cw, fh * 0.58);
+      }
+      x += w + (near ? rand(0, 18) : rand(-10, 12));
     }
     g.globalAlpha = 1;
-    if (!blur) return cv;
-    // soften the whole skyline in one pass (a blur on every dot would stall the page)
+    // soften in one pass (a filter per window would stall the page); a second, wider pass adds the glow round lit windows
     const out = document.createElement('canvas'); out.width = farW; out.height = H;
-    const o = out.getContext('2d'); o.filter = `blur(${blur}px)`; o.drawImage(cv, 0, 0);
+    const o = out.getContext('2d');
+    o.filter = `blur(${blur + 5}px)`; o.globalAlpha = 0.6; o.drawImage(cv, 0, 0);
+    o.filter = `blur(${blur}px)`; o.globalAlpha = 1; o.drawImage(cv, 0, 0);
     return out;
   }
   function buildCity() {
-    far = skyline(360, 70, 260, 2.2, 520, 2.2, 0.55);
-    near = skyline(360, 140, 340, 0.6, 900, 3.4, 1);
+    far = skyline(360, 80, 230, 1.6, false);
+    near = skyline(360, 120, 300, 0.5, true);
   }
   let trails = [];
   function drawWin(dt) {
@@ -541,7 +566,9 @@ export default function subway(root, ctx) {
       }
       g.strokeStyle = 'rgba(120,120,120,.35)'; g.lineWidth = 3; [150, 170, 240].forEach((y) => { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); });
     } else {
-      const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, c.sky[0]); gr.addColorStop(1, c.sky[1]);
+      // the night sky, lifting to the city's glow at the horizon so the buildings stand out against it
+      const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, c.sky[0]); gr.addColorStop(0.45, c.sky[1]);
+      gr.addColorStop(0.8, mixHex(c.trail[0], c.sky[1], 0.22)); gr.addColorStop(1, c.sky[1]);
       g.fillStyle = gr; g.fillRect(0, 0, w, h);
       stationOff += speed * dt * 120;
       // parallax: the far skyline drifts, the near one slides past three times as fast
@@ -551,11 +578,11 @@ export default function subway(root, ctx) {
       const haze = g.createLinearGradient(0, h * 0.35, 0, h); haze.addColorStop(0, 'rgba(0,0,0,0)'); haze.addColorStop(1, 'rgba(255,170,90,.08)');
       g.fillStyle = haze; g.fillRect(0, 0, w, h);
       // near lights streak past
-      if (trails.length < 14) trails.push({ x: rand(0, w), y: rand(h * 0.15, h * 0.95), l: rand(60, 260), c: pick(c.trail), a: rand(0.25, 0.8), v: rand(0.8, 1.6) });
+      if (trails.length < 7) trails.push({ x: rand(0, w), y: rand(h * 0.62, h * 0.8), l: rand(60, 260), c: pick(c.trail), a: rand(0.25, 0.8), v: rand(0.8, 1.6) });
       g.lineCap = 'round';
       for (const t of trails) {
         t.x -= speed * dt * 1600 * t.v;
-        if (t.x + t.l < 0) { t.x = w + rand(0, 400); t.y = rand(h * 0.15, h * 0.95); }
+        if (t.x + t.l < 0) { t.x = w + rand(0, 400); t.y = rand(h * 0.62, h * 0.8); }
         const L = t.l * (0.3 + speed), lg = g.createLinearGradient(t.x, 0, t.x + L, 0);
         lg.addColorStop(0, t.c); lg.addColorStop(1, 'transparent');
         g.strokeStyle = lg; g.globalAlpha = t.a; g.lineWidth = 2.4; g.shadowColor = t.c; g.shadowBlur = 10;
@@ -788,7 +815,7 @@ export default function subway(root, ctx) {
       go('ca', { left: rr.left, top: rr.top, width: rr.width, height: rr.height });
       winMode = 'city'; speed = 0; speedT = 0.05; stationOff = 0;
       later(() => { cdr.classList.remove('open'); later(() => { speedT = chorus ? 1.3 : 0.8; }, 900); }, 500);
-      caN = 0; caMax = randi(4, 6); arriving = false;
+      caN = 0; caMax = randi(4, 6); arriving = false; mapRides = 0;
       later(() => { if (view === 'ca') { trainHere = false; tr.classList.add('away'); } }, 950);
       carLine(l, true);
     }, reduce.matches ? 0 : 460);
@@ -861,10 +888,16 @@ export default function subway(root, ctx) {
     const tallScr = root.clientHeight > root.clientWidth;
     const cramped = tallScr && l.words.length > 5;
     // the window is the big thing in the carriage, so the line goes there most; the dot sign over the doors only on a wide screen, rarely
-    let opts = (l.isChorus ? ['refl', 'refl', 'map'] : ['card', 'refl', 'refl', 'map', ...(cramped ? [] : ['cled'])]).filter((p) => p !== prev && !(tallScr && p === 'map'));
-    if (!opts.length) opts = ['refl', 'card'].filter((p) => p !== prev);
-    const p = first ? 'refl' : pick(opts);
-    if (p === 'cled') cledLine(l); else if (p === 'card') cardLine(l); else if (p === 'map') mapLine(l); else reflLine(l);
+    // the line map comes up once a ride, not every other line; on a phone the big window takes most lines (the ad strip is small there)
+    let opts = (tallScr ? ['refl', 'refl', 'refl', 'card']
+      : l.isChorus ? ['refl', 'refl', 'map'] : ['card', 'refl', 'refl', 'map', ...(cramped ? [] : ['cled'])])
+      // pulled into a station, the window shows pale wall tiles: no reflection to read the words in
+      .filter((p) => (p !== prev || (tallScr && p === 'refl' && reflRun < 2)) && !(p === 'map' && (tallScr || mapRides >= 1)) && !(p === 'refl' && winMode === 'station'));
+    if (!opts.length) opts = ['refl', 'card'].filter((p) => p !== prev && !(p === 'refl' && winMode === 'station'));
+    if (!opts.length) opts = ['card'];
+    const p = first && winMode !== 'station' ? 'refl' : pick(opts);
+    reflRun = p === 'refl' ? reflRun + 1 : 0;
+    if (p === 'cled') cledLine(l); else if (p === 'card') cardLine(l); else if (p === 'map') { mapRides++; mapLine(l); } else reflLine(l);
     if (caN >= caMax && !l.isChorus) {
       // slowing into the next station: tiles slide in and stop
       arriving = true;
