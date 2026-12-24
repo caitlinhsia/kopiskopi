@@ -180,8 +180,17 @@ css('subway', `
 /* ---------- carriage ---------- */
 .sc-train .ca .back { left: 0; top: 0; width: ${WW}px; height: ${WH}px;
   background: radial-gradient(90% 40% at 50% 0, rgba(240,248,250,.5), transparent 70%), repeating-linear-gradient(90deg, transparent 0 318px, rgba(0,0,0,.08) 318px 320px, rgba(255,255,255,.22) 320px 321px), linear-gradient(#d9dcd9, #c2c5c1 45%, #8f938f 85%, #6e726f); }
-.sc-train .ca .ceil { left: 0; top: 0; width: ${WW}px; height: 118px; background: linear-gradient(#e9ecea, #c9ccc8); box-shadow: 0 10px 24px rgba(0,0,0,.18); }
-.sc-train .ca .ceil i { position: absolute; left: 80px; right: 80px; top: 40px; height: 22px; border-radius: 11px; background: linear-gradient(#fff, #eef6f6); box-shadow: 0 0 30px 6px rgba(235,248,250,.6), 0 60px 120px 40px rgba(230,245,248,.18); transition: opacity .06s; }
+.sc-train .ca .ceil { left: 0; top: 0; width: ${WW}px; height: 118px; box-shadow: 0 10px 24px rgba(0,0,0,.18);
+  /* the curved ceiling: air-vent slots either side of the light, the panel joins, and the curve darkening where it meets the wall */
+  background:
+    repeating-linear-gradient(90deg, rgba(0,0,0,.18) 0 3px, transparent 3px 9px) 0 18px / 100% 8px no-repeat,
+    repeating-linear-gradient(90deg, rgba(0,0,0,.18) 0 3px, transparent 3px 9px) 0 76px / 100% 8px no-repeat,
+    linear-gradient(90deg, transparent 0 calc(25% - 1px), rgba(0,0,0,.12) calc(25% - 1px) 25%, transparent 25%) 0 0 / 400px 100%,
+    linear-gradient(#c2c5c1, #b3b6b2 60%, #8f928e); }
+/* the steel grab rail running the length of the car under the ceiling, catching the light along its top */
+.sc-train .ca .ceil::after { content: ''; position: absolute; left: 0; right: 0; top: 102px; height: 7px; border-radius: 4px;
+  background: linear-gradient(#ffffff, #b9bdc1 45%, #6f7479 80%, #9ea3a8); box-shadow: 0 3px 4px rgba(0,0,0,.22); }
+.sc-train .ca .ceil i { position: absolute; left: 80px; right: 80px; top: 36px; height: 30px; border-radius: 4px; background: repeating-linear-gradient(rgba(200,220,225,.0) 0 5px, rgba(190,212,218,.35) 5px 6px), radial-gradient(70% 140% at 50% 50%, #ffffff 50%, #e3f1f4); box-shadow: inset 0 0 6px rgba(160,190,200,.5), 0 0 0 4px #7d8280, 0 0 0 5px #5e6260, 0 0 26px 8px rgba(240,250,252,.85), 0 0 80px 30px rgba(230,245,248,.35), 0 60px 120px 40px rgba(230,245,248,.18); transition: opacity .06s; }
 .sc-train .ca.flick .ceil i { opacity: .25; }
 .sc-train .ca .cv { left: 60px; top: 252px; width: 1480px; height: 360px; }
 .sc-train .ca .cv canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -213,7 +222,15 @@ css('subway', `
 /* the steel kick plate under the seat, catching a little floor light */
 .sc-train .ca .seat::after { content: ''; position: absolute; left: 6%; right: 6%; bottom: 0; height: 9%; border-radius: 2px;
   background: linear-gradient(#2a2c30, #3c3f44 60%, #222428); box-shadow: inset 0 1px 0 rgba(255,255,255,.08); }
-.sc-train .ca .floor { left: 0; top: 740px; width: ${WW}px; height: 260px; background: radial-gradient(60% 50% at 50% 0, rgba(230,240,240,.12), transparent 70%), radial-gradient(circle, rgba(255,255,255,.035) 30%, transparent 34%) 0 0 / 12px 12px, linear-gradient(#45484b, #26282a); }
+.sc-train .ca .floor { left: 0; top: 740px; width: ${WW}px; height: 260px;
+  /* speckled vinyl: the ceiling light's long reflection, a threshold plate with a yellow edge in front of the doors, and fine flecks */
+  background:
+    linear-gradient(90deg, transparent 590px, #8a8f94 590px 1010px, transparent 1010px) 0 0 / 100% 14px no-repeat,
+    linear-gradient(90deg, transparent 590px, #e2b021 590px 1010px, transparent 1010px) 0 14px / 100% 5px no-repeat,
+    radial-gradient(48% 22% at 50% 12%, rgba(240,248,248,.16), transparent 70%),
+    radial-gradient(circle, rgba(255,255,255,.07) 0 .8px, transparent 1.2px) 0 0 / 7px 9px,
+    radial-gradient(circle, rgba(0,0,0,.22) 0 .9px, transparent 1.3px) 3px 4px / 11px 8px,
+    linear-gradient(#4a4d50, #303235 40%, #1e1f21); }
 .sc-train .ca .pole { top: 0; width: 20px; height: ${WH}px; border-radius: 10px; background: linear-gradient(transparent 38%, rgba(255,255,255,.18) 44% 56%, transparent 62%), linear-gradient(90deg, #5d6166, #c9ccce 30%, #ffffff 38%, #a9adb1 55%, #4d5156); box-shadow: 8px 0 14px rgba(0,0,0,.28); z-index: 4; }
 .sc-train .ca .rail { left: 0; top: 240px; width: ${WW}px; height: 12px; border-radius: 7px; background: linear-gradient(#f4f5f6, #8d9195); box-shadow: 0 6px 8px rgba(0,0,0,.18); z-index: 4; }
 .sc-train .ca .dr { left: 590px; top: 238px; width: 420px; height: 502px; overflow: hidden; border-radius: 10px 10px 0 0; background: linear-gradient(#26282c, #0b0b0c); box-shadow: inset 0 0 0 4px #4a4e53; }
