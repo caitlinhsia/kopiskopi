@@ -157,11 +157,18 @@ css('subway', `
 .sc-train .pl .tr::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 46px; pointer-events: none; border-radius: 0 0 4px 4px;
   background: linear-gradient(rgba(255,255,255,.12) 0 1px, rgba(0,0,0,.25) 1px 2px, transparent 2px), linear-gradient(#55595e, #2b2e32); }
 /* the car number and the line roundel by the door, small and printed, as on a real carriage */
-.sc-train .pl .tr .no { position: absolute; left: 1238px; top: 300px; display: flex; align-items: center; gap: 8px; font: 600 15px/1 'Barlow Condensed', ${UI}; letter-spacing: .12em; color: #2c3035; opacity: .8; }
+.sc-train .pl .tr .no { position: absolute; left: 1250px; top: 348px; display: flex; align-items: center; gap: 8px; font: 600 15px/1 'Barlow Condensed', ${UI}; letter-spacing: .12em; color: #2c3035; opacity: .8; }
 .sc-train .pl .tr .no i { width: 16px; height: 16px; border-radius: 50%; box-shadow: inset 0 0 0 3px var(--ln); }
 .sc-train .pl .tr.away { visibility: hidden; }
-.sc-train .pl .tr .stripe { position: absolute; left: 0; right: 0; top: 322px; height: 8px; background: linear-gradient(color-mix(in srgb, var(--ln) 70%, #fff), color-mix(in srgb, var(--ln) 65%, #222)); box-shadow: 0 1px 0 rgba(0,0,0,.35); opacity: .85; }
-.sc-train .pl .tr .w { position: absolute; top: 112px; width: 300px; height: 150px; border-radius: 8px; overflow: hidden;
+.sc-train .pl .tr .stripe { position: absolute; left: 0; right: 0; top: 292px; height: 34px;
+  /* the livery: a wide band in the line colour with a hairline pinstripe under it, the way a real fleet is painted */
+  background: linear-gradient(rgba(255,255,255,.22), transparent 30%, rgba(0,0,0,.18)) 0 0 / 100% 26px no-repeat, linear-gradient(transparent 26px, rgba(0,0,0,.25) 26px 27px, transparent 27px 30px, color-mix(in srgb, var(--ln) 80%, #000) 30px 32px, transparent 32px), linear-gradient(color-mix(in srgb, var(--ln) 88%, #fff), color-mix(in srgb, var(--ln) 78%, #000)) 0 0 / 100% 26px no-repeat; }
+/* flush glazing: one dark band of tinted glass along the car, the windows lit inside it, the platform lamps reflected across it */
+.sc-train .pl .tr .gz { position: absolute; left: 0; right: 0; top: 98px; height: 178px;
+  background: radial-gradient(120px 10px at 50% 14px, rgba(255,255,255,.32), transparent 70%) 0 0 / 460px 100% repeat-x, linear-gradient(104deg, transparent 30%, rgba(255,255,255,.05) 30% 36%, transparent 36%) 0 0 / 460px 100%, linear-gradient(#24282e, #101317 40%, #07090b);
+  box-shadow: inset 0 2px 0 rgba(0,0,0,.6), inset 0 -1px 0 rgba(255,255,255,.18), 0 1px 0 rgba(255,255,255,.35), 0 -1px 0 rgba(0,0,0,.35); }
+.sc-train .pl .tr .bt { position: absolute; left: 1002px; top: 356px; width: 16px; height: 16px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #b8ffcf, #2fbf63 55%, #127a3b); box-shadow: 0 0 0 3px #2b2f33, 0 0 0 4px #8b9095, 0 0 10px 2px rgba(80,230,130,.55); }
+.sc-train .pl .tr .w { position: absolute; top: 104px; width: 312px; height: 166px; border-radius: 2px; overflow: hidden; opacity: .92;
   /* through tinted glass, the lit carriage: the ceiling light, the far side's dark windows with the tunnel wall beyond,
      grab poles and the tops of the seat backs, all softened the way a window reads from the platform */
   background:
@@ -172,14 +179,14 @@ css('subway', `
     repeating-linear-gradient(90deg, rgba(34,40,52,0) 0, rgba(34,40,52,.7) 8px 84px, rgba(34,40,52,0) 92px 124px) 14px 30% / 100% 34% no-repeat,
     linear-gradient(rgba(0,0,0,0) 28%, rgba(0,0,0,.08) 30% 64%, rgba(0,0,0,0) 66%),
     linear-gradient(#cfccc2, #b9b6ac 60%, #8d8a82);
-  box-shadow: inset 0 0 0 5px #1d2023, inset 0 0 0 6px #4a4f54, inset 0 8px 18px rgba(0,0,0,.55); }
+  box-shadow: inset 0 0 0 2px #0b0d10, inset 0 10px 22px rgba(0,0,0,.6), inset 0 -10px 18px rgba(0,0,0,.35); }
 .sc-train .pl .tr .w::before { content: ''; position: absolute; left: 0; right: 0; top: 30px; height: 3px; background: rgba(200,205,208,.45); filter: blur(.6px); }
 .sc-train .pl .tr .w::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 12%, rgba(255,250,235,.35) 13%, transparent 15%), linear-gradient(104deg, rgba(255,255,255,.16), transparent 26%, transparent 64%, rgba(255,255,255,.07) 70%, transparent 80%), linear-gradient(rgba(20,26,34,.34), rgba(14,18,24,.52)); backdrop-filter: none; }
-.sc-train .pl .tr .dr { position: absolute; left: 1030px; top: 96px; width: 180px; height: 356px; overflow: hidden; border-radius: 6px 6px 0 0;
+.sc-train .pl .tr .dr { position: absolute; left: 1030px; top: 92px; width: 180px; height: 360px; overflow: hidden; border-radius: 3px 3px 0 0; z-index: 1;
   background: radial-gradient(80% 26% at 50% 3%, rgba(240,244,236,.8), transparent 70%), linear-gradient(transparent 62%, #2a2d33 62% 64%, #1a1c21), linear-gradient(#c9ccc6, #8a8f8a 50%, #4a4e52); box-shadow: inset 0 0 0 4px #2a2e33, inset 0 30px 40px rgba(0,0,0,.25); }
 .sc-train .pl .tr .dr .pole { position: absolute; left: 50%; top: 0; bottom: 0; width: 10px; translate: -50% 0; background: linear-gradient(90deg, #8c9094, #f2f3f4, #8c9094); }
 .sc-train .pl .tr .dr .lf { position: absolute; top: 0; bottom: 0; width: 50%; background: repeating-linear-gradient(90deg, rgba(255,255,255,.03) 0 1px, transparent 1px 4px), linear-gradient(#9da2a6, #cfd2d4 12%, #b4b8bb 50%, #84898d); transition: transform .9s cubic-bezier(.6,0,.3,1); }
-.sc-train .pl .tr .dr .lf::before { content: ''; position: absolute; left: 16px; right: 16px; top: 22px; height: 168px; border-radius: 8px; background: linear-gradient(transparent 12%, rgba(255,250,235,.3) 13%, transparent 15%), linear-gradient(104deg, rgba(255,255,255,.14), transparent 30%), radial-gradient(80% 30% at 50% 0, rgba(236,240,232,.5), transparent 70%), linear-gradient(#7f847f, #4f5450 60%, #26292d); box-shadow: inset 0 0 0 4px #1d2023; }
+.sc-train .pl .tr .dr .lf::before { content: ''; position: absolute; left: 18px; right: 18px; top: 20px; height: 196px; border-radius: 3px; background: linear-gradient(transparent 12%, rgba(255,250,235,.3) 13%, transparent 15%), linear-gradient(104deg, rgba(255,255,255,.14), transparent 30%), radial-gradient(80% 30% at 50% 0, rgba(236,240,232,.5), transparent 70%), linear-gradient(#7f847f, #4f5450 60%, #26292d); box-shadow: inset 0 0 0 4px #1d2023; }
 .sc-train .pl .tr .dr .lf.l { left: 0; box-shadow: inset -2px 0 0 #3a3f44; } .sc-train .pl .tr .dr .lf.r { right: 0; box-shadow: inset 2px 0 0 #3a3f44; }
 .sc-train .pl .tr .dr.open .lf.l { transform: translateX(-100%); } .sc-train .pl .tr .dr.open .lf.r { transform: translateX(100%); }
 .sc-train .led { border-radius: 6px; background: radial-gradient(70% 90% at 50% 50%, #140d06, #050403); box-shadow: inset 0 0 0 3px #1c1d20, inset 0 0 0 4px #3a3c40, 0 0 0 1px #0a0a0b, 0 6px 14px rgba(0,0,0,.35); }
@@ -196,7 +203,7 @@ css('subway', `
 
 /* ---------- carriage ---------- */
 .sc-train .ca .back { left: 0; top: 0; width: ${WW}px; height: ${WH}px;
-  background: radial-gradient(90% 40% at 50% 0, rgba(240,248,250,.5), transparent 70%), repeating-linear-gradient(90deg, transparent 0 318px, rgba(0,0,0,.08) 318px 320px, rgba(255,255,255,.22) 320px 321px), linear-gradient(#d9dcd9, #c2c5c1 45%, #8f938f 85%, #6e726f); }
+  background: repeating-linear-gradient(90deg, rgba(0,0,0,.28) 0 2px, rgba(255,255,255,.08) 2px 3px, transparent 3px 7px) 0 706px / 100% 16px no-repeat, linear-gradient(transparent 0 640px, rgba(0,0,0,.14) 640px 641px, rgba(255,255,255,.18) 641px 642px, transparent 642px), radial-gradient(90% 40% at 50% 0, rgba(240,248,250,.5), transparent 70%), repeating-linear-gradient(90deg, transparent 0 318px, rgba(0,0,0,.08) 318px 320px, rgba(255,255,255,.22) 320px 321px), linear-gradient(#d9dcd9, #c2c5c1 45%, #8f938f 85%, #6e726f); }
 .sc-train .ca .ceil { left: 0; top: 0; width: ${WW}px; height: 118px; box-shadow: 0 10px 24px rgba(0,0,0,.18);
   /* the curved ceiling: air-vent slots either side of the light, the panel joins, and the curve darkening where it meets the wall */
   background:
@@ -226,22 +233,28 @@ css('subway', `
 .sc-train .ca .refl .kk-lyric .lw.wait { opacity: 0; }
 /* a bench seat in three parts: the backrest under the window, the seat pan seen from just above (lighter, foreshortened),
    its rolled front edge, and the dark gap underneath down to the floor */
-.sc-train .ca .seat { top: 540px; height: 200px; border-radius: 22px 22px 4px 4px;
-  --mq: color-mix(in srgb, var(--ln) 38%, #3a3d44);
+/* two moulded seats per bench, cantilevered off the wall: each backrest contoured and upholstered, a seat pan seen from just above,
+   a steel beam under them and the floor and wall showing through underneath, as on a modern metro car */
+.sc-train .ca .seat { top: 540px; height: 200px; --mq: color-mix(in srgb, var(--ln) 38%, #3a3d44); }
+.sc-train .ca .seat .bk, .sc-train .ca .seat .pn { position: absolute; width: calc(50% - 6px); }
+.sc-train .ca .seat .bk { top: 0; height: 112px; border-radius: 16px 16px 8px 8px;
   background:
-    linear-gradient(transparent 0 57%, rgba(0,0,0,.35) 57% 58%, transparent 58%),
-    linear-gradient(transparent 0 58%, rgba(255,255,255,.16) 58%, rgba(255,255,255,.05) 70%, rgba(0,0,0,.25) 71.5%, rgba(0,0,0,.05) 74%, rgba(0,0,0,.28) 85%, #111215 86% 100%),
     repeating-linear-gradient(45deg, rgba(255,255,255,.045) 0 2px, transparent 2px 5px), repeating-linear-gradient(-45deg, rgba(0,0,0,.09) 0 2px, transparent 2px 5px),
-    radial-gradient(120% 40% at 50% 0, rgba(255,255,255,.12), transparent 60%),
-    linear-gradient(var(--mq), color-mix(in srgb, var(--ln) 26%, #1c1e23) 56%, color-mix(in srgb, var(--ln) 46%, #50535a) 59%, color-mix(in srgb, var(--ln) 30%, #2a2c31) 84%);
-  box-shadow: inset 0 2px 0 rgba(255,255,255,.14), inset 0 10px 14px -6px rgba(255,255,255,.08), 0 14px 20px rgba(0,0,0,.35); }
-/* two seats: a sewn seam down the backrest and the pan, and the piped top edge catching the ceiling light */
-.sc-train .ca .seat::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 86%; border-radius: 22px 22px 0 0; pointer-events: none;
-  background: linear-gradient(90deg, transparent calc(50% - 2px), rgba(0,0,0,.32) calc(50% - 1px), rgba(255,255,255,.07) calc(50% + 1px), transparent calc(50% + 2px)),
-    linear-gradient(rgba(255,255,255,.16), rgba(255,255,255,0) 7px, rgba(0,0,0,.22) 9px, rgba(0,0,0,0) 16px); }
-/* the steel kick plate under the seat, catching a little floor light */
-.sc-train .ca .seat::after { content: ''; position: absolute; left: 6%; right: 6%; bottom: 0; height: 9%; border-radius: 2px;
-  background: linear-gradient(#2a2c30, #3c3f44 60%, #222428); box-shadow: inset 0 1px 0 rgba(255,255,255,.08); }
+    radial-gradient(60% 80% at 50% 45%, rgba(255,255,255,.1), transparent 70%),
+    linear-gradient(90deg, rgba(0,0,0,.35), transparent 12% 88%, rgba(0,0,0,.35)),
+    linear-gradient(var(--mq), color-mix(in srgb, var(--ln) 26%, #1c1e23));
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.18), inset 0 12px 14px -8px rgba(255,255,255,.1), inset 0 -8px 10px -6px rgba(0,0,0,.4), 0 6px 10px rgba(0,0,0,.25); }
+.sc-train .ca .seat .bk::after { content: ''; position: absolute; left: 14%; right: 14%; top: 22px; bottom: 16px; border-radius: 10px; box-shadow: inset 0 1px 0 rgba(0,0,0,.3), 0 1px 0 rgba(255,255,255,.06); }
+.sc-train .ca .seat .pn { top: 114px; height: 30px; border-radius: 6px 6px 12px 12px;
+  background: repeating-linear-gradient(45deg, rgba(255,255,255,.05) 0 2px, transparent 2px 5px), linear-gradient(90deg, rgba(0,0,0,.22), transparent 10% 90%, rgba(0,0,0,.22)),
+    linear-gradient(color-mix(in srgb, var(--ln) 50%, #5a5d64), color-mix(in srgb, var(--ln) 38%, #3a3c42) 70%, color-mix(in srgb, var(--ln) 20%, #1d1f23));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 8px 10px -2px rgba(0,0,0,.45); }
+.sc-train .ca .seat .r { left: calc(50% + 6px); }
+/* the steel beam the seats hang from, and their shadow on the wall below */
+.sc-train .ca .seat::before { content: ''; position: absolute; left: 4%; right: 4%; top: 146px; height: 10px; border-radius: 2px;
+  background: linear-gradient(#9aa0a5, #5d6267 60%, #3a3e42); box-shadow: 0 3px 4px rgba(0,0,0,.35); }
+.sc-train .ca .seat::after { content: ''; position: absolute; left: 0; right: 0; top: 150px; bottom: 0; pointer-events: none;
+  background: radial-gradient(60% 90% at 50% 0, rgba(0,0,0,.38), transparent 75%); }
 .sc-train .ca .floor { left: 0; top: 740px; width: ${WW}px; height: 260px;
   /* speckled vinyl: the ceiling light's long reflection, a threshold plate with a yellow edge in front of the doors, and fine flecks */
   background:
@@ -319,7 +332,9 @@ export default function subway(root, ctx) {
   el('div', 'stripe', tr);
   { const no = el('div', 'no', tr); el('i', null, no); el('span', null, no, 'KS 3' + randi(100, 899)); }
   // every window sits inside the body (one at 1680 hung past the end of the car and floated on the wall as it moved)
+  el('div', 'gz', tr); // the flush glazing band the windows sit in
   [80, 420, 1340].forEach((x) => { el('div', 'w', tr).style.left = x + 'px'; });
+  el('i', 'bt', tr); // the door-open button, lit
   const tdr = el('div', 'dr', tr); el('div', 'pole', tdr); el('div', 'lf l', tdr); el('div', 'lf r', tdr);
   const tled = el('div', 'led', tr); const tledBox = el('div', null, tled);
   const bd = el('div', 'bd', P.w);
@@ -340,7 +355,7 @@ export default function subway(root, ctx) {
   const leaves = [el('div', 'lf l', cdr), el('div', 'lf r', cdr)];
   // the door glass shows the same world rushing by: a copy of the window canvas in each leaf
   const doorCv = leaves.map((lf, k) => { const g = el('div', 'gl', lf); g.style.left = '30px'; const c = el('canvas', null, g); c.style.left = -(590 + k * 210 + 30 - 60) + 'px'; return c; });
-  [[80, 460], [1060, 460]].forEach(([x, w]) => { const s = el('div', 'seat', C.w); s.style.left = x + 'px'; s.style.width = w + 'px'; });
+  [[80, 460], [1060, 460]].forEach(([x, w]) => { const s = el('div', 'seat', C.w); s.style.left = x + 'px'; s.style.width = w + 'px'; ['l', 'r'].forEach((c) => { el('i', 'bk ' + c, s); el('i', 'pn ' + c, s); }); });
   el('div', 'floor', C.w);
   el('div', 'rail', C.w);
   [566, 1014].forEach((x) => { el('div', 'pole', C.w).style.left = x + 'px'; });
@@ -392,14 +407,15 @@ export default function subway(root, ctx) {
     return { k, tx: clamp(VW / 2 - cx * k, VW - WW * k, 0), ty: clamp(VH / 2 - cy * k, VH - WH * k, top), VW, VH, cover, top, fit };
   }
   let camTok = 0;
-  function shoot(S, r, { pad = 1.7, ms = 1500, drift = 8000, maxZ = 2.4 } = {}) {
+  function shoot(S, r, { pad = 1.7, ms = 1300, drift = 8000, maxZ = 2.4 } = {}) {
     // already on this sign: stay put and let the slow drift carry on, instead of re-zooming for every line
     const was = lastShot[S === P ? 'P' : 'C'];
     if (ms && was && was.r === r && S.s.classList.contains('top') === false && !S.s.classList.contains('off') && performance.now() - (was.at || 0) < 9000) return;
     const tok = ++camTok;
     lastShot[S === P ? 'P' : 'C'] = { r, pad, maxZ, at: performance.now() };
     const f = frame(r, pad, maxZ);
-    place(S, f.tx, f.ty, f.k, ms);
+    // a long, soft landing: most of the way there quickly (the new line is already on the sign), then settling in slowly
+    place(S, f.tx, f.ty, f.k, ms, 'cubic-bezier(.2,.65,.15,1)');
     if (!drift || reduce.matches) return;
     later(() => {
       if (tok !== camTok) return;
