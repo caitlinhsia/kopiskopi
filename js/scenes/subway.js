@@ -273,22 +273,22 @@ css('subway', `
 .sc-train .ca .dr.st .out { opacity: 1; }
 .sc-train .ca .dr .lf { position: absolute; top: 0; bottom: 0; width: 50%; background: radial-gradient(120% 40% at 50% 0, rgba(255,255,255,.28), transparent 70%), repeating-linear-gradient(90deg, rgba(255,255,255,.035) 0 1px, transparent 1px 3px), linear-gradient(#c3c7ca, #aab0b4 50%, #858b90); transition: transform .9s cubic-bezier(.6,0,.3,1); }
 .sc-train .ca .dr .lf.l { left: 0; box-shadow: inset -2px 0 0 #50555a; } .sc-train .ca .dr .lf.r { right: 0; box-shadow: inset 2px 0 0 #50555a; }
-.sc-train .ca .dr .lf::before { content: ''; position: absolute; left: 30px; right: 30px; top: 40px; height: 250px; border-radius: 12px; background: transparent; box-shadow: inset 0 0 0 7px #3a3e43, 0 0 0 999px transparent; }
-.sc-train .ca .dr .lf::after { content: ''; position: absolute; left: 30px; right: 30px; top: 40px; height: 250px; border-radius: 12px; pointer-events: none;
+.sc-train .ca .dr .lf::before { content: ''; position: absolute; left: 30px; right: 30px; top: 40px; height: 250px; border-radius: 6px; background: transparent; box-shadow: inset 0 0 0 7px #3a3e43, 0 0 0 999px transparent; }
+.sc-train .ca .dr .lf::after { content: ''; position: absolute; left: 30px; right: 30px; top: 40px; height: 250px; border-radius: 6px; pointer-events: none;
   background: linear-gradient(100deg, transparent 20%, rgba(255,255,255,.14) 26%, transparent 40%, transparent 70%, rgba(255,255,255,.06) 76%, transparent 82%), linear-gradient(rgba(255,250,235,.12), transparent 35%); }
 .sc-train .ca .dr.open .lf.l { transform: translateX(-100%); } .sc-train .ca .dr.open .lf.r { transform: translateX(100%); }
 .sc-train .ca .dr .gl { position: absolute; top: 40px; height: 250px; width: 150px; border-radius: 12px; overflow: hidden; }
 .sc-train .ca .dr .gl canvas { position: absolute; top: -26px; height: 360px; width: 1480px; }
 .sc-train .ca .led { left: 580px; top: 122px; width: 440px; height: 112px; }
 .sc-train .ca .card { left: 80px; top: 118px; width: 450px; height: 118px; border-radius: 4px; padding: 10px 14px 22px; display: grid; position: absolute;
-  background: linear-gradient(#fbf8f0, #ece5d4); box-shadow: inset 0 0 0 3px #8e9296, 0 4px 8px rgba(0,0,0,.15); color: #18181a; } /* ink set here: the scene's cream text colour left idle ads cream on cream */
+  background: linear-gradient(170deg, rgba(255,255,255,.35) 0 22%, transparent 22%), linear-gradient(#fbf8f0, #ece5d4); box-shadow: inset 0 0 0 1px rgba(0,0,0,.25), inset 0 3px 4px rgba(0,0,0,.12), 0 0 0 5px #b9bdc1, 0 0 0 6px #7b8085, 0 -1px 0 6px rgba(255,255,255,.6), 0 6px 10px 2px rgba(0,0,0,.2); color: #18181a; } /* ink set here: the scene's cream text colour left idle ads cream on cream */
 .sc-train .ca .card.ink, .sc-train .ca .card.col { color: #f2eee4; }
 .sc-train .ca .card .kk-lyric { color: #18181a; }
 .sc-train .ca .card small { position: absolute; left: 14px; right: 14px; bottom: 6px; font: 600 10px/1 ${UI}; letter-spacing: .14em; text-transform: uppercase; color: #8a8478; display: flex; justify-content: space-between; }
 .sc-train .ca .card.ink { background: linear-gradient(#18191c, #0e0e10); } .sc-train .ca .card.ink .kk-lyric { color: #f2eee4; }
 .sc-train .ca .card.col { background: color-mix(in srgb, var(--ln) 78%, #000); } /* white type holds on any line colour */ .sc-train .ca .card.col .kk-lyric, .sc-train .ca .card.col small { color: #fff; }
 .sc-train .ca .map { left: 1070px; top: 124px; width: 450px; height: 108px; border-radius: 4px; padding: 14px 20px; position: absolute;
-  background: linear-gradient(#fbfaf6, #eeebe2); box-shadow: inset 0 0 0 3px #8e9296, 0 4px 8px rgba(0,0,0,.15); }
+  background: linear-gradient(170deg, rgba(255,255,255,.35) 0 22%, transparent 22%), linear-gradient(#fbfaf6, #eeebe2); box-shadow: inset 0 0 0 1px rgba(0,0,0,.25), inset 0 3px 4px rgba(0,0,0,.12), 0 0 0 5px #b9bdc1, 0 0 0 6px #7b8085, 0 -1px 0 6px rgba(255,255,255,.6), 0 6px 10px 2px rgba(0,0,0,.2); }
 .sc-train .ca .map .hd { font: 700 12px/1 ${UI}; letter-spacing: .14em; text-transform: uppercase; color: #6b6f75; display: flex; justify-content: space-between; }
 .sc-train .ca .map .hd b { color: var(--ln); }
 .sc-train .ca .map .ln { position: absolute; left: 30px; right: 30px; top: 66px; height: 6px; border-radius: 3px; background: var(--ln); }
