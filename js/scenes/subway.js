@@ -107,8 +107,14 @@ css('subway', `
 .sc-train .pl .pit { left: 0; top: 640px; width: ${WW}px; height: 84px; background: linear-gradient(#0c0c0d, #19191a 60%, #0e0e0f); }
 .sc-train .pl .pit::before, .sc-train .pl .pit::after { content: ''; position: absolute; left: 0; right: 0; height: 7px; border-radius: 3px; background: linear-gradient(#d9dadb, #6e7072); }
 .sc-train .pl .pit::before { top: 36px; } .sc-train .pl .pit::after { top: 64px; }
-.sc-train .pl .floor { left: 0; top: 724px; width: ${WW}px; height: 276px; background: radial-gradient(9% 60% at 14% 22%, rgba(255,246,222,.16), transparent 70%), radial-gradient(9% 60% at 40% 22%, rgba(255,246,222,.16), transparent 70%), radial-gradient(9% 60% at 66% 22%, rgba(255,246,222,.16), transparent 70%), radial-gradient(9% 60% at 92% 22%, rgba(255,246,222,.16), transparent 70%), linear-gradient(rgba(0,0,0,.45), transparent 20%), linear-gradient(#5f5d58, #45433f 40%, #262523); }
-.sc-train .pl .edge { left: 0; top: 724px; width: ${WW}px; height: 46px; background: radial-gradient(circle, rgba(0,0,0,.18) 30%, transparent 34%) 0 0 / 14px 14px, linear-gradient(#f0bf2a, #d7a512); box-shadow: 0 -3px 0 #cfcac0, 0 6px 10px rgba(0,0,0,.35); }
+.sc-train .pl .floor { left: 0; top: 724px; width: ${WW}px; height: 276px; background: radial-gradient(9% 60% at 14% 22%, rgba(255,246,222,.16), transparent 70%), radial-gradient(9% 60% at 40% 22%, rgba(255,246,222,.16), transparent 70%), radial-gradient(9% 60% at 66% 22%, rgba(255,246,222,.16), transparent 70%), radial-gradient(9% 60% at 92% 22%, rgba(255,246,222,.16), transparent 70%), linear-gradient(rgba(0,0,0,.45), transparent 20%), linear-gradient(transparent 0 30%, rgba(0,0,0,.22) 30% 30.4%, transparent 30.4% 52%, rgba(0,0,0,.2) 52% 52.6%, transparent 52.6% 82%, rgba(0,0,0,.18) 82% 82.9%, transparent 82.9%), linear-gradient(90deg, transparent 0 calc(100% - 1px), rgba(0,0,0,.08) calc(100% - 1px)) 0 0 / 440px 100%, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 240px 240px, linear-gradient(#5f5d58, #45433f 40%, #262523); }
+.sc-train .pl .edge { left: 0; top: 724px; width: ${WW}px; height: 46px;
+  /* tactile paving: raised domes lit from the ceiling (a highlight on top, a shadow beneath), worn a little toward the edge */
+  background: radial-gradient(circle at 50% 38%, rgba(255,240,190,.38) 0 1.1px, rgba(244,198,58,1) 2.2px 3.4px, rgba(120,84,0,.45) 4.4px, transparent 5px) 0 2px / 14px 14px,
+    linear-gradient(rgba(255,255,255,.18), transparent 30%, rgba(0,0,0,.12)), linear-gradient(#eab623, #cf9d10);
+  box-shadow: 0 6px 10px rgba(0,0,0,.35); }
+/* the coping stone along the edge: pale concrete with a dark lip where it overhangs the track */
+.sc-train .pl .edge::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 12px; background: linear-gradient(#f0ece3, #c9c4b9 70%, #8f8a80); box-shadow: 0 -3px 0 #2a2826, 0 -5px 6px rgba(0,0,0,.4); }
 /* the departures board, hanging from the ceiling */
 /* a real split-flap board: an anodised aluminium case with screwed corners, a recessed black face behind glass,
    flaps with a lighter upper leaf, a hinge gap and a darker lower leaf, set in a condensed station face */
@@ -266,8 +272,7 @@ css('subway', `
     linear-gradient(90deg, transparent 590px, #e2b021 590px 1010px, transparent 1010px) 0 14px / 100% 5px no-repeat,
     linear-gradient(rgba(0,0,0,.55), rgba(0,0,0,.18) 8%, transparent 22%),
     radial-gradient(48% 22% at 50% 12%, rgba(240,248,248,.16), transparent 70%),
-    radial-gradient(circle, rgba(255,255,255,.07) 0 .8px, transparent 1.2px) 0 0 / 7px 9px,
-    radial-gradient(circle, rgba(0,0,0,.22) 0 .9px, transparent 1.3px) 3px 4px / 11px 8px,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .55 0 0 0 0 .55 0 0 0 .45 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 200px 200px,
     linear-gradient(#4a4d50, #303235 40%, #1e1f21); }
 .sc-train .ca .pole { top: 0; width: 20px; height: ${WH}px; border-radius: 10px; background: linear-gradient(transparent 38%, rgba(255,255,255,.18) 44% 56%, transparent 62%), linear-gradient(90deg, #5d6166, #c9ccce 30%, #ffffff 38%, #a9adb1 55%, #4d5156); box-shadow: 8px 0 14px rgba(0,0,0,.28); z-index: 4; }
 .sc-train .ca .rail { left: 0; top: 240px; width: ${WW}px; height: 12px; border-radius: 7px; background: linear-gradient(#f4f5f6, #8d9195); box-shadow: 0 6px 8px rgba(0,0,0,.18); z-index: 4; }
