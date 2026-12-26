@@ -281,7 +281,9 @@ css('subway', `
 .sc-train .ca .dr .out { position: absolute; inset: 0; background-size: 120px 60px; opacity: 0; transition: opacity .3s; }
 .sc-train .ca .dr.st .out { opacity: 1; }
 .sc-train .ca .dr .lf { position: absolute; top: 0; bottom: 0; width: 50%; background: radial-gradient(120% 40% at 50% 0, rgba(255,255,255,.28), transparent 70%), repeating-linear-gradient(90deg, rgba(255,255,255,.035) 0 1px, transparent 1px 3px), linear-gradient(#c3c7ca, #aab0b4 50%, #858b90); transition: transform .9s cubic-bezier(.6,0,.3,1); }
-.sc-train .ca .dr .lf.l { left: 0; box-shadow: inset -2px 0 0 #50555a; } .sc-train .ca .dr .lf.r { right: 0; box-shadow: inset 2px 0 0 #50555a; }
+.sc-train .ca .dr .lf.l { left: 0; box-shadow: inset -3px 0 0 #1c1e21, inset -4px 0 0 #5d6368; } .sc-train .ca .dr .lf.r { right: 0; box-shadow: inset 3px 0 0 #1c1e21, inset 4px 0 0 #5d6368; }
+/* a ribbed steel kick plate along the foot of each leaf, scuffed a little */
+.sc-train .ca .dr .lf > i.kp { position: absolute; left: 4px; right: 4px; bottom: 0; height: 64px; background: repeating-linear-gradient(rgba(255,255,255,.12) 0 1px, rgba(0,0,0,.16) 1px 2px, transparent 2px 6px), linear-gradient(#9aa0a5, #7c8287); box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 -1px 0 rgba(0,0,0,.25); }
 .sc-train .ca .dr .lf::before { content: ''; position: absolute; left: 30px; right: 30px; top: 40px; height: 250px; border-radius: 6px; background: transparent; box-shadow: inset 0 0 0 7px #3a3e43, 0 0 0 999px transparent; }
 .sc-train .ca .dr .lf::after { content: ''; position: absolute; left: 30px; right: 30px; top: 40px; height: 250px; border-radius: 6px; pointer-events: none;
   background: linear-gradient(100deg, transparent 20%, rgba(255,255,255,.14) 26%, transparent 40%, transparent 70%, rgba(255,255,255,.06) 76%, transparent 82%), linear-gradient(rgba(255,250,235,.12), transparent 35%); }
@@ -362,6 +364,7 @@ export default function subway(root, ctx) {
   const refl = el('div', 'refl', C.w);
   const cdr = el('div', 'dr', C.w); const cOut = el('div', 'out', cdr);
   const leaves = [el('div', 'lf l', cdr), el('div', 'lf r', cdr)];
+  leaves.forEach((lf) => el('i', 'kp', lf));
   // the door glass shows the same world rushing by: a copy of the window canvas in each leaf
   const doorCv = leaves.map((lf, k) => { const g = el('div', 'gl', lf); g.style.left = '30px'; const c = el('canvas', null, g); c.style.left = -(590 + k * 210 + 30 - 60) + 'px'; return c; });
   [[80, 460], [1060, 460]].forEach(([x, w]) => { const s = el('div', 'seat', C.w); s.style.left = x + 'px'; s.style.width = w + 'px'; ['l', 'r'].forEach((c) => { el('i', 'bk ' + c, s); el('i', 'pn ' + c, s); }); });
