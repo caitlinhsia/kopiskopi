@@ -45,8 +45,8 @@ css('subway', `
 .sc-train .stg.top { z-index: 3; }
 /* the lens: light falls off toward the corners and a fine grain sits over everything, so the stations read as photographed, not drawn */
 .sc-train .stg::after { content: ''; position: absolute; inset: 0; z-index: 6; pointer-events: none;
-  background: radial-gradient(130% 110% at 50% 45%, transparent 52%, rgba(6,5,4,.42) 100%), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 180px 180px; opacity: .9; }
-.sc-train .stg.tn::after { background: radial-gradient(130% 110% at 50% 45%, transparent 40%, rgba(0,0,0,.5) 100%), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 180px 180px; }
+  background: radial-gradient(130% 110% at 50% 45%, transparent 52%, rgba(6,5,4,.42) 100%), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 180px 180px; opacity: .9; }
+.sc-train .stg.tn::after { background: radial-gradient(130% 110% at 50% 45%, transparent 40%, rgba(0,0,0,.5) 100%), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 180px 180px; }
 .sc-train .wd { position: absolute; left: 0; top: 0; width: ${WW}px; height: ${WH}px; transform-origin: 0 0; will-change: transform; }
 .sc-train .wd > * { position: absolute; }
 .sc-train .kk-lyric { display: flex; flex-wrap: wrap; align-content: center; justify-content: center; text-align: center; }
@@ -750,9 +750,23 @@ export default function subway(root, ctx) {
     const SEC = []; for (let k = 0; k <= 24; k++) { const t = Math.PI + (k / 24) * Math.PI; SEC.push([Math.cos(t) * 1.15, -0.05 + Math.sin(t) * 1.05]); }
     const ARCH = SEC.concat([[1.15, 0.72]]); ARCH.unshift([-1.15, 0.72]);
     g.fillStyle = '#030304'; g.fillRect(0, 0, w, h);
-    // the inside of the tube, darkening into the distance, warm glow at the far end
-    const glow = g.createRadialGradient(cx, cy, 0, cx, cy, Math.max(w, h) * 0.75);
-    glow.addColorStop(0, 'rgba(255,226,180,.55)'); glow.addColorStop(0.035, 'rgba(160,130,95,.35)'); glow.addColorStop(0.2, 'rgba(40,36,34,.6)'); glow.addColorStop(1, 'rgba(14,14,16,1)');
+    // the tube as solid concrete lining: rings filled near to far, each lit by the train's headlights (brighter near us,
+    // brighter low down where the beams fall), a dark joint between rings, and the warm glow of the next station far off
+    const SEG = 0.9, NR = 22, off = tz % SEG;
+    const arch = (z, sc = 1) => { g.beginPath(); ARCH.forEach(([x, y], k) => { const [sx, sy] = P(x * sc, y * sc, z); k ? g.lineTo(sx, sy) : g.moveTo(sx, sy); }); g.closePath(); };
+    for (let i = 0; i <= NR; i++) {
+      const z = Math.max(0.25, i * SEG - off + 0.0001);
+      const lit = Math.exp(-((z - 2.2) ** 2) / 5) * 0.8 + 0.06, // the headlight pool sits a little ahead, dark close by and far off
+ alt = (Math.floor((tz - off) / SEG) + i) % 2 ? 1 : 0.9;
+      const [, top] = P(0, -1.1, z), [, bot] = P(0, 0.72, z);
+      const lg = g.createLinearGradient(0, top, 0, bot), v = (c) => Math.round(c * lit * alt);
+      lg.addColorStop(0, `rgb(${v(10)},${v(10)},${v(10)})`); lg.addColorStop(0.45, `rgb(${v(26)},${v(24)},${v(22)})`); lg.addColorStop(0.8, `rgb(${v(58)},${v(53)},${v(47)})`); lg.addColorStop(1, `rgb(${v(74)},${v(68)},${v(60)})`);
+      arch(z); g.fillStyle = lg; g.fill();
+      if (z > 0.3) { g.strokeStyle = `rgba(0,0,0,${0.55 * Math.min(1, z)})`; g.lineWidth = Math.max(0.6, 7 / z); g.stroke();
+        arch(z, 0.995); g.strokeStyle = `rgba(190,175,150,${0.08 * lit})`; g.lineWidth = Math.max(0.5, 2 / z); g.stroke(); }
+    }
+    const glow = g.createRadialGradient(cx, cy, 0, cx, cy, Math.max(w, h) * 0.32);
+    glow.addColorStop(0, 'rgba(255,226,180,.6)'); glow.addColorStop(0.08, 'rgba(170,138,100,.3)'); glow.addColorStop(0.5, 'rgba(20,18,16,.0)');
     g.fillStyle = glow; g.fillRect(0, 0, w, h);
     // the floor: the ballast bed lit by the headlights, fading out ahead
     const fl = g.createLinearGradient(0, cy, 0, h);
@@ -771,16 +785,6 @@ export default function subway(root, ctx) {
       const [ax, ay] = P(sd * 1.15, -0.05, 0.3), [bx, by] = P(sd * 1.15, 0.72, 0.3);
       const wg = g.createLinearGradient(ax, 0, cx, 0); wg.addColorStop(0, 'rgba(36,33,31,.9)'); wg.addColorStop(1, 'rgba(36,33,31,0)');
       g.fillStyle = wg; g.beginPath(); g.moveTo(cx, cy); g.lineTo(ax, ay); g.lineTo(bx, by); g.closePath(); g.fill();
-    }
-    // ribs of the tube lining, faint, sliding toward us
-    const SEG = 0.9, NR = 22, off = tz % SEG;
-    for (let i = NR; i >= 1; i--) {
-      const z = i * SEG - off; if (z < 0.25) continue;
-      const a = Math.min(1, z / 2) * Math.max(0, 1 - z / (NR * SEG)) * 0.5;
-      g.strokeStyle = `rgba(150,140,128,${a * 0.28})`; g.lineWidth = Math.max(0.6, 9 / z);
-      g.beginPath(); ARCH.forEach(([x, y], k) => { const [sx, sy] = P(x, y, z); k ? g.lineTo(sx, sy) : g.moveTo(sx, sy); }); g.stroke();
-      g.strokeStyle = `rgba(0,0,0,${a * 0.35})`; g.lineWidth = Math.max(0.6, 5 / z);
-      g.beginPath(); ARCH.forEach(([x, y], k) => { const [sx, sy] = P(x * 0.985, y * 0.985 + 0.01, z); k ? g.lineTo(sx, sy) : g.moveTo(sx, sy); }); g.stroke();
     }
     // cable runs along both walls: fixed lines into the vanishing point
     g.lineCap = 'round';
