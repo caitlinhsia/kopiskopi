@@ -81,8 +81,12 @@ css('subway', `
 .sc-train .pl .nm span { display: block; text-align: center; line-height: 1; max-width: 100%; }
 .sc-train .pl .nm span.two { white-space: normal; text-wrap: balance; }
 .sc-train .pl .mouth { left: 1470px; top: 250px; width: 170px; height: 400px; border-radius: 170px 0 0 0; overflow: hidden;
-  background: radial-gradient(60% 40% at 92% 78%, rgba(255,190,120,.16), transparent 70%), linear-gradient(90deg, #0b0b0d, #020203 40%, #000);
-  box-shadow: inset 18px 14px 40px rgba(0,0,0,.95), -3px 0 0 #6f6c64, -9px 0 0 #a8a498, -10px 0 12px rgba(0,0,0,.35); }
+  /* into the tube: a red signal on the wall, the lining rings receding and catching a little station light, the portal in cast concrete */
+  background: radial-gradient(6px 6px at 34% 40%, #ff5a44, #d0281c 60%, transparent 100%), radial-gradient(26px 26px at 34% 40%, rgba(255,70,50,.35), transparent 70%),
+    linear-gradient(transparent 38.6%, #1a1a1c 38.6% 41.4%, transparent 41.4%) 30% 0 / 20px 100% no-repeat,
+    repeating-radial-gradient(circle at 118% 64%, rgba(200,190,170,.05) 0 2px, transparent 2px 30px),
+    radial-gradient(60% 40% at 92% 78%, rgba(255,190,120,.16), transparent 70%), linear-gradient(90deg, #121214, #050506 40%, #000);
+  box-shadow: inset 18px 14px 40px rgba(0,0,0,.9), -3px 0 0 #3e3c38, -15px 0 0 #8d897f, -16px 0 0 #615e57, -18px 4px 16px rgba(0,0,0,.4); }
 /* tunnel lamps receding into the dark */
 .sc-train .pl .mouth::before { content: ''; position: absolute; left: 40%; top: 46%; width: 60%; height: 4px; background: radial-gradient(circle, rgba(255,214,150,.9) 0 1.5px, transparent 2.5px) 0 0 / 22px 4px; filter: blur(.4px); opacity: .55; }
 .sc-train .pl .mouth::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 40px; background: linear-gradient(transparent, rgba(180,180,180,.08)); }
